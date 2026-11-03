@@ -47,9 +47,17 @@ ShellRoot {
 }
 QML
 
+# like the real one: listens on $XDG_RUNTIME_DIR/EasyEffectsServer, and --quit stops that one
 cat > "$WORK/bin/easyeffects" <<'SH'
 #!/usr/bin/env bash
+if [[ "${1:-}" == --quit ]]; then
+    printf 'quit\n' >> "$EE_LOG"
+    [[ -f "$EE_PID" ]] && kill "$(cat "$EE_PID")" 2> /dev/null
+    rm -f "$XDG_RUNTIME_DIR/EasyEffectsServer"
+    exit 0
+fi
 printf 'started %s\n' "$*" >> "$EE_LOG"
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$XDG_RUNTIME_DIR/EasyEffectsServer"
 printf '%s\n' "$$" > "$EE_PID"
 trap 'rm -f "$EE_PID"; exit 0' TERM
 for _ in $(seq 1 600); do sleep 0.2; done
@@ -62,9 +70,10 @@ if [[ "${1:-}" == easyeffects ]]; then
 fi
 exec "$REAL_PIDOF" "$@"
 SH
+# the old stop: a pkill reaching every easyeffects the user runs, the desktop's included
 cat > "$WORK/bin/pkill" <<'SH'
 #!/usr/bin/env bash
-if [[ "${1:-}" == easyeffects && -f "$EE_PID" ]]; then kill "$(cat "$EE_PID")" 2> /dev/null; fi
+printf 'pkill %s\n' "$*" >> "$EE_LOG"
 exit 0
 SH
 cat > "$WORK/bin/flatpak" <<'SH'
@@ -120,6 +129,7 @@ flip)
     await 8 dead
     await 8 state_is false
     note off_alive "$(yesno alive)"
+    if grep -q '^pkill' "$EE_LOG"; then note off_by pkill; elif grep -qx quit "$EE_LOG"; then note off_by quit; else note off_by none; fi
     note off_state "$(state)"
     ipc eeprobe toggle
     await 8 starts_is 2
@@ -155,6 +165,9 @@ run_session() {
     rm -rf "${WORK:?}/home" "${WORK:?}/runtime"
     mkdir -p "$WORK/home" "$WORK/runtime" "$WORK/xdg/config/koompi" "$WORK/xdg/cache" "$WORK/xdg/data" "$state_dir/quickshell/user"
     chmod 700 "$WORK/runtime"
+    # EasyEffects is only started where this session's PipeWire is
+    [[ -n "${NO_PIPEWIRE:-}" ]] \
+        || python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$WORK/runtime/pipewire-0"
     echo greeted > "$state_dir/quickshell/user/first_run.txt"
     echo '{"windows": {"workspaceHelp": false}}' > "$WORK/xdg/config/koompi/config.json"
     [[ -z "$seed" ]] || printf '%s\n' "$seed" > "$state_dir/quickshell/states.json"
@@ -189,11 +202,17 @@ expect fresh login_starts 1 "a fresh profile's login did not start easyeffects e
 expect fresh login_alive yes "easyeffects is not running after a fresh profile's login"
 echo "ok   shell: a fresh profile's login starts easyeffects once"
 
+NO_PIPEWIRE=1 run_session nopw storedoff nopw "" "$SHELL_ROOT" "sidebarLeft close" "$FULL_PATH"
+expect nopw started yes "the shell never came up"
+expect nopw login_starts 0 "a login with no PipeWire in this session started easyeffects, which aborts there"
+echo "ok   shell: a session without its own PipeWire starts no easyeffects"
+
 run_session flip flip flip "" "$PROBE" "eeprobe ping" "$FULL_PATH"
 expect flip started yes "the probe shell never came up"
 expect flip login_starts 1 "a fresh profile's login did not start easyeffects exactly once"
 expect flip login_state true "a fresh profile does not start with the toggle on"
 expect flip off_alive no "turning the toggle off left easyeffects running"
+expect flip off_by quit "turning the toggle off did not ask this session's easyeffects to quit"
 expect flip off_state false "turning the toggle off was not stored in states.json"
 expect flip on_starts 2 "turning the toggle on again did not start easyeffects"
 expect flip on_args yes "easyeffects was not started hidden, in service mode"

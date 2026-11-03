@@ -1,4 +1,5 @@
 import qs.modules.common
+import qs.modules.common.functions
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -18,6 +19,8 @@ Singleton {
     property bool active: false
     property bool _availabilityKnown: false
     property bool _activeKnown: false
+    // reads, starts and stops only this session's instance, never the desktop's from a nested shell
+    readonly property string _control: `${FileUtils.trimFileProtocol(Directories.scriptPath)}/easyeffects/control.sh`
     property bool _restored: false
 
     function load() {}
@@ -33,14 +36,14 @@ Singleton {
     function disable() {
         root.active = false
         Persistent.states.easyEffects.enabled = false
-        Quickshell.execDetached(["bash", "-c", "pkill easyeffects || flatpak pkill com.github.wwmm.easyeffects"])
+        Quickshell.execDetached([root._control, "stop"])
         settleTimer.restart()
     }
 
     function enable() {
         root.active = true
         Persistent.states.easyEffects.enabled = true
-        Quickshell.execDetached(["bash", "-c", "easyeffects --hide-window --service-mode || flatpak run com.github.wwmm.easyeffects --hide-window --service-mode"])
+        Quickshell.execDetached([root._control, "start"])
         settleTimer.restart()
     }
 
@@ -88,7 +91,7 @@ Singleton {
     Process {
         id: fetchActiveStateProc
         running: true
-        command: ["bash", "-c", "pidof easyeffects || flatpak ps | grep com.github.wwmm.easyeffects > /dev/null 2>&1"]
+        command: [root._control, "running"]
         onExited: (exitCode, exitStatus) => {
             root.active = exitCode === 0
             root._activeKnown = true
