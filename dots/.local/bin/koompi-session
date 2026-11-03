@@ -1,11 +1,30 @@
 #!/usr/bin/env bash
 # koompi-session - launch the KOOMPI desktop session.
 #
-# KOOMPI is a Hyprland-based desktop. This wraps the proven Hyprland launcher
-# and stamps the KOOMPI session identity. It does NOT reimplement Hyprland's
-# lua config loading: stock `Hyprland --config file.lua` cannot parse the lua
-# config, so we exec the packaged `start-hyprland` that sets that up.
-set -euo pipefail
+# KOOMPI is a Hyprland-based desktop. This stamps the KOOMPI session identity and
+# keeps Hyprland running. Hyprland finds ~/.config/hypr/hyprland.lua itself; the
+# lua config is never passed with --config, which stock Hyprland cannot parse.
+#
+# It speaks start-hyprland's watchdog protocol (--watchdog-fd: "vax" once up,
+# "end" on a clean exit, "lock"/"unlock") and does three things differently:
+#
+# - A crash restarts the KOOMPI desktop, not Hyprland's safe mode. Safe mode is
+#   the stock example config, where Super+M (KOOMPI's media controls) exits the
+#   session: on 2026-11-03 a crash landed there and the next keypress logged the
+#   user out. Safe mode stays the fallback for a crash loop.
+# - Hyprland runs in a session of its own, with no controlling terminal. Under
+#   SDDM the whole desktop used to be tty1's foreground process group, so one
+#   SIGINT or hangup on tty1 took it all down. Hyprland 0.57 exits cleanly on
+#   SIGTERM only; SIGINT or SIGHUP kill it with no cleanup.
+# - Everything is logged to a file per session, with how Hyprland ended. SDDM
+#   truncates ~/.local/share/sddm/wayland-session.log at every login, which is
+#   where the evidence of the 2026-11-03 crashes went.
+#
+# Realtime scheduling is off unless KOOMPI_HYPRLAND_RT=1: an RT Hyprland that
+# overruns its 200 ms RLIMIT_RTTIME is SIGKILLed by the kernel with no core and
+# no log line anywhere it survives. KOOMPI_SESSION_WATCHDOG=0, any argument, or a
+# missing tool falls back to exec'ing start-hyprland as before.
+set -uo pipefail
 
 # Session identity. When launched from a display manager, DesktopNames in
 # koompi.desktop already sets XDG_CURRENT_DESKTOP; exporting here keeps the
@@ -26,11 +45,154 @@ for koompi_path in "$HOME/.local/share/koompi/npm/bin" "$HOME/.local/bin"; do
 done
 unset koompi_path
 
-launcher="${KOOMPI_HYPRLAND_LAUNCHER:-/usr/bin/start-hyprland}"
-if [[ ! -x "$launcher" ]]; then
-    echo "koompi-session: $launcher not found or not executable" >&2
-    echo "koompi-session: install the 'hyprland' package" >&2
-    exit 1
+# Hyprland --locked-cmd: a desktop restarted after a crash under the lock starts
+# locked, and this hands the lock to the shell's lock screen once the shell has
+# registered it (Hyprland's "lockscreen app died" screen until then), or to
+# hyprlock if the shell never comes up.
+if [[ "${1:-}" == --relock ]]; then
+    for ((i = 0; i < 150; i++)); do
+        if hyprctl globalshortcuts 2> /dev/null | grep -q '^quickshell:lock ->'; then
+            hyprctl dispatch 'hl.dsp.global("quickshell:lock")' > /dev/null 2>&1 && exit 0
+        fi
+        sleep 0.2
+    done
+    exec hyprlock
 fi
 
-exec "$launcher" "$@"
+[[ "${KOOMPI_HYPRLAND_RT:-0}" == 1 ]] || export HYPRLAND_NO_RT=1
+
+launcher="${KOOMPI_HYPRLAND_LAUNCHER:-/usr/bin/start-hyprland}"
+hyprland="${KOOMPI_HYPRLAND_BIN:-Hyprland}"
+
+legacy() {
+    if [[ ! -x "$launcher" ]]; then
+        echo "koompi-session: $launcher not found or not executable" >&2
+        echo "koompi-session: install the 'hyprland' package" >&2
+        exit 1
+    fi
+    exec "$launcher" "$@"
+}
+
+[[ $# -eq 0 && "${KOOMPI_SESSION_WATCHDOG:-1}" != 0 ]] || legacy "$@"
+for tool in "$hyprland" setsid setpriv mkfifo; do
+    command -v "$tool" > /dev/null 2>&1 || legacy
+done
+env --default-signal=INT true 2> /dev/null || legacy
+
+# One log per session, newest ten kept. Hyprland's stderr and that of everything
+# it launches lands here too, as it did in SDDM's wayland-session.log.
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/koompi/sessions"
+if mkdir -p "$log_dir" 2> /dev/null; then
+    log="$log_dir/session-$(date +%Y%m%d-%H%M%S)-$$.log"
+    if : >> "$log" 2> /dev/null; then
+        exec >> "$log" 2>&1
+        ls -1t "$log_dir"/session-*.log 2> /dev/null | tail -n +11 | while IFS= read -r old; do rm -f -- "$old"; done
+    fi
+fi
+
+note() { printf '%s koompi-session[%d]: %s\n' "$(date '+%F %T')" "$$" "$*" >&2; }
+
+runtime="${XDG_RUNTIME_DIR:-}"
+[[ -d "$runtime" && -w "$runtime" ]] || runtime="$(mktemp -d)" || legacy
+fifo="$runtime/koompi-session-$$.watchdog"
+rm -f "$fifo"
+mkfifo -m 600 "$fifo" || legacy
+# read-write, so neither open blocks and the read side never sees EOF
+exec {wd_read}<> "$fifo" {wd_write}> "$fifo"
+rm -f "$fifo"
+
+self="$(readlink -f -- "${BASH_SOURCE[0]}")"
+hl_pid=0
+stopping=0
+stop_at=0
+
+# Hyprland is a background job of this script, so bash would start it with
+# SIGINT and SIGQUIT ignored, and every app it launches would inherit that;
+# env resets both. setsid gives it a session of its own (a background job is
+# never a group leader, so setsid does not fork and $! is Hyprland). setpriv
+# makes it die with this script, as start-hyprland's child does.
+start() {
+    note "starting $hyprland $*"
+    setsid env --default-signal=INT,QUIT setpriv --pdeathsig KILL -- \
+        "$hyprland" --watchdog-fd "$wd_write" "$@" {wd_read}<&- < /dev/null &
+    hl_pid=$!
+}
+
+on_term() {
+    note "got SIGTERM, stopping Hyprland"
+    stopping=1
+    stop_at=$SECONDS
+    ((hl_pid > 0)) && kill -TERM "$hl_pid" 2> /dev/null
+}
+trap on_term TERM
+# These reach only this script now. Logged, so the next one shows up.
+for sig in INT HUP QUIT; do
+    # shellcheck disable=SC2064
+    trap "note 'got SIG$sig, ignored'" "$sig"
+done
+
+crashes=()
+safe=()
+locked=()
+is_locked=0
+while :; do
+    initialized=0 exiting=0
+    start "${safe[@]}" "${locked[@]}"
+    while :; do
+        if IFS= read -r -t 1 -u "$wd_read" msg; then
+            case "$msg" in
+                vax) initialized=1 ;;
+                end) exiting=1 ;;
+                lock) is_locked=1 ;;
+                unlock) is_locked=0 ;;
+            esac
+            continue
+        fi
+        kill -0 "$hl_pid" 2> /dev/null || break
+        if ((stopping && SECONDS - stop_at >= 10)); then
+            note "Hyprland did not stop in 10 s, killing it"
+            kill -KILL "$hl_pid" 2> /dev/null
+        fi
+    done
+    wait "$hl_pid"
+    status=$?
+    while IFS= read -r -t 0.05 -u "$wd_read" msg; do
+        case "$msg" in
+            end) exiting=1 ;;
+            lock) is_locked=1 ;;
+            unlock) is_locked=0 ;;
+        esac
+    done
+    if ((status > 128)); then
+        how="killed by SIG$(kill -l "$((status - 128))" 2> /dev/null || echo "$((status - 128))")"
+    else
+        how="exited with status $status"
+    fi
+    note "Hyprland $hl_pid $how (up: $initialized, clean exit: $exiting, locked: $is_locked)"
+
+    if ((stopping || exiting)); then
+        exit 0
+    fi
+    if ((!initialized)); then
+        note "Hyprland never came up; not restarting"
+        exit 1
+    fi
+
+    # A crash: restart the desktop. Three in ten minutes is a crash loop, so the
+    # next start is Hyprland's safe mode; five, and the session ends.
+    now=$SECONDS
+    recent=()
+    for t in "${crashes[@]}" "$now"; do
+        ((now - t < 600)) && recent+=("$t")
+    done
+    crashes=("${recent[@]}")
+    if ((${#crashes[@]} >= 5)); then
+        note "${#crashes[@]} crashes in ten minutes; ending the session"
+        exit 1
+    fi
+    safe=()
+    ((${#crashes[@]} >= 3)) && safe=(--safe-mode)
+    locked=()
+    ((is_locked)) && locked=(--locked --locked-cmd "$(printf '%q' "$self") --relock")
+    note "restarting Hyprland${safe[*]:+ in safe mode}${locked[*]:+, locked}"
+done

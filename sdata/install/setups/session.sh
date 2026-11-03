@@ -11,6 +11,16 @@ koompi_session_entry_is_ours() {
     return 1
 }
 
+# A /usr/bin launcher no package owns came from an older installer or a hand
+# install. Taking it for the package's left it unchanged for good: one machine
+# ran a July copy on 2026-11-03, without the crash handling shipped since.
+# Without pacman a package's copy cannot be told apart, so it is left alone.
+koompi_session_launcher_unpackaged() {
+    command -v pacman > /dev/null 2>&1 || return 1
+    pacman -Qqo "$1" > /dev/null 2>&1 && return 1
+    grep -q "koompi-session - launch the KOOMPI" "$1" 2>/dev/null
+}
+
 setup_system_session() {
     step "System login session"
 
@@ -25,8 +35,12 @@ setup_system_session() {
 
     if [[ -x /usr/bin/koompi-session ]]; then
         launcher=/usr/bin/koompi-session
-        install_launcher=false
-        ok "packaged /usr/bin/koompi-session present"
+        if koompi_session_launcher_unpackaged /usr/bin/koompi-session; then
+            warn "refreshing the unpackaged $launcher"
+        else
+            install_launcher=false
+            ok "packaged /usr/bin/koompi-session present"
+        fi
     fi
 
     if $install_launcher && [[ -e "$launcher" ]] \

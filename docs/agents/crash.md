@@ -84,3 +84,43 @@ whose click opens it with `xdg-open`; exit 3. It never routes the report to a
 remote model, and there is no flag that would make it. The user reading the
 report and choosing where to paste it is the only way its contents leave the
 machine.
+
+## When Hyprland itself dies
+
+A compositor death takes every window with it, and so far it also ended the
+session. `koompi-session` (`dots/.local/bin/koompi-session`) is the launcher a
+display manager runs. It keeps the desktop up with start-hyprland's watchdog
+protocol: `--watchdog-fd`, with "vax" once Hyprland is up, "end" on a clean
+exit, and "lock" and "unlock".
+
+- **What a crash does.** Hyprland is up and then dies without "end". The
+  launcher restarts it with the KOOMPI config, not in Hyprland's safe mode.
+  Safe mode loads the stock example config, where Super+M (KOOMPI's media
+  controls) exits the session.
+  - A crash while the session is locked restarts with `--locked
+    --locked-cmd "koompi-session --relock"`. That command waits for the
+    shell's `quickshell:lock` shortcut, dispatches it, and falls back to
+    `hyprlock` after 30 s.
+  - Three crashes in ten minutes start safe mode. Five end the session.
+  - A Hyprland that dies before "vax" is not restarted.
+- **Isolation.** Hyprland runs in a session of its own, with no controlling
+  terminal and SIGINT/SIGQUIT at their defaults.
+  - Under SDDM the whole desktop used to be tty1's foreground process group.
+    Hyprland 0.57 exits cleanly on SIGTERM only, so one SIGINT or hangup on
+    tty1 killed everything with no cleanup.
+  - The launcher logs SIGINT, SIGHUP and SIGQUIT and ignores them. On SIGTERM
+    it stops Hyprland, killing it after 10 s. Killing the launcher takes
+    Hyprland with it (`setpriv --pdeathsig`).
+- **Log.** Each session writes `$XDG_STATE_HOME/koompi/sessions/session-<date>-<pid>.log`,
+  and the newest ten are kept. It holds every start, how each Hyprland ended
+  ("killed by SIGKILL", "exited with status 0 (up: 1, clean exit: 1, ...)"),
+  and the stderr of everything Hyprland launched. SDDM's
+  `~/.local/share/sddm/wayland-session.log` is truncated at every login, which
+  is how the evidence of the 2026-11-03 crashes was lost.
+- **Realtime.** Off unless `KOOMPI_HYPRLAND_RT=1`. A realtime Hyprland that
+  runs 200 ms without blocking (RLIMIT_RTTIME) is SIGKILLed by the kernel,
+  with no core and no log line.
+- **Fallback.** `KOOMPI_SESSION_WATCHDOG=0`, any argument, or a missing
+  `setsid`/`setpriv`/`mkfifo` makes the launcher exec `start-hyprland` as before.
+- **Test.** `tests/test_session_watchdog.sh` drives the launcher against a fake
+  Hyprland.
