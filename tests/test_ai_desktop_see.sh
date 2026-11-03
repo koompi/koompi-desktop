@@ -238,7 +238,10 @@ sleep 1
 python3 -I "$work/drive.py" "$repo/dots/.config/quickshell/koompi/scripts/ai/desktop.py" "$work" see "$repo"
 SH
 
-env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY bash "$NESTED" bash "$tmp/inner.sh" "$tmp" "$REPO_ROOT"
+# no system bus: the driver refuses while logind says the session is locked, and the real
+# logind answers for the live seat
+env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/no-system-bus" \
+    bash "$NESTED" bash "$tmp/inner.sh" "$tmp" "$REPO_ROOT"
 rc=$?
 [[ $rc -eq 77 ]] && { echo "skip: the nested Hyprland could not start here"; exit 0; }
 [[ $rc -eq 0 ]] || fail "the desktop driver's see (exit $rc)"

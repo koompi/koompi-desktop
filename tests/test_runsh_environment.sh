@@ -60,3 +60,32 @@ grep -q 'test_probe_own.sh.*--its-own' <<<"$out" && fail "the record lists a tes
 [[ -z "$(ls -A "$T/tmp")" ]] || fail "run.sh left its scratch dir behind: $(ls -A "$T/tmp")"
 [[ "$(sort -u "$T/runtimes" | wc -l)" -eq 2 ]] || fail "the two tests did not get a runtime dir each: $(cat "$T/runtimes" 2>&1)"
 echo "run.sh environment ok"
+
+# what a test leaves running is found by its marker, named and stopped; a machine that sleeps stops the run
+mkdir -p "$T/second/tests"
+cp -- "$ROOT/tests/run.sh" "$T/second/tests/run.sh"
+cat > "$T/second/tests/test_a_leaves_one.sh" <<PROBE
+#!/usr/bin/env bash
+setsid sleep 300 < /dev/null > /dev/null 2>&1 &
+echo \$! > "$T/second/leftover"
+PROBE
+cat > "$T/second/tests/test_b_sleeps.sh" <<PROBE
+#!/usr/bin/env bash
+echo 8 > "$T/second/suspends"
+PROBE
+cat > "$T/second/tests/test_c_after.sh" <<PROBE
+#!/usr/bin/env bash
+: > "$T/second/c-ran"
+PROBE
+echo 7 > "$T/second/suspends"
+out="$(NO_COLOR=1 TMPDIR="$T/tmp" KOOMPI_RUNSH_SUSPEND_STATS="$T/second/suspends" bash "$T/second/tests/run.sh" 2>&1)"
+rc=$?
+left="$(cat "$T/second/leftover" 2> /dev/null)"
+[[ -n "$left" ]] || fail "the leaving probe did not run: $out"
+kill -0 "$left" 2> /dev/null && { kill "$left"; fail "a process a test left running was not stopped: $out"; }
+grep -q 'test_a_leaves_one.sh left 1 running, stopped: sleep(1)' <<<"$out" || fail "the leftover is not named: $out"
+grep -q 'test_c_after.sh' <<<"$out" && fail "the run went on after the machine slept: $out"
+[[ -e "$T/second/c-ran" ]] && fail "a test ran after the machine slept"
+grep -q 'slept during or before test_b_sleeps.sh' <<<"$out" || fail "the stop does not say where the machine slept: $out"
+[[ $rc -ne 0 ]] || fail "a run stopped by a sleep exited 0"
+echo "run.sh leftovers and sleep ok"

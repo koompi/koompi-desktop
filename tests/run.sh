@@ -44,6 +44,32 @@ else
     C_RED=''; C_GREEN=''; C_YELLOW=''; C_BOLD=''; C_RST=''
 fi
 
+# Every process a test starts carries this run's marker for that test, so whatever is still
+# running when the test returns (an orphaned nested Hyprland, a bus-activated at-spi2-registryd)
+# is found by its environment, named, and stopped, instead of piling up across runs.
+run_id="$(date +%s).$$"
+sweep() {
+    local marker="KOOMPI_RUNSH_RUN=$1" pids=() pid i
+    for pid in $(grep -lzx -- "$marker" /proc/[0-9]*/environ 2> /dev/null | cut -d/ -f3); do
+        [[ $pid != "$$" && $pid != "$BASHPID" ]] && pids+=("$pid")
+    done
+    ((${#pids[@]})) || return 0
+    printf '      run.sh: %s left %d running, stopped: %s\n' "$2" "${#pids[@]}" \
+        "$(for pid in "${pids[@]}"; do cat "/proc/$pid/comm" 2> /dev/null; done | sort | uniq -c | awk '{ printf "%s%s(%d)", sep, $2, $1; sep = " " }')"
+    kill -TERM "${pids[@]}" 2> /dev/null
+    for ((i = 0; i < 30; i++)); do
+        kill -0 "${pids[@]}" 2> /dev/null || return 0
+        sleep 0.1
+    done
+    kill -KILL "${pids[@]}" 2> /dev/null
+}
+
+# A suite that sleeps with the lid resumes mid-test against a machine that just woke (outputs
+# reconnecting, the live GPU busy again), and what runs from there is not a result. Stop instead.
+suspend_stats="${KOOMPI_RUNSH_SUSPEND_STATS:-/sys/power/suspend_stats/success}"
+sleeps() { cat "$suspend_stats" 2> /dev/null || echo 0; }
+slept_before="$(sleeps)"
+
 passed=0
 skipped=0
 failed=0
@@ -61,8 +87,9 @@ for test in "$TESTS_DIR"/test_*.sh; do
 
     # Invoked through bash rather than executed, so a test that arrived without
     # its executable bit is still run instead of being reported as a failure.
-    output="$(XDG_RUNTIME_DIR="$rt" KOOMPI_RUNSH_TEST="$name" bash "$test" 2>&1 < /dev/null)"
+    output="$(XDG_RUNTIME_DIR="$rt" KOOMPI_RUNSH_TEST="$name" KOOMPI_RUNSH_RUN="$run_id.$name" bash "$test" 2>&1 < /dev/null)"
     rc=$?
+    sweep "$run_id.$name" "$name"
     rm -rf "${rt:?}"
     if (( rc != 0 )); then
         printf '%s\n' "$output"
@@ -77,6 +104,12 @@ for test in "$TESTS_DIR"/test_*.sh; do
     else
         printf '%s  ok%s %s\n' "${C_GREEN}" "${C_RST}" "$name"
         passed=$((passed + 1))
+    fi
+    if [[ "$(sleeps)" != "$slept_before" ]]; then
+        printf '%srun.sh: the machine slept during or before %s; stopping, the rest would run on a machine waking up. Run again with the lid open.%s\n' "${C_RED}" "$name" "${C_RST}"
+        failed=$((failed + 1))
+        failures+=("(stopped: slept during $name)")
+        break
     fi
 done
 
