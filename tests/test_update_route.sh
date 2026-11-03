@@ -11,6 +11,9 @@ T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/home/.local/state/koompi" "$T/runtime"
 chmod 700 "$T/runtime"
+# the engine's defaults dumps go here, so the end can check none were left behind
+mkdir -p "$T/tmp"
+export TMPDIR="$T/tmp"
 
 cat > "$T/bin/pacman" <<STUB
 #!/usr/bin/env bash
@@ -294,5 +297,9 @@ rc=$?
 grep -q 'continuing (--yes)' <<<"$out" \
     || fail "--yes must be allowed to accept the missing snapshot: $out"
 [[ -e "$T/syu-ran" ]] || fail "--yes accepted the risk but no upgrade ran"
+
+# a dump that failed, or one a route change abandoned, used to stay in $TMPDIR for good
+left="$(find "$T/tmp" -maxdepth 1 -name 'koompi-p*' | wc -l)"
+[[ "$left" == 0 ]] || fail "the update left $left defaults dumps in TMPDIR"
 
 exit 0

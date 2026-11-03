@@ -518,16 +518,6 @@ update_packaged() {
     local before_versions after_versions
     before_versions="$(packaged_versions_now)"
 
-    # Defaults the user is running BEFORE the upgrade: the previously
-    # installed /etc/xdg tree is the exact baseline for the merge later.
-    local pre_dump="" had_snapshot=false
-    [[ -s "$DEFAULTS_SNAPSHOT" ]] && had_snapshot=true
-    if [[ -d "$(packaged_shell_tree)" ]]; then
-        pre_dump="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
-        dump_defaults "$(packaged_shell_tree)" "$pre_dump" \
-            || { warn "could not dump the pre-update defaults"; pre_dump=""; }
-    fi
-
     # btrfs installs only (koompi-snapshot itself no-ops elsewhere): a
     # pre-update snapshot so a bad upgrade has a rollback point. Checked
     # properly: koompi-snapshot used to abort before creating anything, and
@@ -543,8 +533,18 @@ update_packaged() {
         fi
     fi
 
+    # Defaults the user is running BEFORE the upgrade: the previously
+    # installed /etc/xdg tree is the exact baseline for the merge later.
+    local pre_dump="" had_snapshot=false
+    [[ -s "$DEFAULTS_SNAPSHOT" ]] && had_snapshot=true
+    if [[ -d "$(packaged_shell_tree)" ]]; then
+        pre_dump="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
+        dump_defaults "$(packaged_shell_tree)" "$pre_dump" \
+            || { warn "could not dump the pre-update defaults"; rm -f "$pre_dump"; pre_dump=""; }
+    fi
+
     run sudo pacman -Syu "${noconfirm[@]}" \
-        || die "pacman upgrade failed; fix that before reloading the session"
+        || { rm -f -- ${pre_dump:+"$pre_dump"}; die "pacman upgrade failed; fix that before reloading the session"; }
 
     # KOOMPI's own -git package (microtex) lives in the AUR, and pacman will
     # not rebuild it. Only bother if a helper is already there.
@@ -577,6 +577,7 @@ update_packaged() {
         [[ "$DRY_RUN"    == true ]] && args+=(--dry-run)
         [[ "$ASSUME_YES" == true ]] && args+=(--yes)
         UPDATE_ROUTE=from-git
+        rm -f -- ${pre_dump:+"$pre_dump"}
         setup_update "$repo" "${args[@]}"
         return 0
     fi
@@ -587,10 +588,9 @@ update_packaged() {
 
     local post_dump=""
     post_dump="$(mktemp "${TMPDIR:-/tmp}/koompi-post.XXXXXX")"
-    dump_defaults "$(packaged_shell_tree)" "$post_dump" || post_dump=""
+    dump_defaults "$(packaged_shell_tree)" "$post_dump" || { rm -f "$post_dump"; post_dump=""; }
     apply_defaults_migration "$pre_dump" "$post_dump" "$had_snapshot" || true
-    [[ -n "$post_dump" ]] && rm -f "$post_dump"
-    [[ -n "$pre_dump" ]] && rm -f "$pre_dump"
+    rm -f -- ${post_dump:+"$post_dump"} ${pre_dump:+"$pre_dump"}
     UPDATE_ROUTE=packaged
 }
 

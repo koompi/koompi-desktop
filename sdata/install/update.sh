@@ -244,7 +244,7 @@ run_update() {
         pre_defaults="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
         "$UPDATE_TOOL" dump-defaults \
             "$REPO_ROOT/dots/.config/quickshell/koompi" "$pre_defaults" \
-            || { warn "could not dump the pre-update defaults"; pre_defaults=""; }
+            || { warn "could not dump the pre-update defaults"; rm -f "$pre_defaults"; pre_defaults=""; }
     elif [[ ! -x "$UPDATE_TOOL" ]]; then
         warn "no update engine at $UPDATE_TOOL; config default changes cannot be migrated this run"
     fi
