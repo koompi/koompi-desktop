@@ -138,10 +138,11 @@ Item {
     // Scroll to switch workspaces
     WheelHandler {
         onWheel: (event) => {
+            // desk_walk (hypr/hyprland/lib/init.lua) stops at the ends, like the swipe
             if (event.angleDelta.y < 0)
-                Hyprland.dispatch(`hl.dsp.focus({workspace = "r+1"})`);
+                Hyprland.dispatch(`desk_walk(1)`);
             else if (event.angleDelta.y > 0)
-                Hyprland.dispatch(`hl.dsp.focus({workspace = "r-1"})`);
+                Hyprland.dispatch(`desk_walk(-1)`);
         }
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     }

@@ -17,6 +17,7 @@ There is no setting up to do.
 
 On a touchpad, four fingers left or right walks between desks.
 Scrolling the wheel over the numbers at the top of the screen does the same.
+Walking stops at the ends: past your last desk there is one empty desk to start something new, and no further.
 
 The top strip shows the desks you are using, plus the one you are on, plus the next free desk (hover it and it says "New desk").
 A desk with an app on it shows that app's icon; an empty one shows its number.

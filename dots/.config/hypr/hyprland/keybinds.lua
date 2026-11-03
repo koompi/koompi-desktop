@@ -289,24 +289,24 @@ end
 for i = 1, 4 do
     local key = { "SUPER + SHIFT + mouse_", "SUPER + ALT + mouse_" }
     local keycombos = { key[1] .. "up", key[1] .. "down", key[2] .. "up", key[2] .. "down" }
-    local prefix = { "r-", "r+", "r-", "r+" }
+    local prefix = { -1, 1, -1, 1 }
     local descdir = { "left", "right", "left", "right" }
-    hl.bind(keycombos[i], hl.dsp.window.move({ workspace = prefix[i] .. "1" }),
+    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i], true)) end,
         { description = "Window: Send to workspace " .. descdir[i] })
 end
 
 --#/# bind = SUPER+SHIFT, Page_↑/↓,, -- Send to workspace left/right
 for i = 1, 2 do
     local keydirs = { "Up", "Down" }
-    local prefix = { "r-", "r+" }
+    local prefix = { -1, 1 }
     local descdir = { "left", "right" }
-    hl.bind("SUPER + SHIFT + Page_" .. keydirs[i], hl.dsp.window.move({ workspace = prefix[i] .. "1" }), {description = "Window: Send to workspace " .. descdir[i]})
+    hl.bind("SUPER + SHIFT + Page_" .. keydirs[i], function() hl.dispatch(desk_walk(prefix[i], true)) end, {description = "Window: Send to workspace " .. descdir[i]})
 end
 for i = 1, 4 do
     local key = { "SUPER + ALT + Page_", "CTRL + SUPER + SHIFT + " }
     local keycombos = { key[1] .. "down", key[1] .. "up", key[2] .. "Right", key[2] .. "Left" }
-    local prefix = { "r+", "r-", "r+", "r-" }
-    hl.bind(keycombos[i], hl.dsp.window.move({ workspace = prefix[i] .. "1" })) -- # [hidden]
+    local prefix = { 1, -1, 1, -1 }
+    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i], true)) end) -- # [hidden]
 end
 
 hl.bind("SUPER + ALT + S",
@@ -339,9 +339,9 @@ end
 --#/# bind = CTRL+SUPER+ALT, ←/→,, -- # [hidden] Focus busy left/right
 for i = 1, 2 do
     local keys = { "Left", "Right" }
-    local prefix = { "r-", "r+" }
+    local prefix = { -1, 1 }
     local descdir = { "left", "right" }
-    hl.bind("CTRL + SUPER + " .. keys[i], hl.dsp.focus({ workspace = prefix[i] .. "1" }), {description = "Workspace: Focus " .. descdir[i]})
+    hl.bind("CTRL + SUPER + " .. keys[i], function() hl.dispatch(desk_walk(prefix[i])) end, {description = "Workspace: Focus " .. descdir[i]})
 end
 for i = 1, 2 do
     local keys = { "Left", "Right" }
@@ -352,18 +352,18 @@ end
 for i = 1, 4 do
     local key = { "SUPER + Page_Down", "SUPER + Page_Up" }
     local keycombos = { key[1], key[2], "CTRL + " .. key[1], "CTRL + " .. key[2] }
-    local prefix = { "r+", "r-", "r+", "r-" }
+    local prefix = { 1, -1, 1, -1 }
     local descdir = { "right", "left", "right", "left" }
-    hl.bind(keycombos[i], hl.dsp.focus({ workspace = prefix[i] .. "1" }),
+    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i])) end,
         { description = "Workspace: Focus " .. descdir[i] })
 end
 --#/# bind = SUPER, Scroll ↑/↓,, -- Focus left/right
 for i = 1, 4 do
     local key = { "SUPER + mouse_down", "SUPER + mouse_up" }
     local keycombos = { key[1], key[2], "CTRL + " .. key[1], "CTRL + " .. key[2] }
-    local prefix = { "+", "-", "r+", "r-" }
+    local prefix = { 1, -1, 1, -1 }
     local descdir = { "right", "left", "right", "left" }
-    hl.bind(keycombos[i], hl.dsp.focus({ workspace = prefix[i] .. "1" }),
+    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i])) end,
         { description = "Workspace: Focus " .. descdir[i] })
 end
 --## Special
@@ -371,9 +371,9 @@ hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("special"), { description =
 hl.bind("SUPER + mouse:275", hl.dsp.workspace.toggle_special("special"), { description = "Scratchpad: Toggle" })
 for i = 1, 4 do
     local key = { "BracketLeft", "BracketRight", "Up", "Down" }
-    local prefix = { "-1", "+1", "r-5", "r+5" }
+    local prefix = { -1, 1, -5, 5 }
     local desc = { "Focus left", "Focus right", "Jump 5 left", "Jump 5 right" }
-    hl.bind("CTRL + SUPER + " .. key[i], hl.dsp.focus({ workspace = prefix[i] }), { description = "Workspace: " .. desc[i] })
+    hl.bind("CTRL + SUPER + " .. key[i], function() hl.dispatch(desk_walk(prefix[i])) end, { description = "Workspace: " .. desc[i] })
 end
 
 --##! Virtual machines

@@ -55,11 +55,13 @@ hl.gesture({
 })
 
 hl.config({
-    -- The 4-finger swipe walks numeric neighbours (r+1/r-1) instead of cycling
-    -- only the open workspaces, so every workspace is reachable by swiping,
-    -- the same way the bar's scroll wheel already behaves.
+    -- The 4-finger swipe walks the desks that exist on this screen (m+1/m-1),
+    -- then one empty desk past the last, and stops there and at the first. With
+    -- r+1 it ran on through empty desks forever. Keys and the bar's wheel walk
+    -- the same way through desk_walk in lib/init.lua.
     gestures = {
-        workspace_swipe_use_r = true,
+        workspace_swipe_use_r = false,
+        workspace_swipe_create_new = true,
         -- Gearing: px of finger travel that equals one full workspace. The 300
         -- default throws the whole screen across on a small movement, which at
         -- 60Hz lands as a few huge per-frame jumps. 450 tracks the finger at
