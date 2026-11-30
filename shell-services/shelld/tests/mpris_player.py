@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A fixture MPRIS player for test_shelld.py, the shape tests/test_media_empty_state.sh uses.
+"""A fixture MPRIS player for test_shelld.py.
 
 It owns org.mpris.MediaPlayer2.fixture on whatever session bus it is started on, prints
 `ready` once the name is held, and takes one command per stdin line: `pause`, `play`,

@@ -12,9 +12,9 @@ Canvas { // Visualizer
     property int smoothing: 2
     property bool live: true
     property color color: Appearance.m3colors.m3primary
-    // The media popup draws this over album art, where 0.15 is all it can take
-    // before it fights the artwork. On the bar there is no art underneath and the
-    // strip is small, so it needs more to register at all.
+    // Over album art 0.15 is all it can take before it fights the artwork. The
+    // bar's strip has no art underneath and is small, so it sets more to
+    // register at all.
     property real fillAlpha: 0.15
     property real blurAmount: 1
 

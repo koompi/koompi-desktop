@@ -9,7 +9,7 @@
 # "end" on a clean exit, "lock"/"unlock") and does three things differently:
 #
 # - A crash restarts the KOOMPI desktop, not Hyprland's safe mode. Safe mode is
-#   the stock example config, where Super+M (KOOMPI's media controls) exits the
+#   the stock example config, where Super+M (KOOMPI's island key) exits the
 #   session: on 2026-11-03 a crash landed there and the next keypress logged the
 #   user out. Safe mode stays the fallback for a crash loop.
 # - Hyprland runs in a session of its own, with no controlling terminal. Under
