@@ -27,6 +27,7 @@ the protocol can grow without a version bump.
 | `brightness` | `koompi-brightness` | `Brightness.qml` |
 | `bluetooth` | `koompi-bluetooth` | `BluetoothStatus.qml` |
 | `mpris` | `koompi-mpris` | the island's `MediaClock.qml`, `Lyrics` |
+| `lyrics` | `koompi-lyrics` | the island's `Lyrics` |
 
 The other four crates get a `service` name here as each is wired up. A consumer that asks
 for one that is not compiled in gets `unknown_service`, never silence.
@@ -161,7 +162,8 @@ below 1 is clamped, not rejected. A service takes it only if it has a rate to ta
 waits before querying what an event invalidated, and `power` currently derives its own
 from `save_on_battery` and ignores this. `mpris` has no poll; the factor stretches only
 its retry on a player that took its bus name before exporting its object, and is taken
-when the service connects. The reply is `ok` either way, because whether a
+when the service connects. `lyrics` has no poll either: its line changes run on a timer
+set for the moment the next line starts. The reply is `ok` either way, because whether a
 given service polls is not the caller's business.
 
 ### `hyprland` commands
@@ -312,6 +314,39 @@ was, and `read_position` is how a consumer catches up with it.
 
 The crate also carries play, pause, stop, volume, loop, shuffle, rate, raise, quit and
 pinning the active player. They are not on the wire until a consumer needs them.
+
+### `lyrics` commands
+
+| cmd | arguments | effect |
+|---|---|---|
+| `configure` | `online` boolean | whether a track with no lyrics on this computer may be looked up online. Needs no track |
+| `lookup` | | looks up the current track once, whatever `online` says |
+| `forget` | | deletes the current track's cache entry, lyrics or not-found, and finds its lyrics again |
+
+`online` is false whenever the service starts: at `subscribe`, and again when it comes
+back after an `unavailable`. The daemon keeps no setting, so the consumer sends
+`configure` with the user's choice after every `subscribe`, and again on the first
+`lyrics` `state` that follows an `unavailable`. Until it does, a track with nothing
+local stays `needs_consent`. Turning `online` on while the current track is `needs_consent` starts
+that track's lookup at once. Turning it off stops the next lookup, not one under way.
+
+`lookup` is consent for one track: the control a consumer shows on `needs_consent`,
+`not_found` or `offline`. On those it runs a lookup even when the cache remembers a
+not-found. On `local`, `cached`, `online` or `searching` it does nothing and replies
+`ok`.
+
+`forget` deletes `<key>.lrc` and `<key>.none` (see the cache, below) for the current
+track and resolves it again: its `.lrc` beside the file if there is one, else, with
+`online` on, a fresh lookup, else `needs_consent`.
+
+`ok` means the command was taken, not that lyrics were found. The outcome arrives as a
+`state`: `searching`, then `online`, `not_found` or `offline`.
+
+| code | |
+|---|---|
+| `bad_request` | `configure` without a boolean `online`; `lookup` or `forget` while `track` is null; `lookup` on a track without both a title and an artist |
+| `unavailable` | the service stopped between the command arriving and running |
+| `unknown_command` | any other `cmd`, including one meant for `mpris` |
 
 ## `network` state
 
@@ -714,3 +749,85 @@ sends no `state` at all.
 `at_ms` is wall clock, so it is compared with `Date.now()` and not with a monotonic
 clock. Across a suspend a player still claiming to play has not moved while the wall
 clock has; a consumer that sees the seat resume sends `read_position`.
+
+## `lyrics` state
+
+| field | type | |
+|---|---|---|
+| `track` | object, optional | the track the lyrics are for, below. Null when `status` is `none` |
+| `status` | string | below |
+| `synced` | boolean | the lines carry times. False for plain lyrics and whenever `lines` is empty |
+| `lines` | array of line | in display order. Empty unless `status` is `local`, `cached` or `online` |
+| `index` | integer | the current line, `-1` before the first, with no lines, and always for plain lyrics |
+| `source` | string, optional | `sidecar`, `cache` or `lrclib`, where `lines` came from. Null when `lines` is empty |
+
+| status | |
+|---|---|
+| `none` | nothing is playing, or the active player names neither a title nor a url |
+| `local` | from the `.lrc` beside the track: its `file://` url, percent-decoded, with the extension replaced by `.lrc`. `source` is `sidecar` |
+| `cached` | from an earlier lookup, read from the cache. `source` is `cache` |
+| `online` | just looked up, and written to the cache. `source` is `lrclib` |
+| `searching` | a lookup is under way |
+| `needs_consent` | nothing on this computer, and `online` is false. Nothing has been sent |
+| `not_found` | the lookup found none, or the cache remembers that it did, or the track has no `.lrc` and lacks the title and artist a lookup needs |
+| `offline` | the lookup failed: curl could not run or connect, no answer in 10 s, or any answer but 200 and 404 (429 and 5xx included). Not remembered; `lookup` tries again |
+
+Local comes first, then the cache, then the network: a track with lines in an `.lrc`
+beside it is never looked up, whatever `online` says. An empty `.lrc` counts as none.
+
+### track object
+
+| field | type | |
+|---|---|---|
+| `bus_name` | string | the player followed, always `mpris`'s `active` |
+| `title` | string, optional | `xesam:title` |
+| `artist` | string, optional | the first of the player's `artists`, the only one a lookup sends |
+| `length_us` | integer, optional | `mpris:length` |
+
+### line object
+
+| field | type | |
+|---|---|---|
+| `t_ms` | integer, optional | when the line starts, milliseconds into the track, with the file's `[offset:]` applied. Null in plain lyrics |
+| `text` | string | the line, trimmed, in the file's own script (Khmer is passed through untouched). `""` is a timed rest |
+
+Lyrics are LRC. `[mm:ss.xx]` and `[mm:ss.xxx]` both read as milliseconds; a line with
+several tags is repeated at each; `[offset:+ms]` shows every line that much sooner and
+a negative one later; other `[key:value]` headers are dropped; a line whose time tag is
+malformed is dropped; `lines` is sorted by `t_ms`. A file with no time tags at all is
+plain lyrics: its lines in order, `synced` false, `t_ms` null and `index` -1. CRLF and a
+byte-order mark are read like plain newlines, and a file that is not UTF-8 is read with
+U+FFFD for what is not.
+
+The lyrics follow the `mpris` service's `active` player over the same session bus
+connection and the same anchors: subscribing to both opens one connection, and
+subscribing to `lyrics` alone opens it too. `lyrics` is `unavailable` exactly when, and
+for the same `reason`, as `mpris` would be: `no_bus` without a session bus,
+`disconnected` on losing it.
+
+`index` moves on a timer the daemon sets for the moment the next line starts, from the
+anchor, and sets again whenever the anchor moves: play, pause, a new track, `Seeked`, a
+`read_position`. A line change is one `state`, at most the debounce (100 ms) after the
+line starts. Nothing is emitted between lines, while paused, or after the last line.
+Every such `state` carries `lines` again, as every snapshot does. A consumer that wants
+the line to the frame computes it from `mpris`'s anchor and `t_ms`.
+
+Lookups are kept in `$XDG_CACHE_HOME/koompi/lyrics/`, else `~/.cache/koompi/lyrics/`:
+`<key>.lrc` holds the lyrics as they came, and `<key>.none` the Unix second a lookup
+found none, which is believed for 7 days. The key is a hash of the first artist and the
+title, with case and runs of whitespace folded, and the length rounded to the second.
+
+**Consent.** The daemon reaches the network for lyrics in exactly two cases: a `lookup`,
+for the track current when it arrives, and `configure` with `online` true, for every
+track after it that has nothing on this computer. Without one of them no process is
+started and no socket opened, and the state says `needs_consent`. A lookup is one HTTPS
+GET to LRCLIB's `/api/get`, whose URL is the single constant `ENDPOINT` in
+`lyrics/src/online.rs`, made by `curl -q --proto =https` so no `~/.curlrc` can add to
+it. It sends `track_name` (the title), `artist_name` (the first artist), `album_name`
+when the player names an album, and `duration` (the length in whole seconds, when it is
+1 to 3600), and nothing else: no path or url, no other artist, no player, no account.
+The User-Agent is `koompi-lyrics/<version> (https://github.com/koompi/koompi-desktop)`,
+the same on every install, because LRCLIB asks clients to name themselves. A track
+change or an `unsubscribe` kills a lookup under way, and its answer is neither shown nor
+cached. `KOOMPI_LYRICS_FETCH` names a program to run instead of `curl`, with the same
+arguments; the tests use it, and nothing in them reaches the network.

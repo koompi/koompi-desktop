@@ -22,7 +22,12 @@ seat by construction:
 `mpris` is the exception, because it reads the session bus and a player started on the
 live one would turn up in the desktop's own media controls. Its cases rerun this file
 under `dbus-run-session` with tests/private-bus.conf beside the fixture player in
-mpris_player.py, and never see the live session bus.
+mpris_player.py, and never see the live session bus. `lyrics` follows `mpris`, so its
+cases run there too.
+
+Nothing here reaches the network. Every daemon runs with KOOMPI_LYRICS_FETCH set to
+`false`, or to a stub that records its arguments and prints a canned answer, and with
+XDG_CACHE_HOME in a directory of its own that goes when it closes.
 
 Run: SHELLD=./target/debug/koompi-shelld python3 shelld/tests/test_shelld.py
 """
@@ -36,6 +41,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHELLD = os.environ.get(
@@ -62,6 +68,7 @@ class Daemon:
     def __init__(self, **env):
         self.lines = []
         self.lock = threading.Lock()
+        self.cache = tempfile.mkdtemp(prefix="shelld-cache-")
         self.proc = subprocess.Popen(
             [SHELLD],
             stdin=subprocess.PIPE,
@@ -69,7 +76,7 @@ class Daemon:
             stderr=subprocess.DEVNULL,
             text=True,
             bufsize=1,
-            env={**os.environ, **env},
+            env={**os.environ, "KOOMPI_LYRICS_FETCH": "false", "XDG_CACHE_HOME": self.cache, **env},
         )
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
@@ -114,7 +121,10 @@ class Daemon:
             return self.proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.proc.kill()
+            self.proc.wait()
             return None
+        finally:
+            shutil.rmtree(self.cache, ignore_errors=True)
 
 
 def is_state(service):
@@ -651,9 +661,10 @@ def show(label, message):
     print("  %-8s %s" % (label, json.dumps(message, sort_keys=True)))
 
 
-def start_fixture():
+def start_fixture(track=None):
+    """The fixture player, on `track` (see mpris_player.py) if one is given."""
     player = subprocess.Popen(
-        [sys.executable, "-I", PLAYER_FIXTURE],
+        [sys.executable, "-I", PLAYER_FIXTURE] + ([json.dumps(track)] if track else []),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
@@ -828,6 +839,447 @@ def mpris_commands(daemon, paused):
         check(got == expected, "%s %s answers %s (got %s)" % (request["cmd"], request.get("player", ""), expected, got))
 
 
+LYRICS_ANSWER = {
+    "id": 1,
+    "trackName": "Song A",
+    "artistName": "Artist A",
+    "instrumental": False,
+    "plainLyrics": "ខ្ញុំស្រលាញ់អ្នក\nsecond line",
+    "syncedLyrics": "[00:00.00]ខ្ញុំស្រលាញ់អ្នក\n[00:05.00]second line",
+}
+NO_LYRICS = {
+    "track": None,
+    "status": "none",
+    "synced": False,
+    "lines": [],
+    "index": -1,
+    "source": None,
+}
+
+
+class FetchStub:
+    """A program in curl's place. It appends its arguments to `runs`, one tab-separated
+    line per run, and prints the canned answer with the HTTP status after it, as curl's
+    --write-out does."""
+
+    def __init__(self, answer, code=200):
+        self.dir = tempfile.mkdtemp(prefix="shelld-fetch-")
+        self.program = os.path.join(self.dir, "fetch")
+        with open(os.path.join(self.dir, "answer"), "w", encoding="utf-8") as out:
+            out.write("%s\n%d" % (json.dumps(answer, ensure_ascii=False), code))
+        with open(self.program, "w", encoding="utf-8") as out:
+            out.write(
+                '#!/bin/sh\nhere=$(dirname "$0")\n'
+                "(IFS='\t'; printf '%s\\n' \"$*\") >> \"$here/runs\"\n"
+                'cat "$here/answer"\n'
+            )
+        os.chmod(self.program, 0o755)
+
+    def runs(self):
+        try:
+            with open(os.path.join(self.dir, "runs"), encoding="utf-8") as runs:
+                return [line.rstrip("\n").split("\t") for line in runs]
+        except FileNotFoundError:
+            return []
+
+    def close(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def sent(run):
+    """The name=value pairs one fetch was given to send."""
+    return [run[i + 1] for i, arg in enumerate(run[:-1]) if arg == "--data-urlencode"]
+
+
+def lyrics_states(daemon, since):
+    return [m for m in daemon.seen()[since:] if is_state("lyrics")(m)]
+
+
+def lyrics_wait(daemon, predicate, since=0, timeout=10.0):
+    """(log index, message) of the first lyrics state after `since` whose state passes
+    `predicate`, or (None, None)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        for index, message in enumerate(daemon.seen()[since:], since):
+            if is_state("lyrics")(message) and predicate(message["state"]):
+                return index, message
+        time.sleep(0.05)
+    return None, None
+
+
+def titled(title, status):
+    return lambda state: (state.get("track") or {}).get("title") == title and state.get(
+        "status"
+    ) == status
+
+
+def ok(reply):
+    return reply is not None and reply.get("ok") is True
+
+
+def file_url(path):
+    return "file://" + urllib.parse.quote(path)
+
+
+def test_lyrics_with_no_player_is_none_and_commands_need_a_track():
+    daemon = Daemon()
+    _, hello = daemon.wait_for(lambda m: m.get("type") == "hello", timeout=10)
+    check(hello is not None and "lyrics" in hello.get("services", []), "hello.services lists lyrics")
+
+    daemon.send(cmd="lookup", id=289, service="lyrics")
+    reply = daemon.reply_to(289, timeout=10)
+    check(reply is not None and reply.get("error") == "not_subscribed", "lyrics is inert until subscribed")
+
+    daemon.send(cmd="subscribe", id=290, services=["lyrics"])
+    check(ok(daemon.reply_to(290, timeout=15)), "subscribe lyrics is accepted")
+    _, message = daemon.wait_for(is_start("lyrics"), timeout=1)
+    check(
+        message is not None and message["type"] == "state" and message["state"] == NO_LYRICS,
+        "nothing playing is a state with no track (got %s)" % message,
+    )
+
+    for request_id, request, expected in (
+        (291, dict(cmd="lookup"), "bad_request"),
+        (292, dict(cmd="forget"), "bad_request"),
+        (293, dict(cmd="configure"), "bad_request"),
+        (294, dict(cmd="configure", online="yes"), "bad_request"),
+        (295, dict(cmd="seek", offset_us=1), "unknown_command"),
+        (296, dict(cmd="configure", online=False), None),
+    ):
+        daemon.send(id=request_id, service="lyrics", **request)
+        reply = daemon.reply_to(request_id, timeout=10)
+        got = (None if reply.get("ok") else reply.get("error")) if reply else "no reply"
+        check(got == expected, "lyrics %s answers %s (got %s)" % (request, expected or "ok", got))
+    daemon.close()
+
+
+def test_lyrics_without_a_session_bus_is_unavailable_like_mpris():
+    runtime = tempfile.mkdtemp(prefix="shelld-nobus-")
+    try:
+        daemon = Daemon(
+            DBUS_SESSION_BUS_ADDRESS="unix:path=" + os.path.join(runtime, "no-bus"),
+            XDG_RUNTIME_DIR=runtime,
+        )
+        daemon.send(cmd="subscribe", id=297, services=["mpris", "lyrics"])
+        daemon.reply_to(297, timeout=15)
+        _, mpris = daemon.wait_for(is_start("mpris"), timeout=1)
+        _, lyrics = daemon.wait_for(is_start("lyrics"), timeout=1)
+        check(
+            lyrics is not None
+            and lyrics["type"] == "unavailable"
+            and lyrics.get("reason") == "no_bus"
+            and mpris is not None
+            and lyrics.get("reason") == mpris.get("reason"),
+            "no session bus is lyrics unavailable with mpris's reason (got %s)" % lyrics,
+        )
+        daemon.close()
+    finally:
+        shutil.rmtree(runtime, ignore_errors=True)
+
+
+def test_lyrics_wait_for_consent_and_a_lookup_runs_once():
+    stub = FetchStub(LYRICS_ANSWER)
+    music = tempfile.mkdtemp(prefix="shelld-music-")
+    song_a = {
+        "title": "Song A",
+        "artists": ["Artist A", "Guest"],
+        "album": "Album A",
+        "length_us": 200_000_000,
+        "url": file_url(os.path.join(music, "private name.flac")),
+        "position_us": 0,
+    }
+    player = start_fixture(dict(song_a, playing=False))
+    check(player is not None, "the fixture player took its name on the private bus")
+    daemon = Daemon(KOOMPI_LYRICS_FETCH=stub.program) if player else None
+    try:
+        if daemon:
+            lyrics_consent(daemon, player, stub, song_a)
+    finally:
+        if daemon:
+            daemon.close()
+        if player and player.poll() is None:
+            player.kill()
+            player.wait()
+        stub.close()
+        shutil.rmtree(music, ignore_errors=True)
+
+
+def lyrics_consent(daemon, player, stub, song_a):
+    daemon.send(cmd="subscribe", id=300, services=["lyrics"])
+    check(ok(daemon.reply_to(300, timeout=15)), "subscribe lyrics is accepted")
+    _, first = lyrics_wait(daemon, lambda state: True, timeout=1)
+    if first is None:
+        check(False, "a lyrics state answers the subscribe")
+        return
+    show("consent", first)
+    state = first["state"]
+    check(
+        state["status"] == "needs_consent"
+        and (state["lines"], state["index"], state["source"], state["synced"]) == ([], -1, None, False),
+        "a track with nothing on this computer waits for consent",
+    )
+    check(
+        state["track"]
+        == {"bus_name": FIXTURE_BUS, "title": "Song A", "artist": "Artist A", "length_us": 200_000_000},
+        "the track carries the first artist only (got %s)" % state["track"],
+    )
+    time.sleep(1.0)
+    check(stub.runs() == [], "no fetch ran before consent")
+
+    since = len(daemon.seen())
+    daemon.send(cmd="lookup", id=301, service="lyrics")
+    check(ok(daemon.reply_to(301, timeout=10)), "lookup is accepted")
+    _, found = lyrics_wait(daemon, titled("Song A", "online"), since)
+    check(found is not None, "lookup finds the lyrics online")
+    if found is None:
+        return
+    show("lookup", found)
+    state = found["state"]
+    check(
+        state["source"] == "lrclib"
+        and state["synced"] is True
+        and state["lines"]
+        == [{"t_ms": 0, "text": "ខ្ញុំស្រលាញ់អ្នក"}, {"t_ms": 5000, "text": "second line"}]
+        and state["index"] == 0,
+        "the synced lyrics arrive as lines, Khmer intact, at line 0",
+    )
+    runs = stub.runs()
+    check(len(runs) == 1, "the lookup ran the fetch once (ran %d)" % len(runs))
+    if runs:
+        check(
+            sent(runs[0])
+            == ["track_name=Song A", "artist_name=Artist A", "album_name=Album A", "duration=200"],
+            "it sent the title, first artist, album and length and nothing else (got %s)"
+            % sent(runs[0]),
+        )
+        check(
+            runs[0][-1].startswith("https://")
+            and not any("file:" in arg or "private" in arg for arg in runs[0]),
+            "to the one endpoint, with nothing of the file's path",
+        )
+
+    tell(player, "track " + json.dumps({"title": "Song B", "artists": ["Artist B"], "length_us": 100_000_000}))
+    check(
+        lyrics_wait(daemon, titled("Song B", "needs_consent"), since)[1] is not None,
+        "the next unknown track waits for consent again",
+    )
+    since = len(daemon.seen())
+    tell(player, "track " + json.dumps(song_a))
+    _, replay = lyrics_wait(daemon, lambda state: (state.get("track") or {}).get("title") == "Song A", since)
+    check(
+        replay is not None
+        and replay["state"]["status"] == "cached"
+        and replay["state"]["source"] == "cache"
+        and replay["state"]["lines"] == found["state"]["lines"],
+        "replaying the track reads the cache (got %s)" % (replay or {}).get("state"),
+    )
+    check(len(stub.runs()) == 1, "and does not run the fetch again")
+
+    lyrics_online(daemon, player, stub)
+
+
+def lyrics_online(daemon, player, stub):
+    daemon.send(cmd="configure", id=302, service="lyrics", online=True)
+    check(ok(daemon.reply_to(302, timeout=10)), "configure online true is accepted")
+    since = len(daemon.seen())
+    tell(player, "track " + json.dumps({"title": "Song C", "artists": ["Artist C"], "length_us": 150_000_000}))
+    _, online = lyrics_wait(daemon, titled("Song C", "online"), since)
+    check(online is not None, "with online on, a new unknown track is looked up by itself")
+    check(len(stub.runs()) == 2, "once (ran %d in all)" % len(stub.runs()))
+
+    daemon.send(cmd="forget", id=303, service="lyrics")
+    check(ok(daemon.reply_to(303, timeout=10)), "forget is accepted")
+    deadline = time.time() + 10
+    while time.time() < deadline and len(stub.runs()) < 3:
+        time.sleep(0.05)
+    check(len(stub.runs()) == 3, "forget drops the cached copy, so online on looks it up again")
+
+    daemon.send(cmd="configure", id=304, service="lyrics", online=False)
+    check(ok(daemon.reply_to(304, timeout=10)), "configure online false is accepted")
+    since = len(daemon.seen())
+    tell(player, "track " + json.dumps({"title": "Song D", "artists": ["Artist D"]}))
+    check(
+        lyrics_wait(daemon, titled("Song D", "needs_consent"), since)[1] is not None,
+        "with online off again, the next track waits for consent",
+    )
+    time.sleep(0.5)
+    check(len(stub.runs()) == 3, "and nothing more ran (ran %d in all)" % len(stub.runs()))
+
+
+def test_lyrics_from_a_sidecar_follow_the_position():
+    music = tempfile.mkdtemp(prefix="shelld-music-")
+    folder = os.path.join(music, "ចម្រៀង my music")
+    os.makedirs(folder)
+    with open(os.path.join(folder, "song one.lrc"), "w", encoding="utf-8") as lrc:
+        lrc.write("[ti:Song S]\n[00:00.00]ខ្ញុំ\n[00:01.50]two\n[00:03.00]three\n")
+    stub = FetchStub(LYRICS_ANSWER)
+    player = start_fixture(
+        {
+            "title": "Song S",
+            "artists": ["Artist S"],
+            "url": file_url(os.path.join(folder, "song one.flac")),
+            "length_us": 200_000_000,
+            "position_us": 0,
+            "playing": False,
+        }
+    )
+    check(player is not None, "the fixture player took its name on the private bus")
+    daemon = Daemon(KOOMPI_LYRICS_FETCH=stub.program) if player else None
+    try:
+        if daemon:
+            lyrics_follow(daemon, player, stub)
+    finally:
+        if daemon:
+            daemon.close()
+        if player and player.poll() is None:
+            player.kill()
+            player.wait()
+        stub.close()
+        shutil.rmtree(music, ignore_errors=True)
+
+
+def line_change(daemon, since, index, label):
+    """Waits for line `index` to become current, and checks it came as the one state
+    since `since`. Returns its (log index, message)."""
+    at, message = lyrics_wait(daemon, lambda state: state.get("index") == index, since, timeout=6)
+    check(message is not None, "%s: line %d becomes current" % (label, index))
+    if message is None:
+        return None, None
+    states = [m for m in lyrics_states(daemon, since) if m["serial"] <= message["serial"]]
+    check(len(states) == 1, "%s: as the one state since (got %d)" % (label, len(states)))
+    return at, message
+
+
+def lyrics_follow(daemon, player, stub):
+    daemon.send(cmd="subscribe", id=320, services=["lyrics"])
+    daemon.reply_to(320, timeout=15)
+    _, first = lyrics_wait(daemon, lambda state: True, timeout=1)
+    state = first["state"] if first else {}
+    check(
+        state.get("status") == "local"
+        and state.get("source") == "sidecar"
+        and state.get("synced") is True
+        and [line["text"] for line in state.get("lines", [])] == ["ខ្ញុំ", "two", "three"]
+        and [line["t_ms"] for line in state.get("lines", [])] == [0, 1500, 3000]
+        and state.get("index") == 0,
+        "the .lrc beside a file in a Khmer-named folder is local lyrics at line 0 (got %s)" % state,
+    )
+    daemon.send(cmd="configure", id=321, service="lyrics", online=True)
+    daemon.reply_to(321, timeout=10)
+
+    since = len(daemon.seen())
+    tell(player, "play")
+    at, _ = line_change(daemon, since, 1, "playing")
+    if at is None:
+        return
+    tell(player, "pause")
+    time.sleep(2.5)
+    check(not lyrics_states(daemon, at + 1), "paused, the line stops changing")
+
+    since = len(daemon.seen())
+    tell(player, "play")
+    line_change(daemon, since, 2, "playing again")
+
+    since = len(daemon.seen())
+    tell(player, "at 0")
+    at, _ = line_change(daemon, since, 0, "Seeked to 0")
+    if at is None:
+        return
+    one_at, one = line_change(daemon, at + 1, 1, "from 0")
+    two = line_change(daemon, one_at + 1, 2, "from 0")[1] if one else None
+    if one and two:
+        show("line", one)
+        show("line", two)
+        check(two["serial"] == one["serial"] + 1, "two line changes are two consecutive states")
+    check(stub.runs() == [], "local lyrics never run the fetch, online or not")
+
+    since = len(daemon.seen())
+    tell(player, "at 0")
+    lyrics_wait(daemon, lambda state: state.get("index") == 0, since, timeout=5)
+    daemon.send(cmd="unsubscribe", id=322, services=["lyrics"])
+    gone_at, _ = daemon.wait_for(lambda m: m.get("type") == "reply" and m.get("id") == 322, timeout=10)
+    daemon.send(cmd="lookup", id=323, service="lyrics")
+    reply = daemon.reply_to(323, timeout=10)
+    check(reply is not None and reply.get("error") == "not_subscribed", "unsubscribed, lyrics refuses commands")
+    time.sleep(2.5)
+    check(
+        gone_at is not None and not lyrics_states(daemon, gone_at),
+        "and its timer stopped with it: no state as the position passes line 1",
+    )
+
+
+def session_bus_connections(pid):
+    """How many connections process `pid` holds to the session bus this file runs on."""
+    import gi
+
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+    def ask(method, args, answer):
+        return bus.call_sync(
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            method,
+            args,
+            GLib.VariantType(answer),
+            Gio.DBusCallFlags.NONE,
+            -1,
+            None,
+        ).unpack()[0]
+
+    held = 0
+    for name in ask("ListNames", None, "(as)"):
+        if not name.startswith(":"):
+            continue
+        try:
+            held += ask("GetConnectionUnixProcessID", GLib.Variant("(s)", (name,)), "(u)") == pid
+        except GLib.Error:
+            continue
+    return held
+
+
+def test_mpris_and_lyrics_share_one_session_bus_connection():
+    player = start_fixture()
+    check(player is not None, "the fixture player took its name on the private bus")
+    if player is None:
+        return
+    daemon = Daemon()
+    try:
+        pid = daemon.proc.pid
+        daemon.wait_for(lambda m: m.get("type") == "hello", timeout=10)
+        check(session_bus_connections(pid) == 0, "no session bus connection before a subscribe")
+
+        daemon.send(cmd="subscribe", id=340, services=["mpris", "lyrics"])
+        daemon.reply_to(340, timeout=15)
+        held = session_bus_connections(pid)
+        check(held == 1, "mpris and lyrics hold one connection between them (got %d)" % held)
+
+        daemon.send(cmd="unsubscribe", id=341, services=["mpris"])
+        daemon.reply_to(341, timeout=10)
+        since = len(daemon.seen())
+        tell(player, "track " + json.dumps({"title": "Still followed", "artists": ["Artist"]}))
+        check(
+            lyrics_wait(daemon, titled("Still followed", "needs_consent"), since)[1] is not None,
+            "lyrics keeps following the player with mpris unsubscribed",
+        )
+        check(session_bus_connections(pid) == 1, "on the same one connection")
+
+        daemon.send(cmd="unsubscribe", id=342, services=["lyrics"])
+        daemon.reply_to(342, timeout=10)
+        deadline = time.time() + 5
+        while time.time() < deadline and session_bus_connections(pid):
+            time.sleep(0.1)
+        check(session_bus_connections(pid) == 0, "the last unsubscribe closes it")
+    finally:
+        daemon.close()
+        if player.poll() is None:
+            player.kill()
+            player.wait()
+
+
 def test_mpris_on_a_private_session_bus():
     if shutil.which("dbus-run-session") is None:
         print("  skip no dbus-run-session; the mpris cases did not run")
@@ -890,6 +1342,11 @@ MPRIS_TESTS = (
     test_mpris_with_no_player_is_a_state_not_an_outage,
     test_mpris_without_a_session_bus_is_unavailable_no_bus,
     test_mpris_follows_the_player_and_never_ticks,
+    test_lyrics_with_no_player_is_none_and_commands_need_a_track,
+    test_lyrics_without_a_session_bus_is_unavailable_like_mpris,
+    test_lyrics_wait_for_consent_and_a_lookup_runs_once,
+    test_lyrics_from_a_sidecar_follow_the_position,
+    test_mpris_and_lyrics_share_one_session_bus_connection,
 )
 
 

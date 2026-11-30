@@ -2,11 +2,17 @@
 """A fixture MPRIS player for test_shelld.py, the shape tests/test_media_empty_state.sh uses.
 
 It owns org.mpris.MediaPlayer2.fixture on whatever session bus it is started on, prints
-`ready` once the name is held, and takes one word per stdin line: `pause`, `play`,
-`quit`. Position advances with the clock while playing and freezes while paused; `Seek`
-moves it and emits `Seeked`, which is all a player is required to say about position.
+`ready` once the name is held, and takes one command per stdin line: `pause`, `play`,
+`quit`, `track {json}` and `at <position_us>`. Position advances with the clock while
+playing and freezes while paused; `Seek` and `at` move it and emit `Seeked`, which is all
+a player is required to say about position.
+
+The track is TRACK unless argv[1] is a JSON object over it, and `track {json}` swaps in
+another the same way: it starts at its `position_us`, under a new track id, and is
+announced with a Metadata PropertiesChanged. `playing` false in argv[1] starts paused.
 """
 
+import json
 import sys
 import time
 
@@ -18,6 +24,14 @@ from gi.repository import Gio, GLib  # noqa: E402
 NAME = "org.mpris.MediaPlayer2.fixture"
 PATH = "/org/mpris/MediaPlayer2"
 PLAYER = "org.mpris.MediaPlayer2.Player"
+TRACK = {
+    "title": "Fixture track",
+    "artists": ["Fixture artist"],
+    "album": None,
+    "url": None,
+    "length_us": 180_000_000,
+    "position_us": 42_000_000,
+}
 XML = """<node>
   <interface name="org.mpris.MediaPlayer2">
     <method name="Raise"/><method name="Quit"/>
@@ -45,16 +59,32 @@ XML = """<node>
 
 
 class Fixture:
-    def __init__(self):
+    def __init__(self, start):
         self.conn = None
-        self.playing = True
-        self.anchor_us = 42_000_000
+        self.playing = start.pop("playing", True)
+        self.tracks = 1
+        self.track = {**TRACK, **start}
+        self.anchor_us = self.track["position_us"]
         self.anchor_at = time.monotonic()
 
     def position(self):
         if not self.playing:
             return self.anchor_us
         return self.anchor_us + int((time.monotonic() - self.anchor_at) * 1_000_000)
+
+    def metadata(self):
+        track = self.track
+        fields = {
+            "mpris:trackid": GLib.Variant("o", "/org/koompi/fixture/track/%d" % self.tracks),
+            "mpris:length": GLib.Variant("x", track["length_us"]),
+            "xesam:title": GLib.Variant("s", track["title"]),
+            "xesam:artist": GLib.Variant("as", track["artists"]),
+        }
+        if track["album"] is not None:
+            fields["xesam:album"] = GLib.Variant("s", track["album"])
+        if track["url"] is not None:
+            fields["xesam:url"] = GLib.Variant("s", track["url"])
+        return GLib.Variant("a{sv}", fields)
 
     def props(self):
         return {
@@ -65,15 +95,7 @@ class Fixture:
             "DesktopEntry": GLib.Variant("s", "fixture"),
             "PlaybackStatus": GLib.Variant("s", "Playing" if self.playing else "Paused"),
             "Rate": GLib.Variant("d", 1.0),
-            "Metadata": GLib.Variant(
-                "a{sv}",
-                {
-                    "mpris:trackid": GLib.Variant("o", "/org/koompi/fixture/track/1"),
-                    "mpris:length": GLib.Variant("x", 180_000_000),
-                    "xesam:title": GLib.Variant("s", "Fixture track"),
-                    "xesam:artist": GLib.Variant("as", ["Fixture artist"]),
-                },
-            ),
+            "Metadata": self.metadata(),
             "Position": GLib.Variant("x", self.position()),
             "CanControl": GLib.Variant("b", True),
             "CanPlay": GLib.Variant("b", True),
@@ -83,23 +105,34 @@ class Fixture:
             "CanSeek": GLib.Variant("b", True),
         }
 
-    def set_playing(self, playing):
-        if playing == self.playing:
-            return
-        self.anchor_us, self.anchor_at = self.position(), time.monotonic()
-        self.playing = playing
-        changed = {"PlaybackStatus": self.props()["PlaybackStatus"]}
+    def changed(self, name):
         self.conn.emit_signal(
             None,
             PATH,
             "org.freedesktop.DBus.Properties",
             "PropertiesChanged",
-            GLib.Variant("(sa{sv}as)", (PLAYER, changed, [])),
+            GLib.Variant("(sa{sv}as)", (PLAYER, {name: self.props()[name]}, [])),
         )
 
-    def seek(self, offset_us):
-        self.anchor_us, self.anchor_at = max(0, self.position() + offset_us), time.monotonic()
+    def set_playing(self, playing):
+        if playing == self.playing:
+            return
+        self.anchor_us, self.anchor_at = self.position(), time.monotonic()
+        self.playing = playing
+        self.changed("PlaybackStatus")
+
+    def set_track(self, track):
+        self.tracks += 1
+        self.track = {**TRACK, "position_us": 0, **track}
+        self.anchor_us, self.anchor_at = self.track["position_us"], time.monotonic()
+        self.changed("Metadata")
+
+    def move_to(self, position_us):
+        self.anchor_us, self.anchor_at = max(0, position_us), time.monotonic()
         self.conn.emit_signal(None, PATH, PLAYER, "Seeked", GLib.Variant("(x)", (self.anchor_us,)))
+
+    def seek(self, offset_us):
+        self.move_to(self.position() + offset_us)
 
     def call(self, _conn, _sender, _path, _iface, method, params, invocation):
         if method == "PlayPause":
@@ -118,16 +151,20 @@ class Fixture:
 
 
 def main():
-    fixture = Fixture()
+    fixture = Fixture(json.loads(sys.argv[1]) if len(sys.argv) > 1 else {})
     loop = GLib.MainLoop()
 
     def command(channel, _condition):
-        word = channel.readline().strip()
+        word, _, rest = channel.readline().strip().partition(" ")
         if word in ("", "quit"):
             loop.quit()
             return False
         if word in ("play", "pause"):
             fixture.set_playing(word == "play")
+        elif word == "track":
+            fixture.set_track(json.loads(rest))
+        elif word == "at":
+            fixture.move_to(int(rest))
         return True
 
     Gio.bus_own_name(

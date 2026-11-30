@@ -2,6 +2,7 @@
 //! contract; this file is only how it is met.
 
 mod actor;
+mod lyrics;
 mod mpris;
 mod mpris_wire;
 mod out;
@@ -21,6 +22,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
 
 use crate::actor::{Job, Jobs};
+use crate::lyrics::{Lyrics, LyricsCmd};
 use crate::mpris::{Mpris, MprisCmd};
 use crate::out::Out;
 use crate::proto::{ErrorCode, Failure, Outcome, Request};
@@ -33,6 +35,7 @@ const SERVICES: &[&str] = &[
     "brightness",
     "bluetooth",
     "mpris",
+    "lyrics",
 ];
 const DEBOUNCE_BASE: Duration = Duration::from_millis(100);
 const DEBOUNCE_ENV: &str = "KOOMPI_SHELLD_DEBOUNCE_MS";
@@ -48,6 +51,7 @@ struct Shelld {
     brightness: Option<Jobs<BrightnessService>>,
     bluetooth: Option<Jobs<BluetoothService>>,
     mpris: Option<Jobs<Mpris>>,
+    lyrics: Option<Jobs<Lyrics>>,
 }
 
 impl Shelld {
@@ -62,6 +66,7 @@ impl Shelld {
             brightness: None,
             bluetooth: None,
             mpris: None,
+            lyrics: None,
         }
     }
 
@@ -125,6 +130,9 @@ impl Shelld {
                     self.debounce,
                 ),
                 "mpris" => start::<Mpris>(&mut self.mpris, &self.out, self.rate, self.debounce),
+                "lyrics" => {
+                    start::<Lyrics>(&mut self.lyrics, &self.out, self.rate, self.debounce)
+                }
                 other => {
                     let failure = Failure::new(ErrorCode::UnknownService, other);
                     return self.out.send(proto::reply(request.id, Err(failure)));
@@ -155,6 +163,7 @@ impl Shelld {
                 "brightness" => self.brightness = None,
                 "bluetooth" => self.bluetooth = None,
                 "mpris" => self.mpris = None,
+                "lyrics" => self.lyrics = None,
                 other => return Err(Failure::new(ErrorCode::UnknownService, other)),
             }
         }
@@ -183,6 +192,9 @@ impl Shelld {
         if let Some(jobs) = &self.mpris {
             let _ = jobs.try_send(Job::SetPollRate(self.rate));
         }
+        if let Some(jobs) = &self.lyrics {
+            let _ = jobs.try_send(Job::SetPollRate(self.rate));
+        }
         Ok(())
     }
 
@@ -202,6 +214,7 @@ impl Shelld {
             }
             "bluetooth" => job::<BluetoothService>(&self.bluetooth, request, BluetoothCmd::parse),
             "mpris" => job::<Mpris>(&self.mpris, request, MprisCmd::parse),
+            "lyrics" => job::<Lyrics>(&self.lyrics, request, LyricsCmd::parse),
             other => Err(Failure::new(ErrorCode::UnknownService, other)),
         };
 

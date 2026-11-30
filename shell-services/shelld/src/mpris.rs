@@ -5,14 +5,17 @@
 //! two reasons: an anchor's wall-clock time is taken once and kept with it (see
 //! [`crate::mpris_wire`]), and the answer to a `read_position` has to reach the consumer
 //! as a `state`, which the crate has no way to publish.
+//!
+//! `lyrics` follows the same view, so both services share one [`Bus`]: one session bus
+//! connection and one set of anchors, made by whichever of the two is subscribed first.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::SystemTime;
 
 use koompi_mpris::{MprisConfig, MprisService, MprisState, PositionCursor};
 use koompi_service::{PollRate, Service};
 use serde_json::Value;
-use tokio::sync::watch;
+use tokio::sync::{watch, Mutex};
 
 use crate::actor::Managed;
 use crate::mpris_wire::{self, View};
@@ -79,10 +82,43 @@ fn object_path(track_id: &str) -> Result<String, Failure> {
     }
 }
 
-pub struct Mpris {
+/// The players and the view of them that `mpris` and `lyrics` both follow. It goes when
+/// the last service holding it is unsubscribed.
+pub struct Bus {
     service: MprisService,
     view: watch::Sender<View>,
-    rx: watch::Receiver<View>,
+}
+
+static SHARED: Mutex<Weak<Bus>> = Mutex::const_new(Weak::new());
+
+/// The live [`Bus`], connecting one when there is none or the last one lost the session
+/// bus. The poll rate is the one the first subscriber passed.
+pub async fn shared(rate: PollRate) -> koompi_service::Result<Arc<Bus>> {
+    let mut slot = SHARED.lock().await;
+    if let Some(bus) = slot.upgrade().filter(|bus| !bus.view.borrow().lost) {
+        return Ok(bus);
+    }
+
+    let service = MprisService::connect(MprisConfig { poll_rate: rate }).await?;
+    let mut players = service.subscribe();
+    let mut view = View::default();
+    view.follow(&players.borrow_and_update());
+
+    let (view, _) = watch::channel(view);
+    tokio::spawn(forward(players, view.clone()));
+    let bus = Arc::new(Bus { service, view });
+    *slot = Arc::downgrade(&bus);
+    Ok(bus)
+}
+
+impl Bus {
+    pub fn watch(&self) -> watch::Receiver<View> {
+        self.view.subscribe()
+    }
+}
+
+pub struct Mpris {
+    bus: Arc<Bus>,
 }
 
 impl Managed for Mpris {
@@ -92,18 +128,13 @@ impl Managed for Mpris {
     const NAME: &'static str = "mpris";
 
     async fn connect(rate: PollRate) -> koompi_service::Result<Self> {
-        let service = MprisService::connect(MprisConfig { poll_rate: rate }).await?;
-        let mut players = service.subscribe();
-        let mut view = View::default();
-        view.follow(&players.borrow_and_update());
-
-        let (view, rx) = watch::channel(view);
-        tokio::spawn(forward(players, view.clone()));
-        Ok(Self { service, view, rx })
+        Ok(Self {
+            bus: shared(rate).await?,
+        })
     }
 
     fn watch(&self) -> watch::Receiver<View> {
-        self.rx.clone()
+        self.bus.watch()
     }
 
     fn encode(view: &View) -> Value {
@@ -120,13 +151,14 @@ impl Managed for Mpris {
     async fn apply(self: Arc<Self>, cmd: MprisCmd) -> Outcome {
         let MprisCmd { player, call } = cmd;
         let source = self
+            .bus
             .view
             .borrow()
             .player(&player)
             .map(|known| known.anchor.source)
             .ok_or_else(|| Failure::new(ErrorCode::BadRequest, format!("no player {player}")))?;
 
-        let service = &self.service;
+        let service = &self.bus.service;
         let done = match call {
             Call::ReadPosition => return self.read_position(&player, source).await,
             Call::PlayPause => service.play_pause(&player).await,
@@ -145,9 +177,15 @@ impl Managed for Mpris {
 impl Mpris {
     /// One `Get`. The answer lands as that player's anchor, and so as the next `state`.
     async fn read_position(&self, player: &str, source: PositionCursor) -> Outcome {
-        let position_us = self.service.read_position(player).await.map_err(refused)?;
+        let position_us = self
+            .bus
+            .service
+            .read_position(player)
+            .await
+            .map_err(refused)?;
         let at = SystemTime::now();
-        self.view
+        self.bus
+            .view
             .send_if_modified(|view| view.reanchor(player, source, position_us, at));
         Ok(())
     }
