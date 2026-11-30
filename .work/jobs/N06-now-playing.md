@@ -43,6 +43,16 @@ Not yours: `services/MprisController.qml` (its player list, priority and `player
 - `MediaPage.qml` today reads `Appearance.sizes.mediaControlsWidth` and `mediaControlsHeight`; your page replaces it before the two sizes go.
 - `.work/tools/kwinshot.py` now reads QImage format 16.
 
+## Lead's corrections (2026-12-01, after N03 and N04 landed)
+
+- N03 replaced the on-screen display with the peek (`island/peek/PeekHost.qml`, `PeekSpecs.qml`), and peeks now show with `island.enable` off. Your track peek goes through `islandPeekRequested` as above; do not touch `peek/**`.
+- N04 took the cards and the Calendar, To Do and Timer drawer pages out of the right panel, and `Super+M` now opens on Day when nothing plays (`test_island_shell.sh` asserts `day`). Your edits to `SidebarRight*.qml` are on top of N04's.
+- The island's first open after the shell starts used to fall back to rest (fixed in `ffab41293`). If a first open looks dropped in your shots, say so; it is not expected any more.
+- The acceptance grep must drop the waffle family's dotted imports too: `grep -v 'modules[./]waffle[./]\|docs/design/'`.
+- Light screenshots: `theme toggleLightDark` does nothing in hyprshot's nested session. Seed a light `colors.json` as N04 did (report deviation 9, `.work/N04-report.md`): `matugen ... -m light --dry-run --json hex` under a throwaway HOME, copy it into the nested HOME with a `run:` step, then `printf '\n' | tee -a <scratch copy>/shell.qml` so the shell reloads. Work on a scratch copy of the config, never on your worktree.
+- New strings: write them through `Translation.tr`; do not edit the translation JSON. `test_translation_keys.sh` fails on your branch for that reason only, and the lead adds the keys at merge. Say so in the report.
+- Any test file outside your list: ask first, one commit per approved edit.
+
 ## Evidence (at `6e2a427cd`)
 
 - `mediaControls/MediaControls.qml` (248 lines): the popup, `lastPlayer` remembered across a player quitting, `openLastPlayer()` through `LauncherSearch.launch`, duplicate-player filtering, IPC `mediaControls`, three shortcuts. `PlayerControl.qml` (325 lines): the card.
