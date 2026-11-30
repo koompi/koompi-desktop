@@ -178,7 +178,8 @@ FocusScope {
 
         Column {
             id: content
-            width: body.width - Appearance.spacing.normal
+            x: Appearance.spacing.small
+            width: body.width - Appearance.spacing.small - Appearance.spacing.normal
             spacing: Appearance.spacing.small
 
             StyledText {
