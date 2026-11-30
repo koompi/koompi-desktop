@@ -91,11 +91,11 @@ sleep 2
 for name in launchpad cheatsheet translator media search grid right session tour saver left island; do
     check "$name is not built while closed" "$(call probe built "$name")" 0
 done
-call sidebarRight drawer calendar; sleep 0.5
-check "a drawer asked for on a closed right sidebar opens its page" "$(call probe drawer)" calendar
-call sidebarRight close; sleep 0.3; call sidebarRight drawer todo; sleep 0.3
-check "a drawer asked for on a warm closed sidebar opens its page" "$(call probe drawer)" todo
-call sidebarRight drawer todo; sleep 0.3
+call sidebarRight drawer display; sleep 0.5
+check "a drawer asked for on a closed right sidebar opens its page" "$(call probe drawer)" display
+call sidebarRight close; sleep 0.3; call sidebarRight drawer edit; sleep 0.3
+check "a drawer asked for on a warm closed sidebar opens its page" "$(call probe drawer)" edit
+call sidebarRight drawer edit; sleep 0.3
 check "the same drawer again closes it" "$(call probe drawer)" ""
 call sidebarRight close; sleep 0.3; call probe pin true; sleep 0.5
 check "pinning the right sidebar opens it" "$(call probe isOn sidebarRightOpen)" 1
