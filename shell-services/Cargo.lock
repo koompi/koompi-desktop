@@ -285,6 +285,13 @@ dependencies = [
 [[package]]
 name = "koompi-lyrics"
 version = "0.1.0"
+dependencies = [
+ "koompi-service",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
 
 [[package]]
 name = "koompi-mpris"
@@ -363,6 +370,7 @@ dependencies = [
  "koompi-bluetooth",
  "koompi-brightness",
  "koompi-hyprland",
+ "koompi-lyrics",
  "koompi-mpris",
  "koompi-network",
  "koompi-power",
