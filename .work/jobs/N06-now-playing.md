@@ -32,6 +32,17 @@ Elsewhere:
 
 Not yours: `services/MprisController.qml` (its player list, priority and `playerctl` poll stay), `modules/waffle/**` (its action center has its own `mediaControls` target and keeps it), `island/Island.qml`, anything in `shell-services/`.
 
+## Lead's corrections (2026-11-30, read these first; they override the text below)
+
+- Read the contract's section "The island as N01 built it". The page root is `pages/MediaPage.qml`, parts in `pages/media/`. It stays `available` always: "Nothing playing" is a state of the page, not its absence.
+- You do not own `Island.qml`, `peek/**` or `MprisController.qml`. So:
+  - the remembered last player (step 3) lives in a new singleton under `services/` that you own (or in `MediaClock.qml`), not in the island and not in the page;
+  - the track-change peek (step 6) is raised with `GlobalStates.islandPeekRequested({ id: "track", icon, text, progress: -1, duration: 0 })` from that singleton, which `bar/Media.qml` references so it exists while the bar does; never once per screen;
+  - `controlCenter module nowPlaying` and any other old entry opens the page with `GlobalStates.islandPageRequested("media", null)`.
+- The attached island is filled with the bar's colour (`colBarBackground`, commit `45c0e4a66`). The page draws on that surface: no grey card inside it, no second shadow.
+- `MediaPage.qml` today reads `Appearance.sizes.mediaControlsWidth` and `mediaControlsHeight`; your page replaces it before the two sizes go.
+- `.work/tools/kwinshot.py` now reads QImage format 16.
+
 ## Evidence (at `6e2a427cd`)
 
 - `mediaControls/MediaControls.qml` (248 lines): the popup, `lastPlayer` remembered across a player quitting, `openLastPlayer()` through `LauncherSearch.launch`, duplicate-player filtering, IPC `mediaControls`, three shortcuts. `PlayerControl.qml` (325 lines): the card.
