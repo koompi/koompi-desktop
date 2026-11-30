@@ -32,6 +32,7 @@ koompi-network = { path = "network" }
 koompi-power = { path = "power" }
 koompi-brightness = { path = "brightness" }
 koompi-bluetooth = { path = "bluetooth" }
+koompi-mpris = { path = "mpris" }
 tokio = { version = "1", features = [
     "rt-multi-thread",
     "macros",

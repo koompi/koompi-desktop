@@ -12,17 +12,20 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 
 ## Baseline
 
-_Lead fills this in before dispatch._
-
-- Command: `NO_COLOR=1 env -u HYPRLAND_INSTANCE_SIGNATURE ./tests/run.sh` on `6e2a427cd`.
-- Result: _passed / skipped / failed, with the names of every skip and failure._
+- Command: `heavy.sh env -u HYPRLAND_INSTANCE_SIGNATURE NO_COLOR=1 ./tests/run.sh` on `6e2a427cd`, in a clean detached worktree (lead, 2026-11-30).
+- Result: **229 passed, 2 skipped, 3 failed.**
+  - skipped: `test_hypridle_logged.sh`, `test_search_bench_parity.sh`.
+  - failed: `test_audiod_no_socket.sh` and `test_shell_services.sh` (both: "audiod does not build", `build.zig:11` `.ReleaseSafe` is gone in zig 0.17.1; audiod is slated for deletion, D1); `test_overview_tiling.sh` (known flake: "dragging alpha's tile onto the new-desk slot left it on desk '1'").
+  - So `test_shell_services.sh` fails on `dev` before any job. A Rust job reports its result and shows the failure is still only the audiod build.
+- Base for wave 1: `dev` after the lead's setup commits (the dispatch prompt names the exact commit). `shell-services/Cargo.toml` now has `koompi-mpris = { path = "mpris" }`; `Cargo.lock` did not change.
+- The founder's uncommitted desk-walk work is in `git stash` (`stash@{0}`, "desk-walk WIP from 2026-11-19"), not in the tree. The lead pops it after the campaign.
 - Known before the run (from `~/.config/koompi/TODO.md`): under Hyprland 0.57 the nested compositor ignores the tests' monitor mode, so `test_window_gaps`, `test_screen_corners` and `test_scratchpads` fail; `test_overview_tiling` and `test_search_quicklook` are flaky; `test_session_menu`, `test_bar_menu_glass` and `test_launch_identity` depend on the environment; `test_translation_keys` fails on strings added earlier. A worker's new `Translation.tr` strings will add to that last one: name them in the report, do not edit the JSON.
 - `cargo test` in `shell-services`: _result._
 
 ## Before dispatch (lead)
 
-1. Commit or stash the uncommitted desk-walk work in the main checkout. It touches `docs/navigation.md` (Workspaces section), which N01, N04, N06 and N07 also edit, and `hypr/hyprland/variables.lua`, `lib/init.lua`, `bar/Workspaces.qml`, `bar/WindowActionsMenu.qml`, `settings/BarConfig.qml`, `waffle/taskView/TaskViewContent.qml`, `docs/manual/03-desks.md`, `tests/test_desk_walk_bounded.sh`, which no job owns.
-2. Before N02: in `shell-services/Cargo.toml` add `koompi-mpris = { path = "mpris" }` under `[workspace.dependencies]`, and refresh `Cargo.lock`.
+1. Done (stashed). Commit or stash the uncommitted desk-walk work in the main checkout. It touches `docs/navigation.md` (Workspaces section), which N01, N04, N06 and N07 also edit, and `hypr/hyprland/variables.lua`, `lib/init.lua`, `bar/Workspaces.qml`, `bar/WindowActionsMenu.qml`, `settings/BarConfig.qml`, `waffle/taskView/TaskViewContent.qml`, `docs/manual/03-desks.md`, `tests/test_desk_walk_bounded.sh`, which no job owns.
+2. Done. Before N02: in `shell-services/Cargo.toml` add `koompi-mpris = { path = "mpris" }` under `[workspace.dependencies]`, and refresh `Cargo.lock`.
 3. Before N05: add `"lyrics"` to `members` and `koompi-lyrics = { path = "lyrics" }` under `[workspace.dependencies]`; the crate directory itself is N05's. No external crate is needed by either job.
 4. Tell each worker its base commit in the dispatch prompt.
 
