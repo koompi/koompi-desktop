@@ -21,6 +21,7 @@ CLI="$ROOT/cli/src/main.zig"
 BIND_MODULES=(
     "$ROOT/dots/.config/hypr/hyprland/keybinds.lua"
     "$ROOT/dots/.config/hypr/hyprland/keybinds_shell_extra.lua"
+    "$ROOT/dots/.config/hypr/hyprland/keybinds_island.lua"
     "$ROOT/dots/.config/hypr/hyprland/keybinds_groups.lua"
     "$ROOT/dots/.config/hypr/custom/keybinds.lua"
 )

@@ -6,8 +6,8 @@ import Quickshell
 import Quickshell.Io
 
 /**
- * "translate <text>" in Search. The same `trans -brief` call the left sidebar's
- * tab makes, with the engine and languages from language.translator. It is
+ * "translate <text>" in Search. The same `trans -brief` call the island's
+ * Translate makes, with the engine and languages from language.translator. It is
  * online: the text leaves the machine, and the row says so.
  *
  * One process per settled query (the timer), never per keystroke. With no text
