@@ -51,15 +51,18 @@ The quick settings head the same panel; see "The quick settings" below.
 **Island** hangs under the bar's centre (`modules/koompi/island/`), one window on the focused screen.
 At rest it is two chips beside the workspaces, what is playing on the left and a running pomodoro on the right, and no window.
 A peek is a pill under the bar: one icon, one line and an optional bar, no keyboard and no pointer input, gone after `osd.timeout` or its own duration, and never over an open island.
+The peek is the on-screen display: volume and mute, brightness, night-light gamma, the volume protection warning, a keyboard layout switch and `koompi osd` lines draw in it (`island/peek/PeekHost.qml`).
 Open, it shows one page and a row of page dots under it, one dot per page that has something to show.
 Resting the pointer on a chip for 250 ms opens its page without the keyboard (`island.hoverOpen`), and leaving the chip and the island for 300 ms closes it.
 `Super+M`, IPC, a click on the media chip or a click inside a hover-open island holds it open with the keyboard, until `Escape`, `Super+M` again or a click outside.
 `Super+M` opens it on Now Playing while something plays, else on the first other page.
 Opening it times out the toasts' popups, as opening the right panel does, and closes neither side panel.
 Attached, it joins the bar with a fillet each side; with a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge.
-It is not built while the screen is locked or with `island.enable` off (Settings, Interface, Island).
+It is not built while the screen is locked.
+With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
 IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
-Its pages and the peek's sources land with N03 to N08 (`docs/design/island-2026-11.md`); this frame ships with Now Playing.
+The peek's own IPC targets are `osd` (`show <icon> <message> <progress> <ms>`, `hide`; `koompi osd` calls it) and `osdVolume` (`trigger`, `hide`, `toggle`), with the shortcuts `osdVolumeTrigger` and `osdVolumeHide`.
+Its pages land with N04 to N08 (`docs/design/island-2026-11.md`); this frame ships with Now Playing.
 
 ## Entry points
 
