@@ -61,7 +61,7 @@ const steps = [
     {
         icon: "left_panel_open",
         title: "What your work is doing",
-        body: "The panel on the other side. Today it holds the assistant and the translator.",
+        body: "The panel on the other side. Today it holds the assistant.\n\nFor a quick question, press Super and O: a one-line field opens under the bar. Tab there turns it into a translator.",
         keys: ["Super", "A"],
         demo: "sidebarLeftOpen"
     },
