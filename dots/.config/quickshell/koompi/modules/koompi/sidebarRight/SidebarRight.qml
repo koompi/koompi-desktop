@@ -33,11 +33,6 @@ Scope {
     }
 
     function showModule(name: string): void {
-        // the player moved to the island; a script that still asks for it lands on it
-        if (name === "nowPlaying") {
-            GlobalStates.islandPageRequested("media", null);
-            return;
-        }
         if (["wifi", "bluetooth", "sound", "power", "display", "battery", "edit"].indexOf(name) < 0)
             return;
         if (root.content)
@@ -227,8 +222,12 @@ Scope {
             GlobalStates.sidebarRightOpen = false;
         }
 
+        // the player moved to the island; a script that still asks for it lands on it
         function module(name: string): void {
-            root.showModule(name);
+            if (name === "nowPlaying")
+                GlobalStates.islandPageRequested("media", null);
+            else
+                root.showModule(name);
         }
     }
 
