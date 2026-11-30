@@ -63,7 +63,8 @@ With `island.enable` off (Settings, Interface, Island) it has no chips and does 
 IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
 The peek's own IPC targets are `osd` (`show <icon> <message> <progress> <ms>`, `hide`; `koompi osd` calls it) and `osdVolume` (`trigger`, `hide`, `toggle`), with the shortcuts `osdVolumeTrigger` and `osdVolumeHide`.
 Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
-Its pages land with N04 to N08 (`docs/design/island-2026-11.md`); built so far: Now Playing and Day.
+Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
+Its pages land with N04 to N08 (`docs/design/island-2026-11.md`); built so far: Now Playing, Day and Timer.
 
 ## Entry points
 
