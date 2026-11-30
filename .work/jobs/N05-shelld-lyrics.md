@@ -15,10 +15,17 @@ A service that knows the lyrics of the track that is playing and which line is c
 
 Not yours: `shell-services/Cargo.toml`, `Cargo.lock`, `shell-services/mpris/**`, any QML. `services/Lyrics.qml` is N08's.
 
+## Lead's corrections (2026-11-30, read these first; they override the text below)
+
+- **Done by the lead** in the base commit: `lyrics` is a workspace member, `koompi-lyrics = { path = "lyrics" }` is declared, `shell-services/lyrics/` holds an empty stub crate (yours to fill), `Cargo.lock` has its package entry, and `tests/test_shell_services.sh` names `lyrics` as the third crate allowed to spawn a subprocess (the consented `curl`).
+- **`koompi-lyrics` must not depend on `koompi-mpris`.** `tests/test_shell_services.sh` allows only `koompi-service` as a cross-crate dependency; shelld is the one member that consumes the others. So the crate defines its own small input types (track: bus name, title, artists, album, length, url; anchor: position_us, at_ms, rate, advancing) and shelld's glue (yours: `shelld/**`) maps N02's `mpris_wire` view into them. Read N02's notes in `/home/userx/workspace/koompi/koompi-desktop/.work/N02-report.md` ("For N05"): follow shelld's `Mpris` view, not the crate's `MprisState`.
+- **Cargo.lock:** you may commit the lock lines cargo writes for `koompi-lyrics`'s own dependency list and `koompi-shelld`'s `koompi-lyrics` edge, in their own commit. Any other lock change (a version, a new package, a checksum): stop and report.
+- `tests/test_shell_services.sh` fails at baseline only on the audiod build (zig 0.17); show yours fails there and nowhere earlier.
+
 ## Deps the lead adds first
 
 - Workspace member `lyrics` and the `koompi-lyrics` path entry. Reason: a worker may not edit the workspace manifest.
-- No external crate. The crate uses `tokio`, `serde`, `serde_json`, `thiserror`, `koompi-service` and `koompi-mpris`, all declared. The online lookup runs `curl` as a child (`tokio::process`); a TLS client crate would re-lock the workspace for one GET, and `curl` is already a package the desktop needs (`Weather.qml` uses it).
+- No external crate. The crate uses `tokio`, `serde`, `serde_json`, `thiserror` and `koompi-service`, all declared (not `koompi-mpris`; see the corrections above). The online lookup runs `curl` as a child (`tokio::process`); a TLS client crate would re-lock the workspace for one GET, and `curl` is already a package the desktop needs (`Weather.qml` uses it).
 
 ## Do
 
@@ -28,7 +35,7 @@ Not yours: `shell-services/Cargo.toml`, `Cargo.lock`, `shell-services/mpris/**`,
    - The cache: `$XDG_CACHE_HOME/koompi/lyrics/<key>.lrc`, where the key is a hash of normalised artist, title and length rounded to the second. A cached "not found" is remembered for a week so a missing song is not asked for again on every play.
    - Online, only if allowed (below).
 3. **Online lookup, by consent only.** The service holds a flag `online`, false at start. It fetches only when `online` is true, or for the current track when a `lookup` command arrives. With the flag false and nothing local, the status is `needs_consent` and no process is started. The request sends the title, the first artist, the album if known and the length, and nothing else: no account, no machine id. Use a generic user agent. Time out at 10 s. A failure is `offline`; an empty answer is `not_found`. Confirm the service's request and response shape against lrclib.net's own API documentation before writing the call, and quote the part you relied on in the report. The fetch command is `curl` unless `KOOMPI_LYRICS_FETCH` names another program with the same arguments, which is how the tests shim it.
-4. **Follow the player.** Take the active player from the `mpris` service's state inside the daemon (one `MprisService`, shared with N02's service, not a second bus connection). On a track change, resolve lyrics. For synced lyrics compute the current line from the position anchor and sleep until the next line's time; re-anchor on every mpris state change (pause, seek, rate). No polling.
+4. **Follow the player.** shelld feeds the crate the active player from the `mpris` service's state inside the daemon (one `MprisService`, shared with N02's service, not a second bus connection; the crate itself does not import `koompi-mpris`). On a track change, resolve lyrics. For synced lyrics compute the current line from the position anchor and sleep until the next line's time; re-anchor on every mpris state change (pause, seek, rate). No polling.
 5. **State**, a whole snapshot per change:
    `{ track: { bus_name, title, artist, length_us } | null, status, synced, lines: [{ t_ms, text }], index, source }`
    with `status` one of `none` (nothing playing), `local`, `cached`, `online`, `searching`, `needs_consent`, `not_found`, `offline`; `source` one of `sidecar`, `cache`, `lrclib`, null; `index` the current line, -1 before the first. A line change emits one snapshot.
