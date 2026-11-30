@@ -173,7 +173,7 @@ cmd_dump_defaults() {
     mkdir -p "$root/modules/common/functions" "$root/services" \
              "$work/home" "$work/runtime"
     local f
-    for f in modules/common/Config.qml modules/common/Directories.qml \
+    for f in modules/common/Config.qml modules/common/IslandOptions.qml modules/common/Directories.qml \
              modules/common/Appearance.qml services/SystemInfo.qml; do
         ln -s "$tree/$f" "$root/$f" || { rm -rf "$work"; return 1; }
     done
