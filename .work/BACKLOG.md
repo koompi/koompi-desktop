@@ -20,7 +20,7 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 - Base for wave 1: `dev` after the lead's setup commits (the dispatch prompt names the exact commit). `shell-services/Cargo.toml` now has `koompi-mpris = { path = "mpris" }`; `Cargo.lock` did not change.
 - The founder's uncommitted desk-walk work is in `git stash` (`stash@{0}`, "desk-walk WIP from 2026-11-19"), not in the tree. The lead pops it after the campaign.
 - Known before the run (from `~/.config/koompi/TODO.md`): under Hyprland 0.57 the nested compositor ignores the tests' monitor mode, so `test_window_gaps`, `test_screen_corners` and `test_scratchpads` fail; `test_overview_tiling` and `test_search_quicklook` are flaky; `test_session_menu`, `test_bar_menu_glass` and `test_launch_identity` depend on the environment; `test_translation_keys` fails on strings added earlier. A worker's new `Translation.tr` strings will add to that last one: name them in the report, do not edit the JSON.
-- `cargo test` in `shell-services`: _result._
+- `heavy.sh cargo test --workspace` in `shell-services` on `6e2a427cd`: exit 0, every test result ok (largest suites 55, 31, 26, 25 passed; 18 ignored in total). No failures.
 
 ## Before dispatch (lead)
 
