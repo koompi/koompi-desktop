@@ -26,7 +26,9 @@ Scroll to step through them, right-click for the overview.
 Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
 Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
 Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
-Click the pomodoro and the island opens on the timer: Space starts and pauses it, R resets it.
+Click the pomodoro, or press `Super+Alt+T`, and the island opens on the timer: Space starts and pauses it, R resets it.
+`Super+Alt+D` opens it on your day: two small tiles, your to-do list and the month.
+`Super+Alt+C` opens the same page with the month in focus.
 When a focus spell or a break ends, the island shows for a moment which one begins.
 
 ## The right end

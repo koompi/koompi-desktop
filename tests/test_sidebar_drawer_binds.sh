@@ -1,60 +1,66 @@
 #!/usr/bin/env bash
-# The three right-sidebar drawer binds are three files wide: a chord in
-# keybinds.lua names a GlobalShortcut in SidebarRight.qml, which calls
-# showDrawer() with a page string that SidebarRightContent.qml dispatches on.
+# Super+Alt+C, D and T used to open the right sidebar on its calendar, to-do and
+# timer drawers. Those pages are the island's Day and Timer pages now
+# (docs/design/island-2026-11.md), so the chords name the island's shortcuts, the
+# sidebar declares none of its own, and its drawer dispatches only what it still has.
 #
-# A typo in the page string does not fail loudly. SidebarDrawer's sourceComponent
-# ends `return timerPage`, so any unrecognised page silently opens the timer, and
-# a mistyped shortcut name simply never fires. Both look like the bind not working.
+# A chord three files wide fails quietly: a mistyped shortcut name never fires, and
+# a drawer page nobody dispatches opens an empty drawer. Both look like a dead key.
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SIDEBAR="$ROOT/dots/.config/quickshell/koompi/modules/koompi/sidebarRight/SidebarRight.qml"
 CONTENT="$ROOT/dots/.config/quickshell/koompi/modules/koompi/sidebarRight/SidebarRightContent.qml"
+ISLAND="$ROOT/dots/.config/quickshell/koompi/modules/koompi/island/Island.qml"
 BINDS="$ROOT/dots/.config/hypr/hyprland/keybinds.lua"
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-for f in "$SIDEBAR" "$CONTENT" "$BINDS"; do
+for f in "$SIDEBAR" "$CONTENT" "$ISLAND" "$BINDS"; do
     [[ -f "$f" ]] || fail "missing $f"
 done
 
-pages="$(grep -oE 'showDrawer\("[a-z]+"\)' "$SIDEBAR" | grep -oE '"[a-z]+"' | tr -d '"' | sort -u)"
-[[ -n "$pages" ]] || fail "no showDrawer() calls in SidebarRight.qml; the drawer binds are gone"
+# The sidebar no longer opens itself onto the pages that moved.
+grep -nE 'sidebarRight(Calendar|Todo|Timer)' "$SIDEBAR" "$CONTENT" "$BINDS" \
+    && fail "a sidebarRightCalendar, Todo or Timer shortcut is still named"
+grep -nE 'showDrawer\("(calendar|todo|timer)"\)|case "(calendar|todo|timer)"' "$SIDEBAR" "$CONTENT" \
+    && fail "the right sidebar still opens or dispatches a calendar, to-do or timer drawer"
 
-count="$(wc -l <<< "$pages")"
-[[ "$count" -eq 3 ]] || fail "expected 3 drawer pages, found $count: $(tr '\n' ' ' <<< "$pages")"
+# The drawer IPC answers for the moved pages instead of opening an empty drawer.
+for page in calendar todo timer; do
+    grep -qE "\"$page\": \"island page" "$SIDEBAR" \
+        || fail "sidebarRight drawer $page does not say where the page went"
+done
 
-# Every page must be dispatched by name. The last branch is an unguarded default,
-# so a page absent here does not fall through to nothing, it falls through to the timer.
+# Every drawer page showModule lets through, and is not a list, is dispatched by name.
+lists="$(grep -oE 'readonly property var lists: \[[^]]*\]' "$CONTENT" | grep -oE '"[A-Za-z]+"' | tr -d '"')"
+[[ -n "$lists" ]] || fail "SidebarRightContent no longer names its expandable lists"
+modules="$(grep -A1 'function showModule' "$SIDEBAR" | grep -oE '\[[^]]*\]\.indexOf\(name\)' | grep -oE '"[A-Za-z]+"' | tr -d '"')"
+[[ -n "$modules" ]] || fail "SidebarRight.showModule no longer lists the pages it accepts"
+pages=0
 while read -r page; do
-    grep -qE "drawerPage === \"$page\"|case \"$page\":" "$CONTENT" \
-        || fail "page '$page' is opened by a bind but SidebarRightContent never dispatches on it, so it opens the timer instead"
-done <<< "$pages"
+    grep -qx "$page" <<< "$lists" && continue
+    grep -qE "case \"$page\":" "$CONTENT" \
+        || fail "showModule accepts '$page' but SidebarRightContent never dispatches it, so it opens an empty drawer"
+    pages=$((pages + 1))
+done <<< "$modules"
+[[ "$pages" -ge 1 ]] || fail "no drawer pages left to check"
 
-# Every shortcut the shell declares must have a chord, and every chord a shortcut.
-shortcuts="$(grep -oE 'name: "sidebarRight(Calendar|Todo|Timer)"' "$SIDEBAR" | grep -oE 'sidebarRight[A-Za-z]+' | sort -u)"
-[[ "$(wc -l <<< "$shortcuts")" -eq 3 ]] || fail "expected 3 drawer GlobalShortcuts, found: $(tr '\n' ' ' <<< "$shortcuts")"
-
-while read -r name; do
-    grep -q "quickshell:$name" "$BINDS" \
-        || fail "GlobalShortcut '$name' has no chord in keybinds.lua, so it can never fire"
-done <<< "$shortcuts"
-
-while read -r name; do
-    grep -q "name: \"$name\"" "$SIDEBAR" \
-        || fail "keybinds.lua dispatches 'quickshell:$name' but no GlobalShortcut declares it"
-done < <(grep -oE 'quickshell:sidebarRight(Calendar|Todo|Timer)' "$BINDS" | sed 's/quickshell://' | sort -u)
-
-# A bind with no description is invisible in the cheatsheet, which is how the
-# welcome-guide reopen bind went unnoticed.
-while read -r chord; do
-    grep -q "description" <<< "$chord" \
-        || fail "a drawer bind has no description and will not appear in the cheatsheet: $chord"
-done < <(grep 'quickshell:sidebarRight\(Calendar\|Todo\|Timer\)' "$BINDS")
+# Each chord names the island's shortcut, with the description the cheatsheet shows.
+while IFS='|' read -r chord name description; do
+    line="$(grep -F "\"$chord\"" "$BINDS")"
+    [[ "$(grep -c . <<< "$line")" -eq 1 ]] || fail "$chord is bound $(grep -c . <<< "$line") times"
+    grep -qF "hl.dsp.global(\"quickshell:$name\")" <<< "$line" || fail "$chord does not dispatch quickshell:$name: $line"
+    grep -qF "description = \"$description\"" <<< "$line" || fail "$chord is not described as \"$description\": $line"
+    grep -qF "name: \"$name\"" "$ISLAND" || fail "keybinds.lua dispatches quickshell:$name but Island.qml declares no such GlobalShortcut"
+done <<'EOF'
+SUPER + ALT + C|islandCalendar|Shell: Island - calendar
+SUPER + ALT + D|islandTodo|Shell: Island - to-do list
+SUPER + ALT + T|islandTimer|Shell: Island - timer
+EOF
 
 # One panel on the right: Super+Alt+N is gone and controlCenterToggle is only an alias.
 grep -qF 'SUPER + ALT + N' "$BINDS" && fail "SUPER + ALT + N is still bound"
 grep -q 'controlCenterToggle' "$BINDS" && fail "keybinds.lua still dispatches controlCenterToggle"
 grep -q 'sidebarRightControls' "$BINDS" "$SIDEBAR" "$CONTENT" && fail "sidebarRightControls is still named somewhere"
 
-printf 'ok: 3 drawer pages dispatched, 3 shortcuts bound, all described, Super+Alt+N is unbound\n'
+printf 'ok: Super+Alt+C/D/T open the island, the sidebar names no moved page, its %d drawer pages are dispatched, Super+Alt+N is unbound\n' "$pages"

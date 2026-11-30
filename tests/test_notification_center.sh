@@ -3,7 +3,7 @@
 # headless KWin on a private bus, notifications sent with notify-send, real keys through wtype. It reads back:
 #   - two app groups (two notifications each), each with a clear button, and clearing one removes only that group
 #   - one collapsed System group whose row reads "Memory shortage avoided ×6", from two senders
-#   - no quick toggles or sliders in the panel, and the widgets in order: Up next, Weather, To-do, Timer
+#   - no quick toggles or sliders in the panel, and no widget cards: calendar, to-do and timer are island pages
 #   - Tab reaches a group, Enter expands it, Delete clears it, Escape closes the panel
 set -uo pipefail
 
@@ -182,8 +182,8 @@ expect groups "beta:2:1,alpha:2:1" "two app groups with a clear button each, new
 expect system "1 expanded=false rows=Memory shortage avoided ×6" "one collapsed System group, identical rows counted"
 echo "ok   probe: two app groups with a clear each; one collapsed System group reading ×6"
 expect controls "0/3" "quick toggles and sliders in the panel (the header keeps its three buttons)"
-expect order "w-upnext,w-weather,w-todo,w-timer" "the widget order"
-echo "ok   probe: no quick toggles; Up next, Weather, To-do, Timer in order"
+expect order "" "no widget cards left in the panel"
+echo "ok   probe: no quick toggles; no widget cards"
 expect groups_after_clear "beta:2:1" "clearing alpha"
 echo "ok   probe: clearing one group leaves the other"
 expect focus_tab "nc-group-alpha" "Tab reaches a group"

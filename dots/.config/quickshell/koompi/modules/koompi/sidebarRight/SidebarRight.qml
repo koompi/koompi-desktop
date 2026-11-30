@@ -193,8 +193,17 @@ Scope {
             GlobalStates.sidebarRightOpen = true;
         }
 
-        function drawer(page: string): void {
+        // calendar, to-do and timer are island pages now; asking for one opens nothing and says where it went
+        function drawer(page: string): string {
+            const moved = {
+                "calendar": "island pageWith day calendar",
+                "todo": "island pageWith day todo",
+                "timer": "island page timer"
+            };
+            if (page in moved)
+                return `${page} is on the island now: qs ipc call ${moved[page]}`;
             root.showDrawer(page);
+            return "";
         }
     }
 
@@ -250,22 +259,4 @@ Scope {
         }
     }
 
-    GlobalShortcut {
-        name: "sidebarRightCalendar"
-        description: "Opens the right sidebar on the calendar"
-
-        onPressed: root.showDrawer("calendar")
-    }
-    GlobalShortcut {
-        name: "sidebarRightTodo"
-        description: "Opens the right sidebar on the to-do list"
-
-        onPressed: root.showDrawer("todo")
-    }
-    GlobalShortcut {
-        name: "sidebarRightTimer"
-        description: "Opens the right sidebar on the timer"
-
-        onPressed: root.showDrawer("timer")
-    }
 }

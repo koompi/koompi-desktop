@@ -8,12 +8,8 @@ import QtQuick.Layouts
 import Quickshell
 
 import qs.modules.koompi.controlCenter
-import qs.modules.koompi.sidebarRight.calendar
-import qs.modules.koompi.sidebarRight.glance
 import qs.modules.koompi.sidebarRight.notifications
-import qs.modules.koompi.sidebarRight.pomodoro
 import qs.modules.koompi.sidebarRight.quickToggles.classicStyle
-import qs.modules.koompi.sidebarRight.todo
 
 Item {
     id: root
@@ -29,9 +25,6 @@ Item {
     property var brightnessMonitor: Brightness.getMonitorForScreen(root.QsWindow.window?.screen)
     readonly property var lists: ["wifi", "bluetooth", "sound", "power"]
     readonly property var titles: ({
-            "calendar": Translation.tr("Calendar"),
-            "todo": Translation.tr("To Do"),
-            "timer": Translation.tr("Timer"),
             "display": Translation.tr("Display"),
             "nowPlaying": Translation.tr("Now Playing"),
             "battery": Translation.tr("Battery"),
@@ -115,7 +108,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        if ((event.key === Qt.Key_Down || event.key === Qt.Key_Up) && ["calendar", "todo", "timer"].indexOf(root.drawer) < 0) {
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
             const forward = event.key === Qt.Key_Down;
             let next = root.Window.window?.activeFocusItem?.nextItemInFocusChain(forward);
             for (let i = 0; next && next.tabOnly && i < 4; i++)
@@ -181,16 +174,6 @@ Item {
                     NotificationCenter {
                         Layout.fillWidth: true
                     }
-                    UpNextCard {
-                        onClicked: root.drawer = "calendar"
-                    }
-                    WeatherCard {}
-                    TodoCard {
-                        onClicked: root.drawer = "todo"
-                    }
-                    TimerCard {
-                        onClicked: root.drawer = "timer"
-                    }
                 }
             }
         }
@@ -204,9 +187,6 @@ Item {
             // here silently opened whichever page it named instead.
             sourceComponent: {
                 switch (root.drawerPage) {
-                case "calendar": return calendarPage;
-                case "todo": return todoPage;
-                case "timer": return timerPage;
                 case "display": return displayPage;
                 case "nowPlaying": return nowPlayingPage;
                 case "battery": return batteryPage;
@@ -215,21 +195,6 @@ Item {
                 return null;
             }
         }
-    }
-
-    Component {
-        id: calendarPage
-        CalendarWidget {}
-    }
-
-    Component {
-        id: todoPage
-        TodoWidget {}
-    }
-
-    Component {
-        id: timerPage
-        PomodoroWidget {}
     }
 
     Component {

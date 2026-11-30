@@ -60,10 +60,10 @@ hl.bind("SUPER + T", hl.dsp.exec_cmd(appScratch .. " telegram 'org\\.telegram\\.
 hl.bind("SUPER + grave", hl.dsp.exec_cmd(appScratch .. " term 'term-scratch' 'koompi-launch --id term-scratch wezterm start --class term-scratch'"), { description = "Scratchpad: Terminal" })
 hl.bind("SUPER + backslash", hl.dsp.exec_cmd(appScratch .. " sysmon 'sysmon-scratch' koompi-launch --id sysmon " .. hyprScripts .. "/launch_sysmon.sh"), { description = "Scratchpad: System monitor" })
 hl.bind("SUPER + N", hl.dsp.global("quickshell:sidebarRightToggle"), { description = "Shell: Quick settings and notifications" })
--- SUPER + ALT + C, D and T open the panel straight onto a page; the same chord again backs out.
-hl.bind("SUPER + ALT + C", hl.dsp.global("quickshell:sidebarRightCalendar"), { description = "Shell: Right sidebar - calendar" })
-hl.bind("SUPER + ALT + D", hl.dsp.global("quickshell:sidebarRightTodo"), { description = "Shell: Right sidebar - to-do list" })
-hl.bind("SUPER + ALT + T", hl.dsp.global("quickshell:sidebarRightTimer"), { description = "Shell: Right sidebar - timer" })
+-- SUPER + ALT + C, D and T open the island on the calendar, the to-do field or the timer; the same chord again closes it.
+hl.bind("SUPER + ALT + C", hl.dsp.global("quickshell:islandCalendar"), { description = "Shell: Island - calendar" })
+hl.bind("SUPER + ALT + D", hl.dsp.global("quickshell:islandTodo"), { description = "Shell: Island - to-do list" })
+hl.bind("SUPER + ALT + T", hl.dsp.global("quickshell:islandTimer"), { description = "Shell: Island - timer" })
 hl.bind("SUPER + Slash", hl.dsp.global("quickshell:cheatsheetToggle"), { description = "Shell: Toggle cheatsheet" })
 -- Beside the cheatsheet deliberately: the tour is what a new user needs before
 -- the cheatsheet means anything, and the cheatsheet is what they reach for after.

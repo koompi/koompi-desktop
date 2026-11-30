@@ -44,8 +44,7 @@ It still holds the inherited AI and translator tabs, and those are the thing bei
 **Today** is the right sidebar, now the Notification Center, and it is built: a header carrying today's date, pin, settings and power, then one scrolling column.
 Notifications come first, grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
 A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never toasts louder than normal urgency.
-Below that, four cards: Up next (the next three events across today and tomorrow), Weather (place, condition, now, today's high and low), To-do (the first three unfinished items) and Timer (the running timer, or "Start a timer").
-The Up next, To-do and Timer cards open the Calendar, To Do and Timer drawer pages, which are built only while a page is open (`Super+Alt+C`, `D` and `T` open them directly).
+It holds no cards: the events, the weather, the to-do list and the timer are the island's Day and Timer pages (`Super+Alt+C`, `D` and `T`), and `sidebarRight drawer calendar`, `todo` or `timer` opens nothing and answers with the island call that does.
 The quick settings head the same panel; see "The quick settings" below.
 
 **Island** hangs under the bar's centre (`modules/koompi/island/`), one window on the focused screen.
@@ -206,6 +205,9 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+/` | cheatsheet |
 | `Super+K` | on-screen keyboard |
 | `Super+M` | the island |
+| `Super+Alt+C` | the island's Day page, the month focused; again closes it |
+| `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
+| `Super+Alt+T` | the island's Timer page; again closes it |
 | `Super+G` | widget overlay |
 | `Super+J` | bar |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
@@ -369,7 +371,7 @@ The migration `sdata/migrations/*-custom-keybind-descriptions.sh` brings the des
 
 ## The quick settings
 
-The machine's switches head the right panel (`Super+N`, layer `quickshell:sidebarRight`), above the notifications and the cards; the whole panel scrolls as one.
+The machine's switches head the right panel (`Super+N`, layer `quickshell:sidebarRight`), above the notifications; the whole panel scrolls as one.
 There is no separate Control Center window and no `Super+Alt+N`.
 The `controlCenter` IPC target (`toggle`, `open`, `close`, `module <name>`) and the `controlCenterToggle` global shortcut are aliases that open this panel; `module` takes `wifi`, `bluetooth`, `sound` or `power` (expands that row's list) or `display`, `nowPlaying`, `battery` or `edit` (opens that page over the panel).
 
@@ -385,7 +387,7 @@ The one-shot captures (screen snip, colour picker, identify music, on-screen key
 
 Keys: the arrows move across the tile grid in two dimensions and on past the sliders into the notifications; Tab walks the panel in order and reaches a tile's switch disc, where Space flips it; Enter on a tile with choices expands it, the arrows move inside the list, Enter picks.
 Escape folds the open list first; a second Escape closes the panel.
-Display, Now Playing, Battery and Edit open as pages over the panel, like the Calendar drawer, and Escape or Back returns.
+Display, Now Playing, Battery and Edit open as pages over the panel, and Escape or Back returns.
 
 Edit lists every optional module with Shown or Hidden: Screen recording (on while a recording runs), Game mode, Power profile, Mic noise reduction (EasyEffects), Cloudflare WARP, Anti-flashbang and Audio input.
 The choice is `controlCenter.extraModules`, seeded once by `sdata/migrations/*-control-center-modules.sh` from the types in the user's stored `sidebar.quickToggles.android.toggles`.
@@ -538,7 +540,7 @@ Two of them gain a second surface, and no new role is created.
 | --- | --- | --- | --- | --- |
 | Overview | gains the app switcher, its keyboard reflex for "take me back to that app" | `modules/koompi/appSwitcher/` | `Alt+Tab` held | `appSwitcherOpen` |
 | Overview | becomes Mission Control: the desks in use side by side, each drawn with its tiles where they sit, plus a `+` for the next free one; click a desk, drag a window onto a desk, arrows and `Enter`, typing filters | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
-| Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group, then the next events, weather, to-do and timer | `SidebarRight.qml` | `Super+N`, the clock, the bell | `sidebarRightOpen` |
+| Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group; the events, weather, to-do and timer went to the island's Day and Timer pages | `SidebarRight.qml` | `Super+N`, the clock, the bell | `sidebarRightOpen` |
 | Now | the left sidebar becomes one assistant: a 420 px drawer that opens the same thread in the Intelligence window | `SidebarLeft.qml` | `Super+A` | `sidebarLeftOpen` |
 
 Quick settings and notifications answer one question, what the machine is doing, so they share one panel on the right edge.
