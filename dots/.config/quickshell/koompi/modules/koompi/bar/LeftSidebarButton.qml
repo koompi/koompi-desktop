@@ -16,8 +16,7 @@ RippleButton {
     property bool showPing: false
 
     property bool aiChatEnabled: Config.options.policies.ai !== 0
-    property bool translatorEnabled: Config.options.sidebar.translator.enable
-    visible: aiChatEnabled || translatorEnabled
+    visible: aiChatEnabled
 
     property real buttonPadding: 5
     // Padding alone leaves a 34px target on a 40px bar; floor it at bar height.
