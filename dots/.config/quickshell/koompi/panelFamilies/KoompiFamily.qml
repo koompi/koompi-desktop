@@ -14,7 +14,6 @@ import qs.modules.koompi.launchpad
 import qs.modules.koompi.lock
 import qs.modules.koompi.mediaControls
 import qs.modules.koompi.notificationPopup
-import qs.modules.koompi.onScreenDisplay
 import qs.modules.koompi.onScreenKeyboard
 import qs.modules.koompi.overview
 import qs.modules.koompi.polkit
@@ -50,7 +49,6 @@ Scope {
     PanelLoader { component: Lock {} }
     PanelLoader { component: MediaControls {} }
     PanelLoader { component: NotificationPopup {} }
-    PanelLoader { component: OnScreenDisplay {} }
     PanelLoader { component: OnScreenKeyboard {} }
     PanelLoader { component: Overlay {} }
     PanelLoader { component: Overview {} }

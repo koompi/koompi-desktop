@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# koompi-osd - one line on the shell's OSD, over Quickshell IPC
-# (modules/koompi/onScreenDisplay/OnScreenDisplay.qml, target `osd`).
+# koompi-osd - one line in the island's peek, over Quickshell IPC
+# (modules/koompi/island/peek/PeekHost.qml, target `osd`).
 set -euo pipefail
 
 usage() {

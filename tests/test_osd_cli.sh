@@ -3,8 +3,8 @@
 # one koompi-launch call behind a terminal table (OMARCHY-AUDIT O23, O29). qs,
 # koompi-launch and the terminals are PATH shims that log their argv, so every
 # row of both tables and every exit code is driven without touching the session.
-# The rest pins the pieces to each other: the osd IpcHandler and OsdMessage in
-# the shell, the TUI. rules and launch_sysmon.sh, the battery hook events in
+# The rest pins the pieces to each other: the osd IpcHandler and the peek's row in
+# the island, the TUI. rules and launch_sysmon.sh, the battery hook events in
 # Battery.qml, koompi-hook's usage and docs/agents/hooks.md, the cli's osd row.
 set -uo pipefail
 
@@ -13,7 +13,7 @@ BIN="$REPO_ROOT/dots/.local/bin"
 OSD="$BIN/koompi-osd"
 TUI="$BIN/koompi-launch-tui"
 SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
-OSD_DIR="$SHELL_ROOT/modules/koompi/onScreenDisplay"
+OSD_DIR="$SHELL_ROOT/modules/koompi/island/peek"
 HYPR="$REPO_ROOT/dots/.config/hypr/hyprland"
 
 failed=0
@@ -62,7 +62,7 @@ usage_on_stderr() { grep -q "^Usage: $1" "$WORK/err" || fail "$1 $2: no usage on
 
 # --- koompi-osd: the four options in every spelling, defaults -1 and 0, `--` before
 # the target so qs does not take show for its own `ipc show` and a message can
-# start with a dash; no instance (qs 255), an older
+# start with a dash (test_island_peek.sh runs it against a real qs); no instance (qs 255), an older
 # shell ("Target not found.") and a shell without the handler (qs 109) are all 2.
 ipc="-c koompi ipc --any-display call -- osd show"
 run "$OSD" 0 "$ipc check hello 40 0"                -- -i check -m hello -p 40
@@ -103,12 +103,12 @@ grep -q "'wezterm' 'foot' 'kitty -1' 'alacritty'" "$HYPR/variables.lua" || fail 
 echo "ok   koompi-launch-tui: TUI.<app-id> class, terminal order, exit 0/64/69"
 
 # --- the pieces the tools rely on
-grep -q 'target: "osd"' "$OSD_DIR/OnScreenDisplay.qml" || fail "OnScreenDisplay.qml has no IpcHandler with target \"osd\""
-grep -q 'function show(icon: string, message: string, progress: int, duration: int): string' "$OSD_DIR/OnScreenDisplay.qml" \
-    || fail "OnScreenDisplay.qml: no show(icon, message, progress, duration) IPC function"
-grep -q 'sourceComponent: OsdMessage' "$OSD_DIR/OnScreenDisplay.qml" || fail "OnScreenDisplay.qml does not render OsdMessage"
-[[ -f "$OSD_DIR/indicators/OsdMessage.qml" ]] || fail "indicators/OsdMessage.qml missing"
-grep -c 'PanelWindow' "$OSD_DIR/OnScreenDisplay.qml" | grep -qx 1 || fail "the OSD grew a second window"
+grep -q 'target: "osd"' "$OSD_DIR/PeekHost.qml" || fail "PeekHost.qml has no IpcHandler with target \"osd\""
+grep -q 'function show(icon: string, message: string, progress: int, duration: int): string' "$OSD_DIR/PeekHost.qml" \
+    || fail "PeekHost.qml: no show(icon, message, progress, duration) IPC function"
+grep -q 'PeekSpecs.message(icon, message, progress, duration)' "$OSD_DIR/PeekHost.qml" || fail "PeekHost.qml's osd show does not raise a message peek"
+[[ -f "$OSD_DIR/PeekRow.qml" ]] || fail "island/peek/PeekRow.qml missing"
+grep -q 'PanelWindow' "$OSD_DIR"/*.qml && fail "the peek grew a window of its own; it draws in the island's"
 
 grep -q 'exec koompi-launch-tui sysmon-scratch ' "$HYPR/scripts/launch_sysmon.sh" || fail "launch_sysmon.sh does not go through koompi-launch-tui"
 grep -q 'class = "^TUI\\\\." }, *float = true' "$HYPR/rules.lua" || fail "rules.lua has no float rule for ^TUI\\. classes"
@@ -135,12 +135,12 @@ echo "ok   wiring: IPC target, TUI rules, sysmon scratch, battery hook events, c
 QMLLINT=/usr/lib/qt6/bin/qmllint
 if [[ -x "$QMLLINT" ]]; then
     ln -s "$SHELL_ROOT" "$WORK/qs"
-    for f in OnScreenDisplay indicators/OsdMessage ../../../services/Battery; do
+    for f in PeekHost PeekRow PeekSpecs ../../../../services/Battery; do
         out="$("$QMLLINT" -I "$WORK" -I /usr/lib/qt6/qml "$OSD_DIR/$f.qml" 2>&1)" \
             || { echo "$out" | head -20 >&2; fail "qmllint rejects $f.qml"; }
         grep -qE '^Error' <<< "$out" && { echo "$out" | grep -A3 '^Error' >&2; fail "qmllint error in $f.qml"; }
     done
-    echo "ok   qmllint: OnScreenDisplay, OsdMessage, Battery parse without errors"
+    echo "ok   qmllint: PeekHost, PeekRow, PeekSpecs, Battery parse without errors"
 else
     echo "skip: no Qt 6 qmllint at $QMLLINT"
 fi
