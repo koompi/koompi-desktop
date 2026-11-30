@@ -17,6 +17,7 @@ koompi-network.workspace = true
 koompi-power.workspace = true
 koompi-brightness.workspace = true
 koompi-bluetooth.workspace = true
+koompi-mpris.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

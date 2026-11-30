@@ -359,6 +359,7 @@ dependencies = [
  "koompi-bluetooth",
  "koompi-brightness",
  "koompi-hyprland",
+ "koompi-mpris",
  "koompi-network",
  "koompi-power",
  "koompi-service",

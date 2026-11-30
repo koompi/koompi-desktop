@@ -26,8 +26,9 @@ the protocol can grow without a version bump.
 | `power` | `koompi-power` | `ChargeLimit.qml`, `Battery.qml`, `PowerSaving.qml` |
 | `brightness` | `koompi-brightness` | `Brightness.qml` |
 | `bluetooth` | `koompi-bluetooth` | `BluetoothStatus.qml` |
+| `mpris` | `koompi-mpris` | the island's `MediaClock.qml`, `Lyrics` |
 
-The other five crates get a `service` name here as each is wired up. A consumer that asks
+The other four crates get a `service` name here as each is wired up. A consumer that asks
 for one that is not compiled in gets `unknown_service`, never silence.
 
 ## State is a snapshot, not a diff
@@ -43,7 +44,8 @@ access points does not write 30 lines. Override with `KOOMPI_SHELLD_DEBOUNCE_MS`
 
 Events that must not be dropped travel separately and are the reason
 `tokio::sync::broadcast` exists in `koompi-service`. `network` and `power` have none.
-The first will be `notifications`.
+The first will be `notifications`. `koompi-mpris` has one, for a track that starts and ends
+between two snapshots, and it is not on the wire yet.
 
 ## Nothing runs until it is asked for
 
@@ -157,7 +159,9 @@ to every other service's timers. `1` is normal, `2` is the save-on-battery rate.
 below 1 is clamped, not rejected. A service takes it only if it has a rate to take:
 `network` applies it to the window it coalesces signals over, `hyprland` to the 30 ms it
 waits before querying what an event invalidated, and `power` currently derives its own
-from `save_on_battery` and ignores this. The reply is `ok` either way, because whether a
+from `save_on_battery` and ignores this. `mpris` has no poll; the factor stretches only
+its retry on a player that took its bus name before exporting its object, and is taken
+when the service connects. The reply is `ok` either way, because whether a
 given service polls is not the caller's business.
 
 ### `hyprland` commands
@@ -267,6 +271,47 @@ because every call site is a switch writing what it is now.
 waffle icon and the settings page all read `profiles.active` and write through
 `PowerSaving.setProfile`, because a second client of the daemon makes the toggle's write
 invisible to the automatic swap that has to undo it on AC.
+
+### `mpris` commands
+
+| cmd | arguments | maps to |
+|---|---|---|
+| `read_position` | `player` string | one `Properties.Get` of `Position`, where `MprisController.qml:153-183` runs `playerctl position` every 3 s |
+| `play_pause` | `player` string | `Player.PlayPause` |
+| `next` | `player` string | `Player.Next` |
+| `previous` | `player` string | `Player.Previous` |
+| `seek` | `player` string, `offset_us` integer | `Player.Seek`: relative, microseconds, negative to go back |
+| `set_position` | `player` string, `track_id` string, `position_us` integer | `Player.SetPosition`: absolute, microseconds |
+
+`player` is a `bus_name` from the last `state`. Every command names one; none falls back
+to `active`, which can change between the consumer drawing a player and its command
+arriving.
+
+`read_position` is for a consumer that wants the player's own number rather than the
+interpolation. Its `ok` means the player answered. The number arrives as that player's
+new `position` in the next `state`, with `at_ms` the moment the answer came back, and it
+holds until the next anchor the daemon takes itself (see below). If one is taken while
+the `Get` is on its way, it is the newer of the two and the answer is dropped.
+
+`set_position` takes the `track_id` from the state the consumer was looking at. The
+player ignores the call unless that track is still the one loaded, which is what stops a
+seek meant for the previous track from landing on this one. Chromium sends its track
+ids as strings and some are not object paths; such a track can only be moved with
+`seek`.
+
+`ok` on a transport command means the player took the call. What it did arrives as a
+`state`: `play_pause` as a `status`, `seek` and `set_position` as a new `position` when
+the player emits `Seeked`. A player that never emits `Seeked` leaves the anchor where it
+was, and `read_position` is how a consumer catches up with it.
+
+| code | |
+|---|---|
+| `bad_request` | `player` missing, or no player in the last `state` has that `bus_name`; `offset_us` or `position_us` missing or not an integer; `position_us` below 0; `track_id` missing or not an object path |
+| `rejected` | the player refused the call or did not answer it, including a `read_position` to a player that does not export `Position` |
+| `unknown_command` | any other `cmd`, including one meant for another service |
+
+The crate also carries play, pause, stop, volume, loop, shuffle, rate, raise, quit and
+pinning the active player. They are not on the wire until a consumer needs them.
 
 ## `network` state
 
@@ -594,3 +639,78 @@ and sending them would put every client on the wire twice on every window event.
 
 `get_state` is the whole command surface, and `active_window` being null is a real answer
 rather than a gap: it is what the compositor reports with nothing focused.
+
+## `mpris` state
+
+| field | type | |
+|---|---|---|
+| `active` | string, optional | the `bus_name` of the player the shell is talking about, null when there is none |
+| `reason` | string | why that one: `nothing`, `only`, `playing` (it is playing and the others are not), `most_recently_active` (nothing is playing, and it last changed anything). `pinned` is reserved: nothing on this wire pins a player yet |
+| `players` | array of player | every player on the session bus. Empty is a seat with nothing playing, which is a `state`, not an outage |
+
+`active` is `MprisController.qml:20-32`'s rule written down once, in `mpris/src/priority.rs`.
+A copy of another player's bus, a browser's own while plasma-browser-integration carries
+the same playback, playerctld, or a per-instance mpd bus, stays in `players` and is never
+`active`.
+
+No session bus is `unavailable` with `no_bus`. Losing the one it had is `unavailable`
+with `disconnected`, and the service reconnects with the usual backoff.
+
+### player object
+
+| field | type | |
+|---|---|---|
+| `bus_name` | string | `org.mpris.MediaPlayer2.<name>`, what every command's `player` names |
+| `identity` | string | the player's `Identity`, else the part of `bus_name` after `org.mpris.MediaPlayer2.` |
+| `desktop_entry` | string, optional | `DesktopEntry` |
+| `status` | string | `playing`, `paused` or `stopped`. Anything else a player says is `stopped` |
+| `title` | string, optional | `xesam:title` |
+| `artists` | array of string | `xesam:artist`, empty when the player names none. A bare string from the player is a list of one |
+| `album` | string, optional | `xesam:album` |
+| `art_url` | string, optional | `mpris:artUrl` as sent: `file://`, `http(s)://` or `data:`. Nothing here fetches it |
+| `url` | string, optional | `xesam:url` |
+| `length_us` | integer, optional | `mpris:length`, microseconds. Null for a stream with no length |
+| `track_id` | string, optional | `mpris:trackid`, what `set_position` takes |
+| `can_play`, `can_pause`, `can_go_next`, `can_go_previous`, `can_seek` | boolean | the player's own `Can*`, false where it exports none |
+| `position` | object | below |
+
+An optional field is null where the player exports nothing or an empty string. A
+metadata key of the wrong type is dropped on its own, never the track with it: a player
+that sends `mpris:length` as a string still has a title.
+
+### position object
+
+| field | type | |
+|---|---|---|
+| `position_us` | integer | microseconds into the track, at the moment `at_ms` names |
+| `at_ms` | integer | wall-clock Unix milliseconds of the moment `position_us` was read |
+| `rate` | number | playback speed, `1.0` normal |
+| `advancing` | boolean | the player is playing. False while paused or stopped |
+
+This is an anchor, not a reading. While `advancing` the position now is
+
+```
+position_us + (Date.now() - at_ms) * 1000 * rate
+```
+
+and otherwise `position_us`. Clamp the result to `0..length_us` when `length_us` is
+known. plasma-browser-integration can keep claiming to play after a tab's media has
+ended (`MprisController.qml:131-134`), and its interpolated position then runs past the
+end of the track; a consumer that suspects this asks with `read_position`.
+
+**There is no heartbeat.** `Position` is the one MPRIS property the spec exempts from
+`PropertiesChanged`, which is why `MprisController.qml:174-183` polls. Here the anchor is
+taken again only when something invalidates it: a status change, a rate change, a new
+track, the player's `Seeked` signal, or a `read_position`. Between those the
+interpolation is exact, so ten seconds of playback with nothing on the bus put nothing on
+stdout. A consumer drawing a seek bar runs its own frame clock off the anchor.
+
+An anchor that has not moved is sent with the same `at_ms` every time, in every `state`
+and every `get_state`. The wall-clock time is taken once, when the anchor is, so an
+unchanged `position` object compares equal and a consumer can tell a new anchor from an
+old one by comparing it. A change the wire does not carry, such as a player's volume,
+sends no `state` at all.
+
+`at_ms` is wall clock, so it is compared with `Date.now()` and not with a monotonic
+clock. Across a suspend a player still claiming to play has not moved while the wall
+clock has; a consumer that sees the seat resume sends `read_position`.

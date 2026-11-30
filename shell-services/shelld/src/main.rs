@@ -2,6 +2,8 @@
 //! contract; this file is only how it is met.
 
 mod actor;
+mod mpris;
+mod mpris_wire;
 mod out;
 mod proto;
 mod services;
@@ -19,11 +21,19 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
 
 use crate::actor::{Job, Jobs};
+use crate::mpris::{Mpris, MprisCmd};
 use crate::out::Out;
 use crate::proto::{ErrorCode, Failure, Outcome, Request};
 use crate::services::{BluetoothCmd, BrightnessCmd, HyprlandCmd, NetworkCmd, PowerCmd};
 
-const SERVICES: &[&str] = &["hyprland", "network", "power", "brightness", "bluetooth"];
+const SERVICES: &[&str] = &[
+    "hyprland",
+    "network",
+    "power",
+    "brightness",
+    "bluetooth",
+    "mpris",
+];
 const DEBOUNCE_BASE: Duration = Duration::from_millis(100);
 const DEBOUNCE_ENV: &str = "KOOMPI_SHELLD_DEBOUNCE_MS";
 const MAX_LINE: usize = 256 * 1024;
@@ -37,6 +47,7 @@ struct Shelld {
     power: Option<Jobs<PowerService>>,
     brightness: Option<Jobs<BrightnessService>>,
     bluetooth: Option<Jobs<BluetoothService>>,
+    mpris: Option<Jobs<Mpris>>,
 }
 
 impl Shelld {
@@ -50,6 +61,7 @@ impl Shelld {
             power: None,
             brightness: None,
             bluetooth: None,
+            mpris: None,
         }
     }
 
@@ -112,6 +124,7 @@ impl Shelld {
                     self.rate,
                     self.debounce,
                 ),
+                "mpris" => start::<Mpris>(&mut self.mpris, &self.out, self.rate, self.debounce),
                 other => {
                     let failure = Failure::new(ErrorCode::UnknownService, other);
                     return self.out.send(proto::reply(request.id, Err(failure)));
@@ -141,6 +154,7 @@ impl Shelld {
                 "power" => self.power = None,
                 "brightness" => self.brightness = None,
                 "bluetooth" => self.bluetooth = None,
+                "mpris" => self.mpris = None,
                 other => return Err(Failure::new(ErrorCode::UnknownService, other)),
             }
         }
@@ -166,6 +180,9 @@ impl Shelld {
         if let Some(jobs) = &self.bluetooth {
             let _ = jobs.try_send(Job::SetPollRate(self.rate));
         }
+        if let Some(jobs) = &self.mpris {
+            let _ = jobs.try_send(Job::SetPollRate(self.rate));
+        }
         Ok(())
     }
 
@@ -184,6 +201,7 @@ impl Shelld {
                 job::<BrightnessService>(&self.brightness, request, BrightnessCmd::parse)
             }
             "bluetooth" => job::<BluetoothService>(&self.bluetooth, request, BluetoothCmd::parse),
+            "mpris" => job::<Mpris>(&self.mpris, request, MprisCmd::parse),
             other => Err(Failure::new(ErrorCode::UnknownService, other)),
         };
 

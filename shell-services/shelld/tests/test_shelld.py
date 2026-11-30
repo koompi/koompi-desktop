@@ -19,13 +19,21 @@ seat by construction:
   - it never moves a panel and never powers a radio: `set_brightness` is only sent to a
     panel id no backend answers to.
 
+`mpris` is the exception, because it reads the session bus and a player started on the
+live one would turn up in the desktop's own media controls. Its cases rerun this file
+under `dbus-run-session` with tests/private-bus.conf beside the fixture player in
+mpris_player.py, and never see the live session bus.
+
 Run: SHELLD=./target/debug/koompi-shelld python3 shelld/tests/test_shelld.py
 """
 
 import json
 import os
+import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -33,6 +41,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHELLD = os.environ.get(
     "SHELLD", os.path.join(HERE, "..", "..", "target", "debug", "koompi-shelld")
 )
+PRIVATE_BUS_CONF = os.path.join(HERE, "..", "..", "..", "tests", "private-bus.conf")
+PLAYER_FIXTURE = os.path.join(HERE, "mpris_player.py")
+FIXTURE_BUS = "org.mpris.MediaPlayer2.fixture"
 
 failures = []
 
@@ -617,28 +628,280 @@ def test_quit_replies_before_it_exits():
     )
 
 
+def mpris_states(daemon, since):
+    return [m for m in daemon.seen()[since:] if is_state("mpris")(m)]
+
+
+def wait_for_states(daemon, since, count=1, timeout=10.0, settle=1.0):
+    """Every mpris state after `since`, once `count` have landed and `settle` has passed
+    with no more, so a second line the first one dragged along is counted too."""
+    deadline = time.time() + timeout
+    while time.time() < deadline and len(mpris_states(daemon, since)) < count:
+        time.sleep(0.05)
+    time.sleep(settle)
+    return mpris_states(daemon, since)
+
+
+def fixture_of(message):
+    players = message["state"].get("players", [])
+    return next((p for p in players if p.get("bus_name") == FIXTURE_BUS), None)
+
+
+def show(label, message):
+    print("  %-8s %s" % (label, json.dumps(message, sort_keys=True)))
+
+
+def start_fixture():
+    player = subprocess.Popen(
+        [sys.executable, "-I", PLAYER_FIXTURE],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+    )
+    readable, _, _ = select.select([player.stdout], [], [], 10)
+    if readable and player.stdout.readline().strip() == "ready":
+        return player
+    player.kill()
+    player.wait()
+    return None
+
+
+def tell(player, word):
+    player.stdin.write(word + "\n")
+    player.stdin.flush()
+
+
+def test_mpris_with_no_player_is_a_state_not_an_outage():
+    daemon = Daemon()
+    _, hello = daemon.wait_for(lambda m: m.get("type") == "hello", timeout=10)
+    check(hello is not None and "mpris" in hello.get("services", []), "hello.services lists mpris")
+
+    daemon.send(cmd="subscribe", id=200, services=["mpris"])
+    reply = daemon.reply_to(200, timeout=15)
+    check(reply is not None and reply.get("ok") is True, "subscribe mpris is accepted")
+    _, message = daemon.wait_for(is_start("mpris"), timeout=1)
+    check(
+        message is not None
+        and message["type"] == "state"
+        and message["state"].get("players") == []
+        and message["state"].get("active") is None,
+        "a bus with no player is a state with an empty list (got %s)" % message,
+    )
+    daemon.close()
+
+
+def test_mpris_without_a_session_bus_is_unavailable_no_bus():
+    runtime = tempfile.mkdtemp(prefix="shelld-nobus-")
+    try:
+        daemon = Daemon(
+            DBUS_SESSION_BUS_ADDRESS="unix:path=" + os.path.join(runtime, "no-bus"),
+            XDG_RUNTIME_DIR=runtime,
+        )
+        daemon.send(cmd="subscribe", id=205, services=["mpris"])
+        daemon.reply_to(205, timeout=15)
+        _, message = daemon.wait_for(is_start("mpris"), timeout=1)
+        check(
+            message is not None
+            and message["type"] == "unavailable"
+            and message.get("reason") == "no_bus",
+            "no session bus is unavailable with no_bus (got %s)" % message,
+        )
+        daemon.close()
+    finally:
+        shutil.rmtree(runtime, ignore_errors=True)
+
+
+def test_mpris_follows_the_player_and_never_ticks():
+    player = start_fixture()
+    check(player is not None, "the fixture player took its name on the private bus")
+    if player is None:
+        return
+    daemon = Daemon()
+    try:
+        mpris_follows_the_player(daemon, player)
+    finally:
+        daemon.close()
+        if player.poll() is None:
+            player.kill()
+            player.wait()
+
+
+def mpris_follows_the_player(daemon, player):
+    daemon.send(cmd="subscribe", id=210, services=["mpris"])
+    reply = daemon.reply_to(210, timeout=15)
+    check(reply is not None and reply.get("ok") is True, "subscribe mpris is accepted")
+    states = mpris_states(daemon, 0)
+    check(len(states) == 1, "one state answers the subscribe (got %d)" % len(states))
+    if not states or fixture_of(states[0]) is None:
+        check(False, "the state names the fixture player")
+        return
+    show("playing", states[0])
+    playing = fixture_of(states[0])
+    check(playing["title"] == "Fixture track", "the state carries the player's title")
+    check(playing["artists"] == ["Fixture artist"], "the state carries the artists as a list")
+    check(states[0]["state"]["active"] == FIXTURE_BUS, "the only player is the active one")
+    check(
+        playing["status"] == "playing" and playing["position"]["advancing"] is True,
+        "a playing player's anchor advances",
+    )
+    check(
+        abs(playing["position"]["at_ms"] - time.time() * 1000) < 5000,
+        "at_ms is wall-clock Unix milliseconds",
+    )
+
+    since = len(daemon.seen())
+    time.sleep(10)
+    quiet = mpris_states(daemon, since)
+    check(not quiet, "ten seconds of playing with no bus traffic emit no state (got %d)" % len(quiet))
+
+    since = len(daemon.seen())
+    for request_id in (211, 212):
+        daemon.send(cmd="get_state", id=request_id, service="mpris")
+        daemon.reply_to(request_id, timeout=10)
+    anchors = [fixture_of(m)["position"] for m in mpris_states(daemon, since)]
+    check(
+        len(anchors) == 2 and anchors[0] == anchors[1] == playing["position"],
+        "encoding an unchanged anchor again does not move it (got %s)" % anchors,
+    )
+
+    since = len(daemon.seen())
+    tell(player, "pause")
+    states = wait_for_states(daemon, since)
+    check(len(states) == 1, "a PropertiesChanged to Paused yields one state (got %d)" % len(states))
+    if not states:
+        return
+    show("paused", states[0])
+    paused = fixture_of(states[0])
+    check(
+        paused["status"] == "paused" and paused["position"]["advancing"] is False,
+        "a paused player's anchor does not advance",
+    )
+    mpris_commands(daemon, paused)
+
+    since = len(daemon.seen())
+    tell(player, "quit")
+    player.wait(timeout=10)
+    states = wait_for_states(daemon, since, settle=0.5)
+    gone = states[-1]["state"] if states else {}
+    check(
+        gone.get("players") == [] and gone.get("active") is None,
+        "the player quitting leaves an empty list and no active player (got %s)" % gone,
+    )
+
+
+def mpris_commands(daemon, paused):
+    since = len(daemon.seen())
+    daemon.send(cmd="read_position", id=220, service="mpris", player=FIXTURE_BUS)
+    reply = daemon.reply_to(220, timeout=10)
+    check(reply is not None and reply.get("ok") is True, "read_position is accepted")
+    states = wait_for_states(daemon, since, settle=0.5)
+    read = fixture_of(states[-1])["position"] if states else None
+    check(
+        len(states) == 1
+        and read["position_us"] == paused["position"]["position_us"]
+        and read["at_ms"] > paused["position"]["at_ms"],
+        "read_position arrives as one state carrying a fresh anchor (got %s)" % read,
+    )
+
+    since = len(daemon.seen())
+    daemon.send(cmd="seek", id=221, service="mpris", player=FIXTURE_BUS, offset_us=5_000_000)
+    reply = daemon.reply_to(221, timeout=10)
+    check(reply is not None and reply.get("ok") is True, "seek is accepted")
+    states = wait_for_states(daemon, since, settle=0.5)
+    sought = fixture_of(states[-1])["position"] if states else None
+    check(
+        sought is not None
+        and sought["position_us"] == paused["position"]["position_us"] + 5_000_000,
+        "the player's Seeked arrives as the new anchor (got %s)" % sought,
+    )
+
+    for request_id, request, expected in (
+        (230, dict(cmd="seek", offset_us=1_000_000), "bad_request"),
+        (231, dict(cmd="read_position", player="org.mpris.MediaPlayer2.nobody"), "bad_request"),
+        (232, dict(cmd="set_position", player=FIXTURE_BUS, track_id="no path", position_us=0), "bad_request"),
+        (233, dict(cmd="set_profile", profile="balanced"), "unknown_command"),
+    ):
+        daemon.send(id=request_id, service="mpris", **request)
+        reply = daemon.reply_to(request_id, timeout=10)
+        got = reply.get("error") if reply else None
+        check(got == expected, "%s %s answers %s (got %s)" % (request["cmd"], request.get("player", ""), expected, got))
+
+
+def test_mpris_on_a_private_session_bus():
+    if shutil.which("dbus-run-session") is None:
+        print("  skip no dbus-run-session; the mpris cases did not run")
+        return
+    gi = subprocess.run(
+        [sys.executable, "-I", "-c", "import gi; gi.require_version('Gio', '2.0')"],
+        capture_output=True,
+    )
+    if gi.returncode != 0:
+        print("  skip no python3 gi for the fixture player; the mpris cases did not run")
+        return
+
+    runtime = tempfile.mkdtemp(prefix="shelld-mpris-")
+    os.chmod(runtime, 0o700)
+    unset = ("DBUS_SESSION_BUS_ADDRESS", "HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY")
+    env = {key: value for key, value in os.environ.items() if key not in unset}
+    env.update(XDG_RUNTIME_DIR=runtime, SHELLD=os.path.abspath(SHELLD))
+    sys.stdout.flush()
+    try:
+        code = subprocess.call(
+            [
+                "dbus-run-session",
+                "--config-file=" + os.path.abspath(PRIVATE_BUS_CONF),
+                "--",
+                sys.executable,
+                "-I",
+                os.path.abspath(__file__),
+                "--mpris",
+            ],
+            env=env,
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired:
+        code = None
+    finally:
+        shutil.rmtree(runtime, ignore_errors=True)
+    check(code == 0, "the mpris cases passed on a private session bus (exit %s)" % code)
+
+
+SEAT_TESTS = (
+    test_hello_is_first_and_nothing_follows_it_unasked,
+    test_subscribe_emits_state_before_its_reply,
+    test_subscribing_twice_re_emits_rather_than_going_quiet,
+    test_get_state_re_emits_before_replying_and_serial_advances,
+    test_the_error_codes_are_the_ones_the_document_names,
+    test_an_access_point_that_is_not_in_the_snapshot_is_refused,
+    test_the_network_state_carries_what_the_qml_binds_to,
+    test_the_charge_threshold_write_path_answers_without_moving_the_pack,
+    test_the_hyprland_state_is_the_compositors_own_json,
+    test_the_brightness_state_is_a_fraction_of_the_panels_own_units,
+    test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for,
+    test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,
+    test_unsubscribe_stops_the_service_and_poll_rate_is_taken,
+    test_quit_replies_before_it_exits,
+    test_mpris_on_a_private_session_bus,
+)
+
+# run only by test_mpris_on_a_private_session_bus, inside the bus it made
+MPRIS_TESTS = (
+    test_mpris_with_no_player_is_a_state_not_an_outage,
+    test_mpris_without_a_session_bus_is_unavailable_no_bus,
+    test_mpris_follows_the_player_and_never_ticks,
+)
+
+
 def main():
     if not os.path.isfile(SHELLD):
         print("no koompi-shelld at %s; build it first" % SHELLD)
         return 2
 
-    for test in (
-        test_hello_is_first_and_nothing_follows_it_unasked,
-        test_subscribe_emits_state_before_its_reply,
-        test_subscribing_twice_re_emits_rather_than_going_quiet,
-        test_get_state_re_emits_before_replying_and_serial_advances,
-        test_the_error_codes_are_the_ones_the_document_names,
-        test_an_access_point_that_is_not_in_the_snapshot_is_refused,
-        test_the_network_state_carries_what_the_qml_binds_to,
-        test_the_charge_threshold_write_path_answers_without_moving_the_pack,
-        test_the_hyprland_state_is_the_compositors_own_json,
-        test_the_brightness_state_is_a_fraction_of_the_panels_own_units,
-        test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for,
-        test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,
-        test_unsubscribe_stops_the_service_and_poll_rate_is_taken,
-        test_quit_replies_before_it_exits,
-    ):
+    tests = MPRIS_TESTS if sys.argv[1:] == ["--mpris"] else SEAT_TESTS
+    for test in tests:
         print(test.__name__)
+        sys.stdout.flush()
         test()
 
     print(
