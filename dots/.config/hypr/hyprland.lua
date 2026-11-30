@@ -21,6 +21,7 @@ require("hyprland.colors")
 require("hyprland.keybinds")
 -- Separate file: keybinds.lua is at its file-length allow-list row and may not grow.
 require("hyprland.keybinds_shell_extra")
+require("hyprland.keybinds_island")
 require("hyprland.keybinds_groups")
 require("hyprland.keybinds_ai")
 
