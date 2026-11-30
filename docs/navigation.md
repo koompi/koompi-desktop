@@ -64,6 +64,7 @@ IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg
 The peek's own IPC targets are `osd` (`show <icon> <message> <progress> <ms>`, `hide`; `koompi osd` calls it) and `osdVolume` (`trigger`, `hide`, `toggle`), with the shortcuts `osdVolumeTrigger` and `osdVolumeHide`.
 Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
 Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
+When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip; the notification still comes.
 Its pages land with N04 to N08 (`docs/design/island-2026-11.md`); built so far: Now Playing, Day and Timer.
 
 ## Entry points
@@ -86,8 +87,8 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
-| Bar popups: 1 agent usage, 2 battery, 3 pomodoro, 4 clock (the date and the next tasks) | `Super+Ctrl+1`..`4`, again or `Escape` to close | hover the widget | none | none | yes, `bar popup N`, `bar popupClose` |
-| Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on the media chip opens Now Playing held (the timer chip's click still starts and pauses the pomodoro) | none | none | yes, `island` |
+| Bar popups: 1 agent usage, 2 battery, 3 clock (the date and the next tasks) | `Super+Ctrl+1`..`3`, again or `Escape` to close | hover the widget | none | none | yes, `bar popup N`, `bar popupClose` |
+| Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
 | Update badge | none | its own glyph, no count, left of the status cluster (layout, Wi-Fi, battery) while updates are pending; click opens the updates popup (count, last check, Update now, Check again), click again or outside closes it, middle-click rechecks | none | none | no |
 
 The update badge is deliberately not part of any panel button: it used to sit inside the one that opened the right sidebar, and a click aimed at the panel could start a system upgrade.

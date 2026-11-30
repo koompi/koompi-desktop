@@ -26,6 +26,8 @@ Scroll to step through them, right-click for the overview.
 Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
 Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
 Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
+Click the pomodoro and the island opens on the timer: Space starts and pauses it, R resets it.
+When a focus spell or a break ends, the island shows for a moment which one begins.
 
 ## The right end
 
@@ -81,18 +83,17 @@ koompi toggle silent
 
 No toasts appear while it is on, and they are all still in the history when you turn it off.
 
-## Hovering, and the four popups
+## Hovering, and the three popups
 
 Hover a widget on the right and it opens a small panel with the detail behind it.
 
-Four of them can also be opened from the keyboard:
+Three of them can also be opened from the keyboard:
 
 | Keys | Opens |
 | --- | --- |
 | `Super+Ctrl+1` | agent usage |
 | `Super+Ctrl+2` | battery |
-| `Super+Ctrl+3` | the pomodoro timer |
-| `Super+Ctrl+4` | the clock |
+| `Super+Ctrl+3` | the clock |
 
 The same key again closes it, and so does Escape.
 

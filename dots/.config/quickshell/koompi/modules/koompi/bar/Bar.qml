@@ -277,9 +277,10 @@ Scope {
         // Super+Ctrl+N (hyprland/keybinds_shell_extra.lua). The right-section
         // popups, left to right as the bar renders them; one int per bar
         // window, so opening one closes the others and Escape clears it:
-        //   1 agent usage   2 battery   3 pomodoro   4 clock
-        // 5-9 do nothing today. Media (Super+M) and the indicator cluster (the
-        // right sidebar, Super+N) have keys of their own and are not counted.
+        //   1 agent usage   2 battery   3 clock
+        // 4-9 do nothing today. Media (Super+M), the timer (the island's Timer
+        // page) and the indicator cluster (the right sidebar, Super+N) have
+        // keys of their own and are not counted.
         function popup(n: int): void {
             const win = bar.focusedBarWindow();
             if (!win) return;

@@ -25,10 +25,10 @@ hl.bind("SUPER + SHIFT + ALT + Comma", hl.dsp.exec_cmd(notifications .. " showHi
 -- Super+Ctrl+N opens the Nth right-section popup counted left to right as the
 -- bar renders them, pressing it again closes it, and Escape closes whichever
 -- is open. The order is Bar.qml's (IpcHandler "bar") and docs/navigation.md
--- repeats it; 5-9 are bound so the range is one shape everywhere, and do
--- nothing until the bar grows a fifth popup.
+-- repeats it; 4-9 are bound so the range is one shape everywhere, and do
+-- nothing until the bar grows a fourth popup.
 local bar = "qs -c $qsConfig ipc --any-display call bar"
-local popups = { "agent usage", "battery", "pomodoro", "clock" }
+local popups = { "agent usage", "battery", "clock" }
 -- every chord carries the whole list, so the cheatsheet shows them as one row
 local order = {}
 for i, name in ipairs(popups) do order[i] = i .. " " .. name end

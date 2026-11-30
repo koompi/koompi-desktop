@@ -55,14 +55,16 @@ grep -q '^        function popup(n: int)' "$BAR/Bar.qml" && grep -q 'target: "ba
 echo "ok   chords: 9 described Super+Ctrl+N binds, Bar.qml implements popup(n) and popupClose()"
 
 # The popup order is one list in three places: Bar.qml's comment, the popups'
-# keyIndex, and the lua descriptions.
+# keyIndex, and the lua descriptions. The pomodoro's popup went to the island's Timer page.
 indices="$(grep -ho '^    keyIndex: [0-9]*' "$BAR"/*Popup.qml | awk '{print $2}' | sort -n | tr '\n' ' ')"
-[[ "$indices" == "1 2 3 4 " ]] || fail "popup keyIndex values are not exactly 1..4: $indices"
-for pair in "1:AgentUsagePopup" "2:BatteryPopup" "3:PomodoroPopup" "4:ClockWidgetPopup"; do
+[[ "$indices" == "1 2 3 " ]] || fail "popup keyIndex values are not exactly 1..3: $indices"
+for pair in "1:AgentUsagePopup" "2:BatteryPopup" "3:ClockWidgetPopup"; do
     grep -q "keyIndex: ${pair%%:*}\b" "$BAR/${pair#*:}.qml" || fail "${pair#*:} is not popup ${pair%%:*}"
 done
+grep -q '//   1 agent usage   2 battery   3 clock$' "$BAR/Bar.qml" || fail "Bar.qml's popup comment is not 1 agent usage, 2 battery, 3 clock"
+grep -qF 'local popups = { "agent usage", "battery", "clock" }' "$BINDS" || fail "keybinds_shell_extra.lua's popup list is not agent usage, battery, clock"
 grep -q 'Keys.onEscapePressed: root.close()' "$BAR/StyledPopup.qml" || fail "StyledPopup does not close on Escape"
-echo "ok   popups: keyIndex 1 agent usage, 2 battery, 3 pomodoro, 4 clock; Escape closes"
+echo "ok   popups: keyIndex 1 agent usage, 2 battery, 3 clock, the same in Bar.qml and the lua; Escape closes"
 
 # --- bar files ---------------------------------------------------------------
 lines="$(wc -l < "$BAR/BarContent.qml")"
@@ -78,7 +80,7 @@ QMLLINT=/usr/lib/qt6/bin/qmllint
 if [[ -x "$QMLLINT" ]]; then
     LINT="$(mktemp -d)"
     ln -s "$SHELL_ROOT" "$LINT/qs"
-    for f in "$BAR"/{Bar,BarContent,UpdateBadge,UpdatesPopup,StyledPopup,AgentUsagePopup,BatteryPopup,PomodoroPopup,ClockWidgetPopup}.qml "$SHELL_ROOT/services/Updates.qml"; do
+    for f in "$BAR"/{Bar,BarContent,UpdateBadge,UpdatesPopup,StyledPopup,AgentUsagePopup,BatteryPopup,Pomodoro,ClockWidgetPopup}.qml "$SHELL_ROOT/services/Updates.qml"; do
         out="$("$QMLLINT" -I "$LINT" -I /usr/lib/qt6/qml "$f" 2>&1)" \
             || { echo "$out" | head -20 >&2; fail "qmllint rejects ${f#"$SHELL_ROOT"/}"; }
         grep -qE '^Error' <<< "$out" && { echo "$out" | grep -A3 '^Error' >&2; fail "qmllint error in ${f#"$SHELL_ROOT"/}"; }
@@ -197,7 +199,7 @@ ShellRoot {
         probe.verdict(typeof badge.middleClickAction === "function", "middle-click on the badge still checks again");
     }
 
-    // state-driven: inner.sh sends `bar popup 4` twice, the probe clicks the badge twice
+    // state-driven: inner.sh sends `bar popup 3` twice, the probe clicks the badge twice
     Timer {
         interval: 500; running: true; repeat: true
         onTriggered: {
@@ -209,13 +211,13 @@ ShellRoot {
             }
             const win = bar.focusedBarWindow();
             if (!win) return;
-            const clock = probe.findPopup(win.contentItem, 4);
+            const clock = probe.findPopup(win.contentItem, 3);
             const updates = probe.findNamed(win.contentItem, "updatesPopup");
             const badge = probe.findNamed(win.contentItem, "updateBadge");
 
             if (probe.stage === 0) {
                 if (clock?.keyboardOpen && clock.item) {
-                    probe.verdict(true, "popup 4 keyboardOpen after ipc, window mapped");
+                    probe.verdict(true, "popup 3 keyboardOpen after ipc, window mapped");
                     probe.stage = 1;
                     probe.mark = probe.ticks;
                 }
@@ -227,7 +229,7 @@ ShellRoot {
                 probe.grab(clock.item, "popup.png", true, () => probe.grab(win, "bar.png", false, () => { probe.stage = 2; }));
             } else if (probe.stage === 2) {
                 if (!clock.keyboardOpen && !clock.item) {
-                    probe.verdict(true, "popup 4 closed by the second call");
+                    probe.verdict(true, "popup 3 closed by the second call");
                     if (!badge) {
                         probe.verdict(false, "no badge to click");
                         Qt.quit();
@@ -267,9 +269,9 @@ probe="$WORK/shell/bar_probe.qml"
 qs -p "\$probe" > "$WORK/qs.log" 2>&1 &
 for _ in \$(seq 1 60); do qs -p "\$probe" ipc show > /dev/null 2>&1 && break; sleep 0.5; done
 sleep 3
-qs -p "\$probe" ipc call bar popup 4 > "$WORK/ipc.log" 2>&1
+qs -p "\$probe" ipc call bar popup 3 > "$WORK/ipc.log" 2>&1
 sleep 8
-qs -p "\$probe" ipc call bar popup 4 >> "$WORK/ipc.log" 2>&1
+qs -p "\$probe" ipc call bar popup 3 >> "$WORK/ipc.log" 2>&1
 wait
 SH
 chmod +x "$WORK/inner.sh"

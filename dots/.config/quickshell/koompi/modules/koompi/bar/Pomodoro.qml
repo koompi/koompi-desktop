@@ -2,6 +2,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.koompi.island.pages.timer
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,9 +21,6 @@ MouseArea {
     /// runs, or has been left part-way through a lap, it is in session and the
     /// bar shows it.
     readonly property bool inSession: running || TimerService.pomodoroSecondsLeft !== TimerService.pomodoroLapDuration
-    /// Off when this instance is already inside a popup, which cannot usefully
-    /// own a second popup window of its own.
-    property bool detailPopup: true
     readonly property bool isBreak: TimerService.pomodoroBreak
     readonly property color phaseColor: running
         ? (isBreak ? Appearance.colors.colTertiary : Appearance.colors.colPrimary)
@@ -36,15 +34,23 @@ MouseArea {
 
     implicitWidth: rowLayout.implicitWidth + rowLayout.anchors.leftMargin + rowLayout.anchors.rightMargin
     implicitHeight: Appearance.sizes.barHeight
-    hoverEnabled: !Config.options.bar.tooltips.clickToShow
-    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    acceptedButtons: Qt.LeftButton
 
-    // Left-click: start/pause. Right-click: reset. (Documented in the popup.)
-    onPressed: event => {
-        if (event.button === Qt.LeftButton)
+    // the Timer page holds start, pause and reset; with the island off the chip still starts and pauses
+    onPressed: {
+        if (Config.options.island.enable)
+            GlobalStates.islandPageRequested("timer", root.QsWindow.window?.screen ?? null);
+        else
             TimerService.togglePomodoro();
-        else if (event.button === Qt.RightButton)
-            TimerService.resetPomodoro();
+    }
+
+    // every bar hears a phase end; PomodoroLog lets the first through, so one peek shows
+    Connections {
+        target: TimerService
+        function onPomodoroBreakChanged() {
+            if (TimerService.pomodoroRunning && Persistent.ready && PomodoroLog.phaseEnded())
+                GlobalStates.islandPeekRequested(PomodoroLog.peekSpec());
+        }
     }
 
     RowLayout {
@@ -83,7 +89,4 @@ MouseArea {
         }
     }
 
-    PomodoroPopup {
-        hoverTarget: root.detailPopup ? root : null
-    }
 }
