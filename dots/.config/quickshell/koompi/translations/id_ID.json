@@ -1647,5 +1647,9 @@
   "Take over yourself; the assistant asks before its next step": "Take over yourself; the assistant asks before its next step",
   "Add endpoint": "Add endpoint",
   "Too many requests.": "Too many requests.",
-  "Config change request": "Config change request"
+  "Config change request": "Config change request",
+  "Day": "Day",
+  "Open on hover": "Open on hover",
+  "Ask": "Ask",
+  "Island": "Island"
 }

@@ -1654,5 +1654,9 @@
   "This turn read a web page, so what you allowed before asks again.": "This turn read a web page, so what you allowed before asks again.",
   "Browser step request": "Browser step request",
   "Online providers are turned off on this computer (policies.ai).": "Online providers are turned off on this computer (policies.ai).",
-  "Try asking another way.": "Try asking another way."
+  "Try asking another way.": "Try asking another way.",
+  "Ask": "Ask",
+  "Open on hover": "Open on hover",
+  "Island": "Island",
+  "Day": "Day"
 }

@@ -1647,5 +1647,9 @@
   "Another model already uses this id.": "Another model already uses this id.",
   "Check your internet connection and try again.": "Check your internet connection and try again.",
   "Plan not included.": "Plan not included.",
-  "Desktop step request": "Desktop step request"
+  "Desktop step request": "Desktop step request",
+  "Open on hover": "Open on hover",
+  "Island": "Island",
+  "Day": "Day",
+  "Ask": "Ask"
 }

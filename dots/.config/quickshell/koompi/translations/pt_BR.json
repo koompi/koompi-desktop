@@ -1647,5 +1647,9 @@
   "Replace the key in Settings > AI, or type /key in the chat.": "Replace the key in Settings > AI, or type /key in the chat.",
   "Let %1 see your screen?": "Let %1 see your screen?",
   "Providers": "Providers",
-  "Out of credit.": "Out of credit."
+  "Out of credit.": "Out of credit.",
+  "Day": "Day",
+  "Ask": "Ask",
+  "Island": "Island",
+  "Open on hover": "Open on hover"
 }

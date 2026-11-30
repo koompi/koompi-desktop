@@ -1647,5 +1647,9 @@
   "This turn read a web page, so what you allowed before asks again.": "This turn read a web page, so what you allowed before asks again.",
   "The reply was cut off.": "The reply was cut off.",
   "The reply hit its length limit.": "The reply hit its length limit.",
-  "Model not found.": "Model not found."
+  "Model not found.": "Model not found.",
+  "Open on hover": "Open on hover",
+  "Day": "Day",
+  "Ask": "Ask",
+  "Island": "Island"
 }

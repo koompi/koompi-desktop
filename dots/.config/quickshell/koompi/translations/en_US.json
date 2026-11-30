@@ -1647,5 +1647,9 @@
   "The assistant wants to act in your apps": "The assistant wants to act in your apps",
   "Chat Completions": "Chat Completions",
   "Add key": "Add key",
-  "Responses": "Responses"
+  "Responses": "Responses",
+  "Day": "Day",
+  "Ask": "Ask",
+  "Island": "Island",
+  "Open on hover": "Open on hover"
 }

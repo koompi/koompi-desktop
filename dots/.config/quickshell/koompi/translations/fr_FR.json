@@ -1647,5 +1647,9 @@
   "Each one is a model in the chat's model list.": "Each one is a model in the chat's model list.",
   "The reply was cut off.": "The reply was cut off.",
   "about %1 hours": "about %1 hours",
-  "The assistant is using your apps": "The assistant is using your apps"
+  "The assistant is using your apps": "The assistant is using your apps",
+  "Day": "Day",
+  "Island": "Island",
+  "Open on hover": "Open on hover",
+  "Ask": "Ask"
 }

@@ -1657,5 +1657,9 @@
   "The assistant wants to change a shell setting": "The assistant wants to change a shell setting",
   "This account's sign-in doesn't include plan usage.": "This account's sign-in doesn't include plan usage.",
   "Enter the server's address.": "Enter the server's address.",
-  "The keyring is locked, so keys can't be read or changed. Unlock it, then try again.": "The keyring is locked, so keys can't be read or changed. Unlock it, then try again."
+  "The keyring is locked, so keys can't be read or changed. Unlock it, then try again.": "The keyring is locked, so keys can't be read or changed. Unlock it, then try again.",
+  "Day": "Day",
+  "Open on hover": "Open on hover",
+  "Island": "Island",
+  "Ask": "Ask"
 }

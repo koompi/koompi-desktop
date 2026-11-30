@@ -1654,5 +1654,9 @@
   "Couldn't reach OpenAI. Check your connection and try again.": "Couldn't reach OpenAI. Check your connection and try again.",
   "The assistant is using your apps": "The assistant is using your apps",
   "Base URL, e.g. https://api.example.com/v1": "Base URL, e.g. https://api.example.com/v1",
-  "Key for %1": "Key for %1"
+  "Key for %1": "Key for %1",
+  "Ask": "Ask",
+  "Open on hover": "Open on hover",
+  "Day": "Day",
+  "Island": "Island"
 }

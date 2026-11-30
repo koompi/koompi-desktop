@@ -1647,5 +1647,9 @@
   "Add key": "Add key",
   "Plan not included.": "Plan not included.",
   "The assistant is using its browser": "The assistant is using its browser",
-  "Conversation too long.": "Conversation too long."
+  "Conversation too long.": "Conversation too long.",
+  "Island": "Island",
+  "Ask": "Ask",
+  "Open on hover": "Open on hover",
+  "Day": "Day"
 }

@@ -1654,5 +1654,9 @@
   "Allow for this chat": "Allow for this chat",
   "Custom endpoints": "Custom endpoints",
   "The provider stopped this reply.": "The provider stopped this reply.",
-  "Providers": "Providers"
+  "Providers": "Providers",
+  "Island": "Island",
+  "Ask": "Ask",
+  "Day": "Day",
+  "Open on hover": "Open on hover"
 }

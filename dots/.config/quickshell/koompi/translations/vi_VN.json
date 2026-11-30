@@ -1654,5 +1654,9 @@
   "Using your apps…": "Using your apps…",
   "Allowing sends screenshots of the windows the assistant looks at to %1 until this chat ends. Password fields are blacked out. The lock screen, sign-in prompts, terminals, browsers and the shell are never captured.": "Allowing sends screenshots of the windows the assistant looks at to %1 until this chat ends. Password fields are blacked out. The lock screen, sign-in prompts, terminals, browsers and the shell are never captured.",
   "The reply hit its length limit.": "The reply hit its length limit.",
-  "Each one is a model in the chat's model list.": "Each one is a model in the chat's model list."
+  "Each one is a model in the chat's model list.": "Each one is a model in the chat's model list.",
+  "Island": "Island",
+  "Ask": "Ask",
+  "Open on hover": "Open on hover",
+  "Day": "Day"
 }

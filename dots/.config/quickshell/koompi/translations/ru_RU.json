@@ -1654,5 +1654,9 @@
   "Take over yourself; the assistant asks before its next step": "Take over yourself; the assistant asks before its next step",
   "Remove": "Remove",
   "The assistant wants to act in its browser": "The assistant wants to act in its browser",
-  "Out of credit.": "Out of credit."
+  "Out of credit.": "Out of credit.",
+  "Ask": "Ask",
+  "Open on hover": "Open on hover",
+  "Day": "Day",
+  "Island": "Island"
 }
