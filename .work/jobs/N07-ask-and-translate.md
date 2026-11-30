@@ -28,6 +28,15 @@ Elsewhere:
 
 Not yours: `services/Ai.qml` and `services/ai/**` (use them, do not change them; if Ask cannot be built without a change there, stop and report the exact need), `sidebarLeft/aiChat/**`, `sidebarLeft/SidebarLeft.qml` (detach stays), `services/launcherSearch/Translator.qml` (Search's `translate` keeps working), `modules/koompi/screenTranslator/**`, `IslandOptions.qml`.
 
+## Lead's corrections (2026-11-30, read these first; they override the text below)
+
+- **Moved into wave 2.** You run beside N03 (peek), N04 (Day and Timer, right panel) and N05 (Rust lyrics), on a base with N01 merged. Two files are shared by section: `modules/koompi/tour/steps.js` (N04 owns the right-panel step, you the left-panel step) and `docs/navigation.md` (N04 owns the right panel, bar popups and `Super+Alt+C/D/T` rows; you own the rows listed above). Touch only your lines; the lead merges both.
+- Where this file says "the wave-2 tree", read the base commit you were given.
+- Read the contract's section "The island as N01 built it". The page root is `pages/AskPage.qml` with parts in `pages/ask/`. The registry already lists `ask`; an `available: false` page (for `policies.ai` 0) is skipped by the row and refused by `page ask`.
+- The attached island is filled with the bar's colour (`colBarBackground`, commit `45c0e4a66`). Design the page for that surface: no grey card inside it.
+- `Super+O` is bound nowhere today.
+- `.work/tools/kwinshot.py` now reads QImage format 16; you do not need a scratch copy.
+
 ## Evidence (at `6e2a427cd`)
 
 - `services/Ai.qml`: `sendUserMessage(message)`, `cancelRequest()`, `newThread()`, `messageIDs`, `messageByID`, signals `tokenStreamed` and `responseFinished`, `currentModelId`, `models`. `Requester.sendUserMessage` queues, cools down and compacts by itself.

@@ -45,6 +45,7 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 All paths under `dots/.config/quickshell/koompi/` unless they start with `hypr/` (under `dots/.config/`), `shell-services/`, `tests/`, `docs/` or `dots/.local/`.
 
 Waves: 1 = N01 + N02. 2 = N03 + N04 + N05. 3 = N06 + N07. 4 = N08.
+Changed 2026-11-30 by the lead: N07 moved into wave 2 (it needs only N01). It shares `tour/steps.js` and `docs/navigation.md` with N04, by section. Wave 3 is N06 alone.
 Inside a wave the file sets are disjoint, with one exception that is by section, not by file: `docs/navigation.md` in wave 3 (N06 the media rows, N07 the left sidebar rows).
 `KoompiFamily.qml`, `GlobalStates.qml`, `Config.qml`, `rules.lua`, `keybinds.lua`, `tour/steps.js`, `ShellServices.qml` and the two `SidebarRight*.qml` files are each owned by one job per wave.
 N02 and N05 both own `shell-services/shelld/**`, in different waves.
