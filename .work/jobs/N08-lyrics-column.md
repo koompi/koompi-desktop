@@ -33,19 +33,19 @@ Not yours: anything in `shell-services/` (if the protocol lacks something, stop 
 
 ## Do
 
-1. **`services/Lyrics.qml`.** Subscribes to `lyrics` only while the Now Playing page is shown and `island.lyrics.enable` is true; unsubscribes when the page closes, so the daemon's line timer stops. On subscribe and on every change of `island.lyrics.online` it sends `configure { online }`. Exposes `status`, `synced`, `lines`, `index`, `source`, `matches(player)` (the state's track is the player the page shows), `lookup()`, `forget()`.
+1. **`services/Lyrics.qml`.** Subscribes to `lyrics` only while the Now Playing page is shown and `island.lyrics.enable` is true; unsubscribes when the page closes, so the daemon's line timer stops. On subscribe, on the first `lyrics` state after an `unavailable` one (the daemon resets `online` to false then, so consent fails closed; see PROTOCOL.md), and on every change of `island.lyrics.online` it sends `configure { online }`. Exposes `status`, `synced`, `lines`, `index`, `source`, `matches(player)` (the state's track is the player the page shows), `lookup()`, `forget()`.
 2. **The column** (`LyricsColumn.qml` and parts).
    - Shown beside the player when `matches` and `status` is `local`, `cached` or `online`: the page's `implicitWidth` grows to about 660 and the island resizes on `elementResize`. Stacked under the player when `maxWidth` is too small.
    - Synced: three lines visible, the previous and next in `colSubtext`, the current larger in `colOnLayer0`. A line change moves the list with `elementMove`; with Reduce Motion it swaps. A long line wraps to two lines and then elides. Clicking a line seeks there if the player can seek.
    - Plain (`synced` false): the text scrolls by hand, no highlight, a small "Not timed" label.
    - A footer line in `colSubtext` naming the source: "From a file beside the song", "Saved on this computer", "From lrclib.net".
 3. **No lyrics, and consent.**
-   - `needs_consent`: the column is one compact row, not the full width: "No lyrics on this computer", a button **Look up online**, and under it "Sends the title, artist and length to lrclib.net". The button sends `lookup` for this track only. Beside it a checkbox "Always look up", which sets `island.lyrics.online`.
+   - `needs_consent`: the column is one compact row, not the full width: "No lyrics on this computer", a button **Look up online**, and under it "Sends the title, artist, album and length to lrclib.net". The button sends `lookup` for this track only. Beside it a checkbox "Always look up", which sets `island.lyrics.online`.
    - `searching`: the same row with a progress indicator and the button disabled.
    - `not_found`: "No lyrics found". `offline`: "Could not reach lrclib.net" and a Try again button. Neither repeats the request by itself.
    - `none`, or the track does not match: no column.
 4. **Toggle.** A lyrics button on the player row hides or shows the column for this session (`chat`-style icon, toggled state not by colour alone). It does not change the config.
-5. **Settings, Privacy.** One row: "Look up song lyrics online", a switch on `island.lyrics.online`, with the line "Sends the title, artist and length of the song to lrclib.net". Follow the page's existing rows.
+5. **Settings, Privacy.** One row: "Look up song lyrics online", a switch on `island.lyrics.online`, with the line "Sends the title, artist, album and length of the song to lrclib.net". Follow the page's existing rows.
 6. **Design doc.** Update the status line and section 11 for what this campaign has now built and checked.
 
 ## Deletes
