@@ -30,7 +30,7 @@ A file row shows its home-relative folder and its modified date, read for the wh
 With the keyboard cursor on a file row, `Space` toggles `koompi-quicklook` on it and `Escape` puts the preview away before it closes Search; in the typing box `Space` is a space.
 The desktop's own switches are reached the same way: three letters find a command like night light, create system snapshot or screen snip, and a command with a Hyprland bind draws that chord as keycaps, taken from `HyprlandKeybinds` by the bind's description (`bind` in `services/commandTree/Entries.qml` and `Captures.qml`).
 The action scope (`/`) with nothing typed after it lists every command under its group heading.
-`translate <text>` runs the left sidebar's `trans -brief` call with the engine and languages from `language.translator`; the text goes to an online translator and the row says so, and Enter copies the result.
+`translate <text>` runs `trans -brief` with the engine and languages from `language.translator`, the call the island's Translate makes; the text goes to an online translator and the row says so, and Enter copies the result.
 On the selected app row the desktop entry's actions are labelled buttons; unselected rows show none.
 Groups are headings, not levels, so there is no drilling and no back key, and a command the machine cannot run is absent rather than greyed — a laptop with no fingerprint reader never sees the enrolment row.
 An empty query with no prefix still answers with recent apps, under one Recent heading drawn by the same mechanism as a command group's, not a label on each row.
@@ -39,7 +39,7 @@ Phase 2 changes several of these surfaces; what is decided but not yet built is 
 
 One role is named for where it is going, not for what it is today.
 **Now** is the left sidebar, which is to become a drawer for what your work is doing.
-It still holds the inherited AI and translator tabs, and those are the thing being replaced rather than the thing being specified.
+It holds only the inherited assistant tab, which is the thing being replaced rather than the thing being specified; translation moved to the island's Ask page, `Tab` in its field.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header carrying today's date, pin, settings and power, then one scrolling column.
 Notifications come first, grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
@@ -76,7 +76,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 
 | Surface | Keyboard | Bar | Corner | Gesture | IPC |
 | --- | --- | --- | --- | --- | --- |
-| Left sidebar | `Super+A` | one button, hidden unless AI or translator is enabled | top-left | none | yes |
+| Left sidebar | `Super+A` | one button, hidden when `policies.ai` is 0 | top-left | none | yes |
 | Right panel (quick settings and notifications) | `Super+N` | the clock, the bell left of it and the sliders glyph (`tune`) left of that, all drawn toggled while open; a dot on the bell while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Search | `Super` | none | none | none | yes |
@@ -208,6 +208,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+Alt+C` | the island's Day page, the month focused; again closes it |
 | `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
 | `Super+Alt+T` | the island's Timer page; again closes it |
+| `Super+O` | the island's Ask page, cursor in the field; `Tab` turns it into Translate and back |
 | `Super+G` | widget overlay |
 | `Super+J` | bar |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
