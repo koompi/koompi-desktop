@@ -40,7 +40,8 @@ RippleButton {
     Connections {
         target: Ai
         function onResponseFinished() {
-            if (GlobalStates.sidebarLeftOpen) return;
+            // an answer read where it was asked, in the panel or the island's Ask field, is not news
+            if (GlobalStates.sidebarLeftOpen || GlobalStates.islandOpen) return;
             root.showPing = true;
         }
     }
