@@ -9,7 +9,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402 require_version must run first
 from PIL import Image  # noqa: E402 require_version must run first
 
-MODES = {4: ("RGBX", "BGRX"), 5: ("RGBX", "BGRX"), 6: ("RGBA", "BGRA"), 17: ("RGBA", "RGBA")}
+MODES = {4: ("RGBX", "BGRX"), 5: ("RGBX", "BGRX"), 6: ("RGBA", "BGRA"), 16: ("RGBX", "RGBX"), 17: ("RGBA", "RGBA")}
 
 
 def main() -> int:
