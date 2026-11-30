@@ -19,8 +19,9 @@ allow="$(awk -F'\t' '$1 == "dots/.config/hypr/hyprland/keybinds.lua" { print $2 
 [[ -n "$allow" ]] && (( $(wc -l < "$keybinds") <= allow )) || fail "keybinds.lua grew past its allow-list row ($allow)"
 grep -qE 'namespace = "quickshell:island" \}, no_anim = true' "$HYPR/rules.lua" || fail "rules.lua does not keep Hyprland from animating the island"
 grep -E 'quickshell:island"' "$HYPR/rules.lua" | grep -q 'animation' && fail "rules.lua animates the island; it comes out from under the bar by itself"
-grep -rn 'mediaControlsOpen' "$SHELL_ROOT/modules/koompi/bar" "$SHELL_ROOT/modules/koompi/verticalBar" \
-    && fail "a bar widget still drives the media controls instead of the island"
+for media in bar/Media.qml verticalBar/VerticalMedia.qml; do
+    grep -qF 'GlobalStates.islandPageRequested("media"' "$SHELL_ROOT/modules/koompi/$media" || fail "$media does not open the island's media page"
+done
 echo "ok   static: Super+M toggles the island, no slide rule, the bar's media opens the island"
 
 for tool in qs kwin_wayland dbus-run-session python3; do command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit 0; }; done
