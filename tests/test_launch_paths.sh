@@ -99,7 +99,6 @@ cat > "$WORK/shell/launch_probe.qml" <<'QML'
 import qs.services
 import qs.modules.common
 import qs.modules.koompi.dock
-import qs.modules.koompi.mediaControls
 import qs.modules.waffle.bar.tasks
 import qs.modules.waffle.startMenu
 import qs.modules.waffle.startMenu.searchPage
@@ -123,7 +122,6 @@ ShellRoot {
         { label: "the pin saved as dolphin, the app's other class", pins: ["dolphin"], want: "Unpin from taskbar" }
     ]
 
-    MediaControls { id: media }
     Component { id: bigComp; BigAppGrid {} }
     Component { id: categoryComp; AggregatedAppCategoryModel {} }
     Component { id: folderComp; AppCategoryGrid {} }
@@ -227,9 +225,9 @@ ShellRoot {
     }
 
     function openPlayerWith(entry, address, windowClass) {
-        media.lastPlayer = { name: entry.name, entry: entry.id };
+        NowPlaying.lastPlayer = { name: entry.name, entry: entry.id };
         ShellServices.hyprland = { windows: [{ address: address, "class": windowClass, workspace: { id: 1 } }] };
-        media.openLastPlayer();
+        NowPlaying.openLastPlayer();
     }
 
     function classlessWindow() {
@@ -279,7 +277,7 @@ ShellRoot {
             } else if (probe.stage === "act") {
                 probe.run("search", probe.openFromSearch);
                 probe.run("window class", probe.classlessEntries);
-                probe.run("media panel", probe.classlessWindow);
+                probe.run("now playing", probe.classlessWindow);
                 probe.go("settle");
             } else if (probe.stage === "settle") {
                 // dispatches and launches leave on a socket and a process
@@ -351,8 +349,8 @@ $(diff <(LC_ALL=C sort <<< "$want_launches") <(printf '%s\n' "$launched"))"
 [[ ! -s "$WORK/direct.log" ]] || fail "an app was started without koompi-launch, so it is outside app.slice and on the wrong platform:
 $(cat "$WORK/direct.log")"
 
-grep -qF 'address:0xbeef' "$WORK/hypr.log" 2> /dev/null || fail "the media panel did not raise the player's window, so the next check proves nothing"
-! grep -qF 'address:0xdead' "$WORK/hypr.log" 2> /dev/null || fail "the media panel raised a window that reports no class as the player's"
+grep -qF 'address:0xbeef' "$WORK/hypr.log" 2> /dev/null || fail "Open <player> on Now Playing did not raise the player's window, so the next check proves nothing"
+! grep -qF 'address:0xdead' "$WORK/hypr.log" 2> /dev/null || fail "Open <player> on Now Playing raised a window that reports no class as the player's"
 
 (( failed == 0 )) || exit 1
 echo "ok   launch paths: waffle start menu, folder, taskbar and search start apps through koompi-launch, a pin under the other class reads as pinned, a window with no class is nobody's"

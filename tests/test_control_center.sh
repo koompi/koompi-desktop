@@ -8,6 +8,7 @@
 #   - one list open at a time; Escape folds the open list, a second Escape closes the panel
 #   - Space on Do Not Disturb flips Notifications.silent and the row reads On
 #   - the Edit page adds an optional module to the list, and it is stored in controlCenter.extraModules
+#   - no Now Playing row or page: the player is the island's (tests/test_island_media.sh)
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,7 +25,8 @@ grep -q 'ControlCenter {}' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" && fail 
 grep -q 'target: "controlCenter"' "$SR/SidebarRight.qml" || fail "the controlCenter IPC alias is gone"
 grep -q 'name: "controlCenterToggle"' "$SR/SidebarRight.qml" || fail "the controlCenterToggle shortcut alias is gone"
 grep -qF 'SUPER + ALT + N' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" && fail "Super+Alt+N is still bound"
-echo "ok   source: no standalone layer, no controlCenterOpen, IPC and shortcut kept as aliases of the one panel, no Super+Alt+N"
+grep -rqE 'cc-nowPlaying|nowPlayingPage|NowPlayingPage' "$CC" "$SR" && fail "the right panel still has a Now Playing row or page; the player is the island's"
+echo "ok   source: no standalone layer, no controlCenterOpen, IPC and shortcut kept as aliases of the one panel, no Super+Alt+N, no Now Playing row"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit 0; }
@@ -268,7 +270,7 @@ expect() { # $1: reading, $2: wanted, $3: what it proves
 [[ -s "$WORK/readings" ]] || { dump; fail "setup: the probe recorded nothing"; }
 
 expect modules "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-brightness,cc-volume" \
-    "the rows, in order, with Bluetooth, Battery and Now Playing absent"
+    "the rows, in order, with Bluetooth and Battery absent"
 expect words "cc-extra-powerProfile=,cc-dnd=Off,cc-keepAwake=Off,cc-nightLight=Off,cc-darkMode=On" "every plain toggle states On or Off in words"
 echo "ok   probe: the Control Center rows lead the one panel, toggles read On or Off in words"
 expect grid "dnd|keep:true night|dark:true dnd<night:true sound<dnd:true sliders<:true" "tiles in pairs, then the sliders"

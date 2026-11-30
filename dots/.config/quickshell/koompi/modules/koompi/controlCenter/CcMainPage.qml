@@ -5,7 +5,6 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.Mpris
 
 Item {
     id: root
@@ -280,33 +279,6 @@ Item {
             onMoved: v => {
                 if (Audio.sink?.audio)
                     Audio.sink.audio.volume = v;
-            }
-        }
-
-        Loader {
-            Layout.fillWidth: true
-            active: MprisController.hasActiveMedia
-            visible: active
-            sourceComponent: CcRow {
-                objectName: "cc-nowPlaying"
-                hasToggle: false
-                hasDetail: true
-                icon: "music_note"
-                title: MprisController.activePlayer?.trackTitle || Translation.tr("Now playing")
-                detail: `${MprisController.isPlaying ? Translation.tr("Playing") : Translation.tr("Paused")}${MprisController.activePlayer?.trackArtist ? " · " + MprisController.activePlayer.trackArtist : ""}`
-                onOpened: root.openPage("nowPlaying")
-                trailing: [
-                    CcIconButton {
-                        glyph: MprisController.isPlaying ? "pause" : "play_arrow"
-                        label: MprisController.isPlaying ? Translation.tr("Pause") : Translation.tr("Play")
-                        onClicked: MprisController.togglePlaying()
-                    },
-                    CcIconButton {
-                        glyph: "skip_next"
-                        label: Translation.tr("Next")
-                        onClicked: MprisController.next()
-                    }
-                ]
             }
         }
 

@@ -18,7 +18,8 @@ Item {
         id: ownBarScheme
     }
     property bool borderless: Config.options.bar.borderless
-    readonly property MprisPlayer activePlayer: MprisController.activePlayer
+    // the page's player, so the chip and the island never name two; reading it keeps NowPlaying alive with the bar
+    readonly property MprisPlayer activePlayer: NowPlaying.player
     readonly property bool hasMedia: (activePlayer?.trackTitle ?? "").length > 0
     readonly property string cleanedTitle: StringUtils.cleanMusicTitle(activePlayer?.trackTitle)
 

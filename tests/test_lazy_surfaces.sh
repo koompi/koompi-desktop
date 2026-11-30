@@ -27,7 +27,6 @@ import qs.modules.common
 import qs.modules.koompi.cheatsheet
 import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
-import qs.modules.koompi.mediaControls
 import qs.modules.koompi.overview
 import qs.modules.koompi.screensaver
 import qs.modules.koompi.screenTranslator
@@ -38,14 +37,14 @@ import qs.modules.koompi.tour
 
 ShellRoot {
     id: probe
-    readonly property var surfaces: ({ launchpad, cheatsheet, translator, media, search, grid, right, session, tour, saver, left, island })
+    readonly property var surfaces: ({ launchpad, cheatsheet, translator, search, grid, right, session, tour, saver, left, island })
     property int builds: 0
     property int drops: 0
     property bool unitOpen: false
     property int unitWarm: 1500
     property bool bornOpen: true
 
-    Launchpad { id: launchpad } Cheatsheet { id: cheatsheet } ScreenTranslator { id: translator } MediaControls { id: media }
+    Launchpad { id: launchpad } Cheatsheet { id: cheatsheet } ScreenTranslator { id: translator }
     SearchPanel { id: search } OverviewPanel { id: grid } SidebarRight { id: right } SessionScreen { id: session } Tour { id: tour }
     Screensaver { id: saver } SidebarLeft { id: left } Island { id: island }
     LazySurface { id: born; open: probe.bornOpen; keepWarm: 1500; component: QtObject {} }
@@ -88,7 +87,7 @@ check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1: got '$
 for _ in $(seq 1 80); do call probe built launchpad > /dev/null && break; sleep 0.5; done
 sleep 2
 
-for name in launchpad cheatsheet translator media search grid right session tour saver left island; do
+for name in launchpad cheatsheet translator search grid right session tour saver left island; do
     check "$name is not built while closed" "$(call probe built "$name")" 0
 done
 call sidebarRight drawer display; sleep 0.5
@@ -116,7 +115,6 @@ search|probe openSearch|probe flag searchOpen false|1
 grid|probe flag overviewOpen true|probe flag overviewOpen false|1
 session|session open|session close|0
 saver|screensaver open|screensaver close|0
-media|mediaControls open|mediaControls close|0
 tour|probe flag tourOpen true|probe flag tourOpen false|0
 island|island open|island close|1
 ROWS

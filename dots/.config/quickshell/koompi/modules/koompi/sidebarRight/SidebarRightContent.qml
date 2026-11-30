@@ -26,7 +26,6 @@ Item {
     readonly property var lists: ["wifi", "bluetooth", "sound", "power"]
     readonly property var titles: ({
             "display": Translation.tr("Display"),
-            "nowPlaying": Translation.tr("Now Playing"),
             "battery": Translation.tr("Battery"),
             "edit": Translation.tr("Edit modules")
         })
@@ -188,7 +187,6 @@ Item {
             sourceComponent: {
                 switch (root.drawerPage) {
                 case "display": return displayPage;
-                case "nowPlaying": return nowPlayingPage;
                 case "battery": return batteryPage;
                 case "edit": return editPage;
                 }
@@ -203,15 +201,6 @@ Item {
             CcDisplayPage {
                 anchors.fill: parent
                 brightnessMonitor: root.brightnessMonitor
-            }
-        }
-    }
-
-    Component {
-        id: nowPlayingPage
-        CcPadded {
-            CcNowPlayingPage {
-                anchors.fill: parent
             }
         }
     }

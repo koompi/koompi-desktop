@@ -1,43 +1,67 @@
 import QtQuick
 import qs.services
 import qs.modules.common
-import qs.modules.common.widgets
-import qs.modules.koompi.mediaControls
+import qs.modules.koompi.island.pages.media
 
-// the media controls' player card for the active player, until N06 builds Now Playing
-Item {
+// play or pause is the primary action, so it takes the focus; shelld's clock runs only while the page shows
+FocusScope {
     id: root
 
-    property real maxWidth: Appearance.sizes.mediaControlsWidth
-    property real maxHeight: Appearance.sizes.mediaControlsHeight
+    property real maxWidth: 0
+    property real maxHeight: 0
     readonly property bool available: true
-    readonly property real cardMargin: Appearance.sizes.elevationMargin
+    readonly property bool live: NowPlaying.live
+    readonly property Item initialFocusItem: root.live ? track.playButton : empty.openButton.visible ? empty.openButton : root
+    property bool shown: false
 
-    implicitWidth: MprisController.hasActiveMedia ? Appearance.sizes.mediaControlsWidth - 2 * root.cardMargin : emptyText.implicitWidth + 2 * Appearance.spacing.large
-    implicitHeight: MprisController.hasActiveMedia ? Appearance.sizes.mediaControlsHeight - 2 * root.cardMargin : emptyText.implicitHeight + 2 * Appearance.spacing.large
+    // the design's 440 less the island's padding, in ems so it follows the text size
+    implicitWidth: Math.min(Appearance.font.pixelSize.normal * 26, root.maxWidth > 0 ? root.maxWidth : Infinity)
+    implicitHeight: root.live ? track.implicitHeight : empty.implicitHeight
 
-    Loader {
-        // the card keeps an elevationMargin of shadow room inside itself; the island's padding already holds it
-        anchors {
-            fill: parent
-            margins: -root.cardMargin
-        }
-        active: MprisController.hasActiveMedia
-        sourceComponent: PlayerControl {
-            player: MprisController.activePlayer
-            visualizerPoints: Cava.points
-            radius: Appearance.rounding.normal
-        }
+    function opened(arg: var): void {
+        root.shown = true;
+        MediaClock.hold("page", true);
     }
 
-    StyledText {
-        id: emptyText
+    function closed(): void {
+        root.shown = false;
+        MediaClock.hold("page", false);
+    }
+
+    Component.onDestruction: MediaClock.hold("page", false)
+
+    // the control that had the focus may just have gone
+    onLiveChanged: {
+        if (root.shown)
+            root.initialFocusItem.forceActiveFocus();
+    }
+
+    Keys.onPressed: event => {
+        const player = NowPlaying.player;
+        if (event.modifiers !== Qt.NoModifier || !root.live)
+            return;
+        if (event.key === Qt.Key_Space && player.canTogglePlaying)
+            player.togglePlaying();
+        else if (event.key === Qt.Key_N && player.canGoNext)
+            player.next();
+        else if (event.key === Qt.Key_P && player.canGoPrevious)
+            player.previous();
+        else
+            return;
+        event.accepted = true;
+    }
+
+    MediaTrack {
+        id: track
         anchors.fill: parent
-        visible: !MprisController.hasActiveMedia
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        color: Appearance.colors.colSubtext
-        text: Translation.tr("Nothing playing")
+        visible: root.live
+        player: NowPlaying.player
+        shown: root.shown
+    }
+
+    MediaEmpty {
+        id: empty
+        anchors.fill: parent
+        visible: !root.live
     }
 }

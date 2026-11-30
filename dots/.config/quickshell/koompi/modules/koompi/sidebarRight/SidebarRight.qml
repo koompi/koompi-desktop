@@ -33,7 +33,12 @@ Scope {
     }
 
     function showModule(name: string): void {
-        if (["wifi", "bluetooth", "sound", "power", "display", "nowPlaying", "battery", "edit"].indexOf(name) < 0)
+        // the player moved to the island; a script that still asks for it lands on it
+        if (name === "nowPlaying") {
+            GlobalStates.islandPageRequested("media", null);
+            return;
+        }
+        if (["wifi", "bluetooth", "sound", "power", "display", "battery", "edit"].indexOf(name) < 0)
             return;
         if (root.content)
             root.content.showModule(name);

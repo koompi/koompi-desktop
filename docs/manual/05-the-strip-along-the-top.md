@@ -26,6 +26,11 @@ Scroll to step through them, right-click for the overview.
 Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
 Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
 Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
+It shows the cover, the title and artist, how far in you are and how long is left, and previous, play or pause, next.
+Space plays or pauses, N and P skip, and with the bar under the times focused the arrow keys jump five seconds.
+With two players running, tabs above the track pick one; with nothing playing it says so and offers to open the last player you used.
+A middle click on what is playing plays or pauses without opening anything.
+When a new track starts while the island is closed and the player is not the window you are in, the island shows its title and artist for a moment.
 Click the pomodoro, or press `Super+Alt+T`, and the island opens on the timer: Space starts and pauses it, R resets it.
 `Super+Alt+D` opens it on your day: two small tiles, your to-do list and the month.
 `Super+Alt+C` opens the same page with the month in focus.

@@ -61,6 +61,10 @@ It is not built while the screen is locked.
 With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
 IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
 The peek's own IPC targets are `osd` (`show <icon> <message> <progress> <ms>`, `hide`; `koompi osd` calls it) and `osdVolume` (`trigger`, `hide`, `toggle`), with the shortcuts `osdVolumeTrigger` and `osdVolumeHide`.
+Now Playing is the cover, the title, the artist and album, the elapsed and remaining time at the seek bar's ends, then previous, play or pause, next: `Space` plays or pauses, `N` and `P` skip, `Left` and `Right` seek 5 s while the seek bar has the focus, and with more than one player a row of tabs picks one (`island/pages/MediaPage.qml`).
+With nothing playing it says "Nothing playing" and offers "Open" the last player, raising its window or starting it (`services/NowPlaying.qml`).
+Its position is shelld's `mpris` anchor, subscribed only while the page shows, else the player's own reading (`services/MediaClock.qml`); `controlCenter module nowPlaying` opens it.
+A new track peeks its title and artist when the island is at rest and the player's window is not the focused one, once however many bars carry the chip, and never the same track twice in a row.
 Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
 Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
 When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip; the notification still comes.
@@ -126,7 +130,7 @@ A window ends one launch for as long as it exists, and one focus move ends one, 
 Several launches at once, which is how session restore starts its apps, are kept up to eight, the oldest forgotten first, and the bar shows the newest one still waiting.
 Each ends at its own window in whatever order the windows come, and one that never maps ends at its own 8 s without holding another up, though while it is the newest the bar keeps showing it.
 An app that runs in a terminal is not announced at all, because its window is the terminal's.
-Search, the Launchpad, the media controls and the dock tell the shell themselves, through `LauncherSearch.launch`.
+Search, the Launchpad, Now Playing's Open button and the dock tell the shell themselves, through `LauncherSearch.launch`.
 A key bind tells it through `koompi-launch`, which makes one background `qs ipc call launch begin` and never waits for it.
 While it shows, the focused window's menus and actions step aside, because they belong to the window being left, and the identity is not a click target.
 The pulse dims the icon and the name and never the "Opening…" line, and never below 70% opacity, which keeps the name at 4.5:1 contrast on the dark and the light palette; Reduce Motion holds that dimmest state instead of pulsing.
@@ -354,7 +358,7 @@ A window rule for a Qt app has to match its class on both platforms, because the
 The dock and a restored session match a window to its app by desktop entry, not by class.
 A pinned `org.kde.dolphin` and a running X11 `dolphin` are one dock entry, and a saved `dolphin` claims the window that `org.kde.dolphin` opens.
 A class with no entry to find (`kdialog`, `kdeconnect.app`) matches by its name without KDE's `org.kde.` prefix.
-A window that reports no class has no entry: looking an empty class up answers with an arbitrary app, so the dock, the waffle taskbar and the media panel skip the lookup.
+A window that reports no class has no entry: looking an empty class up answers with an arbitrary app, so the dock, the waffle taskbar and Now Playing skip the lookup.
 A restored session skips a saved window whose entry is `NoDisplay`, such as `kdialog`, which opens nothing when started bare, as it skips one with no entry.
 
 ### Kiri
@@ -374,10 +378,11 @@ The migration `sdata/migrations/*-custom-keybind-descriptions.sh` brings the des
 
 The machine's switches head the right panel (`Super+N`, layer `quickshell:sidebarRight`), above the notifications; the whole panel scrolls as one.
 There is no separate Control Center window and no `Super+Alt+N`.
-The `controlCenter` IPC target (`toggle`, `open`, `close`, `module <name>`) and the `controlCenterToggle` global shortcut are aliases that open this panel; `module` takes `wifi`, `bluetooth`, `sound` or `power` (expands that row's list) or `display`, `nowPlaying`, `battery` or `edit` (opens that page over the panel).
+The `controlCenter` IPC target (`toggle`, `open`, `close`, `module <name>`) and the `controlCenterToggle` global shortcut are aliases that open this panel; `module` takes `wifi`, `bluetooth`, `sound` or `power` (expands that row's list) or `display`, `battery` or `edit` (opens that page over the panel); `nowPlaying` opens the island's Now Playing page instead.
 
 The head is a grid of tiles, two to a row, same height, each with an icon, a name and one status line: Wi-Fi | Bluetooth (only with an adapter), Sound | Power profile (only where power-profiles-daemon runs), Do Not Disturb | Keep awake, Night Light | Dark mode, then the optional modules the user chose, left to right.
-Below the grid: the Brightness and Volume sliders at full width, then Now Playing (only while a player exists) and Battery (only on battery hardware) as full-width rows, and Edit as a pencil button in the head's corner.
+Below the grid: the Brightness and Volume sliders at full width, then Battery (only on battery hardware) as a full-width row, and Edit as a pencil button in the head's corner.
+What is playing is not here; it is the island's Now Playing page.
 A tile that is on fills with the accent container colour.
 A tile with choices (Wi-Fi, Bluetooth, Sound, Power profile) opens a list when its body is clicked: the list spans the full width under that tile's row and pushes the rows below down, one open at a time.
 On those tiles the icon disc is the on/off switch (Wi-Fi, Bluetooth) or the mute switch (Sound), with its own hit area and focus; Power profile has no switch.
@@ -388,7 +393,7 @@ The one-shot captures (screen snip, colour picker, identify music, on-screen key
 
 Keys: the arrows move across the tile grid in two dimensions and on past the sliders into the notifications; Tab walks the panel in order and reaches a tile's switch disc, where Space flips it; Enter on a tile with choices expands it, the arrows move inside the list, Enter picks.
 Escape folds the open list first; a second Escape closes the panel.
-Display, Now Playing, Battery and Edit open as pages over the panel, and Escape or Back returns.
+Display, Battery and Edit open as pages over the panel, and Escape or Back returns.
 
 Edit lists every optional module with Shown or Hidden: Screen recording (on while a recording runs), Game mode, Power profile, Mic noise reduction (EasyEffects), Cloudflare WARP, Anti-flashbang and Audio input.
 The choice is `controlCenter.extraModules`, seeded once by `sdata/migrations/*-control-center-modules.sh` from the types in the user's stored `sidebar.quickToggles.android.toggles`.
@@ -416,7 +421,7 @@ A closed surface does not exist.
 `LazySurface` in `modules/common/` builds a surface's window the moment its open flag turns on and releases it `keepWarm` after the flag turns off, two minutes unless the surface says otherwise, so open, close, open inside that time is one instance.
 The `IpcHandler`, the `GlobalShortcut`s and the state stay in the always-built `Scope` beside it, which is why keys and IPC still work with no window, and code outside the window reaches it as `surface.item`, never by an id inside it.
 A window built while its flag is already on never saw the flag change, so what it does when opened it also does from `Component.onCompleted`.
-The Launchpad, Search, Overview, the cheatsheet, both sidebars, the island, the media controls, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
+The Launchpad, Search, Overview, the cheatsheet, both sidebars, the island, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
 Settings is hosted by the shell: `koompi-settings` asks the running shell over IPC (`settings toggle`, or `settings page <name>`), and only when that call fails does it start the standalone `settings.qml`, which hosts the same `SettingsContent`.
 Each of them but the polkit prompt reports `built`, whether its `LazySurface` holds an instance, and `tests/test_lazy_surfaces.sh` reads it while the surface is closed, open and just closed.
 The polkit prompt is left out of that test because its agent registers on the system bus.
@@ -438,7 +443,6 @@ Conformance as of 2026-07-30:
 | Right sidebar | dismissable unless pinned | gated on `sidebarRightOpen`, and after a click while pinned |
 | Left sidebar | dismissable unless pinned | gated on `sidebarLeftOpen`, and after a click while pinned |
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
-| Media controls | dismissable | not set |
 | Bar popups | dismissable while keyboard-opened or click-pinned | `OnDemand` while keyboard-opened, so `Escape` reaches it |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
 | Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek's input mask is empty |
@@ -504,7 +508,7 @@ The right panel arrives and leaves through the shell's own move (below), and its
 A panel that hangs from the bar comes out from beneath it, never across it.
 The founder asked for it on 2026-10-11, for a smoother drop: a card that slides down from the screen edge passes over the bar on its way, and the eye reads that as two things colliding.
 So such a panel's window starts at the bar's lower edge and clips its content, the card moves inside it with the enter and exit roles from a `reveal` property, the window stays visible until `reveal` reaches 0, and Hyprland does not animate the layer (`no_anim`).
-The right panel and the island do this; the island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector and the media controls, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule.
+The right panel and the island do this; the island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule.
 
 `appearance.reduceMotion` (Settings, Quick, off by default) stops every spatial move in the shell, leaves fades at 100 ms, and turns Hyprland's animations off.
 Hyprland's half goes through `services/HyprlandModes.qml`, which also owns Game mode's hold on the same option, so neither can undo the other.

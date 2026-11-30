@@ -1,11 +1,11 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
-// Audio spectrum, shared. Two surfaces draw it now - the media controls popup and
-// the right sidebar's player card - and cava is a process reading the audio
-// monitor, so each one owning its own would mean two of them whenever both are
-// open. Which surfaces want it is declared here rather than counted, because a
-// reference count leaks the moment a consumer is destroyed without decrementing.
+// Audio spectrum, shared. The bar's media strip draws it, once for every bar,
+// and cava is a process reading the audio monitor, so each strip owning its own
+// would mean one per screen. Which surfaces want it is declared here rather than
+// counted, because a reference count leaks the moment a consumer is destroyed
+// without decrementing.
 
 import QtQuick
 import Quickshell
@@ -23,12 +23,11 @@ Singleton {
     // whose background only moves while a panel happens to be open.
     //
     // Gated on Playing alone, not "has a player" and not "a panel that could
-    // show one is open" - every consumer (bar strip, media popup, sidebar
-    // player card) flattens to a line via WaveVisualizer.live when the active
-    // player isn't playing, so running the process for a paused player with
-    // the media popup open bought nothing visible. mediaControlsOpen was
-    // dropped from this condition for exactly that reason: it only ever
-    // mattered while nothing was playing, which is the flat-line case.
+    // show one is open" - the strip flattens to a line via WaveVisualizer.live
+    // when the active player isn't playing, so running the process for a paused
+    // player bought nothing visible. A panel's open flag was dropped from this
+    // condition for exactly that reason: it only ever mattered while nothing
+    // was playing, which is the flat-line case.
     readonly property bool wanted: MprisController.isPlaying
 
     property list<real> points: []
