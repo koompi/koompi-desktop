@@ -98,13 +98,23 @@ ColumnLayout {
         }
     }
 
+    // a line with Khmer in it is the tallest a title can be, so every event row is that high
+    StyledText {
+        id: line
+        visible: false
+        font.pixelSize: Appearance.font.pixelSize.smaller
+        text: "Ag ប្រជុំ"
+    }
+
     StyledListView {
         objectName: "day-calendar-events"
         Layout.fillWidth: true
-        Layout.fillHeight: true
-        visible: !root.connecting && root.events.length > 0
+        // two whole rows, kept on an empty day too, so picking a day does not resize the island
+        Layout.preferredHeight: 2 * line.implicitHeight
+        visible: !root.connecting
         clip: true
         spacing: 0
+        snapMode: ListView.SnapToItem
         animateAppearance: false
         scrollAnimation: false
         model: root.events
@@ -112,6 +122,8 @@ ColumnLayout {
         delegate: StyledText {
             required property var modelData
             width: ListView.view.width
+            height: line.implicitHeight
+            verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colOnLayer0
@@ -132,6 +144,6 @@ ColumnLayout {
 
     Item {
         Layout.fillHeight: true
-        visible: !root.connecting && root.events.length === 0
+        visible: !root.connecting
     }
 }
