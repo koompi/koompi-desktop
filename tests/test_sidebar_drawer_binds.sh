@@ -21,7 +21,7 @@ done
 
 # The sidebar no longer opens itself onto the pages that moved.
 grep -nE 'sidebarRight(Calendar|Todo|Timer)' "$SIDEBAR" "$CONTENT" "$BINDS" \
-    && fail "a sidebarRightCalendar, Todo or Timer shortcut is still named"
+    && fail "a calendar, to-do or timer shortcut of the right sidebar is still named"
 grep -nE 'showDrawer\("(calendar|todo|timer)"\)|case "(calendar|todo|timer)"' "$SIDEBAR" "$CONTENT" \
     && fail "the right sidebar still opens or dispatches a calendar, to-do or timer drawer"
 
