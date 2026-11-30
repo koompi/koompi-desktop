@@ -1696,5 +1696,19 @@
   "1 task left": "1 task left",
   "%1 tasks left": "%1 tasks left",
   "Last quarter": "Last quarter",
-  "%1 · %2 min": "%1 · %2 min"
+  "%1 · %2 min": "%1 · %2 min",
+  "Open in sidebar": "Open in sidebar",
+  "Ask anything": "Ask anything",
+  "No model is set up": "No model is set up",
+  "Translation": "Translation",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "On this computer": "On this computer",
+  "Open Settings": "Open Settings",
+  "Online: %1": "Online: %1",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Swap languages": "Swap languages",
+  "Text to translate": "Text to translate",
+  "Search languages": "Search languages",
+  "Detect language": "Detect language",
+  "New chat": "New chat"
 }

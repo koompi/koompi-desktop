@@ -1703,5 +1703,19 @@
   "Start a lap on the Timer page": "Start a lap on the Timer page",
   "Focusing now": "Focusing now",
   "Choose tiles": "Choose tiles",
-  "Focus %1 min, break %2 min": "Focus %1 min, break %2 min"
+  "Focus %1 min, break %2 min": "Focus %1 min, break %2 min",
+  "Ask anything": "Ask anything",
+  "Text to translate": "Text to translate",
+  "On this computer": "On this computer",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Open in sidebar": "Open in sidebar",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Swap languages": "Swap languages",
+  "Detect language": "Detect language",
+  "Open Settings": "Open Settings",
+  "Online: %1": "Online: %1",
+  "Translation": "Translation",
+  "No model is set up": "No model is set up",
+  "Search languages": "Search languages",
+  "New chat": "New chat"
 }

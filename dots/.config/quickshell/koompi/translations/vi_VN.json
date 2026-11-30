@@ -1703,5 +1703,19 @@
   "Previous month": "Previous month",
   "Press again to disconnect": "Press again to disconnect",
   "Moon": "Moon",
-  "%1 tasks left": "%1 tasks left"
+  "%1 tasks left": "%1 tasks left",
+  "Text to translate": "Text to translate",
+  "Translation": "Translation",
+  "New chat": "New chat",
+  "On this computer": "On this computer",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Search languages": "Search languages",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Detect language": "Detect language",
+  "Swap languages": "Swap languages",
+  "Online: %1": "Online: %1",
+  "Open in sidebar": "Open in sidebar",
+  "Ask anything": "Ask anything",
+  "No model is set up": "No model is set up",
+  "Open Settings": "Open Settings"
 }

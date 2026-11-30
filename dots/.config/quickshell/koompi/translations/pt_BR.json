@@ -1696,5 +1696,19 @@
   "1 task left": "1 task left",
   "Sends your city to wttr.in": "Sends your city to wttr.in",
   "Weather is off": "Weather is off",
-  "Focus today": "Focus today"
+  "Focus today": "Focus today",
+  "New chat": "New chat",
+  "Swap languages": "Swap languages",
+  "Open in sidebar": "Open in sidebar",
+  "No model is set up": "No model is set up",
+  "Detect language": "Detect language",
+  "Translation": "Translation",
+  "Search languages": "Search languages",
+  "Online: %1": "Online: %1",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Open Settings": "Open Settings",
+  "Ask anything": "Ask anything",
+  "On this computer": "On this computer",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Text to translate": "Text to translate"
 }

@@ -1703,5 +1703,19 @@
   "Next month": "Next month",
   "Add a task": "Add a task",
   "%1 · %2 min": "%1 · %2 min",
-  "Nothing on %1": "Nothing on %1"
+  "Nothing on %1": "Nothing on %1",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "No model is set up": "No model is set up",
+  "Swap languages": "Swap languages",
+  "On this computer": "On this computer",
+  "Ask anything": "Ask anything",
+  "Open Settings": "Open Settings",
+  "Text to translate": "Text to translate",
+  "Translation": "Translation",
+  "Search languages": "Search languages",
+  "Detect language": "Detect language",
+  "New chat": "New chat",
+  "Online: %1": "Online: %1",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Open in sidebar": "Open in sidebar"
 }

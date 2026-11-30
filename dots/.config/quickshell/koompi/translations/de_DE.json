@@ -1696,5 +1696,19 @@
   "Nothing left to do": "Nothing left to do",
   "Calendar link": "Calendar link",
   "New moon": "New moon",
-  "Waning gibbous": "Waning gibbous"
+  "Waning gibbous": "Waning gibbous",
+  "On this computer": "On this computer",
+  "Translation": "Translation",
+  "Online: %1": "Online: %1",
+  "Open in sidebar": "Open in sidebar",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Open Settings": "Open Settings",
+  "New chat": "New chat",
+  "Swap languages": "Swap languages",
+  "Search languages": "Search languages",
+  "Detect language": "Detect language",
+  "Ask anything": "Ask anything",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Text to translate": "Text to translate",
+  "No model is set up": "No model is set up"
 }

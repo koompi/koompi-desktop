@@ -1696,5 +1696,19 @@
   "Full moon": "Full moon",
   "%1 (none on this computer)": "%1 (none on this computer)",
   "Previous month": "Previous month",
-  "Charging, full in %1": "Charging, full in %1"
+  "Charging, full in %1": "Charging, full in %1",
+  "New chat": "New chat",
+  "Online: %1": "Online: %1",
+  "Search languages": "Search languages",
+  "No model is set up": "No model is set up",
+  "Open in sidebar": "Open in sidebar",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Text to translate": "Text to translate",
+  "Translation": "Translation",
+  "Swap languages": "Swap languages",
+  "Open Settings": "Open Settings",
+  "Ask anything": "Ask anything",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "On this computer": "On this computer",
+  "Detect language": "Detect language"
 }

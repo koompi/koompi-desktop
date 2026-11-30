@@ -1703,5 +1703,19 @@
   "On a break": "On a break",
   "%1 (none on this computer)": "%1 (none on this computer)",
   "Nothing left to do": "Nothing left to do",
-  "Previous month": "Previous month"
+  "Previous month": "Previous month",
+  "Translation": "Translation",
+  "No model is set up": "No model is set up",
+  "Open Settings": "Open Settings",
+  "Detect language": "Detect language",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Text to translate": "Text to translate",
+  "On this computer": "On this computer",
+  "Open in sidebar": "Open in sidebar",
+  "Online: %1": "Online: %1",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Swap languages": "Swap languages",
+  "Search languages": "Search languages",
+  "Ask anything": "Ask anything",
+  "New chat": "New chat"
 }

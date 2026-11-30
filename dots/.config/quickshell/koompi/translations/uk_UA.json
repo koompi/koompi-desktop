@@ -1703,5 +1703,19 @@
   "Choose tiles": "Choose tiles",
   "Full moon": "Full moon",
   "1 task left": "1 task left",
-  "Previous month": "Previous month"
+  "Previous month": "Previous month",
+  "Search languages": "Search languages",
+  "Open in sidebar": "Open in sidebar",
+  "No model is set up": "No model is set up",
+  "Text to translate": "Text to translate",
+  "Open Settings": "Open Settings",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Ask anything": "Ask anything",
+  "Translation": "Translation",
+  "On this computer": "On this computer",
+  "Detect language": "Detect language",
+  "New chat": "New chat",
+  "Swap languages": "Swap languages",
+  "Online: %1": "Online: %1",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval"
 }

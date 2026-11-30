@@ -1696,5 +1696,19 @@
   "Nothing on %1": "Nothing on %1",
   "Focusing now": "Focusing now",
   "Waning gibbous": "Waning gibbous",
-  "Full moon": "Full moon"
+  "Full moon": "Full moon",
+  "Text to translate": "Text to translate",
+  "On this computer": "On this computer",
+  "New chat": "New chat",
+  "Open in sidebar": "Open in sidebar",
+  "Online: %1": "Online: %1",
+  "Open Settings": "Open Settings",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Ask anything": "Ask anything",
+  "Search languages": "Search languages",
+  "Translation": "Translation",
+  "No model is set up": "No model is set up",
+  "Swap languages": "Swap languages",
+  "Detect language": "Detect language"
 }

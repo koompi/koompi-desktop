@@ -1706,5 +1706,19 @@
   "Last quarter": "Last quarter",
   "%1 min": "%1 min",
   "Back to today": "Back to today",
-  "This week": "This week"
+  "This week": "This week",
+  "Ask anything": "Ask anything",
+  "On this computer": "On this computer",
+  "Text to translate": "Text to translate",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "Online: %1": "Online: %1",
+  "Open in sidebar": "Open in sidebar",
+  "Open Settings": "Open Settings",
+  "Swap languages": "Swap languages",
+  "Detect language": "Detect language",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "No model is set up": "No model is set up",
+  "Translation": "Translation",
+  "New chat": "New chat",
+  "Search languages": "Search languages"
 }

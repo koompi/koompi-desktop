@@ -1696,5 +1696,19 @@
   "Waxing crescent": "Waxing crescent",
   "%1 min": "%1 min",
   "Nothing on %1": "Nothing on %1",
-  "First quarter": "First quarter"
+  "First quarter": "First quarter",
+  "No model is set up": "No model is set up",
+  "Could not translate. Check the connection.": "Could not translate. Check the connection.",
+  "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
+  "Text to translate": "Text to translate",
+  "New chat": "New chat",
+  "Open Settings": "Open Settings",
+  "Online: %1": "Online: %1",
+  "Detect language": "Detect language",
+  "Swap languages": "Swap languages",
+  "Ask anything": "Ask anything",
+  "Open in sidebar": "Open in sidebar",
+  "Translation": "Translation",
+  "Search languages": "Search languages",
+  "On this computer": "On this computer"
 }
