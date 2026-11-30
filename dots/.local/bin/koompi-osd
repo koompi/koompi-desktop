@@ -39,10 +39,11 @@ done
 [[ -n "$icon" || -n "$message" ]] || bad "nothing to show: give -i or -m"
 
 # no instance: qs exit 255; shell older than the handler: "Target not found."
-# exit 0, or an argument-count error. -- keeps a message starting with a dash
-# out of qs's option parser
+# exit 0, or an argument-count error. -- goes before the target: after it qs
+# reads the function name show as its own `ipc show` and rejects the values
+# (qs 0.3.2), and it keeps a message starting with a dash out of the parser
 rc=0
-answer="$(qs -c koompi ipc --any-display call osd show -- "$icon" "$message" "$progress" "$duration")" || rc=$?
+answer="$(qs -c koompi ipc --any-display call -- osd show "$icon" "$message" "$progress" "$duration")" || rc=$?
 if (( rc == 255 )); then
     echo "koompi-osd: the shell is not running" >&2
     exit 2

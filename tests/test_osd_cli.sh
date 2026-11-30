@@ -61,9 +61,10 @@ run() {
 usage_on_stderr() { grep -q "^Usage: $1" "$WORK/err" || fail "$1 $2: no usage on stderr"; }
 
 # --- koompi-osd: the four options in every spelling, defaults -1 and 0, `--` before
-# the values so a message can start with a dash; no instance (qs 255), an older
+# the target so qs does not take show for its own `ipc show` and a message can
+# start with a dash; no instance (qs 255), an older
 # shell ("Target not found.") and a shell without the handler (qs 109) are all 2.
-ipc="-c koompi ipc --any-display call osd show --"
+ipc="-c koompi ipc --any-display call -- osd show"
 run "$OSD" 0 "$ipc check hello 40 0"                -- -i check -m hello -p 40
 run "$OSD" 0 "$ipc  hello -1 0"                     -- -m hello
 run "$OSD" 0 "$ipc check  -1 0"                     -- -i check
@@ -83,7 +84,7 @@ for args in "" "-p 40" "-i" "-m hello -p 101" "-m hello -p -5" "-m hello -p x" "
     usage_on_stderr koompi-osd "$args"
 done
 if ! "$OSD" --help > "$WORK/out" 2>&1 || ! grep -q '^Usage: koompi-osd' "$WORK/out"; then fail "koompi-osd --help is not exit 0 with usage"; fi
-echo "ok   koompi-osd: argument table, exit 0/2/64, -- before the values"
+echo "ok   koompi-osd: argument table, exit 0/2/64, -- before the target"
 
 # --- koompi-launch-tui: class TUI.<app-id>, the first terminal from variables.lua's
 # order, the command after koompi-launch's --, bad args never reach koompi-launch.
