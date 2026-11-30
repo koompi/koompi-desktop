@@ -81,8 +81,10 @@ PanelWindow {
         event.accepted = true;
     }
 
+    // A grab signed up before the surface is mapped is cleared at once, and that reads as a click away:
+    // the island's first open, building its window, closed itself. So wait for the mapped window.
     function updateDismissable(): void {
-        if (win.visible && win.island.held && GlobalStates.islandOpen)
+        if (win.backingWindowVisible && win.island.held && GlobalStates.islandOpen)
             GlobalFocusGrab.addDismissable(win);
         else
             GlobalFocusGrab.removeDismissable(win);
@@ -123,6 +125,7 @@ PanelWindow {
     }
 
     onVisibleChanged: win.updateDismissable()
+    onBackingWindowVisibleChanged: win.updateDismissable()
     Connections {
         target: win.island
         function onStateChanged() {

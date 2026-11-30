@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # GlobalFocusGrab: its window list follows the keyboard (the old tree walk is the oracle), and a cold cheatsheet
-# neither pins the main thread nor stays blank, and a click outside each surface still dismisses it.
+# neither pins the main thread nor stays blank, a cold island opened by key stays open, and a click outside each
+# surface still dismisses it.
 # Hyprland nested in a headless KWin, repo keybinds, real surfaces, a virtual pointer for the clicks.
 set -uo pipefail
 
@@ -42,6 +43,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.koompi.cheatsheet
+import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
 import qs.modules.koompi.overview
 import qs.modules.koompi.sidebarLeft
@@ -61,6 +63,7 @@ ShellRoot {
     SearchPanel { id: search }
     SidebarLeft { id: left }
     SidebarRight { id: right }
+    Island { id: island }
 
     PanelWindow {
         id: bar
@@ -213,20 +216,25 @@ done
 # no pointer in the nested session: wl_virtual_click.py makes one; the point is empty desktop for each surface
 click_out() {
     local name=$1 flag=$2 x=$3 y=$4 before after
-    if [[ $name == launchpad ]]; then call launchpad open > /dev/null; else open_surface "$name" > /dev/null; fi
+    if [[ $name == launchpad || $name == island ]]; then call "$name" open > /dev/null; else open_surface "$name" > /dev/null; fi
     sleep 2
     before=$(call probe flagOf "$flag")
     python3 "$REPO_ROOT/tests/wl_virtual_click.py" 1920 1200 "$x" "$y" >> "$WORK/click.log" 2>&1
     sleep 1.5
     after=$(call probe flagOf "$flag")
     log "CLICK $name before=$before after=$after"
-    [[ $after == false ]] || { if [[ $name == launchpad ]]; then call launchpad close > /dev/null; else close_surface "$name" > /dev/null; fi; sleep 1; }
+    [[ $after == false ]] || { if [[ $name == launchpad || $name == island ]]; then call "$name" close > /dev/null; else close_surface "$name" > /dev/null; fi; sleep 1; }
 }
+# the island's first open builds its window; the grab must not take that window's arrival for a click away
+call island open > /dev/null; sleep 1.5
+log "COLD island state=$(qs -p grab_probe.qml ipc prop get island state 2> /dev/null < /dev/null)"
+call island close > /dev/null; sleep 1
 click_out cheatsheet cheatsheetOpen 40 1150
 click_out search searchOpen 40 1150
 click_out sidebarLeft sidebarLeftOpen 1880 1150
 click_out sidebarRight sidebarRightOpen 40 1150
 click_out launchpad launchpadOpen 40 1150
+click_out island islandOpen 40 1150
 
 kill "$qs_pid" 2> /dev/null
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$WORK/hyprland-run.log" 2> /dev/null
@@ -283,7 +291,13 @@ else
     echo "ok   cost: a cold cheatsheet was on screen at $painted s, after $used ticks of main-thread CPU (at most $CPU_MAX_TICKS, $PAINT_MAX_S s)"
 fi
 
-for s in cheatsheet search sidebarLeft sidebarRight launchpad; do
+if grep -qxE 'COLD island state=open' "$WORK/readings"; then
+    echo "ok   cold: the island's first open by key stays open"
+else
+    miss "the island's first open closed itself, the grab taking its new window for a click away: $(grep -E '^COLD island' "$WORK/readings" || echo 'no reading')"
+fi
+
+for s in cheatsheet search sidebarLeft sidebarRight launchpad island; do
     if grep -qE "^CLICK $s before=true after=false\$" "$WORK/readings"; then
         echo "ok   click: a click outside dismissed the $s"
     else
