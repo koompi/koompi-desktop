@@ -15,7 +15,7 @@ Item {
     signal deleteRequested
 
     objectName: "day-todo-row"
-    implicitHeight: Math.max(label.implicitHeight, remove.implicitHeight) + Appearance.spacing.hairline
+    implicitHeight: Math.max(label.contentHeight, remove.implicitHeight) + Appearance.spacing.hairline
 
     RippleButton {
         id: tick
@@ -33,6 +33,9 @@ Item {
             spacing: Appearance.spacing.small
 
             Rectangle {
+                Layout.alignment: Qt.AlignTop
+                // centred on the first line, so a wrapped task keeps its box beside its start
+                Layout.topMargin: (label.contentHeight / Math.max(1, label.lineCount) - implicitHeight) / 2
                 Layout.leftMargin: Appearance.spacing.small
                 implicitWidth: Appearance.font.pixelSize.normal
                 implicitHeight: implicitWidth
@@ -53,6 +56,8 @@ Item {
                 id: label
                 Layout.fillWidth: true
                 Layout.rightMargin: remove.width
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.small
                 font.strikeout: root.done
