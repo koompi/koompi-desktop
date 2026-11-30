@@ -82,8 +82,9 @@ call island page nope; sleep 0.3
 check "an unknown page stays shut" "$(prop state) $(prop built)" "rest false"
 
 call island open; sleep 0.3
-check "open: the media page, with the keyboard" "$(call probe snap)" "open OnDemand true media"
-check "open: IPC reads the page" "$(prop current)" media
+# with nothing playing, open shows the first available page after media, so this changes as pages land
+check "open: the media page, with the keyboard" "$(call probe snap)" "open OnDemand true day"
+check "open: IPC reads the page" "$(prop current)" day
 call island close; sleep 0.3
 check "closed again: rest, no keyboard" "$(call probe snap | cut -d' ' -f1-2)" "rest None"
 
@@ -93,7 +94,7 @@ sleep 1
 check "the peek goes after its duration" "$(prop state)" rest
 
 call island open; call island peek volume_up Test 50 400; sleep 0.2
-check "a peek does not replace an open island" "$(call probe snap)" "open OnDemand true media"
+check "a peek does not replace an open island" "$(call probe snap)" "open OnDemand true day"
 sleep 0.6
 check "and leaves it open" "$(prop state)" open
 call island close; sleep 0.3
