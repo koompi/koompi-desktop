@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island
@@ -10,18 +11,30 @@ Item {
     property string icon: ""
     property string text: ""
     property real progress: -1
+    // "error" for a warning; the window binds icon, text and progress, so this one comes off the island's spec
+    property string tone: root.QsWindow.window?.island?.peekSpec?.tone ?? ""
     readonly property bool hasBar: root.progress >= 0
+    readonly property bool warning: root.tone === "error"
+    readonly property color ink: root.warning ? Appearance.m3colors.m3onError : Appearance.colors.colOnLayer0
 
     implicitWidth: row.implicitWidth + 2 * Appearance.spacing.large
     implicitHeight: IslandMetrics.peekHeight
 
-    RowLayout {
-        id: row
+    Rectangle {
         anchors {
             fill: parent
-            leftMargin: Appearance.spacing.large
-            rightMargin: Appearance.spacing.large
+            margins: Appearance.spacing.small
         }
+        visible: root.warning
+        radius: Appearance.rounding.full
+        color: Appearance.m3colors.m3error
+    }
+
+    RowLayout {
+        id: row
+        // centred, so a short line sits in the middle of a pill held at its minimum width
+        anchors.centerIn: parent
+        width: Math.min(root.width - 2 * Appearance.spacing.large, row.implicitWidth)
         spacing: Appearance.spacing.normal
 
         MaterialSymbol {
@@ -30,7 +43,7 @@ Item {
             text: root.icon
             fill: 1
             iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnLayer0
+            color: root.ink
         }
 
         StyledText {
@@ -40,7 +53,25 @@ Item {
             elide: Text.ElideRight
             maximumLineCount: 1
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colOnLayer0
+            color: root.ink
+        }
+
+        StyledText {
+            id: value
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: widest.advanceWidth
+            visible: root.hasBar
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(root.progress * 100)
+            font.pixelSize: Appearance.font.pixelSize.small
+            color: root.ink
+
+            // as wide as "100", so the bar holds still while the number changes
+            TextMetrics {
+                id: widest
+                font: value.font
+                text: "100"
+            }
         }
 
         StyledProgressBar {
