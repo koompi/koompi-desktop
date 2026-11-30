@@ -1717,5 +1717,7 @@
   "No model is set up": "No model is set up",
   "Text to translate": "Text to translate",
   "Could not translate. Check the connection.": "Could not translate. Check the connection.",
-  "New chat": "New chat"
+  "New chat": "New chat",
+  "Previous": "Previous",
+  "Seek": "Seek"
 }

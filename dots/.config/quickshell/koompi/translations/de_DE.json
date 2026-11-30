@@ -1710,5 +1710,7 @@
   "Ask anything": "Ask anything",
   "Could not translate. Check the connection.": "Could not translate. Check the connection.",
   "Text to translate": "Text to translate",
-  "No model is set up": "No model is set up"
+  "No model is set up": "No model is set up",
+  "Previous": "Previous",
+  "Seek": "Seek"
 }
