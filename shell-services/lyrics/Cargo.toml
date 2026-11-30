@@ -7,3 +7,8 @@ license.workspace = true
 description = "Lyrics for the playing track: local files first, the network only by consent"
 
 [dependencies]
+koompi-service.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
