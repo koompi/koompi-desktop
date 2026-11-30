@@ -13,6 +13,8 @@ Scope {
     id: root
 
     readonly property bool allowed: Config.options.island.enable && !GlobalStates.screenLocked
+    // a peek is the on-screen display, so it outlives island.enable; only the lock hides it
+    readonly property bool peekAllowed: !GlobalStates.screenLocked
     readonly property bool opened: GlobalStates.islandOpen
     readonly property string state: root.opened ? "open" : peekHost.active ? "peek" : "rest"
     readonly property bool built: surface.item !== null
@@ -31,6 +33,7 @@ Scope {
     property bool _showing: false
     property string _hoverPage: ""
     property var _hoverScreen: null
+    property bool _peekWhileOff: false
 
     function focusedScreen(): var {
         return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
@@ -112,10 +115,12 @@ Scope {
     }
 
     function peek(spec: var): void {
-        if (root.opened || !root.allowed)
+        if (root.opened || !root.peekAllowed)
             return;
         if (!peekHost.active)
             root.screen = root.focusedScreen();
+        if (!root.allowed)
+            root._peekWhileOff = true;
         peekHost.show(spec);
     }
 
@@ -147,10 +152,14 @@ Scope {
     }
 
     onAllowedChanged: {
-        if (root.allowed)
-            return;
-        root.close();
-        peekHost.cancel();
+        root._peekWhileOff = peekHost.active;
+        if (!root.allowed)
+            root.close();
+    }
+
+    onPeekAllowedChanged: {
+        if (!root.peekAllowed)
+            peekHost.cancel();
     }
 
     Connections {
@@ -204,8 +213,8 @@ Scope {
     LazySurface {
         id: surface
         open: root.state !== "rest" || root.priming
-        // locked or turned off drops a warm window too
-        active: (open || _held) && root.allowed
+        // locked, or turned off with no peek since, drops a warm window too
+        active: (open || _held) && root.peekAllowed && (root.allowed || root._peekWhileOff)
         component: IslandWindow {
             island: root
         }
