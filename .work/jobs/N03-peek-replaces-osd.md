@@ -23,6 +23,13 @@ Elsewhere:
 
 Not yours: `GlobalStates.qml` (keep `osdVolumeOpen` and `osdBrightnessOpen`; the waffle family's `WaffleOSD.qml`, `BarContent.qml`, `VerticalBarContent.qml` and `ScreenCorners.qml` use them), `Config.qml` (`osd.timeout` stays, waffle reads it too), anything under `modules/waffle/`, `island/Island.qml`. If the peek cannot be driven without a change to `Island.qml`, stop and report what is missing.
 
+## Lead's corrections (2026-11-30, read these first; they override the text below)
+
+- Read the contract's section "The island as N01 built it". The peek sources, the `osd` and `osdVolume` IPC targets and the two shortcuts go **inside `peek/PeekHost.qml`** (a `Scope` built with the island's Scope, which `KoompiFamily.qml` always loads). A source calls `root.island.peek(spec)`; `osd hide` calls `cancel()`.
+- **Peeks outlive `island.enable`.** The design's config row now says: off means no chips, no open island and `Super+M` does nothing, but peeks still show, because they replace the on-screen display. Today `Island.peek` returns when `allowed` (enable and not locked) is false, and the window is not built either. You may edit `island/Island.qml` for this one change and nothing else: a peek needs only "not locked"; opening, chips and keys keep needing `enable`. Add a case to `test_island_peek.sh`: with `island.enable` false, `osd show` gives `state` `peek`, and `island open` still does nothing. `test_island_shell.sh` must stay green.
+- `PeekHost.show` copies five known keys and drops the rest. To carry the warning's colours (or a muted flag), add a key there and in `PeekRow.qml`; both are yours.
+- `.work/tools/kwinshot.py` now reads QImage format 16; you do not need a scratch copy.
+
 ## Evidence (at `6e2a427cd`)
 
 - `onScreenDisplay/OnScreenDisplay.qml`: listens to `Brightness.onBrightnessChanged`, `Hyprsunset.onGammaChangeAttempt`, `Audio.sink.audio` volume and mute, `Audio.onSinkProtectionTriggered`; shows for `osd.timeout` or the message's own duration; draws top centre under the bar on the focused screen, Overlay layer; hides when the pointer enters it.

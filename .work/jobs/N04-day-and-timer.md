@@ -28,6 +28,13 @@ Elsewhere:
 
 Not yours: `SidebarDrawer.qml` (the Display, Now Playing, Battery and Edit pages still use it), `controlCenter/**` (the Now Playing row is N06's), `bar/BarContent.qml`, `bar/ClockWidgetPopup.qml`, `bar/weather/**`, `Config.qml`, `IslandOptions.qml` (`island.widgets` exists), the services (`Todo`, `TimerService`, `Weather`, `GoogleCalendar`), `modules/waffle/**` (it has its own `CalendarWidget`).
 
+## Lead's corrections (2026-11-30, read these first; they override the text below)
+
+- Read the contract's section "The island as N01 built it". Page roots are `pages/DayPage.qml` and `pages/TimerPage.qml` with parts in `pages/day/` and `pages/timer/`; arguments come over IPC as `pageWith day calendar`; the readable property is `current`, not `page`.
+- From the bar (`Pomodoro.qml`'s click) open the page with `GlobalStates.islandPageRequested("timer", screen)`. Raise the phase-end peek with `GlobalStates.islandPeekRequested({ id: "timer", icon, text, progress: -1, duration: 0 })` from a `Connections` on `TimerService` in a file you own that always exists (`bar/Pomodoro.qml`; pages are built lazily). The bar is one per screen, so send it from one of them only. You do not own `Island.qml` or `peek/**` (N03 does, this wave).
+- The attached island is now filled with the bar's colour (`colBarBackground`, commit `45c0e4a66`). Design the pages for that surface: no grey card inside it.
+- `.work/tools/kwinshot.py` now reads QImage format 16; you do not need a scratch copy.
+
 ## Evidence (at `6e2a427cd`)
 
 - `SidebarRightContent.qml:184-196`: `UpNextCard`, `WeatherCard`, `TodoCard`, `TimerCard`; `:221-232`: the `calendarPage`, `todoPage`, `timerPage` components; `titles` names seven drawer pages.
