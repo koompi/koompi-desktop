@@ -11,7 +11,7 @@ The island's Now Playing page is the one place to see and control what is playin
 
 Under `dots/.config/quickshell/koompi/`:
 
-- `modules/koompi/island/pages/media/**` (N01 left a `MediaPage.qml` that wraps the old card; replace it)
+- `modules/koompi/island/pages/MediaPage.qml` (N01's wraps the old card; replace it) and new `pages/media/**` for its parts
 - delete `modules/koompi/mediaControls/**`
 - `modules/koompi/bar/Media.qml`, `modules/koompi/verticalBar/VerticalMedia.qml`
 - `modules/koompi/controlCenter/CcNowPlayingPage.qml` (delete), `controlCenter/CcMainPage.qml` (the Now Playing row only)
@@ -42,7 +42,7 @@ Not yours: `services/MprisController.qml` (its player list, priority and `player
 
 ## Do
 
-1. **The page** (`pages/media/MediaPage.qml` and parts beside it, about 440x170).
+1. **The page** (`pages/MediaPage.qml`, parts in `pages/media/`, about 440x170).
    Art 64 px with `rounding.small` (a music-note plate when there is none), title in the title face, artist and album in `colSubtext`, elapsed time, a seek bar, remaining time, then previous, play or pause, next. Draw on the island's surface: no card inside the card, no second shadow. Keep the quiet spectrum behind the transport if it still reads; drop it if it fights the text.
    Keys: `Space` play or pause, `Left` and `Right` seek 5 s when the seek bar has focus, `N` and `P` next and previous. `initialFocusItem` is the play button.
 2. **Several players.** A switcher row when `MprisController` lists more than one after the existing duplicate filter; keep that filter's rule, moved with the code.

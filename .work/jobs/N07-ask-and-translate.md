@@ -11,7 +11,7 @@ Wave 3. Depends on: N01 merged. Runs beside N06; the one shared file is `docs/na
 
 Under `dots/.config/quickshell/koompi/`:
 
-- new `modules/koompi/island/pages/ask/**` (`AskPage.qml`, the answer view, the translate view, a translate runner)
+- new `modules/koompi/island/pages/AskPage.qml` and `pages/ask/**` (the answer view, the translate view, a translate runner)
 - delete `modules/koompi/sidebarLeft/Translator.qml` and `sidebarLeft/translator/**`
 - `modules/koompi/sidebarLeft/SidebarLeftContent.qml`: the tab list
 - `modules/koompi/bar/LeftSidebarButton.qml`: the translator condition
@@ -38,7 +38,7 @@ Not yours: `services/Ai.qml` and `services/ai/**` (use them, do not change them;
 
 ## Do
 
-1. **Ask** (`pages/ask/AskPage.qml`).
+1. **Ask** (`pages/AskPage.qml`, parts in `pages/ask/`).
    - A field 48 px high: a leading icon, the text field with a placeholder, a button that switches to Translate. `initialFocusItem` is the field.
    - Enter sends through `Ai.sendUserMessage`. While waiting: `ThinkingIndicator` (it already stops under Reduce Motion). The answer renders as text under the question, growing the page to a cap of about 420 px, then scrolling. `Escape` during a request cancels it first; a second `Escape` closes.
    - It is the assistant's current thread and model. The footer always shows the model's name and where it runs: "On this computer" for a local endpoint, else the provider's name. Buttons: Copy, New chat (`Ai.newThread()`), Open in sidebar (opens `sidebarLeftOpen` on the same thread and closes the island).

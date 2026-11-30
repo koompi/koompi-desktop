@@ -62,3 +62,14 @@ Workers share the founder's live 8-core machine. Run the full suite, every `carg
 - Atomic commits on your worktree branch; the message says why, in the repo's style (`git log --oneline -15`). Never add a co-author trailer or "Generated with" line. Never `--no-verify`. Do not push, merge or deploy.
 - Write your report to `/home/userx/.tmp/<JOB>-handoff/<JOB>-report.md` (not `.work/`; see above): what changed and why (file:line), everything you deleted and the grep that shows no reference is left, the test that fails without the change and its before/after output, the full-suite tail, the screenshots you looked at and what you saw, new `Translation.tr` strings, anything you could not do and the exact reason.
 - Your "done" is a claim. The lead re-runs every check.
+
+## The island as N01 built it (landed on `dev` as `1c6c673cf`; read before any QML job)
+
+These are facts in the tree, and they override any job file that says otherwise.
+
+- **Page files.** A page's root is `modules/koompi/island/pages/<Id>Page.qml` (`MediaPage.qml`, `DayPage.qml`, `TimerPage.qml`, `AskPage.qml`). Quickshell imports a directory's files and not its subdirectories, so the root sits in `pages/` and its parts go in `pages/<id>/` (import them as `qs.modules.koompi.island.pages.<id>`). The registry `IslandPages.qml` already lists all four ids; a missing file is skipped, so adding the file is enough. Do not edit the registry.
+- **Page interface** (`IslandPageStack.qml`): the page sets its implicit size; it may declare `maxWidth` and `maxHeight` (bound for it), `available` (false hides it from the row and the keys), `initialFocusItem` (focused when the island is held), and functions `opened(arg)` and `closed()`.
+- **IPC target `island`:** `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>` (Quickshell's IPC has no optional arguments), `peek <icon> <text> <progress 0-100, below 0 for none> <ms, 0 for osd.timeout>`; readable `state` (`rest`, `peek`, `open`), `current` (the page shown, empty when shut) and `built`. So a test writes `qs ipc call island pageWith day calendar`, and reads `qs ipc prop get island current`.
+- **From outside the island** (a bar widget, a service): `GlobalStates.islandPageRequested(page, screen)` (screen null means the focused one) and `GlobalStates.islandPeekRequested(spec)`. Nothing outside the island holds a handle on it.
+- **A peek spec** is `{ id, icon, text, progress, duration }`, `progress` 0 to 1 or -1 for no bar, `duration` ms or 0 for `Config.options.osd.timeout`. `Island.peek` ignores a peek while the island is open or not allowed.
+- **Peek sources** live inside `peek/PeekHost.qml`, a `Scope` built with the island's Scope (it has `island`, `show(spec)`, `cancel()`, `active`, `spec`). A source calls `root.island.peek(spec)` so the open-island rule holds.

@@ -12,7 +12,7 @@ When the playing track has lyrics on this computer, the Now Playing page widens 
 Under `dots/.config/quickshell/koompi/`:
 
 - new `modules/koompi/island/pages/media/Lyrics*.qml`
-- `modules/koompi/island/pages/media/MediaPage.qml` (add the column and its toggle)
+- `modules/koompi/island/pages/MediaPage.qml` (add the column and its toggle)
 - new `services/Lyrics.qml`
 - `services/ShellServices.qml`: the `lyrics` property and its `state` branch
 - `modules/settings/PrivacyConfig.qml`: one row

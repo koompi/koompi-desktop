@@ -12,7 +12,7 @@ The right panel becomes quick settings and notifications only: its four cards an
 
 Under `dots/.config/quickshell/koompi/`:
 
-- new `modules/koompi/island/pages/day/**` and `modules/koompi/island/pages/timer/**`
+- new `modules/koompi/island/pages/DayPage.qml`, `pages/TimerPage.qml`, and their parts in `pages/day/**` and `pages/timer/**`
 - `modules/koompi/sidebarRight/SidebarRightContent.qml`, `SidebarRight.qml`
 - `modules/koompi/sidebarRight/glance/**` (delete), `calendar/**`, `todo/**`, `pomodoro/**` (move under the island pages, or delete what the pages do not use)
 - `modules/koompi/bar/Pomodoro.qml`, `bar/PomodoroPopup.qml` (delete), `bar/Bar.qml` (the popup list and its comment only)
@@ -39,12 +39,12 @@ Not yours: `SidebarDrawer.qml` (the Display, Now Playing, Battery and Edit pages
 
 ## Do
 
-1. **Day page** (`pages/day/DayPage.qml`, about 680x260, three columns; one column stacked under another when `maxWidth` is under about 640).
+1. **Day page** (`pages/DayPage.qml`, parts in `pages/day/`; about 680x260, three columns; one column stacked under another when `maxWidth` is under about 640).
    - **Tiles.** Two tiles from `Config.options.island.widgets`. Build five: `weather` (place, condition in words, now, high and low; off: "Weather is off" and a "Turn on" button that says the city goes to wttr.in), `week` (the seven days with today marked, the count of tasks left, the next event), `focus` (focus minutes completed today from `TimerService`; if the service keeps no history, count from this session and say so in the report rather than adding storage), `battery` (percent, charging or time left; absent on a machine with no battery), `moon` (phase name and percent lit, computed locally from the date). An edit button on the tile row swaps which two show and writes the config key. An unknown name in the key is skipped.
    - **To-do.** "N of M done today" when there are any, the unfinished items with a checkbox each (first five, the rest scroll), a field to add one. Enter adds. A done item is struck through and checked, not only recoloured. Reuse `Todo`'s functions; move what is useful from `sidebarRight/todo/`.
    - **Calendar.** The month grid from `sidebarRight/calendar/`, today marked, days with events dotted, previous and next month. Selecting a day lists its events under the grid. Not connected: one muted line, "No calendar connected", and the existing connect panel one click away.
    - `opened("calendar")` focuses the grid, `opened("todo")` focuses the add field. `initialFocusItem` is the add field.
-2. **Timer page** (`pages/timer/TimerPage.qml`). The pomodoro and stopwatch from `sidebarRight/pomodoro/`, moved, restyled to the island's surface (no second card inside the card). `Space` starts or pauses the one in view.
+2. **Timer page** (`pages/TimerPage.qml`, parts in `pages/timer/`). The pomodoro and stopwatch from `sidebarRight/pomodoro/`, moved, restyled to the island's surface (no second card inside the card). `Space` starts or pauses the one in view.
 3. **Chip.** `bar/Pomodoro.qml` keeps showing while a lap runs. Its click opens the Timer page through the island; its own hover popup is deleted (N01's `IslandChip` already opens the page on hover). Bar popups become `1 agent usage  2 battery  3 clock`: update `Bar.qml`, `keybinds_shell_extra.lua` and `test_bar_keys.sh` together, and check the vertical bar's popup numbering still matches.
 4. **Peek.** When a pomodoro phase ends and the island is at rest, `Island.peek` shows "Break" or "Focus" with the phase length. The notification `TimerService` sends stays.
 5. **Right panel.** Remove the four cards and their import, the three page components, their `titles` entries, the three shortcuts, and the `calendar`, `todo`, `timer` cases of the drawer. `drawer("calendar")` over IPC now does nothing and says so in the return value or the log, once. The panel keeps: header, quick settings, notifications, System group, and the Display, Now Playing, Battery and Edit pages.
@@ -67,7 +67,7 @@ Grep every deleted type and shortcut name across the repo, `tests/` and `docs/` 
 
 - `ipc island page day`: the page is shown; the to-do column lists the seeded unfinished items in order; checking the first marks it done in `Todo.list`;
 - typing a task and Enter adds it;
-- `ipc island page day calendar` puts focus in the grid, `... todo` in the add field;
+- `ipc island pageWith day calendar` puts focus in the grid, `pageWith day todo` in the add field;
 - the weather tile shows the "off" state and nothing was fetched (the test's `curl` shim was never called);
 - `island.widgets` set to `["moon", "battery"]` shows those two; an unknown name is skipped without an error;
 - `ipc island page timer`, then Space: `TimerService.pomodoroRunning` is true;
