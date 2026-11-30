@@ -7,6 +7,7 @@ ContentPage {
 
     CheatSheetSection {}
     DockSection {}
+    IslandSection {}
     LockScreenSection {}
     NotificationsSection {}
     OverlaySection {}

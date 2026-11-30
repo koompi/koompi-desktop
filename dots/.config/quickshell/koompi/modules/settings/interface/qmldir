@@ -5,6 +5,7 @@ module qs.modules.settings.interface
 CheatSheetSection CheatSheetSection.qml
 DockSection DockSection.qml
 FontsSection FontsSection.qml
+IslandSection IslandSection.qml
 LockScreenSection LockScreenSection.qml
 NotificationsSection NotificationsSection.qml
 OsdSection OsdSection.qml
