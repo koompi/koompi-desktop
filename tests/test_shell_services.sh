@@ -99,12 +99,13 @@ if [[ -s "$tmp/ui_declared" ]]; then
 fi
 
 # Every crate here replaced a fork of hyprctl, busctl, playerctl, nmcli, loginctl
-# or rfkill with a socket or a bus call. Two are exempt and stay named: audio
-# spawns the zig audiod, and brightness keeps ddcutil for external panels, which
-# have no logind path. Adding a third means changing this line.
+# or rfkill with a socket or a bus call. Three are exempt and stay named: audio
+# spawns the zig audiod, brightness keeps ddcutil for external panels, which
+# have no logind path, and lyrics runs curl for the one lookup a user consents to
+# (no http client crate, see UI_PATTERN). Adding a fourth means changing this line.
 subprocess_free=(bluetooth hyprland mpris network notifications power session shelld tray)
 printf '%s\n' "${subprocess_free[@]}" | sort > "$tmp/free_expected"
-grep -vxE 'service|audio|brightness' "$tmp/present" > "$tmp/free_actual"
+grep -vxE 'service|audio|brightness|lyrics' "$tmp/present" > "$tmp/free_actual"
 if ! diff -q "$tmp/free_expected" "$tmp/free_actual" > /dev/null; then
     fail "the subprocess-free list has drifted from the members: $(diff "$tmp/free_expected" "$tmp/free_actual" | tr '\n' ' ')"
 fi

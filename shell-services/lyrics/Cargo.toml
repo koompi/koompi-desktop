@@ -1,0 +1,9 @@
+[package]
+name = "koompi-lyrics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Lyrics for the playing track: local files first, the network only by consent"
+
+[dependencies]
