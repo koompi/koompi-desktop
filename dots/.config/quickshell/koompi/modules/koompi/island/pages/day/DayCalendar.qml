@@ -1,0 +1,137 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+import "calendar_layout.js" as CalendarLayout
+
+ColumnLayout {
+    id: root
+
+    property alias grid: monthGrid
+    property date selected: new Date()
+    property bool connecting: false
+    readonly property date first: CalendarLayout.monthOf(root.selected, 0)
+    readonly property bool thisMonth: root.first.getMonth() === DateTime.clock.date.getMonth() && root.first.getFullYear() === DateTime.clock.date.getFullYear()
+    readonly property var events: GoogleCalendar.eventsOn(root.selected)
+
+    function reset(): void {
+        root.selected = new Date();
+        root.connecting = false;
+    }
+
+    function shift(months: int): void {
+        root.selected = CalendarLayout.monthOf(root.selected, months);
+    }
+
+    spacing: Appearance.spacing.small
+
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.minimumHeight: prev.implicitHeight
+        spacing: 0
+
+        StyledText {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.family: Appearance.font.family.title
+            font.variableAxes: Appearance.font.variableAxes.title
+            font.pixelSize: Appearance.font.pixelSize.large
+            color: Appearance.colors.colOnLayer0
+            text: root.first.toLocaleDateString(Qt.locale(), "MMMM yyyy")
+        }
+        IslandIconButton {
+            visible: !root.thisMonth && !root.connecting
+            symbol: "today"
+            tip: Translation.tr("Back to today")
+            onClicked: root.reset()
+        }
+        IslandIconButton {
+            id: prev
+            visible: !root.connecting
+            symbol: "chevron_left"
+            tip: Translation.tr("Previous month")
+            onClicked: root.shift(-1)
+        }
+        IslandIconButton {
+            visible: !root.connecting
+            symbol: "chevron_right"
+            tip: Translation.tr("Next month")
+            onClicked: root.shift(1)
+        }
+    }
+
+    MonthGrid {
+        id: monthGrid
+        Layout.alignment: Qt.AlignHCenter
+        visible: !root.connecting
+        first: root.first
+        selected: root.selected
+        onPicked: day => root.selected = day
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        visible: !root.connecting
+        spacing: Appearance.spacing.small
+
+        StyledText {
+            objectName: "day-calendar-none"
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: !GoogleCalendar.connected ? Translation.tr("No calendar connected") : root.events.length === 0 ? Translation.tr("Nothing on %1").arg(root.selected.toLocaleDateString(Qt.locale(), "ddd d MMM")) : root.selected.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+        }
+        IslandPill {
+            objectName: "day-calendar-connect"
+            visible: !GoogleCalendar.connected
+            label: Translation.tr("Connect")
+            onClicked: root.connecting = true
+        }
+        IslandIconButton {
+            visible: GoogleCalendar.connected
+            symbol: "link"
+            tip: Translation.tr("Calendar link")
+            colIcon: Appearance.colors.colSubtext
+            onClicked: root.connecting = true
+        }
+    }
+
+    StyledListView {
+        objectName: "day-calendar-events"
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: !root.connecting && root.events.length > 0
+        clip: true
+        spacing: 0
+        animateAppearance: false
+        scrollAnimation: false
+        model: root.events
+
+        delegate: StyledText {
+            required property var modelData
+            width: ListView.view.width
+            elide: Text.ElideRight
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colOnLayer0
+            text: `${modelData.allDay ? Translation.tr("All day") : Qt.locale().toString(modelData.start, Config.options.time.format)}  ${modelData.summary}`
+        }
+    }
+
+    Loader {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        active: root.connecting
+        visible: active
+        sourceComponent: CalendarConnect {
+            onDone: root.connecting = false
+            Component.onCompleted: field.forceActiveFocus()
+        }
+    }
+
+    Item {
+        Layout.fillHeight: true
+        visible: !root.connecting && root.events.length === 0
+    }
+}

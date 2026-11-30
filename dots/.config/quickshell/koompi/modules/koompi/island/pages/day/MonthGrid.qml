@@ -1,0 +1,122 @@
+import QtQuick
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+import "calendar_layout.js" as CalendarLayout
+
+// focused, the arrows walk the days, so Left and Right do not switch pages there
+Item {
+    id: root
+
+    required property date first
+    required property date selected
+    readonly property date today: DateTime.clock.date
+    readonly property var cells: CalendarLayout.monthCells(root.first)
+    readonly property var eventDays: {
+        const days = {};
+        GoogleCalendar.events.forEach(e => days[e.start.toDateString()] = true);
+        return days;
+    }
+    // two digits with air either side; a row tall enough for a number and the dot under it
+    readonly property real cellWidth: Appearance.font.pixelSize.normal * 2
+    readonly property real cellHeight: Appearance.font.pixelSize.smaller * 2
+
+    signal picked(date day)
+
+    objectName: "day-calendar-grid"
+    activeFocusOnTab: true
+    implicitWidth: 7 * root.cellWidth
+    implicitHeight: weekDays.height + 6 * root.cellHeight
+    Accessible.role: Accessible.Table
+    Accessible.name: root.selected.toLocaleDateString(Qt.locale(), Locale.LongFormat)
+
+    Keys.onPressed: event => {
+        const steps = {
+            [Qt.Key_Left]: -1,
+            [Qt.Key_Right]: 1,
+            [Qt.Key_Up]: -7,
+            [Qt.Key_Down]: 7
+        };
+        if (event.key in steps)
+            root.picked(CalendarLayout.addDays(root.selected, steps[event.key]));
+        else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
+            root.picked(new Date(root.selected.getFullYear(), root.selected.getMonth() + (event.key === Qt.Key_PageUp ? -1 : 1), 1));
+        else if (event.key === Qt.Key_Home)
+            root.picked(new Date());
+        else
+            return;
+        event.accepted = true;
+    }
+
+    Row {
+        id: weekDays
+        Repeater {
+            model: CalendarLayout.weekDays
+            delegate: StyledText {
+                required property string modelData
+                width: root.cellWidth
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Appearance.font.pixelSize.smallest
+                color: Appearance.colors.colSubtext
+                text: Translation.tr(modelData)
+            }
+        }
+    }
+
+    Grid {
+        anchors.top: weekDays.bottom
+        columns: 7
+
+        Repeater {
+            model: root.cells
+
+            delegate: Item {
+                id: cell
+                required property var modelData
+                readonly property bool isToday: CalendarLayout.sameDay(cell.modelData, root.today)
+                readonly property bool isSelected: CalendarLayout.sameDay(cell.modelData, root.selected)
+                readonly property bool inMonth: cell.modelData.getMonth() === root.first.getMonth()
+
+                width: root.cellWidth
+                height: root.cellHeight
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: root.cellHeight - Appearance.spacing.hairline
+                    height: width
+                    radius: Appearance.rounding.full
+                    color: cell.isToday ? Appearance.colors.colPrimary : cell.isSelected || hover.hovered ? Appearance.colors.colBarElementBackgroundActive : "transparent"
+                    border.width: cell.isSelected && root.activeFocus ? 2 : 0
+                    border.color: cell.isToday ? Appearance.colors.colOnLayer0 : Appearance.colors.colPrimary
+                }
+                StyledText {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -Appearance.spacing.hairline
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    font.weight: cell.isToday ? Font.DemiBold : Font.Normal
+                    color: cell.isToday ? Appearance.colors.colOnPrimary : cell.inMonth ? Appearance.colors.colOnLayer0 : Appearance.colors.colOutlineVariant
+                    text: cell.modelData.getDate()
+                }
+                Rectangle {
+                    // the dot sits in the circle's lower edge, under the number
+                    objectName: "day-calendar-dot"
+                    visible: root.eventDays[cell.modelData.toDateString()] === true
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Appearance.spacing.hairline * 2
+                    width: Appearance.spacing.hairline * 2
+                    height: width
+                    radius: Appearance.rounding.full
+                    color: cell.isToday ? Appearance.colors.colOnPrimary : Appearance.colors.colPrimary
+                }
+                HoverHandler {
+                    id: hover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: root.picked(cell.modelData)
+                }
+            }
+        }
+    }
+}
