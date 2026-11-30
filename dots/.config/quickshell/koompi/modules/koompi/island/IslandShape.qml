@@ -19,7 +19,7 @@ Item {
     readonly property real f: root.fillet
     readonly property real w: root.bodyWidth
     readonly property real h: root.bodyHeight
-    // the outline less its top edge, which is the bar's
+    // the outline less its top edge, which is the bar's; closed, it is the fill
     readonly property string edge: `M 0 0 A ${f} ${f} 0 0 1 ${f} ${f} L ${f} ${h - r} A ${r} ${r} 0 0 0 ${f + r} ${h}`
         + ` L ${f + w - r} ${h} A ${r} ${r} 0 0 0 ${f + w} ${h - r} L ${f + w} ${f} A ${f} ${f} 0 0 1 ${2 * f + w} 0`
 
@@ -35,20 +35,13 @@ Item {
             yScale: root.flipped ? -1 : 1
         }
 
+        // the bar growing down: the bar's own colour and, like the bar, no outline
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"
-            fillColor: Appearance.colors.colLayer0
+            fillColor: Appearance.colors.colBarBackground
             PathSvg {
                 path: `${root.edge} Z`
-            }
-        }
-        ShapePath {
-            strokeWidth: 1
-            strokeColor: Appearance.colors.colLayer0Border
-            fillColor: "transparent"
-            PathSvg {
-                path: root.edge
             }
         }
     }
