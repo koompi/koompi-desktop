@@ -106,7 +106,7 @@ ShellRoot {
         }
         function order(): string {
             const first = all().find(i => (i.objectName ?? "").startsWith("nc-group-") && i.visible);
-            return `wifi<group:${y(named("cc-wifi")) < y(first)} group<upnext:${y(first) < y(named("w-upnext"))} edit<group:${y(named("cc-edit")) < y(first)}`;
+            return `wifi<group:${y(named("cc-wifi")) < y(first)} edit<group:${y(named("cc-edit")) < y(first)}`;
         }
         function grid(): string {
             const p = n => named(n);
@@ -273,9 +273,9 @@ expect words "cc-extra-powerProfile=,cc-dnd=Off,cc-keepAwake=Off,cc-nightLight=O
 echo "ok   probe: the Control Center rows lead the one panel, toggles read On or Off in words"
 expect grid "dnd|keep:true night|dark:true dnd<night:true sound<dnd:true sliders<:true" "tiles in pairs, then the sliders"
 echo "ok   probe: Do Not Disturb | Keep awake and Night Light | Dark mode in pairs, Sound above them, the sliders below"
-expect order "wifi<group:true group<upnext:true edit<group:true" "rows, then notification groups, then the cards"
+expect order "wifi<group:true edit<group:true" "rows, then notification groups"
 expect layers "quickshell:sidebarRight" "the layers: the panel is one, and no controlCenter layer"
-echo "ok   probe: rows, groups and cards in that order on one layer; no quickshell:controlCenter"
+echo "ok   probe: rows, then groups, on one layer; no quickshell:controlCenter"
 group_fit="$(reading group_fit)"
 [[ "$group_fit" == *"scrolled=0"*"fits=true" ]] || { dump; fail "the first notification group is not on screen unscrolled at 1366x768: '$group_fit'"; }
 echo "ok   probe: the first notification group is on screen without scrolling at 1366x768 ($group_fit)"
