@@ -7,6 +7,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.koompi.island
 
 Item { // Bar content region
     id: root
@@ -120,7 +121,7 @@ Item { // Bar content region
             top: parent.top
             bottom: parent.bottom
             left: parent.left
-            right: middleSection.left
+            right: mediaChip.left
         }
         implicitWidth: leftSectionRowLayout.implicitWidth
         implicitHeight: Appearance.sizes.baseBarHeight
@@ -205,6 +206,42 @@ Item { // Bar content region
 
     }
 
+    // island chips hang beside the workspaces, not in them: inside, they pushed the workspaces off centre
+    IslandChip {
+        id: mediaChip
+        page: "media"
+        visible: root.useShortenedForm === 0 && MprisController.hasActiveMedia
+        anchors {
+            right: middleSection.left
+            rightMargin: mediaChip.visible ? Appearance.spacing.small : 0
+            verticalCenter: parent.verticalCenter
+        }
+
+        BarGroup {
+            Media {
+                Layout.fillHeight: true
+            }
+        }
+    }
+
+    IslandChip {
+        id: timerChip
+        page: "timer"
+        visible: root.useShortenedForm === 0 && pomodoro.inSession
+        anchors {
+            left: middleSection.right
+            leftMargin: timerChip.visible ? Appearance.spacing.small : 0
+            verticalCenter: parent.verticalCenter
+        }
+
+        BarGroup {
+            Pomodoro {
+                id: pomodoro
+                Layout.fillHeight: true
+            }
+        }
+    }
+
     FocusedScrollMouseArea { // Right side | scroll to change volume
         id: barRightSideMouseArea
         // Hover and wheel only. The clock, the bell and the sliders glyph own their clicks; a
@@ -214,7 +251,7 @@ Item { // Bar content region
         anchors {
             top: parent.top
             bottom: parent.bottom
-            left: middleSection.right
+            left: timerChip.right
             right: parent.right
         }
         implicitWidth: rightSectionRowLayout.implicitWidth
@@ -251,32 +288,11 @@ Item { // Bar content region
                 invertSide: Config?.options.bar.bottom
             }
 
-            BarGroup { // Media, only while something plays
-                Layout.alignment: Qt.AlignVCenter
-                visible: root.useShortenedForm === 0 && MprisController.hasActiveMedia
-
-                Media {
-                    Layout.fillHeight: true
-                }
-            }
-
             BarGroup { // AI-agent token usage
                 Layout.alignment: Qt.AlignVCenter
                 visible: root.useShortenedForm === 0 && AgentUsage.available
 
                 AgentUsageIndicator {
-                    Layout.fillHeight: true
-                }
-            }
-
-            BarGroup { // Pomodoro, only while a lap is under way. Living in the
-                // centered middle group pushed the workspaces off true center.
-                id: pomodoroGroup
-                Layout.alignment: Qt.AlignVCenter
-                visible: root.useShortenedForm === 0 && pomodoro.inSession
-
-                Pomodoro {
-                    id: pomodoro
                     Layout.fillHeight: true
                 }
             }

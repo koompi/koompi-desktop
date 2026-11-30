@@ -101,4 +101,14 @@ Scope {
             GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
         }
     }
+
+    // Super+M binds islandToggle; this family has no island, so the key keeps opening its media controls
+    GlobalShortcut {
+        name: "islandToggle"
+        description: "Toggles media controls on press (Super+M)"
+
+        onPressed: {
+            GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        }
+    }
 }

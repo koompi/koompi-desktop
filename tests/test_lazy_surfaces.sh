@@ -25,6 +25,7 @@ import QtQuick
 import qs
 import qs.modules.common
 import qs.modules.koompi.cheatsheet
+import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
 import qs.modules.koompi.mediaControls
 import qs.modules.koompi.overview
@@ -37,7 +38,7 @@ import qs.modules.koompi.tour
 
 ShellRoot {
     id: probe
-    readonly property var surfaces: ({ launchpad, cheatsheet, translator, media, search, grid, right, session, tour, saver, left })
+    readonly property var surfaces: ({ launchpad, cheatsheet, translator, media, search, grid, right, session, tour, saver, left, island })
     property int builds: 0
     property int drops: 0
     property bool unitOpen: false
@@ -46,7 +47,7 @@ ShellRoot {
 
     Launchpad { id: launchpad } Cheatsheet { id: cheatsheet } ScreenTranslator { id: translator } MediaControls { id: media }
     SearchPanel { id: search } OverviewPanel { id: grid } SidebarRight { id: right } SessionScreen { id: session } Tour { id: tour }
-    Screensaver { id: saver } SidebarLeft { id: left }
+    Screensaver { id: saver } SidebarLeft { id: left } Island { id: island }
     LazySurface { id: born; open: probe.bornOpen; keepWarm: 1500; component: QtObject {} }
     LazySurface {
         id: unit
@@ -87,7 +88,7 @@ check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1: got '$
 for _ in $(seq 1 80); do call probe built launchpad > /dev/null && break; sleep 0.5; done
 sleep 2
 
-for name in launchpad cheatsheet translator media search grid right session tour saver left; do
+for name in launchpad cheatsheet translator media search grid right session tour saver left island; do
     check "$name is not built while closed" "$(call probe built "$name")" 0
 done
 call sidebarRight drawer calendar; sleep 0.5
@@ -117,6 +118,7 @@ session|session open|session close|0
 saver|screensaver open|screensaver close|0
 media|mediaControls open|mediaControls close|0
 tour|probe flag tourOpen true|probe flag tourOpen false|0
+island|island open|island close|1
 ROWS
 
 check "a surface open when it is created is built" "$(call probe bornState true)" true

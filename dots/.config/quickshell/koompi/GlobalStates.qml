@@ -13,6 +13,7 @@ Singleton {
     property bool cheatsheetOpen: false
     property bool crosshairOpen: false
     property bool intelligenceOpen: false
+    property bool islandOpen: false
     property bool launchpadOpen: false
     property bool settingsOpen: false
     property bool sidebarLeftOpen: false
@@ -45,6 +46,11 @@ Singleton {
         else
             root.sidebarRightModuleRequested(name);
     }
+
+    // the island (modules/koompi/island/Island.qml) answers these, so a bar widget asks without a handle on it
+    signal islandPageRequested(string page, var screen)
+    signal islandChipHovered(string page, var screen, bool hovered)
+    signal islandPeekRequested(var spec)
 
     onSidebarRightOpenChanged: {
         if (sidebarRightOpen) {

@@ -9,7 +9,7 @@ The `Super+/` cheatsheet is generated from the `description` field of each bind,
 
 ## Roles
 
-Five roles, and nothing else may claim a primary gesture or a bare `Super` chord.
+Six roles, and nothing else may claim a primary gesture or a bare `Super` chord.
 
 | Role | Question it answers | Surface | Opened by | State |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Five roles, and nothing else may claim a primary gesture or a bare `Super` chord
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
 | Now | "what is my work doing" | left sidebar, `SidebarLeft.qml` | `Super+A` | `sidebarLeftOpen` |
 | Launchpad | "show me everything installed" | `Launchpad.qml` | 4-finger spread only | `launchpadOpen` |
+| Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
 Search is the primary app launcher, and one ranked list.
 A query with no prefix asks every provider and draws the answers under headings, in this order when they have rows: Top Hit (the single best match across providers), Applications, Windows, Commands and Settings, Files, Calculator. Clipboard history and files in hidden folders answer only under their prefixes (`;` and the file prefix), so a copied password never shows while typing and config files do not crowd out documents.
@@ -47,6 +48,19 @@ Below that, four cards: Up next (the next three events across today and tomorrow
 The Up next, To-do and Timer cards open the Calendar, To Do and Timer drawer pages, which are built only while a page is open (`Super+Alt+C`, `D` and `T` open them directly).
 The quick settings head the same panel; see "The quick settings" below.
 
+**Island** hangs under the bar's centre (`modules/koompi/island/`), one window on the focused screen.
+At rest it is two chips beside the workspaces, what is playing on the left and a running pomodoro on the right, and no window.
+A peek is a pill under the bar: one icon, one line and an optional bar, no keyboard and no pointer input, gone after `osd.timeout` or its own duration, and never over an open island.
+Open, it shows one page and a row of page dots under it, one dot per page that has something to show.
+Resting the pointer on a chip for 250 ms opens its page without the keyboard (`island.hoverOpen`), and leaving the chip and the island for 300 ms closes it.
+`Super+M`, IPC, a click on the media chip or a click inside a hover-open island holds it open with the keyboard, until `Escape`, `Super+M` again or a click outside.
+`Super+M` opens it on Now Playing while something plays, else on the first other page.
+Opening it times out the toasts' popups, as opening the right panel does, and closes neither side panel.
+Attached, it joins the bar with a fillet each side; with a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge.
+It is not built while the screen is locked or with `island.enable` off (Settings, Interface, Island).
+IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
+Its pages and the peek's sources land with N03 to N08 (`docs/design/island-2026-11.md`); this frame ships with Now Playing.
+
 ## Entry points
 
 A surface gets one keyboard binding, at most one pointer target, and at most one gesture.
@@ -68,6 +82,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
 | Bar popups: 1 agent usage, 2 battery, 3 pomodoro, 4 clock (the date and the next tasks) | `Super+Ctrl+1`..`4`, again or `Escape` to close | hover the widget | none | none | yes, `bar popup N`, `bar popupClose` |
+| Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on the media chip opens Now Playing held (the timer chip's click still starts and pauses the pomodoro) | none | none | yes, `island` |
 | Update badge | none | its own glyph, no count, left of the status cluster (layout, Wi-Fi, battery) while updates are pending; click opens the updates popup (count, last check, Update now, Check again), click again or outside closes it, middle-click rechecks | none | none | no |
 
 The update badge is deliberately not part of any panel button: it used to sit inside the one that opened the right sidebar, and a click aimed at the panel could start a system upgrade.
@@ -81,7 +96,8 @@ The bar's tint is the least that keeps its text at 4.5:1 over the strip of wallp
 A solid bar gives its menus its solid colour, and a bar drawn with no background still gives them that colour.
 The top level sits flush under its title, with the border row on the shared edge outside the surface; a submenu opens beside its entry and turns to the left of it where the screen ends.
 
-The bar's right end reads, left to right: tray extras (tray, media, agent usage, a running pomodoro), the mode lights (recording, microphone in use, mic muted, volume muted, keep awake, night light, Do Not Disturb, dictation), the update glyph, the input source, Wi-Fi, the battery as a glyph with its percent, the sliders glyph, the bell, the clock.
+The bar's right end reads, left to right: tray extras (tray, agent usage), the mode lights (recording, microphone in use, mic muted, volume muted, keep awake, night light, Do Not Disturb, dictation), the update glyph, the input source, Wi-Fi, the battery as a glyph with its percent, the sliders glyph, the bell, the clock.
+What is playing and a running pomodoro sit beside the workspaces instead, as the island's chips, each hung off the strip's side so the workspaces stay at the true centre.
 Every one is its own hit area, and every one answers a click; a glyph that only shows a tooltip reads as broken.
 The sliders glyph, the bell and the clock open the right panel. The bell carries the unread dot on its corner, so the bar does not shift when a notification arrives; Do Not Disturb has its own mode light and leaves the bell as it is. Wi-Fi opens it with the network list dropped down, the battery on its battery page, and the microphone-in-use light on the sound list; a second click closes it.
 The input source moves to the next layout, as `Super+Space` does. The other mode lights turn their mode off, and the recording light stops the recording.
@@ -183,7 +199,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+.` | emoji |
 | `Super+/` | cheatsheet |
 | `Super+K` | on-screen keyboard |
-| `Super+M` | media controls |
+| `Super+M` | the island |
 | `Super+G` | widget overlay |
 | `Super+J` | bar |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
@@ -391,7 +407,7 @@ A closed surface does not exist.
 `LazySurface` in `modules/common/` builds a surface's window the moment its open flag turns on and releases it `keepWarm` after the flag turns off, two minutes unless the surface says otherwise, so open, close, open inside that time is one instance.
 The `IpcHandler`, the `GlobalShortcut`s and the state stay in the always-built `Scope` beside it, which is why keys and IPC still work with no window, and code outside the window reaches it as `surface.item`, never by an id inside it.
 A window built while its flag is already on never saw the flag change, so what it does when opened it also does from `Component.onCompleted`.
-The Launchpad, Search, Overview, the cheatsheet, both sidebars, the media controls, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
+The Launchpad, Search, Overview, the cheatsheet, both sidebars, the island, the media controls, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
 Settings is hosted by the shell: `koompi-settings` asks the running shell over IPC (`settings toggle`, or `settings page <name>`), and only when that call fails does it start the standalone `settings.qml`, which hosts the same `SettingsContent`.
 Each of them but the polkit prompt reports `built`, whether its `LazySurface` holds an instance, and `tests/test_lazy_surfaces.sh` reads it while the surface is closed, open and just closed.
 The polkit prompt is left out of that test because its agent registers on the system bus.
@@ -416,6 +432,7 @@ Conformance as of 2026-07-30:
 | Media controls | dismissable | not set |
 | Bar popups | dismissable while keyboard-opened or click-pinned | `OnDemand` while keyboard-opened, so `Escape` reaches it |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
+| Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek's input mask is empty |
 | On-screen keyboard | persistent, correctly | commented out |
 | Global menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
 | Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
@@ -478,7 +495,7 @@ The right panel arrives and leaves through the shell's own move (below), and its
 A panel that hangs from the bar comes out from beneath it, never across it.
 The founder asked for it on 2026-10-11, for a smoother drop: a card that slides down from the screen edge passes over the bar on its way, and the eye reads that as two things colliding.
 So such a panel's window starts at the bar's lower edge and clips its content, the card moves inside it with the enter and exit roles from a `reveal` property, the window stays visible until `reveal` reaches 0, and Hyprland does not animate the layer (`no_anim`).
-The right panel does this. Anything else under the bar, such as the wallpaper selector and the media controls, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule.
+The right panel and the island do this; the island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector and the media controls, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule.
 
 `appearance.reduceMotion` (Settings, Quick, off by default) stops every spatial move in the shell, leaves fades at 100 ms, and turns Hyprland's animations off.
 Hyprland's half goes through `services/HyprlandModes.qml`, which also owns Game mode's hold on the same option, so neither can undo the other.

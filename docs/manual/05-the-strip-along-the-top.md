@@ -23,12 +23,16 @@ Scroll anywhere on the left half of the strip to change screen brightness.
 Your desks.
 Scroll to step through them, right-click for the overview.
 
+Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
+Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
+Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
+
 ## The right end
 
 The right end always reads in the same order.
 From left to right:
 
-- the tray icons of running programs, then the media that is playing, agent usage and a running pomodoro, each only while it has something to show
+- the tray icons of running programs, then agent usage while it has something to show
 - small lights for things that are on and easy to forget, each only while it is on: a red dot while the screen is being recorded, a microphone while a program is listening, a crossed microphone or speaker while one is muted, a coffee cup for **Keep awake**, a moon for **Night light**, a circle with a bar for **Do Not Disturb**, a red microphone while dictation is listening
 - a glyph with the number of updates waiting, which you can click to install them
 - which keyboard layout is live, English or Khmer
@@ -81,7 +85,7 @@ No toasts appear while it is on, and they are all still in the history when you 
 
 Hover a widget on the right and it opens a small panel with the detail behind it.
 
-Four of them can also be opened from the keyboard, counting from the left as the bar draws them:
+Four of them can also be opened from the keyboard:
 
 | Keys | Opens |
 | --- | --- |
