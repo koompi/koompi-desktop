@@ -156,7 +156,7 @@ call osd hide > /dev/null
 check "the volume row" "$(call probe volumeRow 0.6 false)" "volume_up Volume 0.6"
 check "the muted row: another glyph, another word, no bar" "$(call probe volumeRow 0.6 true)" "volume_off Muted -1"
 
-call island open; sleep 0.3
+call island page media; sleep 0.3
 call osd show check Saved -1 400 > /dev/null; sleep 0.2
 check "open on a page: an osd line leaves it open" "$(prop state) $(prop current) $(call probe snap | cut -d'|' -f6)" "open media false"
 call island close; sleep 0.3
