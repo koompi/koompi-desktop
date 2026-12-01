@@ -38,6 +38,7 @@ Singleton {
     property var brightness: null
     property var bluetooth: null
     property var mpris: null
+    property var lyrics: null
 
     // A service the daemon could not reach. Absent from this map means healthy;
     // present means the reason it named.
@@ -69,8 +70,8 @@ Singleton {
             delete root.outages[service];
             root.outages = root.outages;
         }
-        if (service === "mpris")
-            root.mpris = null;
+        if (service === "mpris" || service === "lyrics")
+            root[service] = null;
         if (root.ready)
             root.send({
                 cmd: "unsubscribe",
@@ -133,6 +134,8 @@ Singleton {
                 root.bluetooth = payload.state;
             else if (payload.service === "mpris")
                 root.mpris = root.wanted.mpris ? payload.state : null;
+            else if (payload.service === "lyrics")
+                root.lyrics = root.wanted.lyrics ? payload.state : null;
             break;
         case "unavailable":
             root.outages[payload.service] = payload.reason;
@@ -180,6 +183,7 @@ Singleton {
             root.brightness = null;
             root.bluetooth = null;
             root.mpris = null;
+            root.lyrics = null;
             restartTimer.start();
         }
     }

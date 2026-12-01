@@ -90,6 +90,11 @@ ColumnLayout {
                 text: root.player?.trackAlbum ?? ""
             }
         }
+
+        LyricsToggle {
+            Layout.alignment: Qt.AlignTop
+            player: root.player
+        }
     }
 
     RowLayout {

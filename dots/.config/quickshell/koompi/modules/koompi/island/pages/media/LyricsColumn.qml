@@ -1,0 +1,57 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+
+// the lines, and under them where they came from
+ColumnLayout {
+    id: root
+
+    property bool seekable: false
+
+    signal seek(int ms)
+
+    objectName: "lyrics-column"
+    spacing: Appearance.spacing.normal
+
+    LyricsLines {
+        id: synced
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        visible: Lyrics.synced
+        lines: Lyrics.lines
+        index: Lyrics.index
+        seekable: root.seekable
+        onSeek: ms => root.seek(ms)
+    }
+
+    LyricsPlain {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.preferredHeight: synced.fullHeight
+        visible: !Lyrics.synced
+        lines: Lyrics.lines
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.small
+
+        StyledText {
+            objectName: "lyrics-source"
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: Lyrics.source === "sidecar" ? Translation.tr("From a file beside the song") : Lyrics.source === "cache" ? Translation.tr("Saved on this computer") : Translation.tr("From lrclib.net")
+        }
+        StyledText {
+            objectName: "lyrics-untimed"
+            visible: !Lyrics.synced
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: Translation.tr("Not timed")
+        }
+    }
+}
