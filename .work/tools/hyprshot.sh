@@ -47,8 +47,9 @@ echo greeted > "$home/.local/state/quickshell/user/first_run.txt"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$work/bin/easyeffects"; chmod +x "$work/bin/easyeffects"
 if [[ -n ${HYPRSHOT_CONFIG:-} ]]; then cp -- "$HYPRSHOT_CONFIG" "$home/.config/koompi/config.json"
 else echo '{"windows": {"workspaceHelp": false}}' > "$home/.config/koompi/config.json"; fi
-printf '#!/usr/bin/env bash\nexit 1\n' > "$work/bin/koompi-shelld"
-chmod +x "$work/bin/koompi-shelld"
+# HYPRSHOT_SHELLD=<built koompi-shelld> runs the real daemon on the nested session's private bus; else a stub that exits
+if [[ -n ${HYPRSHOT_SHELLD:-} ]]; then ln -s "$(realpath "$HYPRSHOT_SHELLD")" "$work/bin/koompi-shelld"
+else printf '#!/usr/bin/env bash\nexit 1\n' > "$work/bin/koompi-shelld"; chmod +x "$work/bin/koompi-shelld"; fi
 # the shell's conflict check reads the host's process list: a kded6, mako or dunst there is not a conflict here
 if real_pidof=$(command -v pidof); then
     printf '#!/usr/bin/env bash\nfor name in "$@"; do case $name in kded6|mako|dunst) exit 1 ;; esac; done\nexec %q "$@"\n' "$real_pidof" > "$work/bin/pidof"
