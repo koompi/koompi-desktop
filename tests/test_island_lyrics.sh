@@ -9,7 +9,7 @@
 # than shelld's shows none; needs_consent is one row naming what is sent, with no lookup until the button, then one;
 # searching disables it; "Always look up" writes island.lyrics.online and sends configure; not_found and offline, and
 # Try again; configure again after an outage and after a daemon restart; unsubscribe on close; island.lyrics.enable off
-# subscribes nothing. Statically: every 'lrclib' in the shell is a user-facing string. curl is shimmed and must stay unused.
+# subscribes nothing. Statically: every 'lrclib' in the shell is a user-facing string (the translation files hold nothing else). curl is shimmed and must stay unused.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +21,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 [[ -f "$SHELL_ROOT/services/Lyrics.qml" ]] || fail "there is no Lyrics service (services/Lyrics.qml)"
 [[ -n "$(compgen -G "$MEDIA/Lyrics*.qml")" ]] || fail "the Now Playing page has no lyrics parts (island/pages/media/Lyrics*.qml)"
 grep -q 'property var lyrics' "$SHELL_ROOT/services/ShellServices.qml" || fail "ShellServices keeps no lyrics state"
-named="$(grep -rn 'lrclib' "$SHELL_ROOT" | grep -v 'Translation\.tr("[^"]*lrclib\.net[^"]*")')"
+named="$(grep -rn --exclude-dir=translations 'lrclib' "$SHELL_ROOT" | grep -v 'Translation\.tr("[^"]*lrclib\.net[^"]*")')"
 [[ -z "$named" ]] || fail "the shell names lrclib outside a user-facing string: $named"
 grep -rqE 'https?://[^" ]*lrclib' "$SHELL_ROOT" && fail "the shell holds an lrclib URL"
 grep -rqE 'Shadow|colLayer[0-9]' "$MEDIA"/Lyrics*.qml && fail "the lyrics draw their own card or shadow on the island's surface"
