@@ -92,6 +92,25 @@ ContentPage {
                 text: Translation.tr("Allows AI assistant features in the shell")
             }
         }
+        ColumnLayout {
+            spacing: 0
+            ConfigSwitch {
+                buttonIcon: "lyrics"
+                text: Translation.tr("Look up song lyrics online")
+                checked: Config.options?.island?.lyrics?.online ?? false
+                onCheckedChanged: {
+                    Config.options.island.lyrics.online = checked;
+                }
+            }
+            StyledText {
+                Layout.fillWidth: true
+                Layout.leftMargin: 40
+                wrapMode: Text.Wrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("Sends the title, artist, album and length of the song to lrclib.net")
+            }
+        }
     }
 
     ContentSection {
