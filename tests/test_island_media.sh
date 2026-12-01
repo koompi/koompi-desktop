@@ -2,7 +2,7 @@
 # The island's Now Playing page (docs/design/island-2026-11.md 4.7, 4.8; docs/navigation.md Roles), and the media popup
 # gone. A probe runs the real Island, the right panel and two bar media chips in Hyprland nested in a headless KWin, on
 # a private bus and its own runtime dir, beside fixture MPRIS players (python3 gi: a real Player interface with
-# PlayPause, Next, Seek and Seeked). koompi-shelld is a stand-in that replays each fixture's own anchor as N02's `mpris`
+# PlayPause, Next, Seek and Seeked). koompi-shelld is a stand-in that replays each fixture's own anchor as shelld's `mpris`
 # state, logs what it is asked, and answers `unavailable` on cue. Keys are real, through wtype. It reads back: nothing
 # subscribed at rest; with no player ever, the empty page and no button; toggle opening on Now Playing with the
 # fixture's names and cover; the shown position against the player's after five seconds and held while paused; Space,

@@ -69,7 +69,7 @@ A new track peeks its title and artist when the island is at rest and the player
 Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
 Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
 When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip; the notification still comes.
-Its pages land with N04 to N08 (`docs/design/island-2026-11.md`); built so far: Now Playing, Day and Timer.
+Its pages, in the order the dots show them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
 
 ## Entry points
 
