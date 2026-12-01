@@ -49,7 +49,8 @@ ColumnLayout {
 
         IslandPill {
             objectName: "lyrics-lookup"
-            primary: true
+            // a disabled button loses its fill, and the primary label is drawn for that fill
+            primary: !root.searching
             enabled: !root.searching
             label: root.offline ? Translation.tr("Try again") : Translation.tr("Look up online")
             onClicked: Lyrics.lookup()
