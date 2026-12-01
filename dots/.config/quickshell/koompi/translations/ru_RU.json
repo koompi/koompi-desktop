@@ -1719,5 +1719,21 @@
   "Could not translate. Check the connection.": "Could not translate. Check the connection.",
   "New chat": "New chat",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Lyrics": "Lyrics",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "From a file beside the song": "From a file beside the song",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Hide lyrics": "Hide lyrics",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "Saved on this computer": "Saved on this computer",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Look up online": "Look up online",
+  "Show lyrics": "Show lyrics",
+  "From lrclib.net": "From lrclib.net",
+  "Looking up lyrics": "Looking up lyrics",
+  "Not timed": "Not timed",
+  "No lyrics found": "No lyrics found",
+  "Always look up": "Always look up"
 }

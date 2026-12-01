@@ -1712,5 +1712,21 @@
   "Text to translate": "Text to translate",
   "No model is set up": "No model is set up",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Hide lyrics": "Hide lyrics",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "Look up online": "Look up online",
+  "From lrclib.net": "From lrclib.net",
+  "Always look up": "Always look up",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Show lyrics": "Show lyrics",
+  "Not timed": "Not timed",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Looking up lyrics": "Looking up lyrics",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "No lyrics found": "No lyrics found",
+  "Lyrics": "Lyrics",
+  "Saved on this computer": "Saved on this computer",
+  "From a file beside the song": "From a file beside the song"
 }

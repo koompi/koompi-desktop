@@ -1719,5 +1719,21 @@
   "Online: %1": "Online: %1",
   "The assistant wants to do something that needs your approval": "The assistant wants to do something that needs your approval",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Hide lyrics": "Hide lyrics",
+  "Always look up": "Always look up",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Saved on this computer": "Saved on this computer",
+  "Looking up lyrics": "Looking up lyrics",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "From lrclib.net": "From lrclib.net",
+  "Lyrics": "Lyrics",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Not timed": "Not timed",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "Show lyrics": "Show lyrics",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "No lyrics found": "No lyrics found",
+  "From a file beside the song": "From a file beside the song",
+  "Look up online": "Look up online"
 }

@@ -1712,5 +1712,21 @@
   "Search languages": "Search languages",
   "On this computer": "On this computer",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Always look up": "Always look up",
+  "Show lyrics": "Show lyrics",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Saved on this computer": "Saved on this computer",
+  "From lrclib.net": "From lrclib.net",
+  "Looking up lyrics": "Looking up lyrics",
+  "Not timed": "Not timed",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "Hide lyrics": "Hide lyrics",
+  "Lyrics": "Lyrics",
+  "No lyrics found": "No lyrics found",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "Look up online": "Look up online",
+  "From a file beside the song": "From a file beside the song"
 }

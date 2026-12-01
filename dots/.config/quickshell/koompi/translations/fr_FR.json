@@ -1712,5 +1712,21 @@
   "Open in sidebar": "Open in sidebar",
   "Detect language": "Detect language",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Looking up lyrics": "Looking up lyrics",
+  "Hide lyrics": "Hide lyrics",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "Not timed": "Not timed",
+  "Lyrics": "Lyrics",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "Always look up": "Always look up",
+  "Saved on this computer": "Saved on this computer",
+  "Show lyrics": "Show lyrics",
+  "From lrclib.net": "From lrclib.net",
+  "No lyrics found": "No lyrics found",
+  "Look up online": "Look up online",
+  "From a file beside the song": "From a file beside the song"
 }

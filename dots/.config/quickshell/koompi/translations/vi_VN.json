@@ -1719,5 +1719,21 @@
   "No model is set up": "No model is set up",
   "Open Settings": "Open Settings",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "Saved on this computer": "Saved on this computer",
+  "From a file beside the song": "From a file beside the song",
+  "No lyrics found": "No lyrics found",
+  "Show lyrics": "Show lyrics",
+  "Looking up lyrics": "Looking up lyrics",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "From lrclib.net": "From lrclib.net",
+  "Hide lyrics": "Hide lyrics",
+  "Always look up": "Always look up",
+  "Look up online": "Look up online",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "Lyrics": "Lyrics",
+  "Not timed": "Not timed",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net"
 }

@@ -1722,5 +1722,21 @@
   "New chat": "New chat",
   "Search languages": "Search languages",
   "Previous": "Previous",
-  "Seek": "Seek"
+  "Seek": "Seek",
+  "Could not reach lrclib.net": "Could not reach lrclib.net",
+  "Hide lyrics": "Hide lyrics",
+  "From a file beside the song": "From a file beside the song",
+  "No lyrics found": "No lyrics found",
+  "Sends the title, artist, album and length of the song to lrclib.net": "Sends the title, artist, album and length of the song to lrclib.net",
+  "Show lyrics": "Show lyrics",
+  "From lrclib.net": "From lrclib.net",
+  "Always look up": "Always look up",
+  "Saved on this computer": "Saved on this computer",
+  "No lyrics on this computer": "No lyrics on this computer",
+  "Look up online": "Look up online",
+  "Lyrics": "Lyrics",
+  "Not timed": "Not timed",
+  "Look up song lyrics online": "Look up song lyrics online",
+  "Sends the title, artist, album and length to lrclib.net": "Sends the title, artist, album and length to lrclib.net",
+  "Looking up lyrics": "Looking up lyrics"
 }
