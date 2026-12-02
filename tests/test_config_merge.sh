@@ -98,14 +98,21 @@ compgen -G "$T/cfg.json.bak-*" >/dev/null || fail "no backup was written before 
 compgen -G "$T/.config-merge.*" >/dev/null && fail "a temp file survived a successful apply"
 
 # Backups do not pile up: an apply keeps the newest five, its own among them.
+# A hand-named backup is not the engine's: it is neither counted nor removed.
 for stamp in 20260101-000001 20260101-000002 20260101-000003 20260101-000004 20260101-000005 20260101-000006; do
     echo '{}' > "$T/cfg.json.bak-$stamp"
+done
+for named in star visualize numbermap-20260907-100746 zz; do
+    echo '{}' > "$T/cfg.json.bak-$named"
 done
 cp "$T/old.json" "$T/cfg.json"
 echo '{"y":3}' > "$T/new.json"
 cmd_merge_config "$T/old.json" "$T/new.json" "$T/cfg.json" --apply >/dev/null 2>&1 \
     || fail "an apply over old backups failed"
-mapfile -t backups < <(compgen -G "$T/cfg.json.bak-*" | sort)
+for named in star visualize numbermap-20260907-100746 zz; do
+    [[ -e "$T/cfg.json.bak-$named" ]] || fail "the hand-named backup cfg.json.bak-$named was pruned"
+done
+mapfile -t backups < <(compgen -G "$T/cfg.json.bak-2*" | sort)
 (( ${#backups[@]} == 5 )) || fail "expected 5 backups after an apply, found ${#backups[@]}"
 [[ -e "$T/cfg.json.bak-20260101-000001" ]] && fail "the oldest backup was kept"
 [[ "${backups[-1]}" == "$T/cfg.json.bak-2026010"* ]] \

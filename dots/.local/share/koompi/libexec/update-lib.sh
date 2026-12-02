@@ -269,11 +269,13 @@ cmd_firmware() {
 
 # Every merge that changes a value writes a backup and nothing else removed
 # them: one machine had 50 by 2026-12. Keep the newest few; the names sort by time.
+# Only this engine's own stamped backups: a hand-named one (config.json.bak-star)
+# sorts above every stamp, so a looser glob kept those and pruned the new backup.
 CONFIG_BACKUPS_KEPT=5
 prune_config_backups() {
-    local file="$1" old
+    local file="$1" old d='[0-9]'
     local -a all=()
-    mapfile -t all < <(compgen -G "${file}.bak-*" | sort -r)
+    mapfile -t all < <(compgen -G "${file}.bak-$d$d$d$d$d$d$d$d-$d$d$d$d$d$d" | sort -r)
     for old in "${all[@]:CONFIG_BACKUPS_KEPT}"; do
         rm -f -- "$old"
     done
