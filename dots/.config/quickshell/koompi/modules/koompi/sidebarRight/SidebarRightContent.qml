@@ -9,7 +9,6 @@ import Quickshell
 
 import qs.modules.koompi.controlCenter
 import qs.modules.koompi.sidebarRight.notifications
-import qs.modules.koompi.sidebarRight.quickToggles.classicStyle
 
 Item {
     id: root

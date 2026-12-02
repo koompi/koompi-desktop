@@ -6,7 +6,6 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.overlay
-import qs.modules.koompi.sidebarRight.volumeMixer
 
 StyledOverlayWidget {
     id: root
