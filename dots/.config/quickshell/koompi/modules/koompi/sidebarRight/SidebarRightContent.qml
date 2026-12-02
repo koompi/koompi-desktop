@@ -143,11 +143,60 @@ Item {
             anchors.margins: sidebarPadding
             spacing: sidebarPadding
 
-            SystemButtonRow {
-                Layout.fillHeight: false
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: Appearance.spacing.small
-                Layout.bottomMargin: 0
+                spacing: Appearance.spacing.small
+
+                StyledText {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Appearance.spacing.small
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    font.weight: Font.DemiBold
+                    color: Appearance.colors.colSubtext
+                    text: Translation.tr("Quick settings")
+                }
+                CcIconButton {
+                    objectName: "cc-edit"
+                    glyph: "edit"
+                    label: Translation.tr("Edit the optional modules")
+                    onClicked: root.showModule("edit")
+                }
+                ButtonGroup {
+                    color: Appearance.colors.colLayer1
+                    padding: Appearance.spacing.small
+
+                    QuickToggleButton {
+                        toggled: Persistent.states.sidebar.pinned
+                        buttonIcon: Persistent.states.sidebar.pinned ? "keep" : "keep_off"
+                        onClicked: Persistent.states.sidebar.pinned = !Persistent.states.sidebar.pinned
+                        StyledToolTip {
+                            text: Translation.tr("Pin the panel open and tile windows beside it")
+                        }
+                    }
+                    QuickToggleButton {
+                        toggled: false
+                        buttonIcon: "settings"
+                        onClicked: {
+                            GlobalStates.sidebarRightOpen = false;
+                            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/koompi-settings"]);
+                        }
+                        StyledToolTip {
+                            text: Translation.tr("Settings")
+                        }
+                    }
+                    QuickToggleButton {
+                        toggled: false
+                        buttonIcon: "power_settings_new"
+                        onClicked: {
+                            GlobalStates.sessionOpen = true;
+                        }
+                        StyledToolTip {
+                            text: Translation.tr("Session")
+                        }
+                    }
+                }
             }
 
             StyledFlickable {
@@ -218,87 +267,6 @@ Item {
         CcPadded {
             CcEditPage {
                 anchors.fill: parent
-            }
-        }
-    }
-
-    component SystemButtonRow: Item {
-        implicitHeight: Math.max(dateContainer.implicitHeight, systemButtonsRow.implicitHeight)
-
-        Rectangle {
-            id: dateContainer
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                left: parent.left
-            }
-            color: Appearance.colors.colLayer1
-            radius: height / 2
-            implicitWidth: dateRow.implicitWidth + 24
-            implicitHeight: dateRow.implicitHeight + 8
-
-            Row {
-                id: dateRow
-                anchors.centerIn: parent
-                spacing: Appearance.spacing.normal
-                CustomIcon {
-                    id: distroIcon
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 25
-                    height: 25
-                    source: SystemInfo.distroIcon
-                    colorize: true
-                    color: Appearance.colors.colOnLayer0
-                }
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Math.max(0, systemButtonsRow.x - Appearance.spacing.small - 24 - distroIcon.width - dateRow.spacing))
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.pixelSize.normal
-                    color: Appearance.colors.colOnLayer0
-                    text: DateTime.fullDate
-                }
-            }
-        }
-
-        ButtonGroup {
-            id: systemButtonsRow
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                right: parent.right
-            }
-            color: Appearance.colors.colLayer1
-            padding: Appearance.spacing.small
-
-            QuickToggleButton {
-                toggled: Persistent.states.sidebar.pinned
-                buttonIcon: Persistent.states.sidebar.pinned ? "keep" : "keep_off"
-                onClicked: Persistent.states.sidebar.pinned = !Persistent.states.sidebar.pinned
-                StyledToolTip {
-                    text: Translation.tr("Pin the panel open and tile windows beside it")
-                }
-            }
-            QuickToggleButton {
-                toggled: false
-                buttonIcon: "settings"
-                onClicked: {
-                    GlobalStates.sidebarRightOpen = false;
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/koompi-settings"]);
-                }
-                StyledToolTip {
-                    text: Translation.tr("Settings")
-                }
-            }
-            QuickToggleButton {
-                toggled: false
-                buttonIcon: "power_settings_new"
-                onClicked: {
-                    GlobalStates.sessionOpen = true;
-                }
-                StyledToolTip {
-                    text: Translation.tr("Session")
-                }
             }
         }
     }

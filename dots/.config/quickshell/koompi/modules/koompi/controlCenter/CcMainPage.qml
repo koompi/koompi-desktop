@@ -109,24 +109,6 @@ Item {
         width: root.width
         spacing: Appearance.spacing.small
 
-        RowLayout {
-            Layout.fillWidth: true
-            StyledText {
-                Layout.fillWidth: true
-                Layout.leftMargin: Appearance.spacing.small
-                font.pixelSize: Appearance.font.pixelSize.small
-                font.weight: Font.DemiBold
-                color: Appearance.colors.colSubtext
-                text: Translation.tr("Quick settings")
-            }
-            CcIconButton {
-                objectName: "cc-edit"
-                glyph: "edit"
-                label: Translation.tr("Edit the optional modules")
-                onClicked: root.openPage("edit")
-            }
-        }
-
         GridLayout {
             Layout.fillWidth: true
             columns: 2

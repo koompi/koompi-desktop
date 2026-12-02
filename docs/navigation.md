@@ -41,7 +41,8 @@ One role is named for where it is going, not for what it is today.
 **Now** is the left sidebar, which is to become a drawer for what your work is doing.
 It holds only the inherited assistant tab, which is the thing being replaced rather than the thing being specified; translation moved to the island's Ask page, `Tab` in its field.
 
-**Today** is the right sidebar, now the Notification Center, and it is built: a header carrying today's date, pin, settings and power, then one scrolling column.
+**Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power, and under it one scrolling column.
+The bar's clock shows the date directly above, so the header does not repeat it.
 Notifications come first, grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
 A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never toasts louder than normal urgency.
 It holds no cards: the events, the weather, the to-do list and the timer are the island's Day and Timer pages (`Super+Alt+C`, `D` and `T`), and `sidebarRight drawer calendar`, `todo` or `timer` opens nothing and answers with the island call that does.
@@ -382,7 +383,8 @@ There is no separate Control Center window and no `Super+Alt+N`.
 The `controlCenter` IPC target (`toggle`, `open`, `close`, `module <name>`) and the `controlCenterToggle` global shortcut are aliases that open this panel; `module` takes `wifi`, `bluetooth`, `sound` or `power` (expands that row's list) or `display`, `battery` or `edit` (opens that page over the panel); `nowPlaying` opens the island's Now Playing page instead.
 
 The head is a grid of tiles, two to a row, same height, each with an icon, a name and one status line: Wi-Fi | Bluetooth (only with an adapter), Sound | Power profile (only where power-profiles-daemon runs), Do Not Disturb | Keep awake, Night Light | Dark mode, then the optional modules the user chose, left to right.
-Below the grid: the Brightness and Volume sliders at full width, then Battery (only on battery hardware) as a full-width row, and Edit as a pencil button in the head's corner.
+Below the grid: the Brightness and Volume sliders at full width, then Battery (only on battery hardware) as a full-width row.
+Edit is the pencil in the panel's header, left of pin, settings and power.
 What is playing is not here; it is the island's Now Playing page.
 A tile that is on fills with the accent container colour.
 A tile with choices (Wi-Fi, Bluetooth, Sound, Power profile) opens a list when its body is clicked: the list spans the full width under that tile's row and pushes the rows below down, one open at a time.
