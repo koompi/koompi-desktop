@@ -21,49 +21,6 @@ ContentSection {
     }
 
     ContentSubsection {
-        title: Translation.tr("Sliders")
-
-        ConfigSwitch {
-            buttonIcon: "check"
-            text: Translation.tr("Enable")
-            checked: Config.options.sidebar.quickSliders.enable
-            onCheckedChanged: {
-                Config.options.sidebar.quickSliders.enable = checked;
-            }
-        }
-        
-        ConfigSwitch {
-            buttonIcon: "brightness_6"
-            text: Translation.tr("Brightness")
-            enabled: Config.options.sidebar.quickSliders.enable
-            checked: Config.options.sidebar.quickSliders.showBrightness
-            onCheckedChanged: {
-                Config.options.sidebar.quickSliders.showBrightness = checked;
-            }
-        }
-
-        ConfigSwitch {
-            buttonIcon: "volume_up"
-            text: Translation.tr("Volume")
-            enabled: Config.options.sidebar.quickSliders.enable
-            checked: Config.options.sidebar.quickSliders.showVolume
-            onCheckedChanged: {
-                Config.options.sidebar.quickSliders.showVolume = checked;
-            }
-        }
-
-        ConfigSwitch {
-            buttonIcon: "mic"
-            text: Translation.tr("Microphone")
-            enabled: Config.options.sidebar.quickSliders.enable
-            checked: Config.options.sidebar.quickSliders.showMic
-            onCheckedChanged: {
-                Config.options.sidebar.quickSliders.showMic = checked;
-            }
-        }
-    }
-
-    ContentSubsection {
         title: Translation.tr("Corner open")
         tooltip: Translation.tr("Allows you to open sidebars by clicking or hovering screen corners regardless of bar position")
         ConfigRow {

@@ -137,7 +137,7 @@ if command -v qs >/dev/null 2>&1; then
     dump_defaults() { env -u KOOMPI_UPDATE_LIBRARY bash "$ROOT/dots/.local/share/koompi/libexec/update" dump-defaults "$@"; }
     dump_defaults "$tree" "$T/dump-a.json" || fail "the defaults dump failed"
     jq -e 'type == "object"' "$T/dump-a.json" >/dev/null || fail "the dump is not a JSON object"
-    [[ "$(jq '.sidebar.quickSliders.enable' "$T/dump-a.json")" == "false" ]] \
+    [[ "$(jq '.sidebar.keepRightSidebarLoaded' "$T/dump-a.json")" == "false" ]] \
         || fail "the dump does not reflect Config.qml's shipped default"
     grep -q 'koompi-defaults\.' "$T/dump-a.json" \
         && fail "the dump leaks its sandbox path instead of a canonical placeholder"
