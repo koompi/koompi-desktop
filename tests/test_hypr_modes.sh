@@ -38,14 +38,13 @@ for key in $keys; do
     owners="$(grep -rlF --include='*.qml' -- "\"$key\"" "$SHELL_ROOT" | sed "s|^$SHELL_ROOT/||")"
     [[ "$owners" == "services/HyprlandModes.qml" ]] || fail "$key is named outside HyprlandModes.qml: $(tr '\n' ' ' <<< "$owners")"
 done
-if grep -rnE 'getoption animations:enabled|keyword animations:enabled|HyprlandConfigOption' "$SHELL_ROOT/modules/koompi/sidebarRight/quickToggles" "$SHELL_ROOT/modules/common/models/quickToggles" > /dev/null; then
+if grep -rnE 'getoption animations:enabled|keyword animations:enabled|HyprlandConfigOption' "$SHELL_ROOT/modules/common/models/quickToggles" > /dev/null; then
     fail "a quick toggle still reads or writes a held option itself"
 fi
-for toggle in "$SHELL_ROOT/modules/common/models/quickToggles/GameModeToggle.qml" "$SHELL_ROOT/modules/koompi/sidebarRight/quickToggles/classicStyle/GameMode.qml"; do
-    grep -q 'HyprlandModes.gameMode' "$toggle" || fail "${toggle#"$SHELL_ROOT"/} does not read HyprlandModes.gameMode"
-done
+grep -q 'HyprlandModes.gameMode' "$SHELL_ROOT/modules/common/models/quickToggles/GameModeToggle.qml" \
+    || fail "modules/common/models/quickToggles/GameModeToggle.qml does not read HyprlandModes.gameMode"
 grep -q 'HyprlandModes.load()' "$SHELL_ROOT/shell.qml" || fail "shell.qml never loads HyprlandModes, so Reduce Motion would wait for a toggle to be built"
-(( failed )) || echo "ok   source: $(wc -w <<< "$keys") held options, each named only in HyprlandModes.qml; both Game mode toggles read its flag"
+(( failed )) || echo "ok   source: $(wc -w <<< "$keys") held options, each named only in HyprlandModes.qml; the Game mode toggle reads its flag"
 
 for tool in kwin_wayland qs dbus-run-session python3 Hyprland hyprctl jq; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }
