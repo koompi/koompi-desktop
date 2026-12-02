@@ -31,13 +31,12 @@ import qs.modules.koompi.overview
 import qs.modules.koompi.screensaver
 import qs.modules.koompi.screenTranslator
 import qs.modules.koompi.sessionScreen
-import qs.modules.koompi.sidebarLeft
 import qs.modules.koompi.sidebarRight
 import qs.modules.koompi.tour
 
 ShellRoot {
     id: probe
-    readonly property var surfaces: ({ launchpad, cheatsheet, translator, search, grid, right, session, tour, saver, left, island })
+    readonly property var surfaces: ({ launchpad, cheatsheet, translator, search, grid, right, session, tour, saver, island })
     property int builds: 0
     property int drops: 0
     property bool unitOpen: false
@@ -46,7 +45,7 @@ ShellRoot {
 
     Launchpad { id: launchpad } Cheatsheet { id: cheatsheet } ScreenTranslator { id: translator }
     SearchPanel { id: search } OverviewPanel { id: grid } SidebarRight { id: right } SessionScreen { id: session } Tour { id: tour }
-    Screensaver { id: saver } SidebarLeft { id: left } Island { id: island }
+    Screensaver { id: saver } Island { id: island }
     LazySurface { id: born; open: probe.bornOpen; keepWarm: 1500; component: QtObject {} }
     LazySurface {
         id: unit
@@ -87,7 +86,7 @@ check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1: got '$
 for _ in $(seq 1 80); do call probe built launchpad > /dev/null && break; sleep 0.5; done
 sleep 2
 
-for name in launchpad cheatsheet translator search grid right session tour saver left island; do
+for name in launchpad cheatsheet translator search grid right session tour saver island; do
     check "$name is not built while closed" "$(call probe built "$name")" 0
 done
 call sidebarRight drawer display; sleep 0.5
@@ -109,7 +108,6 @@ while IFS='|' read -r name open close after; do
 done <<'ROWS'
 launchpad|launchpad open|launchpad close|1
 cheatsheet|cheatsheet open|cheatsheet close|1
-left|sidebarLeft open|sidebarLeft close|1
 right|sidebarRight open|sidebarRight close|1
 search|probe openSearch|probe flag searchOpen false|1
 grid|probe flag overviewOpen true|probe flag overviewOpen false|1

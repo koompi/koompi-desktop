@@ -188,7 +188,7 @@ QtObject {
     }
 
     // not at startup: the server is socket-activated, so the list is discovered
-    // when the sidebar opens and wakes it
+    // when the assistant window opens and wakes it
     function refreshLitertLmModels() {
         root.getLitertLmModels.running = true;
     }

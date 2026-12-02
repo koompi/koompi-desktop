@@ -373,14 +373,7 @@ Singleton {
         property real osdWidth: 180
         property real searchWidthCollapsed: 210
         property real searchWidth: 360
-        // Fractions of the screen the sidebar sits on. The px values below are only
-        // the fallback for a window that has no screen assigned yet.
-        property real sidebarWidthFraction: 0.4
-        property real sidebarWidthExtendedFraction: 0.48
-        property real sidebarWidth: 552
-        property real sidebarWidthExtended: 600
-        // The right sidebar holds fixed-size controls, not a chat transcript,
-        // so it does not follow the left sidebar's width.
+        // The right panel holds fixed-size controls, so its width does not follow the screen's.
         property real sidebarWidthRight: 420
         property real baseVerticalBarWidth: 46
         property real verticalBarWidth: Config.options.bar.cornerStyle === 1 ? 

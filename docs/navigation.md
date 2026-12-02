@@ -9,14 +9,13 @@ The `Super+/` cheatsheet is generated from the `description` field of each bind,
 
 ## Roles
 
-Six roles, and nothing else may claim a primary gesture or a bare `Super` chord.
+Five roles, and nothing else may claim a primary gesture or a bare `Super` chord.
 
 | Role | Question it answers | Surface | Opened by | State |
 | --- | --- | --- | --- | --- |
 | Search | "take me to a thing" | `SearchPanel.qml` | `Super` release | `searchOpen` |
 | Overview | "where are my windows" | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
-| Now | "what is my work doing" | left sidebar, `SidebarLeft.qml` | `Super+A` | `sidebarLeftOpen` |
 | Launchpad | "show me everything installed" | `Launchpad.qml` | 4-finger spread only | `launchpadOpen` |
 | Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
@@ -37,9 +36,10 @@ An empty query with no prefix still answers with recent apps, under one Recent h
 Launchpad is deliberately gesture-only and takes no keyboard binding, so the two never compete for the same reflex.
 Phase 2 changes several of these surfaces; what is decided but not yet built is in "Decided for Phase 2, not yet built" below, and the tables here change as each piece ships.
 
-One role is named for where it is going, not for what it is today.
-**Now** is the left sidebar, which is to become a drawer for what your work is doing.
-It holds only the inherited assistant tab, which is the thing being replaced rather than the thing being specified; translation moved to the island's Ask page, `Tab` in its field.
+The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window over the desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
+The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one centred column: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes.
+Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
+Its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power, and under it one scrolling column.
 The bar's clock shows the date directly above, so the header does not repeat it.
@@ -56,7 +56,7 @@ Open, it shows one page and a row of page dots under it, one dot per page that h
 Resting the pointer on a chip for 250 ms opens its page without the keyboard (`island.hoverOpen`), and leaving the chip and the island for 300 ms closes it.
 `Super+M`, IPC, a click on the media chip or a click inside a hover-open island holds it open with the keyboard, until `Escape`, `Super+M` again or a click outside.
 `Super+M` opens it on Now Playing while something plays, else on the first other page.
-Opening it times out the toasts' popups, as opening the right panel does, and closes neither side panel.
+Opening it times out the toasts' popups, as opening the right panel does, and does not close the right panel.
 Attached, it joins the bar with a fillet each side; with a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge.
 It is not built while the screen is locked.
 With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
@@ -423,7 +423,7 @@ A closed surface does not exist.
 `LazySurface` in `modules/common/` builds a surface's window the moment its open flag turns on and releases it `keepWarm` after the flag turns off, two minutes unless the surface says otherwise, so open, close, open inside that time is one instance.
 The `IpcHandler`, the `GlobalShortcut`s and the state stay in the always-built `Scope` beside it, which is why keys and IPC still work with no window, and code outside the window reaches it as `surface.item`, never by an id inside it.
 A window built while its flag is already on never saw the flag change, so what it does when opened it also does from `Component.onCompleted`.
-The Launchpad, Search, Overview, the cheatsheet, both sidebars, the island, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
+The Launchpad, Search, Overview, the cheatsheet, the right panel, the island, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
 Settings is hosted by the shell: `koompi-settings` asks the running shell over IPC (`settings toggle`, or `settings page <name>`), and only when that call fails does it start the standalone `settings.qml`, which hosts the same `SettingsContent`.
 Each of them but the polkit prompt reports `built`, whether its `LazySurface` holds an instance, and `tests/test_lazy_surfaces.sh` reads it while the surface is closed, open and just closed.
 The polkit prompt is left out of that test because its agent registers on the system bus.
@@ -443,7 +443,6 @@ Conformance as of 2026-07-30:
 | Search | dismissable | gated on `searchOpen` |
 | Overview | dismissable | gated on `overviewOpen` |
 | Right sidebar | dismissable unless pinned | gated on `sidebarRightOpen`, and after a click while pinned |
-| Left sidebar | dismissable unless pinned | gated on `sidebarLeftOpen`, and after a click while pinned |
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
 | Bar popups | dismissable while keyboard-opened or click-pinned | `OnDemand` while keyboard-opened, so `Escape` reaches it |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
@@ -454,6 +453,7 @@ Conformance as of 2026-07-30:
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
 | Launchpad | none needed, see below | gated on `launchpadOpen`, `Exclusive` |
+| Intelligence window | none: it covers the screen and closes on `Escape` | gated on `intelligenceOpen`, `Exclusive` |
 | Widget overlay | own grab, left `active: false` | conditional, pinned widgets stay up by design |
 | Region selector | none, modal capture surface | unconditional `OnDemand` |
 | Screen translator | none, modal capture surface | unconditional `OnDemand` |
@@ -473,11 +473,10 @@ A surface that is fullscreen but masked to a smaller item, like the cheatsheet, 
 Every layer surface asks for the keyboard only while its own flag is open, as `flag ? OnDemand : None`; `tests/test_keyboard_focus_gated.sh` fails a bare `OnDemand` or `Exclusive`.
 The few windows that exist only while shown (modal dialogs, capture overlays, the session menu, the screensaver, the polkit prompt) are named in that test with the reason.
 
-A pinned side panel (the left sidebar's `Ctrl+P`, the right panel's pin button) is docked, not a popup.
+The right panel pinned with its pin button is docked, not a popup.
 It leaves the grab, so a click outside does not close it; `Escape` inside it closes nothing and unpins nothing; and it asks for no keyboard (`None`) until it is clicked, which gives it `OnDemand` until it is unpinned or closed.
-Only the toggle (`Super+A`, `Super+N`) or the pin button closes it.
-The detached left sidebar is a floating toplevel, not a layer surface, so none of this applies to it.
-`tests/test_pinned_panel_focus.sh` drives both panels in nested Hyprland: pinned, after `Escape`, after a click outside, after a click inside, and unpinned again.
+Only its toggle (`Super+N`) or the pin button closes it.
+`tests/test_pinned_panel_focus.sh` drives it in nested Hyprland: pinned, after `Escape`, after a click outside, after a click inside, and unpinned again.
 A warm `LazySurface` window is built but not mapped, because a layer window that is not visible has no surface, so it does not count.
 
 ## App icons
@@ -521,8 +520,8 @@ A loop whose duration can reach 0 stops under Reduce Motion, as `ThinkingIndicat
 ## The tour is a utility surface, not a role
 
 `20260804-guided-tour` adds a guided walkthrough of the whole desktop, and it joins **no** role.
-The rule below says a new capability joins an existing role or this document changes first, so the exception is worth stating rather than leaving to be rediscovered: the Roles table describes the six surfaces that may claim a primary gesture or a bare `Super` chord, and the model already carries utility surfaces outside it - the cheatsheet, the session menu, the wallpaper selector.
-The tour joins that category. The Roles table stays at six.
+The rule below says a new capability joins an existing role or this document changes first, so the exception is worth stating rather than leaving to be rediscovered: the Roles table describes the five surfaces that may claim a primary gesture or a bare `Super` chord, and the model already carries utility surfaces outside it - the cheatsheet, the session menu, the wallpaper selector.
+The tour joins that category. The Roles table stays at five.
 
 Its entry point is `SUPER + SHIFT + Slash`, beside the cheatsheet on purpose: the tour is what a new user needs before the cheatsheet means anything, and the cheatsheet is what they reach for afterwards.
 
@@ -540,7 +539,7 @@ Each row moves into the tables above when its job ships.
 
 ### Roles
 
-The six roles stay six.
+The five roles stay five.
 Two of them gain a second surface, and no new role is created.
 
 | Role | Change | Surface | Opened by | State |
@@ -548,7 +547,6 @@ Two of them gain a second surface, and no new role is created.
 | Overview | gains the app switcher, its keyboard reflex for "take me back to that app" | `modules/koompi/appSwitcher/` | `Alt+Tab` held | `appSwitcherOpen` |
 | Overview | becomes Mission Control: the desks in use side by side, each drawn with its tiles where they sit, plus a `+` for the next free one; click a desk, drag a window onto a desk, arrows and `Enter`, typing filters | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group; the events, weather, to-do and timer went to the island's Day and Timer pages | `SidebarRight.qml` | `Super+N`, the clock, the bell | `sidebarRightOpen` |
-| Now | the left sidebar becomes one assistant: a 420 px drawer that opens the same thread in the Intelligence window | `SidebarLeft.qml` | `Super+A` | `sidebarLeftOpen` |
 
 Quick settings and notifications answer one question, what the machine is doing, so they share one panel on the right edge.
 The app switcher joins Overview rather than founding a role: it answers "where are my windows" for the one window you want, and it claims no `Super` chord.
@@ -560,11 +558,9 @@ The app switcher joins Overview rather than founding a role: it answers "where a
 | App switcher | `Alt+Tab`, `Alt+Shift+Tab` while held; a quick tap switches to the previous app without drawing | none | none | none | yes, `appSwitcher` |
 | Right panel | `Super+N` | the clock, the bell and the sliders glyph; a dot on the bell while notifications are unread | top-right | none | yes, `sidebarRight` |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up or down toggles it | yes |
-| Assistant drawer | `Super+A`; its header's Open in window hands the thread to `Super+Shift+I`'s window | one button, as today | top-left | none | yes |
 
 The panel button that wrapped the status indicators is gone.
 The clock, the bell and the sliders glyph are the only bar targets that open a panel, and the update glyph keeps its own hit area beside them.
-`Super+Alt+A` (detach left sidebar) is removed: the assistant comes in two sizes, the drawer and the Intelligence window.
 
 ### Keyboard map
 

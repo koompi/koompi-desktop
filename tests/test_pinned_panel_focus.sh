@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A pinned side panel is docked, not a popup: it takes no keyboard until it is clicked, Esc inside it closes
 # nothing, and a click outside leaves it open. Unpinned, it keeps taking the keyboard and a click away closes it.
-# The left sidebar and the right panel, real surfaces in Hyprland nested in headless KWin, a virtual pointer.
+# The right panel, a real surface in Hyprland nested in headless KWin, a virtual pointer.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,7 +38,6 @@ cat > "$WORK/shell/pin_probe.qml" <<'QML'
 import qs
 import qs.services
 import qs.modules.common
-import qs.modules.koompi.sidebarLeft
 import qs.modules.koompi.sidebarRight
 import Quickshell
 import Quickshell.Io
@@ -46,28 +45,20 @@ import Quickshell.Wayland
 import QtQuick
 
 ShellRoot {
-    SidebarLeft { id: left }
     SidebarRight { id: right }
 
-    function panelOf(side) { return side === "left" ? left.panel : right.panel; }
-    function listed(side) { return GlobalFocusGrab.dismissable.indexOf(panelOf(side)) >= 0; }
-    function mode(side) {
-        const m = panelOf(side)?.WlrLayershell.keyboardFocus;
+    function listed() { return GlobalFocusGrab.dismissable.indexOf(right.panel) >= 0; }
+    function mode() {
+        const m = right.panel?.WlrLayershell.keyboardFocus;
         return m === WlrKeyboardFocus.None ? "none" : m === WlrKeyboardFocus.OnDemand ? "ondemand" : "other";
     }
 
     IpcHandler {
         target: "probe"
         function ping(): int { return 1; }
-        function pin(side: string, on: bool): void {
-            if (side === "left") left.pin = on;
-            else Persistent.states.sidebar.pinned = on;
-        }
-        function esc(side: string): void { if (side === "left") left.panel.hide(); else right.hide(); }
-        function state(side: string): string {
-            const open = side === "left" ? GlobalStates.sidebarLeftOpen : GlobalStates.sidebarRightOpen;
-            return `open=${open} focus=${mode(side)} listed=${listed(side)}`;
-        }
+        function pin(on: bool): void { Persistent.states.sidebar.pinned = on; }
+        function esc(): void { right.hide(); }
+        function state(): string { return `open=${GlobalStates.sidebarRightOpen} focus=${mode()} listed=${listed()}`; }
     }
 }
 QML
@@ -90,27 +81,22 @@ sleep 3
 
 click() { python3 "$REPO_ROOT/tests/wl_virtual_click.py" 1920 1200 "$1" "$2" >> "$WORK/click.log" 2>&1; sleep 1.5; }
 
-# click points: inside each panel, and on empty desktop
-declare -A INSIDE=([left]="150 600" [right]="1700 600")
-declare -A OUTSIDE=([left]="1000 1150" [right]="1000 1150")
-for side in left right; do
-    ipc_target=sidebar${side^}
-    call "$ipc_target" open > /dev/null; sleep 2
-    log "$side unpinned open: $(call probe state "$side")"
-    call probe pin "$side" true; sleep 1
-    log "$side pinned: $(call probe state "$side")"
-    call probe esc "$side"; sleep 1
-    log "$side pinned after Esc: $(call probe state "$side")"
-    click ${OUTSIDE[$side]}
-    log "$side pinned after click outside: $(call probe state "$side")"
-    click ${INSIDE[$side]}
-    log "$side pinned after click inside: $(call probe state "$side")"
-    call probe pin "$side" false; sleep 1
-    log "$side unpinned again: $(call probe state "$side")"
-    click ${OUTSIDE[$side]}
-    log "$side unpinned after click outside: $(call probe state "$side")"
-    call "$ipc_target" close > /dev/null; sleep 1
-done
+# click points: inside the panel, and on empty desktop
+call sidebarRight open > /dev/null; sleep 2
+log "right unpinned open: $(call probe state)"
+call probe pin true; sleep 1
+log "right pinned: $(call probe state)"
+call probe esc; sleep 1
+log "right pinned after Esc: $(call probe state)"
+click 1000 1150
+log "right pinned after click outside: $(call probe state)"
+click 1700 600
+log "right pinned after click inside: $(call probe state)"
+call probe pin false; sleep 1
+log "right unpinned again: $(call probe state)"
+click 1000 1150
+log "right unpinned after click outside: $(call probe state)"
+call sidebarRight close > /dev/null; sleep 1
 
 kill "$qs_pid" 2> /dev/null
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$WORK/hyprland-run.log" 2> /dev/null
@@ -145,13 +131,11 @@ expect() {
         failed=1
     fi
 }
-for side in left right; do
-    expect "$side unpinned open" "open=true focus=ondemand listed=true"
-    expect "$side pinned" "open=true focus=none listed=false"
-    expect "$side pinned after Esc" "open=true focus=none listed=false"
-    expect "$side pinned after click outside" "open=true focus=none listed=false"
-    expect "$side pinned after click inside" "open=true focus=ondemand listed=false"
-    expect "$side unpinned again" "open=true focus=ondemand listed=true"
-    expect "$side unpinned after click outside" "open=false"
-done
+expect "right unpinned open" "open=true focus=ondemand listed=true"
+expect "right pinned" "open=true focus=none listed=false"
+expect "right pinned after Esc" "open=true focus=none listed=false"
+expect "right pinned after click outside" "open=true focus=none listed=false"
+expect "right pinned after click inside" "open=true focus=ondemand listed=false"
+expect "right unpinned again" "open=true focus=ondemand listed=true"
+expect "right unpinned after click outside" "open=false"
 (( failed == 0 )) || { dump; exit 1; }

@@ -23,7 +23,7 @@ FlowButtonGroup {
     property bool modelReadsImages: (Ai.getModel()?.api_format ?? "") === "gemini"
     property string shotPath: `${Directories.aiAttach}/region-${Math.floor(Date.now())}.png`
 
-    // The sidebar takes keyboard focus, so the window the user means is the last
+    // The assistant takes keyboard focus, so the window the user means is the last
     // one that had it, not whatever is active while this menu is open.
     property var rememberedToplevel: null
     Connections {

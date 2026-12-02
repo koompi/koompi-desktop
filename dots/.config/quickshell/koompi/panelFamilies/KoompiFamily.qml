@@ -21,7 +21,6 @@ import qs.modules.koompi.screenCorners
 import qs.modules.koompi.screensaver
 import qs.modules.koompi.screenTranslator
 import qs.modules.koompi.sessionScreen
-import qs.modules.koompi.sidebarLeft
 import qs.modules.koompi.aiChat.feedback
 import qs.modules.koompi.aiChat.memory
 import qs.modules.koompi.sidebarRight
@@ -57,7 +56,6 @@ Scope {
     PanelLoader { component: ScreenTranslator {} }
     PanelLoader { component: SessionScreen {} }
     PanelLoader { component: SettingsWindow {} }
-    PanelLoader { component: SidebarLeft {} }
     PanelLoader { component: SidebarRight {} }
     PanelLoader { extraCondition: Config.options.windows.snapPreview; component: SnapPreview {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }

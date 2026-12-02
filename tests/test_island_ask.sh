@@ -9,7 +9,8 @@
 #   - Translate: typing sends nothing, Enter runs trans once with the text and the configured languages and shows
 #     the result; a second Enter while one runs leaves one process; a failing trans says so and keeps the text
 #   - policies.ai 0: `island page ask` leaves the island shut
-# and, statically, that the left sidebar's translator tab, its config block and its Settings switch are gone.
+# and, statically, that the old sidebar directory, the translator's config block and its Settings switch are gone,
+# and that Ask's last button hands the thread to the assistant window.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,9 +23,12 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 # the names are assembled so this file is not itself a hit for the acceptance grep
 tab="translator"
-[[ -e "$SHELL_ROOT/modules/koompi/sidebarLeft/Translator.qml" ]] && bad "sidebarLeft/Translator.qml still exists"
-[[ -e "$SHELL_ROOT/modules/koompi/sidebarLeft/$tab" ]] && bad "the sidebar's $tab/ directory still exists"
-hits="$(grep -rn "sidebar[.]$tab\|sidebarLeft[.]$tab\|${tab}Enabled" "$SHELL_ROOT" "$HYPR")" && bad "the sidebar's $tab is still named: $hits"
+side="Left"
+[[ -e "$SHELL_ROOT/modules/koompi/sidebar$side" ]] && bad "modules/koompi/sidebar$side still exists"
+hits="$(grep -rn "sidebar[.]$tab\|sidebar$side[.]$tab\|${tab}Enabled" "$SHELL_ROOT" "$HYPR")" && bad "the sidebar's $tab is still named: $hits"
+ask="$SHELL_ROOT/modules/koompi/island/pages/ask/AskView.qml"
+grep -qF 'Translation.tr("Open in window")' "$ask" && grep -qF 'IntelligenceContext.openChat()' "$ask" \
+    || bad "Ask's last button does not read 'Open in window' and hand the thread to IntelligenceContext.openChat()"
 (( $(grep -c 'property JsonObject translator' "$SHELL_ROOT/modules/common/Config.qml") == 1 )) \
     || bad "Config.qml has a translator block besides language.translator"
 grep -q "Enable translator" "$SHELL_ROOT/modules/settings/interface/SidebarsSection.qml" && bad "Settings still offers 'Enable translator'"
@@ -35,7 +39,7 @@ grep -qF 'hl.bind("SUPER + O"' "$HYPR/hyprland/keybinds_island.lua" 2> /dev/null
 grep -qx 'require("hyprland.keybinds_island")' "$HYPR/hyprland.lua" || bad "hyprland.lua does not require hyprland.keybinds_island"
 allow="$(awk -F'\t' '$1 == "dots/.config/hypr/hyprland/keybinds.lua" { print $2 }' "$REPO_ROOT/tests/file-length-allow.txt")"
 [[ -n "$allow" ]] && (( $(wc -l < "$HYPR/hyprland/keybinds.lua") <= allow )) || bad "keybinds.lua grew past its allow-list row ($allow)"
-(( failed )) || echo "ok   static: no translator tab, block or switch; SUPER + O bound once, in keybinds_island.lua; keybinds.lua not grown"
+(( failed )) || echo "ok   static: no sidebar directory, translator block or switch; Ask opens the window; SUPER + O bound once, in keybinds_island.lua; keybinds.lua not grown"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype python3; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }

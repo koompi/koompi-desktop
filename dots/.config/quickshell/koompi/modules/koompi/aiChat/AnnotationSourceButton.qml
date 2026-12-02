@@ -23,7 +23,7 @@ RippleButton {
     onClicked: {
         if (url) {
             Qt.openUrlExternally(url)
-            GlobalStates.sidebarLeftOpen = false
+            GlobalStates.intelligenceOpen = false
         }
     }
 

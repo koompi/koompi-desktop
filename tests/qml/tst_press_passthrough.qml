@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 
-// The engaged overlay in SidebarLeft/SidebarRight sits at z: 100 over the panel's
+// The engaged overlay in SidebarRight sits at z: 100 over the panel's
 // content. Whatever handler it holds must see the press and still let the button
 // underneath get its click.
 Item {

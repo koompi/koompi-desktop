@@ -10,8 +10,8 @@ import QtQuick.Layouts
  * Everything the assistant remembers, in one place: grouped by what the entry
  * is for, editable, deletable, searchable through the daemon's own `recall`.
  *
- * Embeddable on purpose - the sidebar, the full window and the standalone
- * browser window all mount this same item.
+ * Embeddable on purpose - the assistant window's Memory pane and the standalone
+ * browser window both mount this same item.
  */
 Item {
     id: root

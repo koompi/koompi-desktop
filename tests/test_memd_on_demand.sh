@@ -28,7 +28,7 @@ set -uo pipefail
 note() { printf '%s\t%s\n' "$1" "$2" >> "$READINGS"; }
 yesno() { "$@" && echo yes || echo no; }
 marker() { [[ -s "$MEMD_MARKER" ]]; }
-up() { qs -p "$SHELL_ROOT" ipc call sidebarLeft close > /dev/null 2>&1; }
+up() { qs -p "$SHELL_ROOT" ipc call sidebarRight close > /dev/null 2>&1; }
 await() {
     local n="$1" i
     shift
@@ -58,6 +58,8 @@ run_shell() {
     chmod 700 "$WORK/runtime"
     echo greeted > "$WORK/xdg/state/quickshell/user/first_run.txt"
     printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/easyeffects"; chmod +x "$WORK/bin/easyeffects"
+    # the window asks 127.0.0.1:9379 for local models on open; that is the host's model server
+    printf '#!/usr/bin/env bash\nexit 7\n' > "$WORK/bin/curl"; chmod +x "$WORK/bin/curl"
     printf '{"windows": {"workspaceHelp": false}, "ai": {"memory": {"binary": "%s/bin/memd-shadow"}}}\n' "$WORK" \
         > "$WORK/xdg/config/koompi/config.json"
     printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/koompi-shelld"
@@ -83,17 +85,11 @@ expect() {
     fail "$4: $2 is '${got:-missing}', wanted '$3'"
 }
 
-run_shell sidebar 10 "sidebarLeft open"
-expect sidebar started yes "the shell never came up"
-expect sidebar idle no "the memory daemon was started by a shell nobody had used the assistant in"
-expect sidebar triggered yes "opening the left sidebar did not start the memory daemon"
-echo "ok   shell: no memd after 10 s idle, started by the left sidebar opening"
-
-run_shell intelligence 2 "intelligence open"
+run_shell intelligence 10 "intelligence open"
 expect intelligence started yes "the shell never came up"
 expect intelligence idle no "the memory daemon was started by a shell nobody had used the assistant in"
 expect intelligence triggered yes "opening the Intelligence window did not start the memory daemon"
-echo "ok   shell: started by the Intelligence window opening"
+echo "ok   shell: no memd after 10 s idle, started by the Intelligence window opening"
 
 run_shell browser 2 "memory open"
 expect browser started yes "the shell never came up"

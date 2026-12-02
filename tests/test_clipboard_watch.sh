@@ -105,7 +105,7 @@ if [[ "$mode" == default ]]; then
     await 6 has "probe entry three"
     note reopen_has_three "$(yesno has 'probe entry three')"
     ipc flag searchOpen false
-    for surface in sidebarLeftOpen wallpaperSelectorOpen; do
+    for surface in intelligenceOpen wallpaperSelectorOpen; do
         store "probe entry $surface"
         sleep 1
         ipc flag "$surface" true
@@ -167,7 +167,7 @@ expect default watch_has_two yes "a copy made while the clipboard list was open 
 [[ "$(reading default lists_after_closed_store)" == "$(reading default lists_settled_b)" ]] \
     || fail "a copy made after the list closed still ran cliphist list"
 expect default reopen_has_three yes "the clipboard list did not show a copy made while it was closed, on reopen"
-expect default has_sidebarLeftOpen yes "the chat composer reads entries[0] on Ctrl+V, and the left sidebar opening did not relist"
+expect default has_intelligenceOpen yes "the chat composer reads entries[0] on Ctrl+V, and the assistant window opening did not relist"
 expect default has_wallpaperSelectorOpen yes "the wallpaper picker reads entries[0] on Ctrl+V, and its opening did not relist"
 if ! grep -q . "$WORK/calls.default" || grep -qvE '^list$' "$WORK/calls.default"; then
     fail "the shell ran something other than cliphist list: $(sort -u "$WORK/calls.default" | tr '\n' ' ')"

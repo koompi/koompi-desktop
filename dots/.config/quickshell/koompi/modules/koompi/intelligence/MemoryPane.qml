@@ -3,7 +3,7 @@ import qs.modules.koompi.aiChat.memory
 import QtQuick
 
 // J05 built the browser to be embeddable and it is embedded, not reimplemented.
-// The standalone window and the sidebar mount this same item.
+// The standalone memory window mounts this same item.
 FocusScope {
     id: root
 

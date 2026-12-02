@@ -59,11 +59,11 @@ const steps = [
         demo: "sidebarRightOpen"
     },
     {
-        icon: "left_panel_open",
-        title: "What your work is doing",
-        body: "The panel on the other side. Today it holds the assistant.\n\nFor a quick question, press Super and O: a one-line field opens under the bar. Tab there turns it into a translator.",
+        icon: "auto_awesome",
+        title: "The assistant",
+        body: "Press Super and A, or click the KOOMPI star, and the assistant opens over your desktop. Ask it anything about this computer. Escape puts it away.\n\nFor a quick question, press Super and O: a one-line field opens under the bar. Tab there turns it into a translator.",
         keys: ["Super", "A"],
-        demo: "sidebarLeftOpen"
+        demo: ""
     },
     {
         icon: "keyboard_arrow_right",

@@ -259,7 +259,7 @@ ColumnLayout {
                             }
                             event.accepted = false; // No image, let text pasting proceed
                         } else if (event.key === Qt.Key_Escape) {
-                            // Esc: close a sheet > cancel request > detach file > propagate (close sidebar)
+                            // Esc: close a sheet > cancel request > detach file > propagate (close the window)
                             if (root.helpShown || root.attachMenuShown || root.modelPickerShown) {
                                 root.helpShown = false;
                                 root.attachMenuShown = false;
@@ -357,15 +357,6 @@ ColumnLayout {
                 Accessible.name: Translation.tr("Keyboard shortcuts")
 
                 StyledToolTip { text: Translation.tr("Keys — F1") }
-            }
-
-            ApiCommandButton {
-                // Hand the conversation to the full window
-                contentItem: ToolbarIcon { text: "open_in_full" }
-                onClicked: GlobalStates.intelligenceOpen = true
-                Accessible.name: Translation.tr("Open the full window")
-
-                StyledToolTip { text: Translation.tr("Threads, memory and activity, in a window") }
             }
 
             Item {

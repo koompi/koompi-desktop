@@ -58,7 +58,7 @@ RippleButton {
     onClicked: {
         if (!root.openable) return;
         Qt.openUrlExternally(root.url)
-        GlobalStates.sidebarLeftOpen = false
+        GlobalStates.intelligenceOpen = false
     }
 
     Rectangle { // focus ring

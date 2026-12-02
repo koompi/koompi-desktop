@@ -1,6 +1,6 @@
 .pragma library
 
-// the model's thinking and tool output stay in the sidebar
+// the model's thinking and tool output stay in the assistant window
 function visibleText(content) {
     return `${content ?? ""}`.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
 }
@@ -65,7 +65,7 @@ function parseLanguages(text) {
         .map(cols => ({ "code": cols[0], "name": cols[1], "own": cols[2] ?? cols[1] }));
 }
 
-// config holds a code, or the English name the old sidebar tab stored; trans takes both
+// config holds a code, or the English name an older config stored; trans takes both
 function findLanguage(languages, value) {
     const v = `${value ?? ""}`.trim().toLowerCase();
     return languages.find(l => l.code.toLowerCase() === v || l.name.toLowerCase() === v || l.own.toLowerCase() === v) ?? null;

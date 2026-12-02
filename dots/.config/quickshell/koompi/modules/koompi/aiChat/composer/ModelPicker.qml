@@ -6,7 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 /**
- * Which model answers, chosen without leaving the sidebar. The list comes in
+ * Which model answers, chosen without leaving the chat. The list comes in
  * through `models` and the choice goes out through `picked`, so the component
  * knows nothing about the Ai singleton and a probe can drive it with three
  * fake rows. Up/Down move the highlight, Enter takes it, Escape and a click
@@ -118,7 +118,7 @@ FocusScope {
         }
     }
 
-    // Focus moving elsewhere (a Tab out, a click in the composer, the sidebar
+    // Focus moving elsewhere (a Tab out, a click in the composer, the window
     // closing) counts as a click outside.
     onActiveFocusChanged: {
         if (!root.activeFocus && root.visible)

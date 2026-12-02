@@ -8,6 +8,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.aiChat
+import qs.modules.koompi.intelligence
 import "ask.js" as AskJs
 
 // One line to the assistant's current thread and model. The answer grows under it.
@@ -248,11 +249,11 @@ FocusScope {
             onClicked: root.newChat()
         }
         AskButton {
-            symbol: "left_panel_open"
-            label: Translation.tr("Open in sidebar")
+            symbol: "open_in_full"
+            label: Translation.tr("Open in window")
             strong: root.needsApproval
             onClicked: {
-                GlobalStates.sidebarLeftOpen = true;
+                IntelligenceContext.openChat();
                 GlobalStates.islandOpen = false;
             }
         }

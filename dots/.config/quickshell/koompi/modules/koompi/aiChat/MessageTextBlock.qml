@@ -180,7 +180,7 @@ ColumnLayout {
                     return
                 }
                 Qt.openUrlExternally(link)
-                GlobalStates.sidebarLeftOpen = false
+                GlobalStates.intelligenceOpen = false
             }
 
             MouseArea { // Pointing hand for links

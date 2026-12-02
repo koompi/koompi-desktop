@@ -9,9 +9,12 @@
 #   - /model opens the picker, Escape closes it and the composer has the cursor again
 #   - Ctrl+PageDown, Ctrl+PageUp and Ctrl+Tab change pane; back on Chat the composer has the cursor and the
 #     transcript is where it was left
+#   - the island's hand-over, with the window on another pane, lands on Chat at the newest message with the cursor
+#     in the composer
 #   - a pending command draws its approval card inside the chat's own messages, and Reject answers it: the card
 #     goes and the turn goes on to the model
-# and, statically, that the window's Chat pane is AiChat.qml and its own small chat and model chip are gone.
+# and, statically, that the window's Chat pane is AiChat.qml, its own small chat and model chip are gone, the old
+# sidebar is gone and the island's Ask hands over to the window.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,7 +31,13 @@ grep -q 'StyledTextArea' "$WINDOW/ChatPane.qml" && bad "the window's Chat pane s
 [[ -e "$WINDOW/ModelChip.qml" ]] && bad "intelligence/ModelChip.qml still exists"
 grep -q 'ModelChip' "$WINDOW/IntelligenceContent.qml" && bad "the window's title bar still has a model chip"
 grep -q 'Ai.refreshLitertLmModels()' "$WINDOW/Intelligence.qml" || bad "opening the window does not refresh the local models"
-(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip; an open refreshes the local models"
+[[ -e "$SHELL_ROOT/modules/koompi/sidebarLeft" ]] && bad "modules/koompi/sidebarLeft still exists"
+ASK="$SHELL_ROOT/modules/koompi/island/pages/ask/AskView.qml"
+grep -q 'IntelligenceContext.openChat()' "$ASK" || bad "the island's Ask does not hand over to the window"
+grep -q 'sidebarLeftOpen' "$ASK" && bad "the island's Ask still opens the left sidebar"
+grep -A4 'function openChat' "$WINDOW/IntelligenceContext.qml" | grep -q 'GlobalStates.intelligenceOpen = true' \
+    || bad "IntelligenceContext.openChat() does not open the window"
+(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Ask hands over to the window"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype python3 curl; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }
@@ -165,6 +174,8 @@ ShellRoot {
             return "clicked";
         }
         function pending(): string { return String(root.pendingMessage?.functionPending ?? "none"); }
+        function handover(): void { IntelligenceContext.openChat(); }
+        function end(): string { return String(root.listView()?.atYEnd ?? "none"); }
     }
 }
 QML
@@ -223,11 +234,17 @@ note escape_window "$(call probe state)"
 
 call intelligence open
 sleep 1.5
-note reopen "$(call probe focused)"
+note reopen "$(call probe focused) $(call probe end)"
 keys /model -k Return
 note model_picker "$(call probe shown ModelPicker)"
 keys -k Escape
 note picker_escape "$(call probe shown ModelPicker) $(call probe focused) $(call probe state)"
+call intelligence pane memory
+sleep 1
+note away "$(call probe state)"
+call probe handover
+sleep 1
+note handover "$(call probe state) $(call probe focused) $(call probe end)"
 
 note pend "$(call probe pend)"
 sleep 1.5
@@ -271,9 +288,11 @@ expect ctrl_tab "true 1" "Ctrl+Tab in the composer changes pane"
 expect f1 "true" "F1 shows the keys sheet"
 expect escape_sheet "false true 0" "Escape closes the sheet and the window stays"
 expect escape_window "false 0" "Escape again closes the window"
-expect reopen "composer" "reopened, the composer has the cursor"
+expect reopen "composer false" "reopened, the composer has the cursor and the transcript is where it was left"
 expect model_picker "true" "/model alone opens the picker"
 expect picker_escape "false composer true 0" "Escape closes the picker and the composer has the cursor again"
+expect away "true 2" "setup: the window is on the Memory pane"
+expect handover "true 0 composer true" "the island's hand-over lands on Chat at the newest message, the cursor in the composer"
 expect pend "true" "setup: a message waits for a decision"
 expect card "1 1" "the approval card is drawn once, inside the chat's own messages"
 expect reject "clicked" "the card's Reject button is there"

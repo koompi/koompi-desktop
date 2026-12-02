@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+import qs
 import qs.modules.common
 import qs.services
 import Quickshell
@@ -21,6 +22,13 @@ Singleton {
     property var droppedMemoryIds: []
     property real chatScrollY: -1
     property int currentPane: 0
+
+    // The island's Ask hands its thread over here: the Chat pane, at the newest message.
+    function openChat() {
+        root.chatScrollY = -1;
+        root.currentPane = 0;
+        GlobalStates.intelligenceOpen = true;
+    }
 
     // The same divisor Conversation measures the context with, calibrated there
     // against real prompt_tokens.

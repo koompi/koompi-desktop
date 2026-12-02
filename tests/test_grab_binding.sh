@@ -46,7 +46,6 @@ import qs.modules.koompi.cheatsheet
 import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
 import qs.modules.koompi.overview
-import qs.modules.koompi.sidebarLeft
 import qs.modules.koompi.sidebarRight
 import Quickshell
 import Quickshell.Io
@@ -61,7 +60,6 @@ ShellRoot {
     Cheatsheet { id: sheet }
     Launchpad { id: pad }
     SearchPanel { id: search }
-    SidebarLeft { id: left }
     SidebarRight { id: right }
     Island { id: island }
 
@@ -203,7 +201,7 @@ call probe reset
 
 open_surface() { case $1 in search) call probe openSearch ;; *) call "$1" open ;; esac; }
 close_surface() { case $1 in search) call probe flag searchOpen false ;; *) call "$1" close ;; esac; }
-for s in cheatsheet search sidebarLeft sidebarRight; do
+for s in cheatsheet search sidebarRight; do
     for pass in open reopen; do
         open_surface "$s" > /dev/null; sleep 2
         log "$s $pass $(call probe verdict)"
@@ -231,7 +229,6 @@ log "COLD island state=$(qs -p grab_probe.qml ipc prop get island state 2> /dev/
 call island close > /dev/null; sleep 1
 click_out cheatsheet cheatsheetOpen 40 1150
 click_out search searchOpen 40 1150
-click_out sidebarLeft sidebarLeftOpen 1880 1150
 click_out sidebarRight sidebarRightOpen 40 1150
 click_out launchpad launchpadOpen 40 1150
 click_out island islandOpen 40 1150
@@ -262,7 +259,7 @@ total() { grep -E '^STATS ' "$WORK/readings" | sed -E 's/ first.*//' | sed -E "s
 grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: the nested Hyprland did not start"; }
 grep -q '^done$' "$WORK/readings" 2> /dev/null || { dump; fail "setup: the probe session did not finish"; }
 grep -qE '^holder (ok|MISMATCH) inside=true' "$WORK/readings" || { dump; fail "setup: the window with the nested focused item never held the keyboard"; }
-for s in cheatsheet search sidebarLeft sidebarRight; do
+for s in cheatsheet search sidebarRight; do
     for branch in open inside outside; do
         (( $(field "^STATS $s " "$branch") > 0 )) || { dump; fail "setup: no sample of $s met '$branch', so that branch of its list was never compared"; }
     done
@@ -276,7 +273,7 @@ bad=$(grep -E '^STATS ' "$WORK/readings" | grep -vE 'mismatches=0( |$)')
 if [[ -n $bad ]]; then
     miss "the grab's window list differs from the keyboard rule: $bad"
 else
-    echo "ok   list: the grab held what the keyboard rule says in $(total samples) samples over the cheatsheet, Search, both sidebars and a nested focused item"
+    echo "ok   list: the grab held what the keyboard rule says in $(total samples) samples over the cheatsheet, Search, the right panel and a nested focused item"
     grep -E '^STATS ' "$WORK/readings" | sed 's/^STATS /       /'
 fi
 
@@ -297,7 +294,7 @@ else
     miss "the island's first open closed itself, the grab taking its new window for a click away: $(grep -E '^COLD island' "$WORK/readings" || echo 'no reading')"
 fi
 
-for s in cheatsheet search sidebarLeft sidebarRight launchpad island; do
+for s in cheatsheet search sidebarRight launchpad island; do
     if grep -qE "^CLICK $s before=true after=false\$" "$WORK/readings"; then
         echo "ok   click: a click outside dismissed the $s"
     else

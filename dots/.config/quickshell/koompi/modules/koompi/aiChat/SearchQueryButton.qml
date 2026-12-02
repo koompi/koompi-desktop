@@ -26,7 +26,7 @@ RippleButton {
             url += ` -site:${site}`;
         }
         Qt.openUrlExternally(url);
-        GlobalStates.sidebarLeftOpen = false;
+        GlobalStates.intelligenceOpen = false;
     }
 
     contentItem: Item {
