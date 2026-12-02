@@ -97,6 +97,20 @@ compgen -G "$T/cfg.json.bak-*" >/dev/null || fail "no backup was written before 
 [[ "$(jq '.x' "$T/cfg.json")" == "1" ]] || fail "the merged content was not written"
 compgen -G "$T/.config-merge.*" >/dev/null && fail "a temp file survived a successful apply"
 
+# Backups do not pile up: an apply keeps the newest five, its own among them.
+for stamp in 20260101-000001 20260101-000002 20260101-000003 20260101-000004 20260101-000005 20260101-000006; do
+    echo '{}' > "$T/cfg.json.bak-$stamp"
+done
+cp "$T/old.json" "$T/cfg.json"
+echo '{"y":3}' > "$T/new.json"
+cmd_merge_config "$T/old.json" "$T/new.json" "$T/cfg.json" --apply >/dev/null 2>&1 \
+    || fail "an apply over old backups failed"
+mapfile -t backups < <(compgen -G "$T/cfg.json.bak-*" | sort)
+(( ${#backups[@]} == 5 )) || fail "expected 5 backups after an apply, found ${#backups[@]}"
+[[ -e "$T/cfg.json.bak-20260101-000001" ]] && fail "the oldest backup was kept"
+[[ "${backups[-1]}" == "$T/cfg.json.bak-2026010"* ]] \
+    && fail "the apply's own backup was pruned: newest left is ${backups[-1]}"
+
 # A failed write leaves the original untouched, per the stop condition.
 mkdir -p "$T/ro"
 echo '{"keep":true}' > "$T/ro/cfg.json"
