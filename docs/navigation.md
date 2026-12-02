@@ -205,7 +205,6 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+,` | dismiss the newest notification toast (it stays in the right sidebar's history) |
 | `Super+Shift+,` | dismiss every toast |
 | `Super+Alt+,` | open the newest toast: its default action, then dismissed |
-| `Super+Shift+Alt+,` | notification history, the right sidebar |
 | `Super+V` | clipboard history |
 | `Super+.` | emoji |
 | `Super+/` | cheatsheet |

@@ -334,11 +334,6 @@ Singleton {
             return "ok";
         }
 
-        function showHistory(): string {
-            GlobalStates.sidebarRightOpen = true;
-            return "ok";
-        }
-
         function unreadCount(): int {
             return root.unread;
         }

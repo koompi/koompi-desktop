@@ -76,10 +76,9 @@ A notification arrives as a card in the top right and goes away on its own.
 | `Super+,` | dismiss the newest card |
 | `Super+Shift+,` | dismiss all of them |
 | `Super+Alt+,` | do what the newest card is offering, then dismiss it |
-| `Super+Shift+Alt+,` | open the history in the right-hand panel |
 
 Nothing dismissed is lost.
-The right-hand panel keeps the history either way.
+The right-hand panel, `Super+N`, keeps the history either way.
 
 Opening the Notification Center from the clock marks everything read once it has stayed open for a second, so a panel you open and close at once leaves the dot alone.
 

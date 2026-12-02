@@ -3,13 +3,14 @@
 -- requires this right after keybinds.lua, so hl.bind here is already the
 -- wrapper that arms the Super-release interrupt.
 
--- Notifications (OMARCHY-AUDIT O12). The chords are omarchy's
+-- Notifications (OMARCHY-AUDIT O12). Three of omarchy's five chords
 -- (default/hypr/bindings/utilities.lua:24-28), unchanged: nothing in
--- keybinds.lua or custom/keybinds.lua binds Comma. Omarchy's fifth,
--- Super+Ctrl+Comma for silencing, is `koompi toggle silent` and gets no chord
--- here. Everything runs in the shell over IPC (services/Notifications.qml,
--- target "notifications"); there is no fallback when the shell is down,
--- because there is no toast to act on then either.
+-- keybinds.lua or custom/keybinds.lua binds Comma. Super+Ctrl+Comma for
+-- silencing is `koompi toggle silent`, and Super+Shift+Alt+Comma for the
+-- history would only open the right panel, which is Super+N. Everything runs
+-- in the shell over IPC (services/Notifications.qml, target "notifications");
+-- there is no fallback when the shell is down, because there is no toast to
+-- act on then either.
 local notifications = "qs -c $qsConfig ipc --any-display call notifications"
 
 hl.bind("SUPER + Comma", hl.dsp.exec_cmd(notifications .. " dismissOne"),
@@ -18,8 +19,6 @@ hl.bind("SUPER + SHIFT + Comma", hl.dsp.exec_cmd(notifications .. " dismissAll")
     { description = "Shell: Notifications - dismiss all toasts" })
 hl.bind("SUPER + ALT + Comma", hl.dsp.exec_cmd(notifications .. " invokeLast"),
     { description = "Shell: Notifications - open the newest toast (its default action)" })
-hl.bind("SUPER + SHIFT + ALT + Comma", hl.dsp.exec_cmd(notifications .. " showHistory"),
-    { description = "Shell: Notifications - show history (right sidebar)" })
 
 -- Bar popups by keyboard (OMARCHY-AUDIT O34, omarchy's utilities.lua:109-115).
 -- Super+Ctrl+N opens the Nth right-section popup counted left to right as the
