@@ -73,3 +73,12 @@ The live host is a separate step from the repository, and a repository pass is n
 ## Close
 
 When the campaign ends: update `docs/navigation.md` wherever a "not yet built" remains, delete closed lines from `~/.config/koompi/TODO.md`, move this directory's campaign files to `archive/2026-11-30-island/`, and send what is durable to the vault.
+
+## Result (lead, 2026-12-02)
+
+All eight jobs landed on `dev`, each re-verified by the lead before it was cherry-picked. N08 last: its four commits, then the lead's docs, translation keys (and the 33 keys only the removed surfaces used, deleted), the lyrics test reading lrclib in the translations as strings, and N08's `ShellServices.qml` fix (`bdf757af6`; on Qt 6.12 a `var` property assigned to itself does not notify other objects, so `wanted` and `outages` are replaced, never mutated). The worker was refused applying that fix; the founder said to continue and the lead applied it.
+
+- Suite on `bdf757af6`: 235 passed, 2 skipped, 2 failed, both the baseline's "audiod does not build". `cargo test --workspace`: 347 passed.
+- Pushed: `dev` at `a6c90d8dd`, PR #17 dev to main, not merged.
+- Deployed to the founder's desktop 2026-12-02 22:43: `koompi-shelld` built as `setup_shell_services` does and installed to `~/.local/bin`, then `./setup update --only-files -y` with the 2026-10-23 defaults baseline (island added, `sidebar.translator` removed). Checked live: no Hyprland config errors, no TypeError or ReferenceError in the shell log, the island opens on Day, Now Playing shows Nothing playing, a `koompi-osd` peek shows under the bar, Super+M, Super+O and Super+Shift+C/D/T are bound. Not run: `--only-setups` (needs sudo; the island does not need it).
+- Open items went to `~/.config/koompi/TODO.md`; platform traps to the vault's `koompi_de_gotchas`.
