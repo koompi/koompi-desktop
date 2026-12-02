@@ -51,8 +51,10 @@ Singleton {
     function subscribe(service) {
         if (root.wanted[service])
             return;
-        root.wanted[service] = true;
-        root.wanted = root.wanted;
+        // a fresh object each time: on Qt 6.12 assigning a var property to itself does not notify other objects
+        root.wanted = Object.assign({}, root.wanted, {
+            [service]: true
+        });
         if (root.ready)
             root.send({
                 cmd: "subscribe",
@@ -64,12 +66,9 @@ Singleton {
     function unsubscribe(service) {
         if (!root.wanted[service])
             return;
-        delete root.wanted[service];
-        root.wanted = root.wanted;
-        if (root.outages[service] !== undefined) {
-            delete root.outages[service];
-            root.outages = root.outages;
-        }
+        root.wanted = root.without(root.wanted, service);
+        if (root.outages[service] !== undefined)
+            root.outages = root.without(root.outages, service);
         if (service === "mpris" || service === "lyrics")
             root[service] = null;
         if (root.ready)
@@ -106,6 +105,12 @@ Singleton {
         return root.outages[service] ?? "";
     }
 
+    function without(map, key) {
+        const copy = Object.assign({}, map);
+        delete copy[key];
+        return copy;
+    }
+
     function _handle(payload) {
         switch (payload.type) {
         case "hello":
@@ -118,10 +123,8 @@ Singleton {
                 });
             break;
         case "state":
-            if (root.outages[payload.service] !== undefined) {
-                delete root.outages[payload.service];
-                root.outages = root.outages;
-            }
+            if (root.outages[payload.service] !== undefined)
+                root.outages = root.without(root.outages, payload.service);
             if (payload.service === "hyprland")
                 root.hyprland = payload.state;
             else if (payload.service === "network")
@@ -138,8 +141,9 @@ Singleton {
                 root.lyrics = root.wanted.lyrics ? payload.state : null;
             break;
         case "unavailable":
-            root.outages[payload.service] = payload.reason;
-            root.outages = root.outages;
+            root.outages = Object.assign({}, root.outages, {
+                [payload.service]: payload.reason
+            });
             break;
         case "reply":
             root.replyReceived(payload.id ?? 0, payload.ok === true, payload.error ?? "");
