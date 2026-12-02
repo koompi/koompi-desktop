@@ -22,8 +22,8 @@ import qs.modules.koompi.screensaver
 import qs.modules.koompi.screenTranslator
 import qs.modules.koompi.sessionScreen
 import qs.modules.koompi.sidebarLeft
-import qs.modules.koompi.sidebarLeft.aiChat.feedback
-import qs.modules.koompi.sidebarLeft.aiChat.memory
+import qs.modules.koompi.aiChat.feedback
+import qs.modules.koompi.aiChat.memory
 import qs.modules.koompi.sidebarRight
 import qs.modules.koompi.settings
 import qs.modules.koompi.snapPreview

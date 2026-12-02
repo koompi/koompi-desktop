@@ -2,7 +2,7 @@ import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
-import qs.modules.koompi.sidebarLeft.aiChat.composer
+import qs.modules.koompi.aiChat.composer
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

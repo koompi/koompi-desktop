@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.intelligence
-import qs.modules.koompi.sidebarLeft.aiChat
-import qs.modules.koompi.sidebarLeft.aiChat.approval
+import qs.modules.koompi.aiChat
+import qs.modules.koompi.aiChat.approval
 import qs.services
 import QtQuick
 import QtQuick.Controls

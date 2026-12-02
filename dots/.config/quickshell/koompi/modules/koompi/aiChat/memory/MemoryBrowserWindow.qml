@@ -1,5 +1,5 @@
 import qs.modules.common
-import qs.modules.koompi.sidebarLeft.aiChat.memory
+import qs.modules.koompi.aiChat.memory
 import qs.modules.common.functions
 import qs.services
 import QtQuick

@@ -1,6 +1,6 @@
 import qs.services
 import "feedbackWrites.js" as Writes
-import "../../modules/koompi/sidebarLeft/aiChat/grounding.js" as Grounding
+import "../../modules/koompi/aiChat/grounding.js" as Grounding
 import Quickshell.Io
 import QtQuick
 

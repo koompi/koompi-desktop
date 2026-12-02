@@ -16,7 +16,7 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE="$REPO_ROOT/dots/.config/quickshell/koompi/services/ai/FeedbackService.qml"
 RULES="$REPO_ROOT/dots/.config/quickshell/koompi/services/ai/feedbackRules.js"
 WRITES="$REPO_ROOT/dots/.config/quickshell/koompi/services/ai/feedbackWrites.js"
-FEEDBACK_UI="$REPO_ROOT/dots/.config/quickshell/koompi/modules/koompi/sidebarLeft/aiChat/feedback"
+FEEDBACK_UI="$REPO_ROOT/dots/.config/quickshell/koompi/modules/koompi/aiChat/feedback"
 
 [[ -f "$SERVICE" ]] || { echo "missing $SERVICE" >&2; exit 1; }
 [[ -f "$RULES" ]] || { echo "missing $RULES" >&2; exit 1; }

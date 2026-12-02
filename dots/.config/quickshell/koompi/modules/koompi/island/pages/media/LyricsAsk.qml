@@ -4,7 +4,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.day
-import qs.modules.koompi.sidebarLeft.aiChat
+import qs.modules.koompi.aiChat
 
 // nothing on this computer: one compact row that says so, and asks online only on a press that names what is sent
 ColumnLayout {

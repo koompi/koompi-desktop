@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.koompi.sidebarLeft.aiChat.activity
+import qs.modules.koompi.aiChat.activity
 import qs.services
 import QtQuick
 import QtQuick.Layouts

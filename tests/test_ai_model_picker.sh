@@ -10,13 +10,13 @@ set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
-SIDEBAR="$SHELL_ROOT/modules/koompi/sidebarLeft"
-COMPOSER="$SIDEBAR/aiChat/ChatComposer.qml"
-STATUSBAR="$SIDEBAR/aiChat/composer/ChatStatusBar.qml"
-PICKER="$SIDEBAR/aiChat/composer/ModelPicker.qml"
-COMMANDS="$SIDEBAR/aiChat/ChatCommands.qml"
-TRANSCRIPT="$SIDEBAR/aiChat/ChatTranscript.qml"
-AICHAT="$SIDEBAR/AiChat.qml"
+CHAT="$SHELL_ROOT/modules/koompi/aiChat"
+COMPOSER="$CHAT/ChatComposer.qml"
+STATUSBAR="$CHAT/composer/ChatStatusBar.qml"
+PICKER="$CHAT/composer/ModelPicker.qml"
+COMMANDS="$CHAT/ChatCommands.qml"
+TRANSCRIPT="$CHAT/ChatTranscript.qml"
+AICHAT="$CHAT/AiChat.qml"
 CHIP="$SHELL_ROOT/modules/koompi/intelligence/ModelChip.qml"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
@@ -127,7 +127,7 @@ printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/secret-tool"
 chmod +x "$WORK/bin"/*
 
 cat > "$WORK/shell/model_picker_probe.qml" <<'QML'
-import qs.modules.koompi.sidebarLeft.aiChat.composer
+import qs.modules.koompi.aiChat.composer
 import Quickshell
 import QtQuick
 

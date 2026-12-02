@@ -15,9 +15,9 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
-    "modules/koompi/sidebarLeft/aiChat/feedback/FeedbackWindow.qml": "modal dialog, created when asked for",
-    "modules/koompi/sidebarLeft/aiChat/feedback/CorrectionWindow.qml": "modal dialog, created when asked for",
-    "modules/koompi/sidebarLeft/aiChat/memory/MemoryBrowserWindow.qml": "modal dialog, created when asked for",
+    "modules/koompi/aiChat/feedback/FeedbackWindow.qml": "modal dialog, created when asked for",
+    "modules/koompi/aiChat/feedback/CorrectionWindow.qml": "modal dialog, created when asked for",
+    "modules/koompi/aiChat/memory/MemoryBrowserWindow.qml": "modal dialog, created when asked for",
     "modules/koompi/regionSelector/RegionSelection.qml": "visible: false until a capture starts",
     "modules/waffle/screenSnip/WRegionSelectionPanel.qml": "visible: false until a capture starts",
     "modules/koompi/screenTranslator/ScreenTranslatorPanel.qml": "visible: false until a capture starts",

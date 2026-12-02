@@ -1,5 +1,5 @@
 import qs.modules.common
-import qs.modules.koompi.sidebarLeft.aiChat.feedback
+import qs.modules.koompi.aiChat.feedback
 import qs.services
 import QtQuick
 import Quickshell

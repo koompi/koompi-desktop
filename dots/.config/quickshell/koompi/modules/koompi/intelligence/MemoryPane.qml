@@ -1,5 +1,5 @@
 import qs.modules.common
-import qs.modules.koompi.sidebarLeft.aiChat.memory
+import qs.modules.koompi.aiChat.memory
 import QtQuick
 
 // J05 built the browser to be embeddable and it is embedded, not reimplemented.

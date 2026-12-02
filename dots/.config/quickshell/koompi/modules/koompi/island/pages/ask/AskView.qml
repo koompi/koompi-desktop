@@ -7,7 +7,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.koompi.sidebarLeft.aiChat
+import qs.modules.koompi.aiChat
 import "ask.js" as AskJs
 
 // One line to the assistant's current thread and model. The answer grows under it.

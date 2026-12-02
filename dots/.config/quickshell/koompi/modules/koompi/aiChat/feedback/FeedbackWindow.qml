@@ -1,7 +1,7 @@
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
-import qs.modules.koompi.sidebarLeft.aiChat.feedback
+import qs.modules.koompi.aiChat.feedback
 import qs.services
 import QtQuick
 import Quickshell

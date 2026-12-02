@@ -1,6 +1,7 @@
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.koompi.aiChat
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

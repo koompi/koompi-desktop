@@ -64,7 +64,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.koompi.aiControl
-import qs.modules.koompi.sidebarLeft.aiChat.approval
+import qs.modules.koompi.aiChat.approval
 
 ShellRoot {
     id: probe

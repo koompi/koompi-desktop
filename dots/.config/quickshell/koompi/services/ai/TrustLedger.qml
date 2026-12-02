@@ -1,6 +1,6 @@
 import qs.services
 import "feedbackRules.js" as Rules
-import "../../modules/koompi/sidebarLeft/aiChat/grounding.js" as Grounding
+import "../../modules/koompi/aiChat/grounding.js" as Grounding
 import QtQuick
 
 /**

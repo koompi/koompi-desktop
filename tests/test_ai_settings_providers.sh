@@ -95,7 +95,7 @@ printf '{"configVersion": 1, "ai": {"extraModels": []}}\n' > "$WORK/xdg/config/k
 
 cat > "$WORK/shell/providers_probe.qml" << 'QML'
 import qs.modules.settings.ai
-import qs.modules.koompi.sidebarLeft.aiChat.composer
+import qs.modules.koompi.aiChat.composer
 import qs.modules.common
 import qs.services
 import Quickshell

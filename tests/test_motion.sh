@@ -184,7 +184,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.koompi.overview
-import qs.modules.koompi.sidebarLeft.aiChat
+import qs.modules.koompi.aiChat
 import qs.modules.koompi.sidebarRight
 import qs.modules.waffle.looks
 
