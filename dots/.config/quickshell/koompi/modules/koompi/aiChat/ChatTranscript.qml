@@ -17,7 +17,8 @@ Item {
     // Forwarded to every AiMessage; the composer this transcript pairs with.
     property var messageInputField: null
     property bool stallDetected: false
-    // A rebuilt transcript resumes here on its first fill; -1 follows the newest message.
+    // A rebuilt transcript holds this place while its messages lay out, until the
+    // user moves it or a message arrives; -1 follows the newest message.
     property real resumeY: -1
     readonly property real place: messageListView.atYEnd ? -1 : messageListView.contentY
 
@@ -42,6 +43,18 @@ Item {
 
     function positionAtBeginning() {
         messageListView.positionViewAtBeginning();
+    }
+
+    // Once per burst of list changes (Qt.callLater folds repeats), after the burst:
+    // an empty list counts as at its end, so following the end from inside the
+    // burst lands after the resume and undoes it.
+    function settle() {
+        if (root.resumeY < 0) {
+            messageListView.positionViewAtEnd();
+            return;
+        }
+        messageListView.holding = true;
+        messageListView.contentY = root.resumeY;
     }
 
     function pageUp() {
@@ -145,20 +158,33 @@ Item {
         mouseScrollFactor: Config.options.interactions.scrolling.mouseScrollFactor * 1.4
 
         property int lastResponseLength: 0
+        property bool holding: false
+        property int filledCount: 0
         // A new message (user or AI) always jumps the view to the newest one,
-        // so the user never has to scroll down to see the latest chat.
-        onCountChanged: Qt.callLater(() => {
-            if (root.resumeY >= 0)
-                contentY = root.resumeY;
-            else
-                positionViewAtEnd();
-            root.resumeY = -1;
-        })
+        // so the user never has to scroll down to see the latest chat. The first
+        // fill of a rebuilt transcript is not a new message.
+        onCountChanged: {
+            if (messageListView.filledCount > 0)
+                root.resumeY = -1;
+            messageListView.filledCount = messageListView.count;
+            Qt.callLater(root.settle);
+        }
         // While a response streams in, keep the bottom pinned — but only if the
         // user is already at the bottom, so scrolling up to read isn't yanked back.
         onContentHeightChanged: {
-            if (atYEnd)
-                Qt.callLater(positionViewAtEnd);
+            if (root.resumeY >= 0 || messageListView.atYEnd)
+                Qt.callLater(root.settle);
+        }
+        // The wheel sets contentY without a movement signal, so the place is let go
+        // here. A Connections block: an onContentYChanged here would replace StyledListView's.
+        Connections {
+            target: messageListView
+            function onContentYChanged() {
+                if (messageListView.holding && Math.abs(messageListView.contentY - root.resumeY) > 1) {
+                    messageListView.holding = false;
+                    root.resumeY = -1;
+                }
+            }
         }
 
         Keys.onPressed: event => {

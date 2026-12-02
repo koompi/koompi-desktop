@@ -227,6 +227,10 @@ note open "$(call probe state) $(call probe focused)"
 keys /help -k Return
 sleep 1
 note help "$(call probe lastHas 'F1')"
+# two more lists, so the places read below sit well inside the transcript, not at an end
+keys /help -k Return
+keys /help -k Return
+sleep 1
 before="$(call probe y)"
 keys -k Page_Up
 after="$(call probe y)"
@@ -253,10 +257,21 @@ note escape_window "$(call probe state)"
 call intelligence open
 sleep 1.5
 note reopen "$(call probe focused) $(call probe end)"
-keys /model -k Return
+# each wtype adds a keyboard and the window loses focus for that moment, which the picker counts as a click
+# outside; one wtype types both, and the blip reading shows a bare second wtype doing it
+wtype -k Shift_R /model -k Return -s 2000 -k Escape &
+typer=$!
+sleep 1.2
 note model_picker "$(call probe shown ModelPicker)"
-keys -k Escape
+wait "$typer"
+sleep 0.8
 note picker_escape "$(call probe shown ModelPicker) $(call probe focused) $(call probe state)"
+keys /model -k Return
+wtype -k Shift_R
+sleep 0.8
+note picker_blip "$(call probe shown ModelPicker) $(call probe state)"
+call intelligence open
+sleep 0.5
 call intelligence pane memory
 sleep 1
 note away "$(call probe state)"
@@ -314,12 +329,13 @@ expect escape_window "false 0" "Escape again closes the window"
 expect reopen "composer false" "reopened, the composer has the cursor and the transcript is where it was left"
 expect model_picker "true" "/model alone opens the picker"
 expect picker_escape "false composer true 0" "Escape closes the picker and the composer has the cursor again"
+echo "note: a second wtype keyboard while the picker was open left picker and window at '$(reading picker_blip)'"
 expect away "true 2" "setup: the window is on the Memory pane"
 expect handover "true 0 composer true" "the island's hand-over lands on Chat at the newest message, the cursor in the composer"
 expect pend "true" "setup: a message waits for a decision"
 expect card "1 1" "the approval card is drawn once, inside the chat's own messages"
 expect reject "clicked" "the card's Reject button is there"
-expect answered "false 1 0" "Reject answers the card: it goes and the turn goes on to the model"
+expect answered "false 1 0 0" "Reject answers the card: it goes and the turn goes on to the model"
 expect super_a_close "false 0" "Super+A's dispatcher closes the window again"
 
 plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
