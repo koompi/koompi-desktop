@@ -287,18 +287,6 @@ diff_leaf_count() {
     diff <(jq -r "$_rows_jq" "$a" | sort) <(jq -r "$_rows_jq" "$b" | sort) | grep -c '^[<>]' || true
 }
 
-# Every merge that changes a value writes a backup and nothing else removed
-# them: one machine had 50 by 2026-12. Keep the newest few; the names sort by time.
-CONFIG_BACKUPS_KEPT=5
-prune_config_backups() {
-    local file="$1" old
-    local -a all=()
-    mapfile -t all < <(compgen -G "${file}.bak-*" | sort -r)
-    for old in "${all[@]:CONFIG_BACKUPS_KEPT}"; do
-        rm -f -- "$old"
-    done
-}
-
 cmd_merge_config() {
     local old="" new="" user="" apply=false
     while [[ $# -gt 0 ]]; do
@@ -381,8 +369,7 @@ cmd_merge_config() {
     fi
     chmod --reference="$user" "$tmp" 2>/dev/null || true
     mv -f -- "$tmp" "$user"
-    rm -f "$merged"
-    prune_config_backups "$user"
+    rm -f "$merged"; prune_config_backups "$user"
     ok "migrated $changed config value(s); previous copy at ${backup/#$HOME/\~}"
 }
 

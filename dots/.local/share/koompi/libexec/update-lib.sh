@@ -266,3 +266,15 @@ cmd_firmware() {
     (( rc == 2 )) && { ok "firmware: nothing to update"; return 0; }
     return "$rc"
 }
+
+# Every merge that changes a value writes a backup and nothing else removed
+# them: one machine had 50 by 2026-12. Keep the newest few; the names sort by time.
+CONFIG_BACKUPS_KEPT=5
+prune_config_backups() {
+    local file="$1" old
+    local -a all=()
+    mapfile -t all < <(compgen -G "${file}.bak-*" | sort -r)
+    for old in "${all[@]:CONFIG_BACKUPS_KEPT}"; do
+        rm -f -- "$old"
+    done
+}
