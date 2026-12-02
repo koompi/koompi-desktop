@@ -13,7 +13,7 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 ## Baseline
 
 - Last suite, on `bdf757af6` (lead, 2026-12-02): 235 passed, 2 skipped, 2 failed. The two failures are `test_audiod_no_socket.sh` and `test_shell_services.sh`, both "audiod does not build".
-- The lead re-runs `heavy.sh env -u HYPRLAND_INSTANCE_SIGNATURE NO_COLOR=1 ./tests/run.sh` on the dispatch base in a clean detached worktree and writes the numbers here: **(lead fills in when the run ends; it runs beside the workers' first reading)**. Since `bdf757af6` the base adds only README, docs, the island archive, the config-backup prune (`tests/test_config_merge.sh` passes) and the stale-build migration (`tests/test_stale_shell_build_migration.sh` passes).
+- The lead re-runs `heavy.sh env -u HYPRLAND_INSTANCE_SIGNATURE NO_COLOR=1 ./tests/run.sh` on the dispatch base in a clean detached worktree and writes the numbers here: **235 passed, 2 skipped, 3 failed on `d67eb3eb9`** (lead, 2026-12-02): `test_audiod_no_socket.sh` and `test_shell_services.sh` (audiod does not build, as before) and `test_file_length.sh` (the update engine grew from 688 to 701 lines in `5d3f95dba`). The last is fixed on `dev` at `b2ed36c4d`, after the workers' base: in a worker's run it fails for that reason only, and is not the worker's to fix. Since `bdf757af6` the base adds only README, docs, the island archive, the config-backup prune (`tests/test_config_merge.sh` passes) and the stale-build migration (`tests/test_stale_shell_build_migration.sh` passes).
 - No Rust in this campaign. `shell-services/` is not touched.
 - Known before the run (`~/.config/koompi/TODO.md`): under Hyprland 0.57 the nested output comes up at 1280x720 whatever is asked; `test_overview_tiling` and `test_search_quicklook` are flaky; `test_translation_keys` fails on a branch that adds a `Translation.tr` string until the lead adds the key (S02 adds one).
 
@@ -76,3 +76,13 @@ The live host is a separate step from the repository, and a repository pass is n
 
 When the campaign ends: update `docs/navigation.md` wherever a "not yet built" remains, add a Sidebars row to the README's Status table, set the design doc's status line, delete closed lines from `~/.config/koompi/TODO.md`, move this directory's campaign files to `archive/2026-12-02-sidebars/`, and send what is durable to the vault.
 Open items to carry to `TODO.md` if the founder does not take them now: the four rows of the design doc's section 6, and D6 (a docked assistant).
+
+## Result (lead, 2026-12-03)
+
+Both jobs landed on `dev`, each re-verified by the lead before it was cherry-picked. S01 first (ten commits, then the lead's `356225595` with its three test patches the worker could not apply), then S02 (seven commits, the move in `1bc9a8a02` keeping the chat files' history). The lead then renamed what still said "sidebar" in Settings and the installer (`f15e31a08`) and added and removed the translation keys (`3c14f464d`: 11 new strings in 14 languages, 53 orphans out).
+
+- Suite on `3c14f464d`: 235 passed, 2 skipped, 4 failed. Two are the baseline's "audiod does not build". `test_lazy_surfaces` lost its probe shell once and passed on two reruns. `test_overview_tiling` is the known drag flake; it fails the same way on the baseline.
+- Pushed: `dev` (PR #17 dev to main, not merged).
+- Deployed to the founder's desktop 2026-12-03 02:21: `./setup update --only-files -y` from a clean tree (the desk-walk work set aside and put back), with the 2026-12-02 22:43 defaults baseline. Checked live: no Hyprland config errors; `Super+A` is "Shell: Toggle the assistant"; `Super+Shift+I`, `Super+Alt+A` and `Super+Shift+Alt+,` are unbound; `sidebarLeft` is gone from the installed tree; no TypeError, ReferenceError or "is not a type" in the shell's log. Opened over IPC only: the right panel shows one header row; the assistant window shows the founder's thread with the composer. Not run: a real `Super+A`, the star and the top-left corner.
+- The deploy found a bug in the lead's config-backup prune (`b2ed36c4d`): it matched `config.json.bak-*`, so the five hand-named backups sorted above the timestamps and were kept, and all 51 stamped backups were deleted, this deploy's own among them. Fixed in `ea2878a10` (stamped names only, a named-backup case in `test_config_merge.sh`, shown failing on the old helper) and the fixed `update-lib.sh` installed on the desktop. The founder's `config.json` itself is intact.
+- Open items went to `~/.config/koompi/TODO.md`; platform traps to the vault's `koompi_de_gotchas`.

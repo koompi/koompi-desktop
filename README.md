@@ -194,6 +194,7 @@ Update this section when a stage changes hands, not per commit.
 | Installer | archinstall drives ISO installs today. The Zig TUI renders with the ANSI theme and is not wired in yet. |
 | Quickshell package | Done. Arch's `quickshell` from [extra], pulled in by `koompi-hyprland`; Arch rebuilds it with every Qt bump, so `pacman -Syu` upgrades both together. `koompi-widgets` carries the extra Qt and KDE runtime packages the shell loads; both replace the old `koompi-quickshell-git`. |
 | Island | Built on `dev`, 2026-12-02 (`docs/design/island-2026-11.md`). It sits under the bar's centre with four pages: Now Playing with a lyrics column, Day, Timer, and Ask, whose field turns into Translate. Its peek is the on-screen display. `Super+M` opens it and `Super+O` opens Ask. It replaces the media popup, the right panel's cards and the left sidebar's translator tab. |
+| Right panel and assistant | Built on `dev`, 2026-12-03 (`docs/design/sidebars-2026-12.md`). The right panel (`Super+N`) keeps one of each control: one header row, the tiles, two sliders and the notifications. The left sidebar is gone: the full chat lives in the Intelligence window, which `Super+A` and the star at the bar's left end open, and the island's Ask hands a thread to it. |
 
 Blocked on decisions: the `[koompi]` repo signing key and where the repo is hosted.
 Installing and updating the desktop from pacman packages waits on it; the ISO does not.

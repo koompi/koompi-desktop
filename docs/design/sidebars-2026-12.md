@@ -1,6 +1,6 @@
 # The sidebars, 2026-12: one of each thing
 
-Status: plan, 2026-12-02. Nothing here is built. Jobs: `.work/jobs/S01` and `S02`.
+Status: built on `dev` and deployed to the founder's desktop, 2026-12-03, with the six defaults (D1 to D6) as written. Jobs and result: `.work/archive/2026-12-02-sidebars/`. Section 6 and D6 are open in `~/.config/koompi/TODO.md`.
 
 The founder's request: "remove any redundant from the right side bar and remove the AI chat on the left sidebar and any other redundancies. Make it useful and minimal."
 
