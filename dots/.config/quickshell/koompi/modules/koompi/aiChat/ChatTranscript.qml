@@ -162,9 +162,10 @@ Item {
         property int filledCount: 0
         // A new message (user or AI) always jumps the view to the newest one,
         // so the user never has to scroll down to see the latest chat. The first
-        // fill of a rebuilt transcript is not a new message.
+        // fill of a rebuilt transcript is not a new message, and the model repeats
+        // the signal at the same count while it fills.
         onCountChanged: {
-            if (messageListView.filledCount > 0)
+            if (messageListView.filledCount > 0 && messageListView.count !== messageListView.filledCount)
                 root.resumeY = -1;
             messageListView.filledCount = messageListView.count;
             Qt.callLater(root.settle);
