@@ -39,7 +39,7 @@ Phase 2 changes several of these surfaces; what is decided but not yet built is 
 The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window over the desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
 The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one centred column: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes.
 Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
-Its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
+`Super+A` or the KOOMPI star at the bar's left end opens and closes the window, and `Escape` closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power, and under it one scrolling column.
 The bar's clock shows the date directly above, so the header does not repeat it.
@@ -82,7 +82,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 
 | Surface | Keyboard | Bar | Corner | Gesture | IPC |
 | --- | --- | --- | --- | --- | --- |
-| Left sidebar | `Super+A` | one button, hidden when `policies.ai` is 0 | top-left | none | yes |
+| Assistant window | `Super+A`, again or `Escape` to close | the KOOMPI star, hidden when `policies.ai` is 0; a dot on it when an answer lands while neither the window nor the island is open | none | none | yes, `intelligence` |
 | Right panel (quick settings and notifications) | `Super+N` | the clock, the bell left of it and the sliders glyph (`tune`) left of that, all drawn toggled while open; a dot on the bell while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Search | `Super` | none | none | none | yes |
@@ -157,12 +157,12 @@ No notification is discarded by either step: `Notifications.markAllRead()` only 
 
 ## Edges
 
-The left edge belongs to work continuity, the right edge to system state.
+The right edge belongs to system state, and the left edge opens nothing.
 An edge never opens something from the other side.
 
 | Edge | Opens | Live by default |
 | --- | --- | --- |
-| Top-left corner, 250x5 px | left sidebar | yes |
+| Top-left corner, 250x5 px | nothing; scrolling in it changes the brightness, and with `sidebar.cornerOpen.valueScroll` off there is no left corner at all | yes |
 | Top-right corner, 250x5 px | right sidebar | yes |
 | Bottom corners | same, mirrored | no, `sidebar.cornerOpen.bottom` defaults to false |
 
@@ -199,8 +199,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | --- | --- |
 | `Super` | Search |
 | `Super+Tab` | Overview |
-| `Super+A` | left sidebar |
-| `Super+Alt+A` | detach left sidebar |
+| `Super+A` | the assistant window |
 | `Super+N` | right sidebar |
 | `Super+,` | dismiss the newest notification toast (it stays in the right sidebar's history) |
 | `Super+Shift+,` | dismiss every toast |

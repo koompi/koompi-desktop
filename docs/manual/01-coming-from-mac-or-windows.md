@@ -56,7 +56,7 @@ That searches your files and nothing else.
 ## Where the settings live
 
 `Super+I` opens KOOMPI Settings, and `Super+I` again closes it.
-Sound, network, Bluetooth, displays, power, the bar, the sidebars and the assistant are all in there.
+Sound, network, Bluetooth, displays, power, the bar, the right-hand panel and the assistant are all in there.
 
 The desktop takes its colours from your wallpaper.
 `Ctrl+Super+T` picks a new one.

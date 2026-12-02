@@ -44,12 +44,7 @@ hl.bind("SUPER_R", hl.dsp.global("quickshell:workspaceNumber"),
 hl.bind("SUPER + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Toggle overview" })
 hl.bind("SUPER + V", hl.dsp.global("quickshell:overviewClipboardToggle"), { description = "Utilities: Clipboard history" })
 hl.bind("SUPER + Period", hl.dsp.global("quickshell:overviewEmojiToggle"), { description = "Utilities: Emoji picker" })
-hl.bind("SUPER + A", hl.dsp.global("quickshell:sidebarLeftToggle"), { description = "Shell: Toggle left sidebar" })
-hl.bind("SUPER + ALT + A", hl.dsp.global("quickshell:sidebarLeftToggleDetach"), { description = "Shell: Detach left sidebar" })
--- The full window grabs the keyboard exclusively, so without a chord that closes
--- it the only way out is a button the surface has to be rendering for you to find.
-hl.bind("SUPER + SHIFT + I", hl.dsp.global("quickshell:intelligenceToggle"),
-    { description = "Shell: Toggle the full assistant window" })
+hl.bind("SUPER + A", hl.dsp.global("quickshell:intelligenceToggle"), { description = "Shell: Toggle the assistant" })
 hl.bind("SUPER + SHIFT + W", app("brave", "brave"), { description = "App: Brave browser" })
 -- Okular has no plugin API, so enrolment cannot live in its menus; a global
 -- bind is the nearest thing that works while a PDF is focused.

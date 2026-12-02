@@ -4,7 +4,7 @@ It is always there, and everything the desktop wants to tell you is on it.
 
 ## The left end
 
-The KOOMPI star opens the left-hand panel, which holds the assistant.
+The KOOMPI star opens the assistant, a window over the desktop.
 `Super+A` does the same.
 
 Next to it is the program you are in: its name, and underneath, what it has open.

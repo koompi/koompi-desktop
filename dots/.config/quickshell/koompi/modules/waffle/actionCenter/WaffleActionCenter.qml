@@ -85,6 +85,14 @@ Scope {
         onPressed: root.toggleOpen()
     }
 
+    // Super+A binds intelligenceToggle; this family has no Intelligence window, so the key keeps opening its action center
+    GlobalShortcut {
+        name: "intelligenceToggle"
+        description: "Toggles the action center on press (Super+A)"
+
+        onPressed: root.toggleOpen()
+    }
+
     IpcHandler {
         target: "mediaControls"
 

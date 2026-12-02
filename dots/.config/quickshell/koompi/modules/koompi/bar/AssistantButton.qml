@@ -31,24 +31,24 @@ RippleButton {
     colBackgroundToggled: Appearance.colors.colSecondaryContainer
     colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
     colRippleToggled: Appearance.colors.colSecondaryContainerActive
-    toggled: GlobalStates.sidebarLeftOpen
+    toggled: GlobalStates.intelligenceOpen
 
     onPressed: {
-        GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        GlobalStates.intelligenceOpen = !GlobalStates.intelligenceOpen;
     }
 
     Connections {
         target: Ai
         function onResponseFinished() {
-            // an answer read where it was asked, in the panel or the island's Ask field, is not news
-            if (GlobalStates.sidebarLeftOpen || GlobalStates.islandOpen) return;
+            // an answer read where it was asked, in the window or the island's Ask field, is not news
+            if (GlobalStates.intelligenceOpen || GlobalStates.islandOpen) return;
             root.showPing = true;
         }
     }
 
     Connections {
         target: GlobalStates
-        function onSidebarLeftOpenChanged() {
+        function onIntelligenceOpenChanged() {
             root.showPing = false;
         }
     }

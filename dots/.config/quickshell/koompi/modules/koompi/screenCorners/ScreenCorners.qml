@@ -10,8 +10,6 @@ import Quickshell.Hyprland
 Scope {
     id: screenCorners
     property var actionForCorner: ({
-        [RoundCorner.CornerEnum.TopLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
-        [RoundCorner.CornerEnum.BottomLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
         [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen,
         [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
     })
@@ -107,10 +105,10 @@ Scope {
                     const correctY = (cornerPanelWindow.isTop && mouseArea.mouseY > verticalOffset || cornerPanelWindow.isBottom && mouseArea.mouseY < mouseArea.height - verticalOffset);
                     if (!cornerOpen.clickless && !(cornerOpen.clicklessCornerEnd && correctX && correctY)) return;
                     fired = true;
-                    screenCorners.actionForCorner[cornerPanelWindow.corner]();
+                    screenCorners.actionForCorner[cornerPanelWindow.corner]?.();
                 }
                 onPressed: {
-                    screenCorners.actionForCorner[cornerPanelWindow.corner]();
+                    screenCorners.actionForCorner[cornerPanelWindow.corner]?.();
                 }
                 onScrollDown: {
                     if (!Config.options.sidebar.cornerOpen.valueScroll)
@@ -178,7 +176,9 @@ Scope {
                     id: cornerLoader
                     required property int modelData
                     readonly property bool isBottom: modelData === RoundCorner.CornerEnum.BottomLeft || modelData === RoundCorner.CornerEnum.BottomRight
+                    // a corner with no action still hosts one while scrolling there changes brightness
                     readonly property bool hostsHotCorner: monitorScope.hotCornersLive && Config.options.sidebar.cornerOpen.bottom === isBottom
+                        && (screenCorners.actionForCorner[modelData] !== undefined || Config.options.sidebar.cornerOpen.valueScroll)
                     active: monitorScope.drawsRounding || hostsHotCorner
 
                     component: CornerPanelWindow {

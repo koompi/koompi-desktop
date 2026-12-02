@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # a corner window exists only for a job (fake rounding, hot corner); hot corners work with rounding off;
-# a corner fires on a push and not on a refocus, so a sidebar closed under a resting pointer stays closed
+# a corner fires on a push and not on a refocus, so a sidebar closed under a resting pointer stays closed;
+# a left corner opens nothing, and hosts no hot corner unless scrolling there changes brightness
 # nested Hyprland in headless KWin, probe shell with ScreenCorners and SidebarRight, config.json rewritten per phase
 # the nested compositor has no pointer, so wl_virtual_pointer.py gives it one: hl.dsp.cursor.move sends no events
 # shellcheck disable=SC2016  # the $names in the want_json filters are jq variables
@@ -39,15 +40,16 @@ LUA
 printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/koompi-shelld"
 chmod +x "$WORK/bin/koompi-shelld"
 
-# each phase names all three keys, so none depends on the one before
-cfg() { jq -n --argjson r "$2" --argjson e "$3" --argjson b "$4" \
-    '{windows: {workspaceHelp: false}, appearance: {fakeScreenRounding: $r}, sidebar: {cornerOpen: {enable: $e, bottom: $b}}}' > "$WORK/cfg/$1.json"; }
+# each phase names all four keys, so none depends on the one before
+cfg() { jq -n --argjson r "$2" --argjson e "$3" --argjson b "$4" --argjson v "${5:-true}" \
+    '{windows: {workspaceHelp: false}, appearance: {fakeScreenRounding: $r}, sidebar: {cornerOpen: {enable: $e, bottom: $b, valueScroll: $v}}}' > "$WORK/cfg/$1.json"; }
 cfg p1 0 true false
 cfg p2 0 false false
 cfg p3 1 false false
 cfg p4 1 true true
 cfg p5 0 true true
 cfg p6 2 true false
+cfg p7 0 true false false
 cp "$WORK/cfg/p1.json" "$HOME_DIR/.config/koompi/config.json"
 
 cat > "$WORK/shell/corner_probe.qml" <<'QML'
@@ -62,15 +64,17 @@ import QtQuick
 
 ShellRoot {
     id: root
-    property int leftToggles: 0
+    property int otherToggles: 0
     property int rightToggles: 0
+    // every open flag but the right panel's, found by name so a corner that opens any other surface is caught
+    readonly property var otherFlags: Object.keys(GlobalStates).filter(k => k.endsWith("Open") && typeof GlobalStates[k] === "boolean" && k !== "sidebarRightOpen")
+    Component.onCompleted: root.otherFlags.forEach(k => GlobalStates[k + "Changed"].connect(() => root.otherToggles++))
 
     PanelLoader { component: ScreenCorners {} }
     PanelLoader { component: SidebarRight {} }
 
     Connections {
         target: GlobalStates
-        function onSidebarLeftOpenChanged() { root.leftToggles++; }
         function onSidebarRightOpenChanged() { root.rightToggles++; }
     }
 
@@ -87,13 +91,13 @@ ShellRoot {
             const c = Config.options.sidebar.cornerOpen;
             return `${Appearance.rounding.screenRounding} ${c.cornerRegionWidth} ${c.cornerRegionHeight}`;
         }
+        function flags(): int { return root.otherFlags.length; }
         function sidebars(): string {
-            return `left=${GlobalStates.sidebarLeftOpen ? 1 : 0}/${root.leftToggles} right=${GlobalStates.sidebarRightOpen ? 1 : 0}/${root.rightToggles}`;
+            return `other=${root.otherToggles} right=${GlobalStates.sidebarRightOpen ? 1 : 0}/${root.rightToggles}`;
         }
         function reset(): void {
-            GlobalStates.sidebarLeftOpen = false;
             GlobalStates.sidebarRightOpen = false;
-            root.leftToggles = 0;
+            root.otherToggles = 0;
             root.rightToggles = 0;
         }
         function showWindow(): void {
@@ -156,6 +160,7 @@ fullscreen_state() { hyprctl activewindow -j 2> /dev/null | jq -r '(.fullscreen 
 is_fullscreen() { case "$(fullscreen_state)" in 0 | false | '') return 1 ;; esac; }
 
 note sizes "$(probe sizes)"
+note flags "$(probe flags)"
 read -r _ REGION_W _ <<< "$(probe sizes)"
 
 # wait for a change, then 1 s of quiet
@@ -194,7 +199,7 @@ push() { # tag, left|right, top|bottom
     sleep 0.5
     note "enter.$1" "$(probe sidebars)"
     move "$x" "$y"
-    wait_for_toggle 'left=0/0 right=0/0'
+    wait_for_toggle 'other=0 right=0/0'
     note "push.$1" "$(probe sidebars)"
     note "cursor.$1" "$(hyprctl cursorpos 2> /dev/null)"
 }
@@ -252,6 +257,7 @@ note fullscreen "$(fullscreen_state)"
 await_layers p6.fullscreen
 hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })' > /dev/null 2>&1
 await_layers p6.windowed
+setcfg p7; await_layers p7
 
 kill -0 "$qs_pid" 2> /dev/null && note qs alive || note qs dead
 exec 7>&-
@@ -299,6 +305,7 @@ done
 read -r R RW RH <<< "$(reading sizes)"
 [[ -n ${RH:-} ]] || { dump; die "setup: the probe shell never answered over IPC, so its windows cannot be read"; }
 [[ "$(reading pointer)" -ge 1 ]] 2> /dev/null || { dump; die "setup: the nested compositor has no pointer, so nothing can hover"; }
+[[ "$(reading flags)" -ge 10 ]] 2> /dev/null || { dump; die "setup: the probe found $(reading flags) open flags in GlobalStates, so it cannot tell what a corner opened"; }
 BW=$(( R > RW ? R : RW ))
 BH=$(( R > RH ? R : RH ))
 
@@ -325,26 +332,28 @@ TOP_BOTH='[{x:0,y:0,w:$BW,h:$BH},{x:($W-$BW),y:0,w:$BW,h:$BH},{x:0,y:($H-$R),w:$
 
 check_layers p1 "rounding off, corners on: only the top pair exists, each the size of its region" \
     '[{x:0,y:0,w:$RW,h:$RH},{x:($W-$RW),y:0,w:$RW,h:$RH}]'
-check_eq enter.p1.topright 'left=0/0 right=0/0' "entering the window short of the trigger zone fires nothing"
-check_push p1.topright "a push into the top-right corner opens the right sidebar with the rounding off" 'left=0/0 right=1/1' $((W - 1)) 3
-check_eq jiggle.p1.topright 'left=0/0 right=1/1' "a second move inside the trigger zone leaves the sidebar alone"
-check_eq reopen.p1.closed 'left=0/0 right=0/2 layers=0' "a sidebar closed over IPC with the pointer resting in its corner stays closed"
-check_eq reopen.p1.fresh 'left=0/0 right=1/3 layers=1' "a fresh push opens it again"
-check_eq teleport.p1.topright 'left=0/0 right=0/0' "a pointer that appears in the trigger zone fires nothing"
-check_push p1.topleft "a push into the top-left corner opens the left sidebar with the rounding off" 'left=1/1 right=0/0' 0 3
+check_eq enter.p1.topright 'other=0 right=0/0' "entering the window short of the trigger zone fires nothing"
+check_push p1.topright "a push into the top-right corner opens the right sidebar with the rounding off" 'other=0 right=1/1' $((W - 1)) 3
+check_eq jiggle.p1.topright 'other=0 right=1/1' "a second move inside the trigger zone leaves the sidebar alone"
+check_eq reopen.p1.closed 'other=0 right=0/2 layers=0' "a sidebar closed over IPC with the pointer resting in its corner stays closed"
+check_eq reopen.p1.fresh 'other=0 right=1/3 layers=1' "a fresh push opens it again"
+check_eq teleport.p1.topright 'other=0 right=0/0' "a pointer that appears in the trigger zone fires nothing"
+check_push p1.topleft "a push into the top-left corner opens nothing" 'other=0 right=0/0' 0 3
 check_layers p2 "rounding off, corners off: no corner window" '[]'
 check_layers p3 "rounding always, corners off: four rounding-sized windows" \
     '[{x:0,y:0,w:$R,h:$R},{x:($W-$R),y:0,w:$R,h:$R},{x:0,y:($H-$R),w:$R,h:$R},{x:($W-$R),y:($H-$R),w:$R,h:$R}]'
 check_layers p4 "rounding always, corners at the bottom: the bottom pair grows to hold its region" \
     '[{x:0,y:0,w:$R,h:$R},{x:($W-$R),y:0,w:$R,h:$R},{x:0,y:($H-$BH),w:$BW,h:$BH},{x:($W-$BW),y:($H-$BH),w:$BW,h:$BH}]'
-check_push p4.bottomright "a push into the bottom-right corner opens the right sidebar through a window that also draws the rounding" 'left=0/0 right=1/1' $((W - 1)) $((H - 3))
+check_push p4.bottomright "a push into the bottom-right corner opens the right sidebar through a window that also draws the rounding" 'other=0 right=1/1' $((W - 1)) $((H - 3))
 check_layers p5 "rounding off, corners at the bottom: only the bottom pair exists" \
     '[{x:0,y:($H-$RH),w:$RW,h:$RH},{x:($W-$RW),y:($H-$RH),w:$RW,h:$RH}]'
-check_push p5.bottomleft "a push into the bottom-left corner opens the left sidebar" 'left=1/1 right=0/0' 0 $((H - 3))
+check_push p5.bottomleft "a push into the bottom-left corner opens nothing" 'other=0 right=0/0' 0 $((H - 3))
 check_layers p6 "rounding when not fullscreen, corners on top: the top pair holds both jobs" "$TOP_BOTH"
 case "$(reading fullscreen)" in 0 | false | '') fail "setup: the probe window never went fullscreen" ;; esac
 check_layers p6.fullscreen "a fullscreen window takes every corner window down" '[]'
 check_layers p6.windowed "leaving fullscreen brings them back" "$TOP_BOTH"
+check_layers p7 "corners on, value scroll off: the top-left corner has no job, so only the top-right window exists" \
+    '[{x:($W-$RW),y:0,w:$RW,h:$RH}]'
 if [[ "$(reading qs)" == alive ]]; then echo "ok   probe shell: still running after every window came and went"; else fail "the shell died while corner windows came and went"; fi
 errors="$(grep -E 'screenCorners/.*(TypeError|ReferenceError|Cannot assign|Binding loop|ERROR)|(TypeError|ReferenceError|Cannot assign|Binding loop|ERROR).*screenCorners/' "$WORK/qs.log" 2> /dev/null)"
 if [[ -z "$errors" ]]; then echo "ok   probe shell: no QML errors from the corner windows"; else fail "QML errors from the corner windows:

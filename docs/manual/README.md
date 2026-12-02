@@ -16,7 +16,7 @@ None of them depend on the ones before.
 | [06 Files](06-files.md) | browsing, finding, previewing, signing |
 | [07 Getting online](07-getting-online.md) | Wi-Fi, Bluetooth, and turning a website into a program |
 | [08 Capturing the screen](08-capturing-the-screen.md) | screenshots, text off the screen, recording |
-| [09 The assistant](09-the-assistant.md) | the left panel, its commands, dictation |
+| [09 The assistant](09-the-assistant.md) | the window, its commands, dictation |
 | [10 Updates, and going back](10-updates-and-going-back.md) | `koompi update`, snapshots, rolling back |
 | [11 Settings, and getting help](11-settings-and-help.md) | where every setting is, and what to do when something breaks |
 

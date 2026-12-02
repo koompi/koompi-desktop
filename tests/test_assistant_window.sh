@@ -3,7 +3,9 @@
 # window runs in a probe shell, Hyprland nested in a headless KWin on a private bus and its own runtime dir, real
 # keys through wtype. Nothing reaches the network: the model is a loopback fixture that speaks the OpenAI stream.
 # It checks:
-#   - open: the cursor is in the chat's composer
+#   - Hyprland, with the shipped keybinds.lua, registers Super+A as the assistant and reports no config errors; a
+#     key typed through wtype never reaches a compositor bind, so Super+A's dispatcher, the one the static check pins,
+#     is run the way the cheatsheet runs a row: it opens the window with the cursor in the composer, and closes it
 #   - /help lists the commands; PageUp scrolls the transcript; F1 shows the keys sheet, Escape closes it and the
 #     window stays, Escape again closes the window
 #   - /model opens the picker, Escape closes it and the composer has the cursor again
@@ -13,12 +15,14 @@
 #     in the composer
 #   - a pending command draws its approval card inside the chat's own messages, and Reject answers it: the card
 #     goes and the turn goes on to the model
-# and, statically, that the window's Chat pane is AiChat.qml, its own small chat and model chip are gone, the old
-# sidebar is gone and the island's Ask hands over to the window.
+# and, statically, that the window's Chat pane is AiChat.qml, its own small chat and model chip are gone, nothing
+# outside the waffle family names the old sidebar, Super+A and the bar's star open the window, the waffle family
+# keeps Super+A for its action center, and the island's Ask hands over to the window.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
+HYPR="$REPO_ROOT/dots/.config/hypr"
 WINDOW="$SHELL_ROOT/modules/koompi/intelligence"
 
 failed=0
@@ -32,12 +36,22 @@ grep -q 'StyledTextArea' "$WINDOW/ChatPane.qml" && bad "the window's Chat pane s
 grep -q 'ModelChip' "$WINDOW/IntelligenceContent.qml" && bad "the window's title bar still has a model chip"
 grep -q 'Ai.refreshLitertLmModels()' "$WINDOW/Intelligence.qml" || bad "opening the window does not refresh the local models"
 [[ -e "$SHELL_ROOT/modules/koompi/sidebarLeft" ]] && bad "modules/koompi/sidebarLeft still exists"
+hits="$(grep -rlE 'sidebarLeft|SidebarLeft' "$SHELL_ROOT" | grep -vE '/modules/waffle/|/GlobalStates\.qml$')" \
+    && bad "outside the waffle family, still naming the left sidebar: $hits"
+binds="$(grep -rhE 'hl\.bind\("SUPER \+ A"' "$HYPR")"
+[[ "$binds" == 'hl.bind("SUPER + A", hl.dsp.global("quickshell:intelligenceToggle"), { description = "Shell: Toggle the assistant" })' ]] \
+    || bad "SUPER + A is not bound once to quickshell:intelligenceToggle with its description: '$binds'"
+hits="$(grep -rnE 'sidebarLeft|"SUPER \+ SHIFT \+ I"|"SUPER \+ ALT \+ A"' "$HYPR")" && bad "the Hyprland config still has: $hits"
+grep -q 'GlobalStates.intelligenceOpen = !GlobalStates.intelligenceOpen' "$SHELL_ROOT/modules/koompi/bar/AssistantButton.qml" \
+    || bad "the bar's star does not toggle the window"
+grep -A4 'name: "intelligenceToggle"' "$SHELL_ROOT/modules/waffle/actionCenter/WaffleActionCenter.qml" | grep -q 'root.toggleOpen()' \
+    || bad "the waffle family has no intelligenceToggle, so Super+A opens nothing there"
 ASK="$SHELL_ROOT/modules/koompi/island/pages/ask/AskView.qml"
 grep -q 'IntelligenceContext.openChat()' "$ASK" || bad "the island's Ask does not hand over to the window"
 grep -q 'sidebarLeftOpen' "$ASK" && bad "the island's Ask still opens the left sidebar"
 grep -A4 'function openChat' "$WINDOW/IntelligenceContext.qml" | grep -q 'GlobalStates.intelligenceOpen = true' \
     || bad "IntelligenceContext.openChat() does not open the window"
-(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Ask hands over to the window"
+(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Super+A, the star and Ask open the window; waffle keeps Super+A"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype python3 curl; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }
@@ -53,10 +67,12 @@ mkdir -p "$HOME_DIR/.config/hypr/hyprland" "$HOME_DIR/.config/koompi" "$HOME_DIR
     "$HOME_DIR/.local/share" "$HOME_DIR/.cache" "$WORK/bin" "$WORK/shell"
 echo greeted > "$HOME_DIR/.local/state/quickshell/user/first_run.txt"
 for entry in "$SHELL_ROOT"/*; do ln -s "$entry" "$WORK/shell/$(basename -- "$entry")"; done
+for entry in lib variables.lua keybinds.lua; do ln -s "$HYPR/hyprland/$entry" "$HOME_DIR/.config/hypr/hyprland/$entry"; done
 
 cat > "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
 hl.monitor({ output = "", mode = "1366x768", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
+require("hyprland.keybinds")
 LUA
 
 cat > "$WORK/fake.py" <<'PY'
@@ -202,7 +218,15 @@ if [[ "$model" != fixture-llm ]]; then
 fi
 sleep 1
 
-call intelligence open
+hyprctl binds -j | jq -e 'any(.[]; .description == "Shell: Toggle the assistant" and .modmask == 64 and (.key | ascii_downcase) == "a")' \
+    > /dev/null && note chord registered || note chord missing
+note configerrors "$(hyprctl configerrors 2> /dev/null | grep -c .)"
+wtype -k Shift_R -M logo -k a -m logo
+sleep 1.5
+note wtype_super_a "$(call probe state)"
+call intelligence close
+sleep 1
+hyprctl dispatch 'hl.dsp.global("quickshell:intelligenceToggle")' > /dev/null 2>&1
 sleep 1.5
 note open "$(call probe state) $(call probe focused)"
 
@@ -253,7 +277,9 @@ note reject "$(call probe reject)"
 for _ in $(seq 1 40); do [[ "$(lines "$WORK/requests.jsonl")" -ge 1 ]] && break; sleep 0.25; done
 sleep 1
 note answered "$(call probe pending) $(lines "$WORK/requests.jsonl") $(call probe cards)"
-call intelligence close
+hyprctl dispatch 'hl.dsp.global("quickshell:intelligenceToggle")' > /dev/null 2>&1
+sleep 1
+note super_a_close "$(call probe state)"
 
 kill "$qs_pid" 2> /dev/null
 hyprctl dispatch 'hl.dsp.exit()' > /dev/null 2>&1
@@ -278,7 +304,10 @@ expect() { # $1: reading, $2: wanted, $3: what it proves
 [[ -s "$WORK/readings" ]] || { dump; fail "setup: the probe recorded nothing"; }
 [[ "$(reading model)" == fixture-llm ]] || { dump; fail "setup: the fixture model is not the assistant's model: '$(reading model)'"; }
 echo "ok   setup: the fixture model is the assistant's model"
-expect open "true 0 composer" "the window opens on Chat with the cursor in the composer"
+expect chord "registered" "Hyprland registers Super+A as \"Shell: Toggle the assistant\""
+expect configerrors "0" "the nested Hyprland with keybinds.lua loaded reports no config errors"
+echo "note: Super+A typed through wtype left the window at '$(reading wtype_super_a)'"
+expect open "true 0 composer" "Super+A's dispatcher opens the window on Chat with the cursor in the composer"
 expect help "true" "/help and Enter list the commands in the transcript"
 expect page_up "scrolled" "PageUp scrolls the transcript"
 expect ctrl_page_down "true 1" "Ctrl+PageDown still changes pane"
@@ -297,6 +326,7 @@ expect pend "true" "setup: a message waits for a decision"
 expect card "1 1" "the approval card is drawn once, inside the chat's own messages"
 expect reject "clicked" "the card's Reject button is there"
 expect answered "false 1 0" "Reject answers the card: it goes and the turn goes on to the model"
+expect super_a_close "false 0" "Super+A's dispatcher closes the window again"
 
 plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|module .* is not installed' <<< "$plain")"

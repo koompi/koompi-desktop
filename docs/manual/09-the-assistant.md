@@ -2,11 +2,10 @@
 
 ## Where it is
 
-`Super+A` opens the left-hand panel, or click the KOOMPI star at the top left.
-`Super+A` again puts it away.
+`Super+A` opens the assistant as a window over the desktop, or click the KOOMPI star at the top left.
+`Super+A` or `Escape` puts it away.
 
-`Super+Shift+I` opens the same assistant as a full window when the panel is too narrow for what you are doing.
-`Super+Alt+A` pulls the panel off the edge so it floats.
+`Super+O` asks a quick question in a line under the strip, without leaving your work.
 
 Type a question and press Enter.
 The conversation you were in reopens the next time you log in.
