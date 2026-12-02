@@ -6,23 +6,23 @@ import qs.modules.common.widgets
 
 ContentSection {
     icon: "side_navigation"
-    title: Translation.tr("Sidebars")
+    title: Translation.tr("Right panel")
 
     ConfigSwitch {
         buttonIcon: "memory"
-        text: Translation.tr('Keep right sidebar loaded')
+        text: Translation.tr('Keep the right panel loaded')
         checked: Config.options.sidebar.keepRightSidebarLoaded
         onCheckedChanged: {
             Config.options.sidebar.keepRightSidebarLoaded = checked;
         }
         StyledToolTip {
-            text: Translation.tr("When enabled keeps the content of the right sidebar loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help")
+            text: Translation.tr("When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help")
         }
     }
 
     ContentSubsection {
         title: Translation.tr("Corner open")
-        tooltip: Translation.tr("Allows you to open sidebars by clicking or hovering screen corners regardless of bar position")
+        tooltip: Translation.tr("Open the right panel from a right screen corner, by click or hover, wherever the bar is")
         ConfigRow {
             uniform: true
             ConfigSwitch {
@@ -56,7 +56,7 @@ ContentSection {
                 }
 
                 StyledToolTip {
-                    text: Translation.tr("When the previous option is off and this is on,\nyou can still hover the corner's end to open sidebar,\nand the remaining area can be used for volume/brightness scroll")
+                    text: Translation.tr("When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll")
                 }
             }
             ConfigSpinBox {

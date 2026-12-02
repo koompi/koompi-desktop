@@ -1,12 +1,12 @@
 # shellcheck shell=bash
-# Sourced by sdata/install/setups.sh. The sidebar local model (LiteRT-LM) and the loopback SearXNG behind search_web.
+# Sourced by sdata/install/setups.sh. The assistant's local model (LiteRT-LM) and the loopback SearXNG behind search_web.
 
-# The sidebar's local model runs on LiteRT-LM, which serves an OpenAI-compatible
+# The assistant's local model runs on LiteRT-LM, which serves an OpenAI-compatible
 # API on 127.0.0.1:9379. The CLI and the config land on every install; the 2.6 GB
 # of weights are asked for, because a desktop install has no business pulling
 # that down uninvited. An unattended install (-y, which the ISO's first boot
 # runs) leaves them out rather than taking the yes: it runs on a network nobody
-# has looked at, and the sidebar works on its remote model meanwhile.
+# has looked at, and the assistant works on its remote model meanwhile.
 readonly LOCAL_AI_MODEL_ID=gemma4-e2b
 readonly LOCAL_AI_MODEL_REPO=litert-community/gemma-4-E2B-it-litert-lm
 readonly LOCAL_AI_MODEL_FILE=gemma-4-E2B-it.litertlm
@@ -14,7 +14,7 @@ readonly LOCAL_AI_MODEL_FILE=gemma-4-E2B-it.litertlm
 setup_local_ai() {
     step "Local AI"
     if ! have uv; then
-        warn "uv not found; the sidebar's local model will have nothing to talk to"
+        warn "uv not found; the assistant's local model will have nothing to talk to"
         return 0
     fi
 
@@ -32,9 +32,9 @@ setup_local_ai() {
         if [[ "$ASSUME_YES" == true ]]; then
             info "unattended install: leaving out the 2.6 GB offline model"
         else
-            printf '\n  The sidebar answers offline once a model is on disk.\n'
+            printf '\n  The assistant answers offline once a model is on disk.\n'
             printf '  %s is a 2.6 GB download.\n\n' "$LOCAL_AI_MODEL_ID"
-            confirm "Download it now? (no = the sidebar stays on its remote model)" && fetch=true
+            confirm "Download it now? (no = the assistant stays on its remote model)" && fetch=true
         fi
         if [[ "$fetch" == true ]]; then
             run litert-lm import --from-huggingface-repo "$LOCAL_AI_MODEL_REPO" \
@@ -60,7 +60,7 @@ setup_local_ai_units() {
         return 0
     fi
     # the socket only: litert-lm and its watchdog are pulled in on the first
-    # request and released again once the sidebar has been shut for 5min
+    # request and released again once the assistant has been shut for 5min
     run systemctl --user enable litert-lm.socket
     # an install from before the socket wanted these off
     # graphical-session.target, which pins the engine for the whole session
@@ -68,7 +68,7 @@ setup_local_ai_units() {
     run systemctl --user disable litert-lm.service litert-lm-watchdog.service
 }
 
-# The sidebar's search_web tool. Every free engine blocks a scraper, so the
+# The assistant's search_web tool. Every free engine blocks a scraper, so the
 # lookup goes through a SearXNG of our own on loopback: no API key, and the
 # queries do not leave the machine to a third party.
 readonly SEARXNG_PORT=8888
@@ -78,7 +78,7 @@ setup_local_search() {
     have docker && runtime=docker
     [[ -z "$runtime" ]] && have podman && runtime=podman
     if [[ -z "$runtime" ]]; then
-        warn "no docker or podman; the sidebar can still read URLs but search_web will be dead"
+        warn "no docker or podman; the assistant can still read URLs but search_web will be dead"
         return 0
     fi
 

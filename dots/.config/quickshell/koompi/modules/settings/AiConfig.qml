@@ -6,7 +6,7 @@ import qs.modules.common.widgets
 import qs.modules.settings.ai
 
 /**
- * Settings > AI. Everything the sidebar assistant reads, in the one place a
+ * Settings > AI. Everything the assistant reads, in the one place a
  * person can find it, instead of behind slash commands typed into a chat.
  *
  * Model, endpoint and temperature live in `Persistent.states.ai.*` rather than
@@ -335,7 +335,7 @@ ContentPage {
 
     ContentSection {
         icon: "chat"
-        title: Translation.tr("Sidebar")
+        title: Translation.tr("Chat")
 
         ConfigSwitch {
             buttonIcon: "history"

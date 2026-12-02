@@ -26,7 +26,7 @@ version and battery percentage this prompt hands it.
 
 ## `prompts/*.md` - whole-prompt replacements
 
-What `/prompt` in the sidebar offers. Picking one replaces the composed prompt
+What `/prompt` in the assistant offers. Picking one replaces the composed prompt
 entirely and writes the result into `~/.config/koompi/config.json`, where it then
 shadows everything in `prompts/system/`. Settings > AI says which of the two is
 live and offers the shipped one back.

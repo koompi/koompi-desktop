@@ -19,7 +19,7 @@ if ! command -v qs >/dev/null 2>&1; then
     exit 1
 fi
 
-# Toggle like the sidebars (Super + I opens, Super + I closes); a page
+# Toggle like the panels (Super + I opens, Super + I closes); a page
 # argument opens at that page. Page names match the settings page component
 # filenames, e.g. `koompi-settings bluetooth`.
 if pgrep -f "qs -p $SETTINGS_QML" >/dev/null 2>&1; then
