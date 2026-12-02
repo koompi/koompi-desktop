@@ -128,12 +128,6 @@ ShellRoot {
     Intelligence { id: intelligence }
 
     property var pendingMessage: null
-    function window() {
-        for (let i = 0; i < intelligence.children.length; i++)
-            if (intelligence.children[i]?.contentItem !== undefined) return intelligence.children[i];
-        return null;
-    }
-
     function walk(item, out) {
         if (!item) return;
         out.push(item);
@@ -141,7 +135,7 @@ ShellRoot {
     }
     function items() {
         const out = [];
-        walk(root.window()?.contentItem, out);
+        walk(intelligence.window?.contentItem, out);
         return out;
     }
     function typeOf(item) { return String(item).split(/_QML|\(/)[0]; }

@@ -11,13 +11,14 @@ import Quickshell.Wayland
 // The assistant at full size, on the same thread as the island's Ask; one boolean decides whether it is on screen.
 Scope {
     id: root
+    readonly property var window: panel
 
     // The window outlives an open, the content does not. A window built per open
     // is slow to map and has no surface for Escape to reach while it is still
     // coming up; a content tree kept alive while closed holds five panes, a
     // transcript and a memory list for nothing.
     PanelWindow {
-        id: window
+        id: panel
         visible: GlobalStates.intelligenceOpen
 
         // Opens where the user is looking, resolved on the way in so the surface
@@ -42,7 +43,7 @@ Scope {
             function onIntelligenceOpenChanged() {
                 if (!GlobalStates.intelligenceOpen)
                     return;
-                window.targetScreen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
+                panel.targetScreen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
                 MemoryService.load();
                 // Every open, not once: litert-lm.socket unloads the engine after
                 // 5min idle, so the list and the warm both have to be re-done.

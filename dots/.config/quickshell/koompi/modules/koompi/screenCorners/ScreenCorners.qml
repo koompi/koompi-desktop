@@ -14,6 +14,13 @@ Scope {
         [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
     })
 
+    // `actionForCorner[corner]?.()` never calls the action in this Qt, though it reports no error
+    function fire(corner) {
+        const action = screenCorners.actionForCorner[corner];
+        if (action)
+            action();
+    }
+
     component CornerPanelWindow: PanelWindow {
         id: cornerPanelWindow
         required property int corner
@@ -105,10 +112,10 @@ Scope {
                     const correctY = (cornerPanelWindow.isTop && mouseArea.mouseY > verticalOffset || cornerPanelWindow.isBottom && mouseArea.mouseY < mouseArea.height - verticalOffset);
                     if (!cornerOpen.clickless && !(cornerOpen.clicklessCornerEnd && correctX && correctY)) return;
                     fired = true;
-                    screenCorners.actionForCorner[cornerPanelWindow.corner]?.();
+                    screenCorners.fire(cornerPanelWindow.corner);
                 }
                 onPressed: {
-                    screenCorners.actionForCorner[cornerPanelWindow.corner]?.();
+                    screenCorners.fire(cornerPanelWindow.corner);
                 }
                 onScrollDown: {
                     if (!Config.options.sidebar.cornerOpen.valueScroll)
