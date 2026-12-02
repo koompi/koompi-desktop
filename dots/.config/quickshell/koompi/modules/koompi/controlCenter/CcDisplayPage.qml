@@ -9,8 +9,6 @@ ColumnLayout {
     id: root
     spacing: Appearance.spacing.small
 
-    property var brightnessMonitor: null
-
     CcRow {
         objectName: "cc-nightLightNow"
         icon: "bedtime"
@@ -39,15 +37,6 @@ ColumnLayout {
         value: Config.options.light.night.colorTemperature
         onMoved: Config.options.light.night.colorTemperature = value
         tooltipContent: `${Math.round(value)}K`
-    }
-
-    WindowDialogSlider {
-        Layout.fillWidth: true
-        Layout.leftMargin: Appearance.spacing.small
-        Layout.rightMargin: Appearance.spacing.small
-        text: Translation.tr("Brightness")
-        value: root.brightnessMonitor?.brightness ?? 0
-        onMoved: root.brightnessMonitor?.setBrightness(value)
     }
 
     WindowDialogSlider {

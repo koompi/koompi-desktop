@@ -248,7 +248,6 @@ Item {
         CcPadded {
             CcDisplayPage {
                 anchors.fill: parent
-                brightnessMonitor: root.brightnessMonitor
             }
         }
     }
