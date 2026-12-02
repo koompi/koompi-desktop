@@ -95,8 +95,6 @@ QtObject {
             group: "toggles",
             icon: "notifications_paused",
             keywords: "silent quiet notifications dnd mute toast",
-            // services/Notifications.qml:112 silent, flipped the way the sidebar
-            // switch does at modules/koompi/sidebarRight/notifications/NotificationList.qml:55
             state: () => Notifications.silent ? root.on : root.off,
             execute: () => {
                 Notifications.silent = !Notifications.silent;
