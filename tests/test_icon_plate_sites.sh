@@ -24,7 +24,7 @@ SITES=(
     modules/waffle/startMenu/startPage/StartAppButton.qml
     modules/waffle/startMenu/startPage/AppCategoryGrid.qml
     modules/waffle/startMenu/searchPage/SearchEntryIcon.qml
-    modules/koompi/sidebarRight/volumeMixer/VolumeMixerEntry.qml
+    modules/koompi/overlay/volumeMixer/VolumeMixerEntry.qml
     modules/koompi/regionSelector/TargetRegion.qml
     modules/waffle/polkit/WPolkitContent.qml
 )

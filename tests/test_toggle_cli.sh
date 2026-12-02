@@ -97,12 +97,12 @@ out="$("$TOOL" --help)"; rc=$?
 if (( rc != 0 )) || ! grep -q 'keep-awake|night-light|silent' <<< "$out"; then fail "--help is not exit 0 with usage"; fi
 echo "ok   koompi-toggle: 3 switches x 4 verbs, exit 0/1/2/64 as documented"
 
-# The chords: four binds, each described (the cheatsheet is built from the
+# The chords: three binds, each described (the cheatsheet is built from the
 # description), each naming an IPC function Notifications.qml defines; the
 # loader requires the file right after keybinds.lua.
 count="$(grep -c '^hl.bind(.*notifications \.\. ' "$BINDS")"
-(( count == 4 )) || fail "expected 4 notification hl.bind( in keybinds_shell_extra.lua, found $count"
-(( $(grep -c 'description = "Shell: Notifications - ' "$BINDS") == 4 )) || fail "not every notification bind has a description"
+(( count == 3 )) || fail "expected 3 notification hl.bind( in keybinds_shell_extra.lua, found $count"
+(( $(grep -c 'description = "Shell: Notifications - ' "$BINDS") == 3 )) || fail "not every notification bind has a description"
 while read -r fn; do
     grep -q "function $fn(): string" "$SERVICES/Notifications.qml" \
         || fail "keybinds_shell_extra.lua calls notifications $fn but Notifications.qml has no such IPC function"
@@ -117,7 +117,7 @@ for f in "$BINDS" "$HYPR/hyprland.lua"; do
         echo "skip: no luac, ${f#"$REPO_ROOT"/} not parsed"
     fi
 done
-echo "ok   chords: 4 notification binds described, IPC names match Notifications.qml, loader order right"
+echo "ok   chords: 3 notification binds described, IPC names match Notifications.qml, loader order right"
 
 # The IPC handlers themselves: target names koompi-toggle calls, and a status
 # that returns the literal on/off, as the tool's case table expects.

@@ -2,7 +2,7 @@
 # J02: opening the right panel times the toasts out at once, but a notification
 # only counts as read once the panel has stayed open for a second, so an
 # accidental open and close leaves the unread badge alone. Static: the header
-# shows the date and no longer carries the reload button. Live: the whole shell
+# shows no date (the bar's clock carries it) and no reload button. Live: the whole shell
 # runs in a headless KWin on a private bus, a real notification arrives through
 # notify-send, and the count is read back over the notifications IPC target.
 set -uo pipefail
@@ -13,10 +13,10 @@ CONTENT="$SHELL_ROOT/modules/koompi/sidebarRight/SidebarRightContent.qml"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-grep -q 'DateTime.fullDate' "$CONTENT" || fail "the panel header does not show DateTime.fullDate"
+grep -q 'DateTime\.fullDate' "$CONTENT" && fail "the panel header shows the date again; the bar's clock carries it"
 grep -qE 'DateTime\.uptime|"restart_alt"|hyprctl' "$CONTENT" \
     && fail "the panel header still shows uptime or carries a reload button"
-echo "ok   source: header shows the date, no uptime, no reload button"
+echo "ok   source: header shows no date, no uptime, no reload button"
 
 for tool in kwin_wayland qs dbus-run-session notify-send; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit 0; }
