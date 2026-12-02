@@ -46,7 +46,7 @@ Also written:
 - `~/.koompi-dots-backup/<timestamp>/`: a copy of every file this run will change, made first (`--no-backup` skips it).
 - `~/.local/state/koompi/installed-files`: the manifest `./setup uninstall` removes by. `installed-system-files` is the system equivalent.
 - `~/.local/state/koompi/repo-path`: where `koompi update` finds the checkout.
-- `~/.local/state/koompi/migrations/`: markers for `workspace-app-icons-v1`, `quick-toggles-v1` and every file in `sdata/migrations`.
+- `~/.local/state/koompi/migrations/`: markers for `workspace-app-icons-v1` and every file in `sdata/migrations`.
 - `~/.local/state/koompi/config-defaults.json`: the baseline for the next config merge (written by `update`).
 - `~/.config/koompi/config.json.bak-<timestamp>`: before a defaults merge or a legacy-setting fix.
 - `~/.litert-lm/config.json`, once, with the backend and thread count chosen for this machine.
@@ -93,7 +93,7 @@ Rules and the runner are in `docs/agents/migrations.md`.
 | `1791394815-custom-keybind-descriptions.sh` | rewords shipped lines in the user-owned `~/.config/hypr/custom/keybinds.lua`, exact matches only |
 | `1791425575-session-target-autostart.sh` | gives existing homes the systemd user unit and autostart entries that the sync skips and `/etc/skel` seeds only for new users |
 
-`install_files` also runs two inline one-time config fixes, `migrate_workspace_app_icons` and `migrate_quick_toggles`, each guarded by a marker under `~/.local/state/koompi/migrations/`.
+`install_files` also runs one inline one-time config fix, `migrate_workspace_app_icons`, guarded by a marker under `~/.local/state/koompi/migrations/`.
 
 ## Update and uninstall
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # An install into a running session left that session on the old files: Quickshell
-# holds its QML and its config in memory, so migrate_quick_toggles rewrote
-# config.json and the screen kept showing the old toggles. The install path has to
+# holds its QML and its config in memory, so an install-time fix rewrote
+# config.json and the screen kept showing the old values. The install path has to
 # restart the shell the way the update path always has, and the closing message
 # must not keep claiming `hyprctl reload` covers it.
 set -uo pipefail
