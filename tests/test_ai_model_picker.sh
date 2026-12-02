@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# J45: the model is switched inside the sidebar. The composer chip and the
+# J45: the model is switched inside the chat. The composer chip and the
 # status-bar name open ModelPicker.qml instead of the Settings window, the
 # no-key button puts `/key ` in the composer, `/key` takes the whole line and
 # `/model` alone opens the picker. The static half reads the sources; the probe
@@ -17,15 +17,15 @@ PICKER="$CHAT/composer/ModelPicker.qml"
 COMMANDS="$CHAT/ChatCommands.qml"
 TRANSCRIPT="$CHAT/ChatTranscript.qml"
 AICHAT="$CHAT/AiChat.qml"
-CHIP="$SHELL_ROOT/modules/koompi/intelligence/ModelChip.qml"
+PANE="$SHELL_ROOT/modules/koompi/intelligence/ChatPane.qml"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT" "$CHIP"; do
+for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT" "$PANE"; do
     [[ -f "$f" ]] || fail "missing $f"
 done
 
-# The two entry points open the picker; neither leaves the sidebar.
+# The two entry points open the picker; neither leaves the chat.
 grep -q 'settingsRequested' "$COMPOSER" && fail "ChatComposer.qml still calls settingsRequested"
 grep -q 'settingsRequested' "$STATUSBAR" && fail "ChatStatusBar.qml still calls settingsRequested"
 grep -q 'onClickedAction: () => root.modelPickerShown = !root.modelPickerShown' "$COMPOSER" \
@@ -73,21 +73,17 @@ grep -q 'Accessible.role: Accessible.ListItem' "$PICKER" || fail "ModelPicker.qm
 grep -q 'Accessible.selected: row.selected' "$PICKER" || fail "ModelPicker.qml rows do not report Accessible.selected"
 grep -q 'onHoveredChanged' "$PICKER" && fail "ModelPicker.qml still selects from hovered, which the list scrolling under a resting pointer flips"
 grep -q 'onPositionChanged: mouse => root.noteHover(row.index' "$PICKER" || fail "ModelPicker.qml rows do not select from pointer movement"
-for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT" "$CHIP"; do
+for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT"; do
     lines="$(wc -l < "$f")"
     (( lines <= 400 )) || fail "$(basename -- "$f") is $lines lines, cap is 400"
 done
-# The Intelligence window's composer runs no /model, so its chip is the way to switch
-# there; and the picker's last row leads to Settings > AI, where a cloud model is added.
+# The Intelligence window's Chat pane is AiChat.qml, so it switches through the same picker;
+# and the picker's last row leads to Settings > AI, where a cloud model is added.
 grep -q 'signal providersRequested()' "$PICKER" || fail "ModelPicker.qml has no providersRequested signal"
 grep -q 'onClicked: root.providersRequested()' "$PICKER" || fail "the picker's add-a-provider row does not emit providersRequested"
-for f in "$AICHAT" "$CHIP"; do
-    grep -q 'SettingsPages.openNamed("ai")' "$f" || fail "$(basename -- "$f") does not open Settings > AI for providersRequested"
-done
-grep -q 'ModelPicker {' "$CHIP" || fail "ModelChip.qml does not open the model picker"
-grep -q 'Ai.setModel(id)' "$CHIP" || fail "ModelChip.qml does not wire picked to Ai.setModel"
-grep -q 'onClicked: pickerPopup' "$CHIP" || fail "a click on ModelChip does not open its picker"
-echo "ok   static: the Intelligence chip opens the picker; its add-a-provider row opens Settings > AI from both surfaces"
+grep -q 'SettingsPages.openNamed("ai")' "$AICHAT" || fail "AiChat.qml does not open Settings > AI for providersRequested"
+grep -q '^    AiChat {' "$PANE" || fail "the Intelligence window's Chat pane does not host AiChat.qml, so it has no model picker"
+echo "ok   static: the window's Chat pane reaches the picker through AiChat.qml; its add-a-provider row opens Settings > AI"
 echo "ok   static: picker takes models, reports picked, knows no Ai, seeds without onVisibleChanged, has list roles; every touched file under 400 lines"
 
 # /usr/bin/qmllint is Qt 5 and rejects list<var> and pragma ComponentBehavior
@@ -95,7 +91,7 @@ QMLLINT=/usr/lib/qt6/bin/qmllint
 if [[ -x "$QMLLINT" ]]; then
     LINT="$(mktemp -d)"
     ln -s "$SHELL_ROOT" "$LINT/qs"
-    for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT" "$CHIP"; do
+    for f in "$COMPOSER" "$STATUSBAR" "$PICKER" "$COMMANDS" "$TRANSCRIPT" "$AICHAT" "$PANE"; do
         out="$("$QMLLINT" -I "$LINT" -I /usr/lib/qt6/qml "$f" 2>&1)" \
             || { echo "$out" | head -20 >&2; fail "qmllint rejects $(basename -- "$f")"; }
         grep -qE '^Error' <<< "$out" && { echo "$out" | grep -A3 '^Error' >&2; fail "qmllint error in $(basename -- "$f")"; }

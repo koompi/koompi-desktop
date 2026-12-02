@@ -8,11 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 
-/**
- * The assistant at full size. One engine with the sidebar - every service it
- * touches is the same singleton the sidebar drives - and one boolean deciding
- * whether it is on screen.
- */
+// The assistant at full size, on the same thread as the island's Ask; one boolean decides whether it is on screen.
 Scope {
     id: root
 
@@ -48,6 +44,9 @@ Scope {
                     return;
                 window.targetScreen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
                 MemoryService.load();
+                // Every open, not once: litert-lm.socket unloads the engine after
+                // 5min idle, so the list and the warm both have to be re-done.
+                Ai.refreshLitertLmModels();
             }
         }
 

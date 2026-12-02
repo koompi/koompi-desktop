@@ -187,7 +187,7 @@ ColumnLayout {
                         if (event.key === Qt.Key_Tab && suggestions.visible) {
                             suggestions.acceptSelectedWord();
                             event.accepted = true;
-                        } else if (event.key === Qt.Key_Tab) {
+                        } else if (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ControlModifier)) {
                             // A TextArea consumes Tab, so the focus chain has to be
                             // walked by hand or the composer is a keyboard trap.
                             root.transcriptFocusRequested();

@@ -17,6 +17,9 @@ Item {
     // Forwarded to every AiMessage; the composer this transcript pairs with.
     property var messageInputField: null
     property bool stallDetected: false
+    // A rebuilt transcript resumes here on its first fill; -1 follows the newest message.
+    property real resumeY: -1
+    readonly property real place: messageListView.atYEnd ? -1 : messageListView.contentY
 
     signal starterChosen(string text)
     signal modelPickerRequested()
@@ -144,7 +147,13 @@ Item {
         property int lastResponseLength: 0
         // A new message (user or AI) always jumps the view to the newest one,
         // so the user never has to scroll down to see the latest chat.
-        onCountChanged: Qt.callLater(positionViewAtEnd)
+        onCountChanged: Qt.callLater(() => {
+            if (root.resumeY >= 0)
+                contentY = root.resumeY;
+            else
+                positionViewAtEnd();
+            root.resumeY = -1;
+        })
         // While a response streams in, keep the bottom pinned — but only if the
         // user is already at the bottom, so scrolling up to read isn't yanked back.
         onContentHeightChanged: {

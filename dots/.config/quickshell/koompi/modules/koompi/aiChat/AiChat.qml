@@ -13,6 +13,7 @@ Item {
     id: root
     property real padding: 4
     property string commandPrefix: "/"
+    readonly property ChatTranscript transcriptItem: transcript
 
     onFocusChanged: focus => {
         if (focus) {
