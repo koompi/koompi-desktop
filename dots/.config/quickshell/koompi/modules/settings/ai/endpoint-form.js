@@ -108,18 +108,30 @@ function entryFrom(form, previous) {
     return entry;
 }
 
-// a model used through the ChatGPT plan: the Responses API with the sign-in's bearer
-function planEntry(modelId) {
+// a model used through the ChatGPT plan: the Responses API with the sign-in's bearer;
+// `name` is the plan list's display name, the id when there is none
+function planEntry(modelId, name) {
     const id = `${modelId ?? ""}`.trim();
+    const label = `${name ?? ""}`.trim();
     return {
         "model": id,
-        "name": id,
+        "name": label.length > 0 ? label : id,
         "endpoint": chatgptEndpoint,
         "api_format": "responses",
         "auth": "chatgpt",
         "requires_key": false,
         "icon": "openai-symbolic",
     };
+}
+
+// the list with one plan entry, for `modelId`, where the first plan entry was; every
+// other plan entry goes and every other entry stays as it was
+function withPlanModel(entries, modelId, name) {
+    const list = entries ?? [];
+    const first = list.findIndex(isPlan);
+    const kept = list.filter(entry => !isPlan(entry));
+    kept.splice(first >= 0 ? first : kept.length, 0, planEntry(modelId, name));
+    return kept;
 }
 
 // the list with `entry` at `index` (-1 appends); never mutates `entries`

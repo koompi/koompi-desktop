@@ -175,6 +175,7 @@ Singleton {
                 property int requestTimeoutSec: 180 // curl --max-time and the shell's own deadline; floored at 10
                 property bool restoreSession: true // reopen the last conversation at login
                 property bool debugCommands: false // show the developer slash commands in the composer
+                property string planModel: "" // the ChatGPT plan model picked in Settings, its slug; "" when none
                 property list<var> extraModels: [ // schema in docs/agents/ai.md; each entry is a /model id
                     {
                         "api_format": "openai", // "openai", "gemini" or "mistral"; most endpoints speak openai

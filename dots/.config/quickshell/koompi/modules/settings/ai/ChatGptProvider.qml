@@ -7,10 +7,12 @@ import qs.modules.common.widgets
 import "endpoint-form.js" as Form
 
 /**
- * The ChatGPT plan: "Continue with ChatGPT" while signed out, who is signed in,
- * Manage usage and Sign out while signed in, and the models used through the plan
- * (`ai.extraModels` entries with `auth: "chatgpt"`). The sign-in itself is
- * ChatGptAccount, which runs scripts/ai/chatgpt_auth.py.
+ * The ChatGPT plan: "Continue with ChatGPT" while signed out; who is signed in,
+ * Manage usage and Sign out while signed in; and the model the chat uses through
+ * the plan, picked from the plan's own list (ChatGptAccount.models). A pick is
+ * `ai.planModel` (the slug) and the one `ai.extraModels` entry with
+ * `auth: "chatgpt"`; a model id typed by hand is the fallback when the list can't
+ * be read. The sign-in itself is ChatGptAccount, which runs scripts/ai/chatgpt_auth.py.
  */
 ColumnLayout {
     id: root
@@ -19,25 +21,88 @@ ColumnLayout {
     readonly property var planModels: root.entries
         .map((entry, index) => ({ "entry": entry, "index": index }))
         .filter(row => Form.isPlan(row.entry))
+    // the slug picked, lower-cased; until one is, the plan entry typed by hand before the list
+    readonly property string picked: {
+        const chosen = `${Config.options.ai.planModel ?? ""}`.trim();
+        if (chosen.length > 0) return chosen.toLowerCase();
+        return root.planModels.length > 0 ? Form.idOf(root.planModels[0].entry) : "";
+    }
     property string addProblem: ""
 
     readonly property string state: ChatGptAccount.signingIn ? "signing-in"
         : !ChatGptAccount.known ? "unknown"
         : ChatGptAccount.signedIn ? "signed-in" : "signed-out"
+    // the model part: "" nothing to pick from, "loading", "list", or "failed" (the typed id then)
+    readonly property string listState: root.state !== "signed-in" || !ChatGptAccount.planUsage ? ""
+        : ChatGptAccount.models.length > 0 ? "list"
+        : ChatGptAccount.modelsKnown || ChatGptAccount.modelsProblem.length > 0 ? "failed"
+        : "loading"
+    readonly property var offered: ChatGptAccount.models.map(model => Form.idOf({ "model": model.slug }))
+    // the plan entries the list on screen does not hold, each with Remove
+    readonly property var otherPlanModels: root.planModels
+        .filter(row => root.listState !== "list" || root.offered.indexOf(Form.idOf(row.entry)) < 0)
+    readonly property bool windowShown: root.Window.visibility !== Window.Hidden
+    readonly property bool noteOnScreen: note.visible && root.windowShown
 
     Layout.fillWidth: true
     spacing: 6
 
-    function addModel(text: string) {
-        const id = text.trim().toLowerCase();
-        if (id.length === 0) return false;
-        if (id === "remote" || id === "local" || root.entries.some(entry => Form.idOf(entry) === id)) {
+    // the chat's plan model becomes `slug`: one plan entry, every other entry as it was
+    function pick(slug: string, name: string): bool {
+        const id = slug.trim();
+        const key = id.toLowerCase();
+        if (key.length === 0) return false;
+        if (key === "remote" || key === "local" || root.entries.some(entry => !Form.isPlan(entry) && Form.idOf(entry) === key)) {
             root.addProblem = Translation.tr("That model is already in the list.");
             return false;
         }
         root.addProblem = "";
-        Config.options.ai.extraModels = Form.replaced(root.entries, -1, Form.planEntry(text));
+        Config.options.ai.planModel = id;
+        Config.options.ai.extraModels = Form.withPlanModel(root.entries, id, name);
         return true;
+    }
+
+    function removePlanModel(index: int) {
+        if (Form.idOf(root.entries[index]) === `${Config.options.ai.planModel ?? ""}`.trim().toLowerCase())
+            Config.options.ai.planModel = "";
+        Config.options.ai.extraModels = Form.removed(root.entries, index);
+    }
+
+    onListStateChanged: modelFade.restart()
+    onWindowShownChanged: if (root.windowShown) ChatGptAccount.refreshModels()
+    onNoteOnScreenChanged: if (root.noteOnScreen) Persistent.states.ai.planNoteShown = true
+    Component.onCompleted: {
+        ChatGptAccount.refreshModels();
+        if (root.noteOnScreen) Persistent.states.ai.planNoteShown = true;
+    }
+
+    // a new state fades in as one; the note leaves on its own fade
+    NumberAnimation {
+        id: modelFade
+        target: modelArea
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Appearance.animation.elementMoveFast.duration
+        easing.type: Appearance.animation.elementMoveFast.type
+        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+    }
+    SequentialAnimation {
+        id: noteLeave
+        NumberAnimation {
+            target: note
+            property: "opacity"
+            to: 0
+            duration: Appearance.animation.elementMoveFast.duration
+            easing.type: Appearance.animation.elementMoveFast.type
+            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+        }
+        ScriptAction {
+            script: {
+                ChatGptAccount.dismissNote();
+                note.opacity = 1;
+            }
+        }
     }
 
     ProviderRow {
@@ -97,8 +162,8 @@ ColumnLayout {
             onClicked: ChatGptAccount.cancelSignIn()
         }
         RippleButtonWithIcon {
-            // hidden until the destination is known; see ChatGptAccount.manageUsageUrl
-            visible: root.state === "signed-in" && ChatGptAccount.manageUsageUrl.length > 0
+            objectName: "manageUsage"
+            visible: root.state === "signed-in"
             materialIcon: "data_usage"
             mainText: Translation.tr("Manage usage")
             onClicked: Qt.openUrlExternally(ChatGptAccount.manageUsageUrl)
@@ -113,25 +178,112 @@ ColumnLayout {
         }
     }
 
-    // the models the plan answers with; picking one in the chat says "Using ChatGPT plan"
+    // the model the chat uses with the plan; picking it in the chat says "Using ChatGPT plan"
     ColumnLayout {
+        id: modelArea
+        objectName: "planModelArea"
         Layout.fillWidth: true
         Layout.leftMargin: 34
-        visible: root.state === "signed-in" || root.planModels.length > 0
+        visible: root.listState !== "" || root.planModels.length > 0
         spacing: 2
 
-        StyledText {
+        // developers.openai.com/siwc/ui-ux-guidelines: the first sign-in only, one action
+        NoticeBox {
+            id: note
+            objectName: "planNote"
             Layout.fillWidth: true
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
-            wrapMode: Text.Wrap
-            text: root.planModels.length === 0
-                ? Translation.tr("Add a model to use it in the chat.")
-                : Translation.tr("Models in the chat's model list:")
+            Layout.bottomMargin: 4
+            visible: root.listState !== "" && ChatGptAccount.noteDue
+            text: `<b>${Translation.tr("You're using your ChatGPT plan")}</b><br>`
+                + Translation.tr("Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.")
+            RippleButtonWithIcon {
+                objectName: "planNoteOk"
+                enabled: !noteLeave.running
+                materialIcon: "check"
+                mainText: Translation.tr("Got it")
+                onClicked: noteLeave.restart()
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.listState !== ""
+            StyledText {
+                objectName: "planModelLine"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.listState === "failed" ? Appearance.colors.colError : Appearance.colors.colSubtext
+                text: root.listState === "loading" ? Translation.tr("Reading your plan's models…")
+                    : root.listState === "list" ? Translation.tr("Pick the model the chat uses with your plan.")
+                    : ChatGptAccount.modelsProblem.length > 0 ? ChatGptAccount.modelsProblem
+                    : Translation.tr("Your plan lists no models to pick from.")
+            }
+            RippleButtonWithIcon {
+                objectName: "planModelsRetry"
+                visible: root.listState === "failed"
+                enabled: !ChatGptAccount.modelsLoading
+                materialIcon: "refresh"
+                mainText: Translation.tr("Try again")
+                onClicked: ChatGptAccount.refreshModels()
+            }
         }
 
         Repeater {
-            model: root.planModels
+            model: root.listState === "list" ? ChatGptAccount.models : []
+            delegate: StyledRadioButton {
+                id: option
+                required property var modelData
+                objectName: `planModel:${option.modelData.slug}`
+                Layout.fillWidth: true
+                // the binding below says which is picked; a click asks, it does not toggle
+                checkable: false
+                checked: Form.idOf({ "model": option.modelData.slug }) === root.picked
+                description: option.modelData.name
+                Accessible.name: option.modelData.name
+                onClicked: root.pick(option.modelData.slug, option.modelData.name)
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.listState === "failed"
+            MaterialTextField {
+                id: planModelField
+                objectName: "planModelField"
+                Layout.fillWidth: true
+                placeholderText: Translation.tr("Model id")
+                onAccepted: if (root.pick(text, "")) text = ""
+                onTextChanged: root.addProblem = ""
+            }
+            RippleButtonWithIcon {
+                objectName: "planModelUse"
+                enabled: planModelField.text.trim().length > 0
+                materialIcon: "check"
+                mainText: Translation.tr("Use")
+                onClicked: if (root.pick(planModelField.text, "")) planModelField.text = ""
+            }
+        }
+        StyledText {
+            Layout.fillWidth: true
+            visible: root.addProblem.length > 0
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colError
+            text: root.addProblem
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            Layout.topMargin: root.listState === "" ? 0 : 6
+            visible: root.otherPlanModels.length > 0
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: root.listState === "list" ? Translation.tr("Not in your plan's list now:") : Translation.tr("Models in the chat's model list:")
+        }
+        Repeater {
+            model: root.otherPlanModels
             delegate: RowLayout {
                 id: planRow
                 required property var modelData
@@ -144,37 +296,12 @@ ColumnLayout {
                     text: `${planRow.modelData.entry.model}`
                 }
                 RippleButtonWithIcon {
+                    objectName: `removePlanModel:${planRow.modelData.entry.model}`
                     materialIcon: "delete"
                     mainText: Translation.tr("Remove")
-                    onClicked: Config.options.ai.extraModels = Form.removed(root.entries, planRow.modelData.index)
+                    onClicked: root.removePlanModel(planRow.modelData.index)
                 }
             }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            visible: root.state === "signed-in"
-            MaterialTextField {
-                id: planModelField
-                objectName: "planModelField"
-                Layout.fillWidth: true
-                placeholderText: Translation.tr("Model id")
-                onAccepted: if (root.addModel(text)) text = ""
-                onTextChanged: root.addProblem = ""
-            }
-            RippleButtonWithIcon {
-                enabled: planModelField.text.trim().length > 0
-                materialIcon: "add"
-                mainText: Translation.tr("Add")
-                onClicked: if (root.addModel(planModelField.text)) planModelField.text = ""
-            }
-        }
-        StyledText {
-            Layout.fillWidth: true
-            visible: root.addProblem.length > 0
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colError
-            text: root.addProblem
         }
     }
 }

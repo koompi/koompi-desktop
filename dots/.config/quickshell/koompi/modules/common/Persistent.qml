@@ -69,6 +69,7 @@ Singleton {
                 property string remoteFormat: ""
                 property string localModel: "gemma4-e2b"
                 property string localEndpoint: "http://127.0.0.1:9379/v1/chat/completions"
+                property bool planNoteShown: false // the first-sign-in ChatGPT plan note was shown
             }
 
             property JsonObject cheatsheet: JsonObject {
