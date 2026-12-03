@@ -128,8 +128,9 @@ Singleton {
         NotifTimer {}
     }
 
+    // a transient notice bypasses persistence (freedesktop spec): restored, it would lose its hints and outlive its sender
     function stringifyList(list) {
-        return JSON.stringify(list.map((notif) => notifToJSON(notif)), null, 2);
+        return JSON.stringify(list.filter((notif) => !notif.isTransient).map((notif) => notifToJSON(notif)), null, 2);
     }
     onListChanged: {
         // Update latest time for each app

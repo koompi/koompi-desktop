@@ -165,6 +165,11 @@ ShellRoot {
                 probe.life("4% on battery");
                 probe.check("critical sends one low and one critical notice", probe.lows().length === 1 && probe.criticals().length === 1,
                     "low=" + probe.lows().length + " critical=" + probe.criticals().length);
+                // restored after a restart a notice has no tag left to withdraw it by, so the transient ones are not saved
+                const saved = JSON.parse(Notifications.stringifyList(Notifications.list));
+                probe.check("the saved list keeps the other app's notice and none of the battery's own",
+                    saved.some(n => n.appName === "Other") && !saved.some(n => n.appName === "Shell"),
+                    "saved=" + saved.map(n => n.appName + ":" + n.summary).join(", "));
                 probe.charge("plugged-critical");
                 break;
             case 7:
