@@ -98,6 +98,7 @@ With `policies.ai == 2` only the first is listed.
   - A config from before the list, with a plan entry typed by id and no `ai.planModel`, keeps working. The entry stays in the chat's list. The page shows it as picked when the plan lists that id, and apart otherwise. Nothing is written until the user picks.
   - What is confirmed: `developers.openai.com/siwc/token-sharing-open-source/models-and-inference` (read 2026-12-03, signed out) gives the endpoint, the bearer, the `models` array, `visibility: "list"`, `display_name` to show, `slug` to send as the model, and a new read when the account changes. `developers.openai.com/siwc/ui-ux-guidelines` gives the Manage usage URL and the first-sign-in note with one action.
   - What is a guess until a real sign-in: whether the list pages (no paging is followed); the statuses `/models` answers with beyond 200 and 401 (all others are exit 1); `visibility` values other than `"list"`; whether `display_name` is always there (the slug stands in).
+  - Once a plan model is picked, the switch "Use ChatGPT when online" turns Automatic on and off (below). On stores `ai.model = "auto"`, off stores `"local"`. Under it: "Questions, and the memory sent with them, go to OpenAI when you're online." The first plan model picked turns it on; a later pick leaves it as it is. `auto` cannot be typed as a model id.
 - **The engine, without the engine.** `modules/` may not import `qs.services.ai`, and Settings does not start `Ai`. `services/AiProviders.qml` holds a `KeyGate` of its own and forwards `ready`, `has`, `store`, `forget` and `isLocal` (`endpoints.js`), so KeyGate is still the one reader and writer of keys.
 - **API keys.** `ApiKeyProviders.qml` lists one row per key id of `ModelRegistry.providers`; `tests/test_ai_providers.sh` keeps the two in step.
   - Keys go through `KeyGate.storeKey` / `forgetKey`, never before the keyring has loaded, because `secret-tool store` replaces the whole item.
@@ -106,6 +107,30 @@ With `policies.ai == 2` only the first is listed.
   - A base URL gains `/chat/completions` or `/responses`.
   - An edit keeps the keys the form does not show.
   - A new entry that needs a key gets `key_id: "custom:<host>"`. An edited entry keeps its id, so a stored key is not orphaned.
+
+## Automatic
+
+`services/ai/AutoRoute.qml`, `Ai.autoRoute`. `Persistent.states.ai.model == "auto"` sends to the ChatGPT plan model when that can answer and to the model on this computer (`local`) otherwise. Any other stored model is never rerouted.
+
+- **Offered.** Only once a plan model is picked: `ai.planModel`, else the first `auth: "chatgpt"` entry from before the list. Then `Ai.models` and `Ai.modelList` list `auto` first, and the picker shows Automatic as the first row. With none, there is no row and `/model auto` says "No plan model picked".
+- **The route**, first reason wins:
+  1. no plan model: "No plan model picked"
+  2. not online, which is `Network.linked && !Network.captivePortal`: "Offline". `Network.connected` is a plain-HTTP fetch and reads "limited" wherever port 80 is blocked, so it is not used.
+  3. not signed in with plan usage (`ChatGptAccount.signedIn && planUsage`): "Not signed in to ChatGPT"
+  4. held after a used-up limit: "Plan limit reached"
+  5. otherwise the plan.
+- **Shown.** The picker row says "Using ChatGPT plan" or "On this computer · <reason>". The status bar shows the model the next message goes to, with the same line. On a change the icon, the name and the line fade out and back in on `elementMoveFast`, split in two halves, and swap at the dip.
+- **Taken at send.** `ModelRegistry.currentModelId` answers with `autoRoute.effectiveId`, never `auto`, so the request, the window, `/model` and Ask all see a real model. `Requester.sendUserMessage` calls `take()`, which fixes the route for the turn. Tool rounds stay on it, so a link that drops mid-answer changes nothing until the next message. A retry with no turn held takes a route afresh (`begin()`).
+- **Falls back once.** Only the first plan request of a turn, failing before any text, with one of:
+  - `chatgpt_auth_5`, OpenAI unreachable
+  - a transport failure (curl status `000`)
+  - `usage_limit*` or `usage_not_included`; on a plan entry also `*quota*`, `rate_limit_exceeded` or a 429
+
+  Then the failed answer is dropped, one line is added ("Couldn't reach ChatGPT. Answered on this computer." or "Your ChatGPT plan's limit is used up for now. Answered on this computer."), and the same question goes to `local`. `chatgpt_auth_3` and `_4` (no plan usage, sign in again) never fall back: the user has to act, and the error stays.
+- **The hold.** A limit holds the plan until the reset the error names (`resets_in_seconds`, `resets_at`, `Retry-After`), else for 15 minutes. It lives in memory only: a restart tries the plan again. Unreachable sets no hold.
+- **How a fallback is seen.** `request-errors.js` `explain()` records `lastFailure` (the kind from `fallbackKind`, the reset seconds) and `render()` its text. `Requester.markDone` asks `claims(message)`, true only when the message's text is that rendered error. `settle()` in `onExited` then removes the message and sends again.
+- **The thread** is one list whichever route answered. Each strategy builds its own body from it, so a Responses turn with a tool call, then a chat-completions turn, then a Responses turn are each valid. Interface lines are never sent.
+- `tests/test_ai_auto_route.sh` runs it all in a network namespace with only loopback, against a fake server on 127.0.0.1, with stand-in credentials.
 
 ## Request errors in plain words
 
