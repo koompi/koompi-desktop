@@ -10,16 +10,25 @@ The founder asked for four things on 2026-12-03:
 3. "For the Ask I would like to update the provider when online to use ChatGPT as the provider, authentication subscription."
 4. "See how we can improve our UI", and later: "make sure the animation must be smooth when switching".
 
+And, after wave 1 was built:
+
+5. "A small button with the bottom half of the KOOMPI logo that indicates the dropdown island, so users can click or use the shortcut."
+6. "Make the right sidebar UI design, especially [its] clean background, like the island. Compare the two." Asked how, the founder picked "follow the bar".
+7. Of the tray icons: "these icons on the top bar are very confusing. Fix it or remove it."
+
 QML paths are relative to `dots/.config/quickshell/koompi/` unless they start with `dots/`, `docs/`, `tests/` or `~`.
 
 ## 1. Decision in short
 
 - **One rule.** A surface that touches the bar is cut from the bar. A surface that floats clear of it keeps the theme.
   - Touching: the attached island (open and peek), the bar's menus (already done), Kiri's dictation pill.
-  - Floating: the right panel, notification popups, the detached island card, the Intelligence window.
+  - Floating: notification popups, the detached island card, the Intelligence window.
+  - The right panel floats but follows the bar too, by the founder's choice (section 5).
 - The bar's colour set gains an accent and an error pair, fades as one when the bar changes, and is published per screen so other windows can read it.
 - The island fills with the bar's glass and paints with the bar's colours. Detached it stays a theme card and morphs between the two.
-- The right panel's colours stay as they are (lead's default; the founder can overrule after seeing the island fixed).
+- At rest, the attached island shows a small tab under the bar's centre: the lower half of the KOOMPI star. A click opens the island as `Super+M` does (section 4).
+- The right panel takes the bar's surface and colours like the island: one flat fill, neutral text, the accent only where something is on, and room for notifications (job H, after B).
+- The tray becomes one button whose list names each app in its own colours; pinned apps stay on the bar (job I).
 - Kiri's pill takes the bar's surface from a small runtime file. Solid in the bar's tone first; glass is a second step, verified on its own. Blocked until the founder commits their Kiri work.
 - The assistant gets one new model choice, **Automatic**, for Ask and the Intelligence window alike: the founder's picked ChatGPT plan model when online and signed in, otherwise the model on this computer, and it says why when it fell back.
 - No ChatGPT model is hard-coded. After sign-in the plan's models are listed and the founder picks.
@@ -80,13 +89,22 @@ A singleton, `services/BarSurface.qml`: each bar window registers under its scre
 - **Every text and icon sets a colour.** `StyledText` defaults to `m3onBackground` (`modules/common/widgets/StyledText.qml:21`); on flipped glass an unset one is light on light. Shared widgets the island uses take a colour passed in.
 - **Attached to detached is a morph**, not a swap: fillet to zero, the offset to the gap, the top corners to the card's radius, the fill from the bar's surface to `colLayer0`, the border and shadow fading in. One shape draws both.
 - **The error peek** keeps its red plate.
+- **The tab.** At rest the island draws nothing today; only its chips and `Super+M` lead to it. Attached, it now rests as a small plate under the bar's centre in the island's own fill, joined with the island's fillets, holding the lower half of the KOOMPI star in `fg`, so the star reads as tucked behind the bar. A click toggles the island; the tooltip names the shortcut from the bind; hover does not open it. Opening grows the tab into the island in the one morphing shape, and a peek grows from it and returns to it. The input region at rest is the tab alone. No tab when the island is not attached; a bottom bar shows the upper half. `island.tab`, on by default, turns it off.
+- **`BarCutFill`.** The attached fill is one component (`modules/koompi/bar/BarCutFill.qml`): a screen and a band in, the colour and the scheme out. The right panel uses it (job H).
 
 Trade-offs accepted: a step in tint at the bar's lower edge when the band below is busier than the strip (the menus have the same; fade it over the fillet if it shows); album art and lyrics on light glass in dark mode over a bright wallpaper.
 
-## 5. The right panel: unchanged
+## 5. The right panel follows the bar (job H)
 
-It does not touch the bar. Its tone would be decided by a 6% strip of wallpaper it does not sit on, and in dark mode a light 400 by 1150 panel beside dark windows is a glare slab. It uses more than thirty theme tokens through shared sliders, switches and notification rows; `BarScheme` is sixteen. Flipping it is a second palette, which is a light mode for the shell, and would be planned as that.
-Job H (room for notifications, cut labels) is written and parked.
+The planner's default was to leave the panel's colours: it floats, and a light 400 by 1150 panel beside dark windows is a glare slab. The founder compared the two in a screenshot (the island one flat surface; the panel a translucent wash with a lilac outline, six full-accent tiles, two cut labels and squeezed notifications) and picked "follow the bar".
+
+- **Fill.** `BarCutFill` with the panel's band: the bar's glass at the band's tint, or the bar's solid surface. No `colLayer0` wash. A layer rule for `quickshell:sidebarRight` at `ignore_alpha 0.2`, so the glass blurs as the bar's does.
+- **Colours.** The bar's scheme through the registry, the theme's tokens when that screen has no bar. Shared widgets the panel draws through (notification rows, slider, dialog buttons and list items, text field) take an optional colour; the notification popups keep the theme.
+- **No outline.** The `colPrimary` focus outline goes; the focused control shows its own ring.
+- **Calm tiles.** Off: an `element` plate. On: an `elementActive` plate with the icon in `accent`. No full-accent plate.
+- **Room.** A bounded grid, the rest one step away; the notifications get at least half the panel at 1920x1200; no label cut in English, Khmer or German.
+
+Accepted with it: in dark mode over a bright wallpaper the panel is light glass with dark text, as the bar and island are.
 
 ## 6. Kiri's dictation pill (job C, blocked)
 
@@ -149,8 +167,9 @@ Proof, per job: a test that samples the animated values every frame in the real 
 | B | The island on the bar's surface | A | 2 |
 | E | Automatic: ChatGPT when online, this computer otherwise | D | 2 |
 | F | The assistant window says less | E | 3 |
+| I | The tray in one button, every app named | A, G | 2 |
+| H | The right panel follows the bar, clean, with room for notifications | A, B | 3 |
 | C | Kiri's pill in the bar's tone | A, the founder's Kiri commit | when unblocked |
-| H | Right panel: room for notifications | none | parked |
 
 Owned files, steps and acceptance: `.work/BACKLOG.md` and `.work/jobs/`.
 
@@ -161,7 +180,8 @@ Owned files, steps and acceptance: `.work/BACKLOG.md` and `.work/jobs/`.
 3. **The model's name three times** (F): the status pill at the top (as the raw id, overlapping the first message), the header of every answer, the composer's button.
 4. **After sign-in nothing happens** (D).
 5. **The low-battery notice stays** after the battery is at 80% (G). `services/Battery.qml:55-64` sends it and nothing withdraws it.
-6. **The right panel squeezes notifications** (H, parked): at 1920x1200 quick settings takes about 780 of 1150 px, five notifications share the rest and the fifth is cut; two tile labels are cut.
+6. **The right panel squeezes notifications** (H): at 1920x1200 quick settings takes about 780 of 1150 px, five notifications share the rest and the fifth is cut; two tile labels are cut.
+7. **The tray says nothing** (I). Live screenshot after G was planned: five grey marks the size of a letter (three squares, an "A", an asterisk). G stops the squares; the names are the fix, and the bar has no room for five. One button lists the apps by name in their own colours; pinning keeps an app on the bar. The default turns to "unpinned unless pinned", with the input method pinned.
 
 ## 11. Risks
 
@@ -175,6 +195,6 @@ Owned files, steps and acceptance: `.work/BACKLOG.md` and `.work/jobs/`.
 ## 12. Open, for the founder
 
 - The real ChatGPT sign-in and the model pick: a live step after deploy.
-- Whether the right panel should change after all, once the island is seen fixed.
+- The right panel: answered 2026-12-03, it follows the bar (section 5).
 - Committing the Kiri work, which unblocks C; then solid or glass, by looking.
 - Whether Automatic turning on at the first model pick is right, or it should wait for the switch.

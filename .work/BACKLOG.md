@@ -19,7 +19,8 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 
 ## Before dispatch (lead)
 
-1. Decisions taken as the planner's defaults on 2026-12-03 (the founder said "go ahead and build" and can overrule any): the right panel's colours stay; Automatic covers Ask and the window; no ChatGPT model is hard-coded; Kiri solid first, glass second; H parked.
+1. Decisions taken as the planner's defaults on 2026-12-03 (the founder said "go ahead and build" and can overrule any): Automatic covers Ask and the window; no ChatGPT model is hard-coded; Kiri solid first, glass second.
+   Changed by the founder the same day, after wave 1 was built: the island gets a tab (B, step 9); the right panel follows the bar (H, rewritten, wave 3 after B); the tray goes into one button (new job I, wave 2).
 2. The founder's uncommitted work stays in the main checkout, in nine files no job owns: `docs/manual/03-desks.md`, `docs/navigation.md`, `dots/.config/hypr/hyprland/lib/init.lua`, `dots/.config/hypr/hyprland/variables.lua`, `modules/koompi/bar/WindowActionsMenu.qml`, `modules/koompi/bar/Workspaces.qml`, `modules/settings/BarConfig.qml`, `modules/waffle/taskView/TaskViewContent.qml`, `tests/test_desk_walk_bounded.sh`. Worktrees are cut from `HEAD` and do not carry it. Note for A: `Workspaces.qml` and `WindowActionsMenu.qml` read `barScheme`; A may not edit them, and its report says whether either needs a change the lead must make after the founder commits.
 3. Done by the workers instead: the lead did not measure how close together `hyprshot.sh` can take two `shot:` steps (the heavy lock was held by the baseline suite). Each worker measures it in its first frame sequence and reports the real spacing; if it is longer than 200 ms, the frame sequence shows the ends of a fade and the sampled test carries the timing (design doc, section 8).
 4. Force-add this campaign's `.work/` files so the worktrees have a copy.
@@ -33,11 +34,12 @@ Rules for every worker: `jobs/CONTRACT.md`. Tools: `tools/heavy.sh`, `tools/shel
 | A | The bar's surface, shared and fading | QML, Lua | `modules/koompi/bar/**` except `SysTrayItem.qml`, `Workspaces.qml`, `WindowActionsMenu.qml`; new `services/BarSurface.qml`; `hypr/hyprland/rules.lua` (two layer rules); `docs/agents/theming.md` (the scheme's new tokens, the registry, the runtime file); `tests/test_bar_contrast.sh`, `tests/test_bar_menu_glass.sh`; new `tests/test_bar_surface.sh`, `tests/test_bar_tone_fade.sh` | none | 1 |
 | D | ChatGPT sign-in ends with a model | Python, QML | `scripts/ai/chatgpt_auth.py`; `services/ChatGptAccount.qml`; `modules/settings/ai/ChatGptProvider.qml`, `modules/settings/ai/endpoint-form.js`; `modules/common/Config.qml` (one key, `ai.planModel`); `modules/common/Persistent.qml` (one flag, the first-sign-in note); `docs/agents/ai.md`; `tests/test_ai_chatgpt_auth.sh`, `tests/test_ai_settings_providers.sh` | none | 1 |
 | G | Tray icons you can tell apart; a low-battery notice that leaves | QML | `modules/koompi/bar/SysTrayItem.qml`; `services/Battery.qml`; `services/Notifications.qml` (only if a withdraw function is missing); new `tests/test_tray_icon_tint.sh`, `tests/test_battery_low_notice.sh` | none | 1 |
-| B | The island on the bar's surface | QML | `modules/koompi/island/**`; an optional colour property, default unchanged, in `modules/common/widgets/{StyledProgressBar,StyledTextInput,ToolbarTextField,StyledToolTip}.qml` and `modules/koompi/aiChat/ThinkingIndicator.qml`; `tests/test_island_shell.sh`, `test_island_peek.sh`, `test_island_ask.sh`, `test_island_day.sh`, `test_island_media.sh`, `test_island_lyrics.sh` (only where one asserts a colour that changes); new `tests/test_island_bar_surface.sh` | A | 2 |
+| B | The island on the bar's surface, and its tab | QML | `modules/koompi/island/**`; new `modules/koompi/bar/BarCutFill.qml`; `modules/common/IslandOptions.qml` (key `tab`), `modules/settings/interface/IslandSection.qml` (one switch); an optional colour property, default unchanged, in `modules/common/widgets/{StyledProgressBar,StyledTextInput,ToolbarTextField,StyledToolTip}.qml` and `modules/koompi/aiChat/ThinkingIndicator.qml`; `tests/test_island_shell.sh`, `test_island_peek.sh`, `test_island_ask.sh`, `test_island_day.sh`, `test_island_media.sh`, `test_island_lyrics.sh` (only where one asserts a colour that changes); new `tests/test_island_bar_surface.sh` | A | 2 |
 | E | Automatic: ChatGPT when online, this computer otherwise | QML, JS | new `services/ai/AutoRoute.qml`; `services/ai/ModelRegistry.qml`, `services/ai/Requester.qml`, `services/Ai.qml` (wiring only, each stays under its cap); `services/ai/request-errors.js`; `modules/koompi/aiChat/composer/ModelPicker.qml`, `modules/koompi/aiChat/composer/ChatStatusBar.qml`; `modules/settings/ai/ChatGptProvider.qml` (the switch); `docs/agents/ai.md`; `tests/test_ai_model_picker.sh`; new `tests/test_ai_auto_route.sh` | D | 2 |
 | F | The assistant window says less | QML | `modules/koompi/aiChat/**`; `modules/koompi/intelligence/**`; `services/ai/ToolRunner.qml` (wording of tool lines only); `docs/manual/09-the-assistant.md`; `tests/test_assistant_window.sh`, `tests/test_ai_correction.sh` (only where one asserts a line that changes); new `tests/test_assistant_plain_lines.sh` | E | 3 |
+| I | The tray in one button, every app named | QML | `modules/koompi/bar/{SysTray,SysTrayItem,SysTrayMenu,SysTrayMenuEntry}.qml` and new files there for the button and its list; `services/TrayService.qml`; `modules/common/Config.qml` (the `tray` block); `tests/test_tray_icon_tint.sh` (row assertions only); new `tests/test_tray_one_button.sh` | A, G | 2 |
+| H | The right panel follows the bar, clean, with room for notifications | QML, Lua | `modules/koompi/sidebarRight/**`; `modules/koompi/controlCenter/**`; `hypr/hyprland/rules.lua` (one layer rule); an optional colour in `modules/common/widgets/{Notification*,StyledSlider,DialogButton,DialogListItem,MaterialTextField,GroupButton,StyledIndeterminateProgressBar}.qml`; `tests/test_control_center.sh`, `tests/test_notification_center.sh`, `tests/test_sidebar*.sh` (colour or height assertions only); new `tests/test_right_panel_bar_surface.sh` | A, B | 3 |
 | C | Kiri's pill in the bar's tone | Rust | in `~/workspace/kiri`: `src/ui/theme.rs`, `src/ui/styles.rs`, `src/ui/voice.rs` (the pill's colours, namespace and fade only), `docs/` where the pill's colours are described | A; the founder's Kiri commit | blocked |
-| H | Right panel: room for notifications | QML | `modules/koompi/controlCenter/**`; `modules/koompi/sidebarRight/**`; `tests/test_control_center.sh`, `tests/test_notification_center.sh` | none | parked |
 
 All paths under `dots/.config/quickshell/koompi/` unless they start with `hypr/` (under `dots/.config/`), `tests/`, `docs/` or `~`.
 
@@ -46,14 +48,16 @@ Disjoint by wave:
 - Wave 1 (A, D, G): `bar/SysTrayItem.qml` is G's alone inside A's folder. Nothing else meets.
 - Wave 2 (B, E): B has `aiChat/ThinkingIndicator.qml` (one optional property), E has `aiChat/composer/{ModelPicker,ChatStatusBar}.qml`. Ask's route label lives in `island/pages/ask/AskView.qml`, which is B's: B gives it the fade (M4); E changes what `Ai.getModel()` answers and does not touch it. If E finds Ask needs a change to show the fallback line, E reports it and the lead makes it after B lands.
 - `docs/agents/ai.md` is D's, then E's (E's base contains D).
-- Wave 3 (F) runs alone and takes all of `aiChat/**` after B and E have landed.
+- Wave 2 adds I: the tray files in `bar/` (A's folder; A has landed) and `services/TrayService.qml`, `Config.qml`'s `tray` block. B's `bar/BarCutFill.qml` is a new file. Nothing meets.
+- Wave 3 (F, H): F takes all of `aiChat/**` after B and E have landed; H takes `sidebarRight/**`, `controlCenter/**`, the shared notification and dialog widgets and one line of `rules.lua` after B. Nothing meets.
+- `modules/settings/BarConfig.qml` is the founder's (uncommitted); I reports any edit its Tray section needs and the lead makes it after the founder commits.
 
 `docs/navigation.md` belongs to the lead at close (the founder's uncommitted work is in it). Each job's report gives the paragraph it would add.
 Translation JSON files belong to nobody; the lead adds and deletes keys at merge.
 `README.md` belongs to the lead (Close).
 `~/.config/koompi/TODO.md` belongs to the lead.
 
-Merge order: G, A, D (wave 1, smallest first); then B rebased on A, E rebased on D; then F; C into Kiri when it comes.
+Merge order: G, A, D (wave 1, smallest first); then I, B, E (wave 2, each rebased on what landed); then H and F; C into Kiri when it comes.
 
 ## Verify (lead, per job)
 
@@ -66,6 +70,9 @@ A worker's "done" is a claim.
 - E: with the stand-in: online and signed in answers "Using ChatGPT plan"; offline answers on this computer; the fallback line appears once and the message is not sent twice to the plan.
 - F: the model's name once at rest; a tool call as one plain line; no badge on a greeting.
 - G: the three fixture icons, read as pictures.
+- I: the fixture apps in the list by name in their own colours; the bar shows the button and the input method; pin and unpin; a config with the old default merged and read back.
+- B (the tab): at rest in the four cases, enlarged; a click beside it reaches the window below; open, close and a peek as frames.
+- H: the panel beside the open island in the four cases, glass and solid; a notification popup unchanged; the keyboard walk.
 - C: `cargo test`, `cargo clippy`; the pill over a nested shell's glass bar, and with no shell running.
 - After each wave: shell log free of `TypeError`, `ReferenceError`, `Binding loop`, `is not a type`.
 
@@ -93,7 +100,7 @@ The live host is a separate step from the repository, and a repository pass is n
 
 ## Close
 
-When the campaign ends: write this campaign's paragraphs into `docs/navigation.md` (the island's and the bar's sections, the assistant's model routing) once the founder's work there is committed; add a row to the README's Status table; set the design doc's status line; delete or rewrite the M3 line in `~/.config/koompi/TODO.md` and carry what stays open (H, the right panel decision, Kiri's glass step if not taken, dictation as an island peek); move this directory's campaign files to `archive/2026-12-03-bar-surfaces/`; send platform traps to the vault's `koompi_de_gotchas`.
+When the campaign ends: write this campaign's paragraphs into `docs/navigation.md` (the island's and the bar's sections, the assistant's model routing) once the founder's work there is committed; add a row to the README's Status table; set the design doc's status line; delete or rewrite the M3 line in `~/.config/koompi/TODO.md` and carry what stays open (Kiri's glass step if not taken, dictation as an island peek, and the follow-ups in the job reports); move this directory's campaign files to `archive/2026-12-03-bar-surfaces/`; send platform traps to the vault's `koompi_de_gotchas`.
 
 ## Result (lead)
 
