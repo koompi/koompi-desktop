@@ -1494,7 +1494,6 @@
   "Using the browser…": "Using the browser…",
   "You have used your ChatGPT plan's limit for now. Try again later, or pick another model.": "You have used your ChatGPT plan's limit for now. Try again later, or pick another model.",
   "Try again": "Try again",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Models in the chat's model list:": "Models in the chat's model list:",
   "The connection ended before the reply finished. Try again.": "The connection ended before the reply finished. Try again.",
   "Check the connection or the endpoint, then try again.": "Check the connection or the endpoint, then try again.",
@@ -1659,5 +1658,14 @@
   "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
   "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
-  "Open in window": "Open in window"
+  "Open in window": "Open in window",
+  "You're using your ChatGPT plan": "Вы используете свой тариф ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Вопросы, отправленные с моделью ChatGPT, расходуют ваш тариф и уходят в OpenAI. Это касается только вас и OpenAI, отдельно от KOOMPI.",
+  "Reading your plan's models…": "Загрузка моделей вашего тарифа…",
+  "Pick the model the chat uses with your plan.": "Выберите модель, которую чат использует с вашим тарифом.",
+  "Couldn't read your plan's models. Try again.": "Не удалось загрузить модели вашего тарифа. Попробуйте ещё раз.",
+  "Your plan lists no models to pick from.": "В вашем тарифе нет моделей для выбора.",
+  "ChatGPT asks you to sign in again.": "ChatGPT просит войти снова.",
+  "Not in your plan's list now:": "Сейчас нет в списке вашего тарифа:",
+  "Use": "Использовать"
 }

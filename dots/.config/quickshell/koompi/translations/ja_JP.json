@@ -1553,7 +1553,6 @@
   "The provider stopped this reply.": "The provider stopped this reply.",
   "Try again.": "Try again.",
   "about %1 hours": "about %1 hours",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Remove": "Remove",
   "Sign-out didn't finish. Try again.": "Sign-out didn't finish. Try again.",
   "Stop the assistant and close its browser (Super+Shift+Escape)": "Stop the assistant and close its browser (Super+Shift+Escape)",
@@ -1659,5 +1658,14 @@
   "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
   "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll",
   "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
-  "Open in window": "Open in window"
+  "Open in window": "Open in window",
+  "You're using your ChatGPT plan": "ChatGPT のプランを使用しています",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "ChatGPT のモデルで送る質問はあなたのプランを使い、OpenAI に送られます。これはあなたと OpenAI の間のことで、KOOMPI とは別です。",
+  "Reading your plan's models…": "プランのモデルを読み込んでいます…",
+  "Pick the model the chat uses with your plan.": "プランでチャットが使うモデルを選んでください。",
+  "Couldn't read your plan's models. Try again.": "プランのモデルを読み込めませんでした。もう一度お試しください。",
+  "Your plan lists no models to pick from.": "プランに選べるモデルがありません。",
+  "ChatGPT asks you to sign in again.": "ChatGPT から再度サインインするよう求められています。",
+  "Not in your plan's list now:": "現在プランの一覧にないもの:",
+  "Use": "使用"
 }

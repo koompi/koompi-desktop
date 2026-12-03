@@ -1565,7 +1565,6 @@
   "Sign-in didn't finish. Try again.": "Sign-in didn't finish. Try again.",
   "Ask for a shorter answer.": "Ask for a shorter answer.",
   "Key for %1": "Key for %1",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Allow for this chat": "Allow for this chat",
   "Custom endpoints": "Custom endpoints",
   "The provider stopped this reply.": "The provider stopped this reply.",
@@ -1659,5 +1658,14 @@
   "Open in window": "Open in window",
   "Keep the right panel loaded": "Keep the right panel loaded",
   "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate": "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate",
-  "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information."
+  "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
+  "You're using your ChatGPT plan": "Ви використовуєте свій тариф ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Питання, надіслані з моделлю ChatGPT, використовують ваш тариф і йдуть до OpenAI. Це стосується лише вас і OpenAI, окремо від KOOMPI.",
+  "Reading your plan's models…": "Завантаження моделей вашого тарифу…",
+  "Pick the model the chat uses with your plan.": "Виберіть модель, яку чат використовує з вашим тарифом.",
+  "Couldn't read your plan's models. Try again.": "Не вдалося завантажити моделі вашого тарифу. Спробуйте ще раз.",
+  "Your plan lists no models to pick from.": "У вашому тарифі немає моделей для вибору.",
+  "ChatGPT asks you to sign in again.": "ChatGPT просить увійти знову.",
+  "Not in your plan's list now:": "Зараз немає у списку вашого тарифу:",
+  "Use": "Використати"
 }

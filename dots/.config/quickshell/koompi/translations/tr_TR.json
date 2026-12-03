@@ -1490,7 +1490,6 @@
   "Ask for a shorter answer.": "Ask for a shorter answer.",
   "Reading the keyring…": "Reading the keyring…",
   "The connection ended before the reply finished. Try again.": "The connection ended before the reply finished. Try again.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Add a provider": "Add a provider",
   "Not allowed.": "Not allowed.",
   "Plan not included.": "Plan not included.",
@@ -1652,5 +1651,14 @@
   "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
   "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll",
   "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate": "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate",
-  "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is"
+  "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
+  "You're using your ChatGPT plan": "ChatGPT planınızı kullanıyorsunuz",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Bir ChatGPT modeliyle gönderdiğiniz sorular planınızı kullanır ve OpenAI'ye gider. Bu sizinle OpenAI arasındadır, KOOMPI'den ayrıdır.",
+  "Reading your plan's models…": "Planınızın modelleri okunuyor…",
+  "Pick the model the chat uses with your plan.": "Sohbetin planınızla kullanacağı modeli seçin.",
+  "Couldn't read your plan's models. Try again.": "Planınızın modelleri okunamadı. Yeniden deneyin.",
+  "Your plan lists no models to pick from.": "Planınızda seçilecek model yok.",
+  "ChatGPT asks you to sign in again.": "ChatGPT yeniden oturum açmanızı istiyor.",
+  "Not in your plan's list now:": "Şu anda planınızın listesinde olmayanlar:",
+  "Use": "Kullan"
 }

@@ -1507,7 +1507,6 @@
   "The assistant wants to change a shell setting": "The assistant wants to change a shell setting",
   "No key": "No key",
   "This ChatGPT sign-in does not include plan usage. Sign out and continue with ChatGPT again in Settings > AI.": "This ChatGPT sign-in does not include plan usage. Sign out and continue with ChatGPT again in Settings > AI.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "The reply was cut off.": "The reply was cut off.",
   "The keyring is locked, so keys can't be read or changed. Unlock it, then try again.": "The keyring is locked, so keys can't be read or changed. Unlock it, then try again.",
   "You took over the browser. Let the assistant go on?": "You took over the browser. Let the assistant go on?",
@@ -1652,5 +1651,14 @@
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
   "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
   "Keep the right panel loaded": "Keep the right panel loaded",
-  "Open in window": "Open in window"
+  "Open in window": "Open in window",
+  "You're using your ChatGPT plan": "Sie nutzen Ihr ChatGPT-Abo",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Fragen, die Sie mit einem ChatGPT-Modell senden, nutzen Ihr Abo und gehen an OpenAI. Das betrifft nur Sie und OpenAI, getrennt von KOOMPI.",
+  "Reading your plan's models…": "Modelle Ihres Abos werden gelesen…",
+  "Pick the model the chat uses with your plan.": "Wählen Sie das Modell, das der Chat mit Ihrem Abo nutzt.",
+  "Couldn't read your plan's models. Try again.": "Die Modelle Ihres Abos konnten nicht gelesen werden. Versuchen Sie es erneut.",
+  "Your plan lists no models to pick from.": "Ihr Abo bietet keine Modelle zur Auswahl.",
+  "ChatGPT asks you to sign in again.": "ChatGPT bittet Sie, sich erneut anzumelden.",
+  "Not in your plan's list now:": "Derzeit nicht in der Liste Ihres Abos:",
+  "Use": "Verwenden"
 }

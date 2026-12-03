@@ -1511,7 +1511,6 @@
   "Sign in to ChatGPT to use %1": "Sign in to ChatGPT to use %1",
   "Allow for this chat": "Allow for this chat",
   "about %1 minutes": "about %1 minutes",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "The assistant wants to act in its browser": "The assistant wants to act in its browser",
   "The request failed.": "The request failed.",
   "Stop the assistant and close its browser (Super+Shift+Escape)": "Stop the assistant and close its browser (Super+Shift+Escape)",
@@ -1652,5 +1651,14 @@
   "Keep the right panel loaded": "Keep the right panel loaded",
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
   "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
-  "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate": "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate"
+  "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate": "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate",
+  "You're using your ChatGPT plan": "Stai usando il tuo piano ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Le domande inviate con un modello ChatGPT usano il tuo piano e vanno a OpenAI. Questo riguarda te e OpenAI, separatamente da KOOMPI.",
+  "Reading your plan's models…": "Lettura dei modelli del tuo piano…",
+  "Pick the model the chat uses with your plan.": "Scegli il modello che la chat usa con il tuo piano.",
+  "Couldn't read your plan's models. Try again.": "Impossibile leggere i modelli del tuo piano. Riprova.",
+  "Your plan lists no models to pick from.": "Il tuo piano non offre modelli da scegliere.",
+  "ChatGPT asks you to sign in again.": "ChatGPT ti chiede di accedere di nuovo.",
+  "Not in your plan's list now:": "Non più nell'elenco del tuo piano:",
+  "Use": "Usa"
 }

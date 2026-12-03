@@ -1523,7 +1523,6 @@
   "Take over yourself; the assistant asks before its next step": "Take over yourself; the assistant asks before its next step",
   "Try again.": "Try again.",
   "The provider does not offer this model. Pick another model or check its name.": "The provider does not offer this model. Pick another model or check its name.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "LiteRT-LM, always available. Nothing you type leaves this computer.": "LiteRT-LM, always available. Nothing you type leaves this computer.",
   "Let %1 see your screen?": "Let %1 see your screen?",
   "about %1 minutes": "about %1 minutes",
@@ -1659,5 +1658,14 @@
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
   "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
   "Right panel": "Right panel",
-  "Open in window": "Open in window"
+  "Open in window": "Open in window",
+  "You're using your ChatGPT plan": "你正在使用你的 ChatGPT 套餐",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "使用 ChatGPT 模型发送的问题会使用你的套餐并发送到 OpenAI。这是你与 OpenAI 之间的事，与 KOOMPI 无关。",
+  "Reading your plan's models…": "正在读取你套餐中的模型…",
+  "Pick the model the chat uses with your plan.": "选择聊天使用你套餐中的哪个模型。",
+  "Couldn't read your plan's models. Try again.": "无法读取你套餐中的模型。请重试。",
+  "Your plan lists no models to pick from.": "你的套餐没有可选的模型。",
+  "ChatGPT asks you to sign in again.": "ChatGPT 要求你重新登录。",
+  "Not in your plan's list now:": "当前不在你套餐列表中的：",
+  "Use": "使用"
 }

@@ -1479,7 +1479,6 @@
   "Key for %1": "Key for %1",
   "Check the connection or the endpoint, then try again.": "Check the connection or the endpoint, then try again.",
   "The assistant wants to act in your apps": "The assistant wants to act in your apps",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Responses": "Responses",
   "Using the browser…": "Using the browser…",
   "Stop the assistant and end its control of your apps (Super+Shift+Escape)": "Stop the assistant and end its control of your apps (Super+Shift+Escape)",
@@ -1652,5 +1651,14 @@
   "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
   "Keep the right panel loaded": "Keep the right panel loaded",
   "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help": "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help",
-  "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)"
+  "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
+  "You're using your ChatGPT plan": "Você está usando seu plano do ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "As perguntas que você envia com um modelo do ChatGPT usam seu plano e vão para a OpenAI. Isso é entre você e a OpenAI, à parte do KOOMPI.",
+  "Reading your plan's models…": "Lendo os modelos do seu plano…",
+  "Pick the model the chat uses with your plan.": "Escolha o modelo que o chat usa com seu plano.",
+  "Couldn't read your plan's models. Try again.": "Não foi possível ler os modelos do seu plano. Tente de novo.",
+  "Your plan lists no models to pick from.": "Seu plano não oferece modelos para escolher.",
+  "ChatGPT asks you to sign in again.": "O ChatGPT pede que você entre de novo.",
+  "Not in your plan's list now:": "Fora da lista do seu plano agora:",
+  "Use": "Usar"
 }

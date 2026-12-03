@@ -1465,7 +1465,6 @@
   "ChatGPT plan, an API key or your own server": "ChatGPT plan, an API key or your own server",
   "Its API key is set under Providers below, and kept in the keyring.": "Its API key is set under Providers below, and kept in the keyring.",
   "The provider does not offer this model. Pick another model or check its name.": "The provider does not offer this model. Pick another model or check its name.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Reading the keyring…": "Reading the keyring…",
   "The assistant is using its browser": "The assistant is using its browser",
   "Let %1 see your screen?": "Let %1 see your screen?",
@@ -1659,5 +1658,14 @@
   "Keep the right panel loaded": "Keep the right panel loaded",
   "Open the right panel from a right screen corner, by click or hover, wherever the bar is": "Open the right panel from a right screen corner, by click or hover, wherever the bar is",
   "Right panel": "Right panel",
-  "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information."
+  "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
+  "You're using your ChatGPT plan": "Bạn đang dùng gói ChatGPT của mình",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Câu hỏi bạn gửi bằng mô hình ChatGPT sẽ dùng gói của bạn và được gửi tới OpenAI. Việc này là giữa bạn và OpenAI, tách biệt với KOOMPI.",
+  "Reading your plan's models…": "Đang đọc các mô hình trong gói của bạn…",
+  "Pick the model the chat uses with your plan.": "Chọn mô hình mà trò chuyện dùng với gói của bạn.",
+  "Couldn't read your plan's models. Try again.": "Không đọc được các mô hình trong gói của bạn. Hãy thử lại.",
+  "Your plan lists no models to pick from.": "Gói của bạn không có mô hình nào để chọn.",
+  "ChatGPT asks you to sign in again.": "ChatGPT yêu cầu bạn đăng nhập lại.",
+  "Not in your plan's list now:": "Hiện không có trong danh sách của gói:",
+  "Use": "Dùng"
 }

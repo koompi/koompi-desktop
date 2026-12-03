@@ -1545,7 +1545,6 @@
   "Add a provider": "Add a provider",
   "Online providers are turned off on this computer (policies.ai).": "Online providers are turned off on this computer (policies.ai).",
   "Not allowed.": "Not allowed.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "The provider is limiting requests. Wait a moment, then try again.": "The provider is limiting requests. Wait a moment, then try again.",
   "Enter the server's address.": "Enter the server's address.",
   "about %1 minutes": "about %1 minutes",
@@ -1652,5 +1651,14 @@
   "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll",
   "Keep the right panel loaded": "Keep the right panel loaded",
   "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
-  "Right panel": "Right panel"
+  "Right panel": "Right panel",
+  "You're using your ChatGPT plan": "Vous utilisez votre abonnement ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Les questions envoyées avec un modèle ChatGPT utilisent votre abonnement et partent chez OpenAI. Cela ne concerne que vous et OpenAI, indépendamment de KOOMPI.",
+  "Reading your plan's models…": "Lecture des modèles de votre abonnement…",
+  "Pick the model the chat uses with your plan.": "Choisissez le modèle que le chat utilise avec votre abonnement.",
+  "Couldn't read your plan's models. Try again.": "Impossible de lire les modèles de votre abonnement. Réessayez.",
+  "Your plan lists no models to pick from.": "Votre abonnement ne propose aucun modèle à choisir.",
+  "ChatGPT asks you to sign in again.": "ChatGPT vous demande de vous reconnecter.",
+  "Not in your plan's list now:": "Absents de la liste de votre abonnement :",
+  "Use": "Utiliser"
 }

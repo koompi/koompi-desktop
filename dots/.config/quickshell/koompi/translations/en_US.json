@@ -1478,7 +1478,6 @@
   "That name is reserved. Use the server's model id.": "That name is reserved. Use the server's model id.",
   "LiteRT-LM, always available. Nothing you type leaves this computer.": "LiteRT-LM, always available. Nothing you type leaves this computer.",
   "Replace the key in Settings > AI, or type /key in the chat.": "Replace the key in Settings > AI, or type /key in the chat.",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Remove": "Remove",
   "Sign in to ChatGPT to use %1": "Sign in to ChatGPT to use %1",
   "None yet. Add any server that speaks OpenAI's API, such as a self-hosted one.": "None yet. Add any server that speaks OpenAI's API, such as a self-hosted one.",
@@ -1652,5 +1651,14 @@
   "Right panel": "Right panel",
   "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help": "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help",
   "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
-  "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions."
+  "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
+  "You're using your ChatGPT plan": "You're using your ChatGPT plan",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.",
+  "Reading your plan's models…": "Reading your plan's models…",
+  "Pick the model the chat uses with your plan.": "Pick the model the chat uses with your plan.",
+  "Couldn't read your plan's models. Try again.": "Couldn't read your plan's models. Try again.",
+  "Your plan lists no models to pick from.": "Your plan lists no models to pick from.",
+  "ChatGPT asks you to sign in again.": "ChatGPT asks you to sign in again.",
+  "Not in your plan's list now:": "Not in your plan's list now:",
+  "Use": "Use"
 }

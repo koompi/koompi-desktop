@@ -19,7 +19,9 @@ SETTINGS="$SHELL_ROOT/modules/settings"
 
 # Paths that are written from Settings and read by nothing, deliberately. Empty on
 # purpose: add a row only with the reason, never to silence a real dead knob.
-declare -a ALLOWED=()
+declare -a ALLOWED=(
+    ai.planModel # read by services/ai/AutoRoute.qml, job E of the bar-surfaces campaign; E removes this row
+)
 
 # `Config.options.a.b.c =` and `Config.options?.a.b.c =`, minus the assignment.
 written="$(grep -rhoE 'Config\.options\??(\.[A-Za-z_][A-Za-z0-9_]*\??)+[[:space:]]*=[^=]' "$SETTINGS" 2>/dev/null \

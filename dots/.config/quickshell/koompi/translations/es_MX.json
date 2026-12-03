@@ -1509,7 +1509,6 @@
   "Name in the model list (optional)": "Name in the model list (optional)",
   "Start a new chat, or clear some of this one, then ask again.": "Start a new chat, or clear some of this one, then ask again.",
   "Add endpoint": "Add endpoint",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Enter the model id the server expects.": "Enter the model id the server expects.",
   "Allow for this chat": "Allow for this chat",
   "Remove this key from the keyring?": "Remove this key from the keyring?",
@@ -1652,5 +1651,14 @@
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
   "Keep the right panel loaded": "Keep the right panel loaded",
   "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate": "Language not listed or incomplete translations?\nYou can choose to generate translations for it with Gemini.\n1. Open the assistant with Super+A, set model to Gemini (if it isn't already)\n2. Type /key, hit Enter and follow the instructions\n3. Type /key YOUR_API_KEY\n4. Type the locale of your language below and press Generate",
-  "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll"
+  "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll",
+  "You're using your ChatGPT plan": "Estás usando tu plan de ChatGPT",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Las preguntas que envías con un modelo de ChatGPT usan tu plan y van a OpenAI. Eso es entre tú y OpenAI, aparte de KOOMPI.",
+  "Reading your plan's models…": "Leyendo los modelos de tu plan…",
+  "Pick the model the chat uses with your plan.": "Elige el modelo que el chat usa con tu plan.",
+  "Couldn't read your plan's models. Try again.": "No se pudieron leer los modelos de tu plan. Inténtalo de nuevo.",
+  "Your plan lists no models to pick from.": "Tu plan no ofrece modelos para elegir.",
+  "ChatGPT asks you to sign in again.": "ChatGPT te pide que vuelvas a iniciar sesión.",
+  "Not in your plan's list now:": "Ya no están en la lista de tu plan:",
+  "Use": "Usar"
 }

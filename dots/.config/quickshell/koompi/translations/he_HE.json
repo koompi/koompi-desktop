@@ -1516,7 +1516,6 @@
   "Too many requests.": "Too many requests.",
   "Using ChatGPT plan": "Using ChatGPT plan",
   "Screen sharing request": "Screen sharing request",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "You took over your apps. Let the assistant go on?": "You took over your apps. Let the assistant go on?",
   "No key": "No key",
   "The assistant wants to act in your apps": "The assistant wants to act in your apps",
@@ -1659,5 +1658,14 @@
   "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll": "When the previous option is off and this is on,\nyou can still hover the corner's end to open the right panel,\nand the remaining area can be used for volume/brightness scroll",
   "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
   "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)": "This is usually safe and needed for your browser and the AI assistant anyway\nMostly useful for those who use lock on startup instead of a display manager that does it (GDM, SDDM, etc.)",
-  "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help": "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help"
+  "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help": "When enabled keeps the content of the right panel loaded to reduce the delay when opening,\nat the cost of around 15MB of consistent RAM usage. Delay significance depends on your system's performance.\nUsing a custom kernel like linux-cachyos might help",
+  "You're using your ChatGPT plan": "אתה משתמש במנוי ChatGPT שלך",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "שאלות שאתה שולח עם מודל ChatGPT משתמשות במנוי שלך ונשלחות ל-OpenAI. זה בינך לבין OpenAI, בנפרד מ-KOOMPI.",
+  "Reading your plan's models…": "קורא את המודלים של המנוי שלך…",
+  "Pick the model the chat uses with your plan.": "בחר את המודל שהצ'אט משתמש בו עם המנוי שלך.",
+  "Couldn't read your plan's models. Try again.": "לא ניתן לקרוא את המודלים של המנוי שלך. נסה שוב.",
+  "Your plan lists no models to pick from.": "המנוי שלך לא מציע מודלים לבחירה.",
+  "ChatGPT asks you to sign in again.": "ChatGPT מבקש שתתחבר שוב.",
+  "Not in your plan's list now:": "לא ברשימת המנוי שלך כעת:",
+  "Use": "השתמש"
 }

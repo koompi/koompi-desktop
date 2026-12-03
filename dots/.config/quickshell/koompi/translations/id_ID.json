@@ -1491,7 +1491,6 @@
   "Another model already uses this id.": "Another model already uses this id.",
   "The assistant is using its browser": "The assistant is using its browser",
   "Using your apps…": "Using your apps…",
-  "Add a model to use it in the chat.": "Add a model to use it in the chat.",
   "Start a new chat, or clear some of this one, then ask again.": "Start a new chat, or clear some of this one, then ask again.",
   "about %1 minutes": "about %1 minutes",
   "Remove key": "Remove key",
@@ -1652,5 +1651,14 @@
   "Keep the right panel loaded": "Keep the right panel loaded",
   "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.": "You'll need to enter your Gemini API key first.\nType /key in the assistant (Super+A) for instructions.",
   "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.": "Uses Gemini to categorize the wallpaper then picks a preset based on it.\nYou'll need to set a Gemini API key in the assistant (Super+A) first.\nImages are downscaled for performance, but just to be safe,\ndo not select wallpapers with sensitive information.",
-  "Right panel": "Right panel"
+  "Right panel": "Right panel",
+  "You're using your ChatGPT plan": "Anda memakai paket ChatGPT Anda",
+  "Questions you send with a ChatGPT model use your plan and go to OpenAI. That is between you and OpenAI, separate from KOOMPI.": "Pertanyaan yang Anda kirim dengan model ChatGPT memakai paket Anda dan dikirim ke OpenAI. Itu urusan Anda dengan OpenAI, terpisah dari KOOMPI.",
+  "Reading your plan's models…": "Membaca model paket Anda…",
+  "Pick the model the chat uses with your plan.": "Pilih model yang dipakai obrolan dengan paket Anda.",
+  "Couldn't read your plan's models. Try again.": "Tidak dapat membaca model paket Anda. Coba lagi.",
+  "Your plan lists no models to pick from.": "Paket Anda tidak menyediakan model untuk dipilih.",
+  "ChatGPT asks you to sign in again.": "ChatGPT meminta Anda masuk lagi.",
+  "Not in your plan's list now:": "Tidak ada di daftar paket Anda sekarang:",
+  "Use": "Pakai"
 }
