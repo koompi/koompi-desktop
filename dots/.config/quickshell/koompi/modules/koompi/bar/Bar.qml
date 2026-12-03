@@ -67,8 +67,8 @@ Scope {
                 }
                 property bool superShow: false
                 property bool mustShow: hoverRegion.containsMouse || superShow
-                // the colours of the bar's surface, glass or solid, for the widgets drawn on it: they
-                // fade, so a reader adds no Behavior
+                // the colours of the bar's surface, glass or solid, for the widgets drawn on it and for
+                // other windows through BarSurface.bars: they fade, so a reader adds no Behavior
                 readonly property BarScheme barScheme: barContent.scheme
                 // what the menus hanging from it are cut from: the glass ({flipped, tint}, null when
                 // solid), the colour drawn and where it is going, and the wallpaper under it
@@ -76,6 +76,8 @@ Scope {
                 readonly property color barSurface: barContent.scheme.surface
                 readonly property color barSurfaceTarget: barContent.surfaceColor
                 readonly property string barWallpaper: barContent.wallpaper
+                // the screen it registered under, kept for leaving after the screen is gone
+                property string registeredScreen: ""
                 // Which right-section popup the keyboard holds open (StyledPopup.keyIndex), 0 for none
                 property int keyboardPopup: 0
 
@@ -118,9 +120,12 @@ Scope {
                 // Include in focus grab
                 Component.onCompleted: {
                     GlobalFocusGrab.addPersistent(barRoot);
+                    barRoot.registeredScreen = barLoader.modelData.name;
+                    BarSurface.register(barRoot.registeredScreen, barRoot);
                 }
                 Component.onDestruction: {
                     GlobalFocusGrab.removePersistent(barRoot);
+                    BarSurface.unregister(barRoot.registeredScreen, barRoot);
                 }
 
                 MouseArea  {
