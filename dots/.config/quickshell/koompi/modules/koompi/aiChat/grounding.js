@@ -147,6 +147,12 @@ function annotateLine(line, sources, colRecorded, colInferred) {
     return out;
 }
 
+// The tools whose success always leaves a source on the answer after them, so one
+// that ran for an answer carrying none came back with nothing that backs it.
+function isLookup(name) {
+    return ["search_web", "fetch_url", "ask_agent", "browser"].indexOf(name) >= 0;
+}
+
 // Sources found, retrieval match, freshness, and how much of the reply they
 // cover. A term with no data is dropped and the rest are renormalised rather
 // than filled with a default, so the number never rests on something invented.

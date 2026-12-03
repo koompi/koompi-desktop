@@ -5,19 +5,30 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import "grounding.js" as Grounding
 
 // Who answered, from where, and how much of the answer is held up by something
-// other than the model's own weights. The number is the grounding computed in
-// grounding.js; when nothing backed the turn it says exactly that instead of
-// putting a percentage on a guess.
+// other than the model's own weights. The composer names the model answering now,
+// so a header names one only when another wrote this answer. The number is the
+// grounding computed in grounding.js; when a lookup ran and nothing it found came
+// back as a source it says exactly that, and when none ran it says nothing.
 ColumnLayout {
     id: root
-    property string modelId: ""
-    property bool usedAgent: false
-    property var grounding: null
+    property var messageData: null
+    property var sources: []
+    property var toolCalls: []
+
+    readonly property string modelId: root.messageData?.model ?? ""
+    readonly property bool otherModel: root.modelId.length > 0 && root.modelId !== Ai.currentModelId
+    readonly property var sourceList: Array.from(root.sources ?? [])
+    readonly property var lookups: root.toolsRunBefore().filter(name => Grounding.isLookup(name))
+    readonly property bool usedAgent: root.sourceList.some(s => s?.type === "agent")
+        || root.toolCalls.some(c => c?.name === "ask_agent")
+    readonly property var grounding: Grounding.computeGrounding(root.sourceList, root.messageData?.content ?? "")
+    readonly property bool backedNothing: root.grounding === null && root.lookups.length > 0
 
     readonly property var modelInfo: Ai.models?.[root.modelId] ?? null
-    readonly property string modelName: (root.modelInfo?.name ?? root.modelId) || Translation.tr("unknown model")
+    readonly property string modelName: root.modelInfo?.name ?? root.modelId
     readonly property string endpoint: root.modelInfo?.endpoint ?? ""
     readonly property bool onThisMachine: /(\/\/|^)(127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])/.test(root.endpoint)
     // An unknown model gets no locality claim rather than a wrong one.
@@ -25,9 +36,29 @@ ColumnLayout {
         : root.endpoint.length === 0 ? ""
         : root.onThisMachine ? Translation.tr("local")
         : Translation.tr("remote")
-    readonly property string identity: root.locality.length > 0
-        ? Translation.tr("KOOMPI AI · %1 · %2").arg(root.locality).arg(root.modelName)
-        : Translation.tr("KOOMPI AI · %1").arg(root.modelName)
+    readonly property string identity: {
+        if (!root.otherModel)
+            return root.locality.length > 0 ? Translation.tr("KOOMPI AI · %1").arg(root.locality) : Translation.tr("KOOMPI AI");
+        return root.locality.length > 0
+            ? Translation.tr("KOOMPI AI · %1 · %2").arg(root.locality).arg(root.modelName)
+            : Translation.tr("KOOMPI AI · %1").arg(root.modelName);
+    }
+
+    // the tools whose results sit between this answer and the turn that called them
+    // The tools whose results came back in this turn: walk back to the person's message.
+    function toolsRunBefore() {
+        const ids = Ai.messageIDs;
+        const names = [];
+        for (let i = ids.findIndex(id => Ai.messageByID[id] === root.messageData) - 1; i >= 0; i--) {
+            const m = Ai.messageByID[ids[i]];
+            const result = m?.role === "tool" || (m?.toolCallId ?? "").length > 0 || (m?.functionResponse ?? "").length > 0;
+            if (!m || (m.role === "user" && !result))
+                break;
+            if (result)
+                names.push(m.functionName ?? "");
+        }
+        return names;
+    }
 
     readonly property real value: root.grounding?.value ?? -1
     readonly property string band: root.grounding?.band ?? "none"
@@ -89,6 +120,8 @@ ColumnLayout {
         Rectangle {
             // StyledToolTip reads `hovered` off its parent, so the chip needs one.
             property bool hovered: chipHover.hovered
+            // a greeting, or anything no lookup ran for, has nothing to report
+            visible: root.grounding !== null || root.backedNothing
             implicitWidth: chipLabel.implicitWidth + 14
             implicitHeight: chipLabel.implicitHeight + 4
             radius: Appearance.rounding.full
@@ -111,7 +144,7 @@ ColumnLayout {
             StyledToolTip {
                 text: root.grounding
                     ? Translation.tr("Computed from what the turn used: %1").arg(root.grounding.basis)
-                    : Translation.tr("No source, no retrieval and no tool backed this turn, so there is no grounding to report.")
+                    : Translation.tr("A lookup ran for this answer and found nothing to back it.")
             }
         }
     }

@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import "grounding.js" as Grounding
 
 Item {
     id: root
@@ -37,11 +36,6 @@ Item {
 
     readonly property var sources: root.isAssistant ? (messageData?.sources ?? []) : []
     readonly property var toolCalls: root.isAssistant ? (messageData?.toolCalls ?? []) : []
-    readonly property var grounding: (root.isAssistant && (root.messageData?.done ?? false))
-        ? Grounding.computeGrounding(root.sources, root.messageData?.content ?? "")
-        : null
-    readonly property bool usedAgent: root.sources.some(s => s?.type === "agent")
-        || root.toolCalls.some(c => c?.name === "ask_agent")
 
     // The assistant turn that asked for this result, found by id rather than by
     // position, so a queued or retried turn cannot mis-pair them.
@@ -107,7 +101,7 @@ Item {
     // fade-in from zero, which is what read as flicker. Mutate the blocks that
     // are still the same kind and only rebuild the list when its shape changes.
     function recomputeBlocks() {
-        const parsed = StringUtils.splitMarkdownBlocks(root.messageData?.content) ?? []
+        const parsed = StringUtils.splitMarkdownBlocks(root.messageData?.content ?? "") ?? []
         const blocks = root.messageBlocks.slice()
         let shapeChanged = blocks.length !== parsed.length
 
@@ -150,7 +144,7 @@ Item {
     }
 
     Connections {
-        target: root.messageData
+        target: root.messageData ?? null
         function onContentChanged() {
             if (root.messageData.done) root.recomputeBlocks();
             else if (!throttleTimer.running) throttleTimer.start();
@@ -310,17 +304,17 @@ Item {
                             && (root.messageData?.content ?? "").trim().length > 0
                         visible: active
                         sourceComponent: MessageGroundingHeader {
-                            modelId: root.messageData?.model ?? ""
-                            usedAgent: root.usedAgent
-                            grounding: root.grounding
+                            messageData: root.messageData
+                            sources: root.sources
+                            toolCalls: root.toolCalls
                         }
                     }
 
                     Loader {
                         Layout.fillWidth: true
-                        active: root.messageData?.localFilePath && root.messageData?.localFilePath.length > 0
+                        active: (root.messageData?.localFilePath ?? "").length > 0
                         sourceComponent: AttachedFileIndicator {
-                            filePath: root.messageData?.localFilePath
+                            filePath: root.messageData?.localFilePath ?? ""
                             canRemove: false
                         }
                     }
@@ -370,37 +364,16 @@ Item {
                         }
                     }
 
-                    Repeater { // What this turn asked a tool to do, read off the call itself
+                    Repeater { // What this turn asked a tool to do, in plain words
                         model: ScriptModel {
                             values: root.toolCalls
                         }
 
-                        RowLayout {
-                            id: toolCallRow
+                        ToolCallLine {
                             required property var modelData
                             Layout.fillWidth: true
-                            spacing: 5
-
-                            MaterialSymbol {
-                                text: "arrow_outward"
-                                iconSize: Appearance.font.pixelSize.smallie
-                                color: Appearance.colors.colSubtext
-                            }
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                font.pixelSize: Appearance.font.pixelSize.smallest
-                                font.family: Appearance.font.family.monospace
-                                color: Appearance.colors.colSubtext
-                                text: {
-                                    const args = toolCallRow.modelData?.arguments;
-                                    const rendered = (args === undefined || args === null) ? ""
-                                        : (typeof args === "string" ? args : JSON.stringify(args));
-                                    return Translation.tr("called %1 %2").arg(toolCallRow.modelData?.name ?? "").arg(rendered);
-                                }
-                            }
+                            call: modelData
+                            shownText: root.messageData?.content ?? ""
                         }
                     }
 
@@ -566,9 +539,10 @@ Item {
                     text: {
                         if (!((root.messageData?.timestamp ?? 0) > 0)) return "";
                         const time = Qt.formatTime(new Date(root.messageData.timestamp), "hh:mm");
+                        // the composer names the model answering now; only another one is named here
                         const modelId = root.messageData?.model ?? "";
-                        const modelName = Ai.models[modelId]?.name ?? modelId;
-                        return (root.isAssistant && modelName.length > 0) ? time + " · " + modelName : time;
+                        const other = root.isAssistant && modelId.length > 0 && modelId !== Ai.currentModelId;
+                        return other ? time + " · " + (Ai.models[modelId]?.name ?? modelId) : time;
                     }
                 }
             }
