@@ -5,6 +5,8 @@ import qs.modules.common
 
 // what only the island uses; Appearance.qml is at its length cap
 Singleton {
+    id: root
+
     // written numbers, never ladder steps: reduce motion zeroes the ladder, and a pointer still has to rest
     readonly property int hoverDwell: 250
     readonly property int leaveGrace: 300
@@ -23,6 +25,12 @@ Singleton {
     readonly property real dot: 6
     readonly property real dotBar: 16
     readonly property real dotTarget: 20
+
+    // the half-star holds its shape down to this size; the tab is the island at its smallest around it
+    readonly property real tabStar: Appearance.font.pixelSize.huge
+    readonly property real tabWidth: root.tabStar + 2 * Appearance.spacing.normal
+    readonly property real tabHeight: Math.ceil(root.tabStar / 2) + Appearance.spacing.small
+    readonly property real tabRadius: Math.min(Appearance.rounding.verysmall, root.tabHeight / 2)
 
     // the theme's colours, for a part whose window has no scheme
     readonly property IslandScheme theme: IslandScheme {}

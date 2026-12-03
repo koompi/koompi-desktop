@@ -21,6 +21,9 @@ Scope {
     readonly property var window: surface.item
     readonly property var peekSpec: peekHost.spec
     readonly property IslandPages pages: IslandPages {}
+    // the tab keeps the window built at rest; the pages are built only while they are wanted, as before the tab
+    readonly property bool tabWanted: root.allowed && Config.options.island.tab && !!BarSurface.bars[root.screen?.name ?? ""]
+    readonly property bool pagesLive: surface.open || surface._held
 
     property string page: "media"
     property var pageArg: ""
@@ -37,6 +40,12 @@ Scope {
 
     function focusedScreen(): var {
         return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
+    }
+
+    // at rest the tab sits on the focused screen's bar; an island on its way in or out stays where it is
+    function followFocus(): void {
+        if (root.state === "rest" && (root.window?.reveal ?? 0) <= 0)
+            root.screen = root.focusedScreen();
     }
 
     // the page instances live in the window, so asking about one builds the window, unmapped
@@ -162,6 +171,13 @@ Scope {
             peekHost.cancel();
     }
 
+    Component.onCompleted: root.followFocus()
+    Connections {
+        target: Hyprland
+        function onFocusedMonitorChanged() {
+            root.followFocus();
+        }
+    }
     Connections {
         target: GlobalStates
 
@@ -214,7 +230,7 @@ Scope {
         id: surface
         open: root.state !== "rest" || root.priming
         // locked, or turned off with no peek since, drops a warm window too
-        active: (open || _held) && root.peekAllowed && (root.allowed || root._peekWhileOff)
+        active: (open || _held || root.tabWanted) && root.peekAllowed && (root.allowed || root._peekWhileOff)
         component: IslandWindow {
             island: root
         }

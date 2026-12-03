@@ -1,8 +1,9 @@
 import QtQuick
 import qs.modules.common
 
-// Every page that exists, built with the window. One shows at a time, sized to its implicit size within
-// maxWidth and maxHeight; it hears opened(arg) and closed(), and takes the focus while the island is held.
+// Every page that exists, built while the island wants its pages (island.pagesLive). One shows at a time, sized
+// to its implicit size within maxWidth and maxHeight; it hears opened(arg) and closed(), and takes the focus
+// while the island is held.
 FocusScope {
     id: root
 
@@ -92,6 +93,7 @@ FocusScope {
                 width: Math.min(item?.implicitWidth ?? 0, root.maxWidth)
                 height: Math.min(item?.implicitHeight ?? 0, root.maxHeight)
                 focus: slot.isCurrent
+                active: root.island.pagesLive
                 sourceComponent: root.island.pages.component(slot.modelData.id)
                 onLoaded: {
                     if ("maxWidth" in item)

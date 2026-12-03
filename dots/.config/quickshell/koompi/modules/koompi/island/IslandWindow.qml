@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.koompi.bar
 import qs.modules.koompi.island.peek
 
 // One window under the bar's centre. It respects the bar's exclusive zone, so the compositor starts it at the
@@ -29,18 +30,40 @@ PanelWindow {
     readonly property bool attached: GlobalStates.barOpen && win.barHere && !Config.options.bar.vertical && Config.options.bar.cornerStyle !== 1
         && !Config.options.bar.autoHide.enable && Config.options.bar.showBackground && !win.fullscreen
     readonly property real gap: Appearance.sizes.hyprlandGapsOut
-    readonly property real fillet: win.attached ? IslandMetrics.fillet : 0
-    readonly property real side: win.attached ? win.fillet : Appearance.sizes.elevationMargin
-    readonly property real offset: win.attached ? 0 : win.gap
+    readonly property real side: win.attached ? IslandMetrics.fillet : Appearance.sizes.elevationMargin
+    // room for the fillets attached and the shadow detached, the same through the morph so the window holds still
+    readonly property real margin: Math.max(IslandMetrics.fillet, Appearance.sizes.elevationMargin)
+    readonly property real offset: win.gap * win.morph
     readonly property real pad: IslandMetrics.padding
     readonly property real maxBodyWidth: (win.screen?.width ?? 0) - 2 * win.gap - 2 * win.side
     readonly property real maxBodyHeight: (win.screen?.height ?? 0) - Appearance.sizes.barHeight - 2 * win.gap - Appearance.sizes.elevationMargin
     readonly property real dotsHeight: dots.visible ? dots.implicitHeight : 0
 
+    readonly property var bar: BarSurface.bars[win.screen?.name ?? ""] ?? null
+    // 0 attached, 1 detached: the shape, its fill and the colours go between on the reveal's role
+    property real morph: win.attached ? 0 : 1
+    Behavior on morph {
+        enabled: win.visible
+        NumberAnimation {
+            duration: Appearance.animation.elementMoveEnter.duration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+        }
+    }
+    readonly property IslandScheme scheme: IslandScheme {
+        bar: win.bar?.barScheme ?? null
+        detached: !win.attached
+        detach: win.morph
+    }
+    // at rest and attached the island is its tab; it grows out of it and back into it with the reveal
+    readonly property bool tabbed: Config.options.island.tab && win.island.allowed && win.bar !== null && win.attached
+    readonly property bool resting: win.tabbed && !win.wanted && win.reveal <= 0
+
     readonly property real targetWidth: win.face === "peek"
         ? Math.min(Math.max(peekRow.implicitWidth, IslandMetrics.peekMinWidth), IslandMetrics.peekMaxWidth, win.maxBodyWidth)
         : Math.max(stack.implicitWidth, dots.implicitWidth) + 2 * win.pad
     readonly property real targetHeight: win.face === "peek" ? IslandMetrics.peekHeight : stack.implicitHeight + win.dotsHeight + 2 * win.pad
+    readonly property real faceRadius: win.face === "peek" ? Appearance.rounding.normal : Appearance.rounding.large
     // the island holds its size until it is out, then follows the page
     readonly property bool settled: win.visible && win.reveal > 0
     property real bodyWidth: win.targetWidth
@@ -52,6 +75,19 @@ PanelWindow {
     Behavior on bodyHeight {
         enabled: win.settled
         animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
+    }
+    readonly property real drawnWidth: win.tabbed ? IslandMetrics.tabWidth + (win.bodyWidth - IslandMetrics.tabWidth) * win.reveal : win.bodyWidth
+    readonly property real drawnHeight: win.tabbed ? IslandMetrics.tabHeight + (win.bodyHeight - IslandMetrics.tabHeight) * win.reveal : win.bodyHeight
+    readonly property real drawnRadius: win.tabbed ? IslandMetrics.tabRadius + (win.faceRadius - IslandMetrics.tabRadius) * win.reveal : win.faceRadius
+
+    // the wallpaper under where the island is going, never a frame of its resize: the tint moves once per page
+    BarCutFill {
+        id: cut
+        readonly property real band: win.tabbed && !win.wanted ? IslandMetrics.tabHeight : win.targetHeight
+        readonly property real edge: win.bottomBar ? (win.screen?.height ?? 0) - Appearance.sizes.barHeight : Appearance.sizes.barHeight
+        screen: win.screen
+        top: win.bottomBar ? cut.edge - cut.band : cut.edge
+        bottom: win.bottomBar ? cut.edge : cut.edge + cut.band
     }
 
     function pageAvailable(id: string): bool {
@@ -91,7 +127,7 @@ PanelWindow {
     }
 
     screen: win.island.screen
-    visible: win.wanted || win.reveal > 0
+    visible: win.wanted || win.reveal > 0 || win.tabbed
     color: "transparent"
     WlrLayershell.namespace: "quickshell:island"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -102,25 +138,45 @@ PanelWindow {
         top: !win.bottomBar
         bottom: win.bottomBar
     }
-    implicitWidth: Math.ceil(Math.max(win.targetWidth, win.bodyWidth)) + 2 * win.side
-    implicitHeight: Math.ceil(Math.max(win.targetHeight, win.bodyHeight)) + win.offset + (win.attached ? 0 : Appearance.sizes.elevationMargin)
+    implicitWidth: (win.resting ? IslandMetrics.tabWidth : Math.ceil(Math.max(win.targetWidth, win.bodyWidth))) + 2 * win.margin
+    implicitHeight: (win.resting ? IslandMetrics.tabHeight : Math.ceil(Math.max(win.targetHeight, win.bodyHeight))) + win.gap + Appearance.sizes.elevationMargin
     mask: Region {
         id: inputRegion
-        item: win.island.state === "peek" ? null : card
+        item: win.island.state === "peek" ? null : win.tabbed && !win.wanted ? shape.body : card
     }
 
-    onWantedChanged: win.reveal = win.wanted ? 1 : 0
+    // tabbed the window grows from the tab's size, and the compositor gives it the room a frame or more later:
+    // the reveal waits for it, or its first frames are cut by the window's edge
+    readonly property bool roomy: win.width >= win.implicitWidth && win.height >= win.implicitHeight
+    function follow(): void {
+        const to = !win.wanted ? 0 : win.roomy || !win.tabbed ? 1 : -1;
+        if (to >= 0 && to !== revealMotion.targetValue)
+            win.reveal = to;
+    }
+    onWantedChanged: {
+        if (win.wanted)
+            Qt.callLater(win.follow);
+        else
+            win.follow();
+    }
+    onRoomyChanged: win.follow()
+    onRevealChanged: {
+        if (win.reveal <= 0)
+            win.island.followFocus();
+    }
     Component.onCompleted: {
         if (win.island.state !== "rest")
             win.face = win.island.state;
-        Qt.callLater(() => win.reveal = win.wanted ? 1 : 0);
+        Qt.callLater(win.follow);
     }
     Component.onDestruction: GlobalFocusGrab.removeDismissable(win)
     Behavior on reveal {
+        id: revealMotion
+        // keyed to where the reveal goes: onWantedChanged writes it before a binding on wanted has updated
         NumberAnimation {
-            duration: win.wanted ? Appearance.animation.elementMoveEnter.duration : Appearance.animation.elementMoveExit.duration
+            duration: revealMotion.targetValue > 0 ? Appearance.animation.elementMoveEnter.duration : Appearance.animation.elementMoveExit.duration
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: win.wanted ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel
+            easing.bezierCurve: revealMotion.targetValue > 0 ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel
         }
     }
 
@@ -156,10 +212,11 @@ PanelWindow {
 
         Item {
             id: card
-            readonly property real travel: card.height + win.offset
+            // tabbed it grows from the tab in place; otherwise it comes out from under the bar
+            readonly property real travel: win.tabbed ? 0 : card.height + win.offset
 
             width: shape.implicitWidth
-            height: win.bodyHeight
+            height: win.drawnHeight
             x: Math.round((win.width - card.width) / 2)
             y: Math.round(win.bottomBar ? win.height - win.offset - card.height + (1 - win.reveal) * card.travel : win.offset - (1 - win.reveal) * card.travel)
 
@@ -181,63 +238,89 @@ PanelWindow {
             IslandShape {
                 id: shape
                 anchors.fill: parent
-                bodyWidth: win.bodyWidth
-                bodyHeight: win.bodyHeight
-                fillet: win.fillet
-                attached: win.attached
+                bodyWidth: win.drawnWidth
+                bodyHeight: win.drawnHeight
+                fillet: IslandMetrics.fillet
+                detach: win.morph
                 flipped: win.bottomBar
-                radius: win.face === "peek" ? Appearance.rounding.normal : Appearance.rounding.large
+                radius: win.drawnRadius
+                fill: cut.color
             }
 
             Item {
                 id: body
-                x: win.fillet
-                width: win.bodyWidth
-                height: win.bodyHeight
+                x: shape.f
+                width: win.drawnWidth
+                height: win.drawnHeight
                 clip: true
 
-                PeekRow {
-                    id: peekRow
-                    anchors.fill: parent
-                    icon: win.island.peekSpec?.icon ?? ""
-                    text: win.island.peekSpec?.text ?? ""
-                    progress: win.island.peekSpec?.progress ?? -1
-                    opacity: win.face === "peek" ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity {
-                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                    }
+                IslandTab {
+                    id: tab
+                    island: win.island
+                    visible: win.tabbed
+                    flipped: win.bottomBar
+                    ink: win.scheme.fg
+                    rest: 1 - win.reveal
+                    z: 1
+                    x: Math.round((body.width - tab.width) / 2)
+                    y: win.bottomBar ? body.height - tab.height : 0
+                    width: IslandMetrics.tabWidth
+                    height: IslandMetrics.tabHeight
                 }
 
-                FocusScope {
-                    id: keys
-                    anchors.fill: parent
-                    focus: true
-                    opacity: win.face === "open" ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity {
-                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                    }
-                    Keys.onPressed: event => win.handleKey(event)
+                // laid out at the island's size and uncovered as the tab grows, so nothing reflows on the way
+                Item {
+                    id: content
+                    objectName: "islandContent"
+                    width: win.bodyWidth
+                    height: win.bodyHeight
+                    x: Math.round((body.width - content.width) / 2)
+                    y: win.bottomBar ? body.height - content.height : 0
+                    opacity: win.tabbed ? win.reveal : 1
 
-                    IslandPageStack {
-                        id: stack
-                        island: win.island
+                    PeekRow {
+                        id: peekRow
+                        anchors.fill: parent
+                        icon: win.island.peekSpec?.icon ?? ""
+                        text: win.island.peekSpec?.text ?? ""
+                        progress: win.island.peekSpec?.progress ?? -1
+                        opacity: win.face === "peek" ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity {
+                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                        }
+                    }
+
+                    FocusScope {
+                        id: keys
+                        anchors.fill: parent
                         focus: true
-                        x: Math.round((body.width - stack.width) / 2)
-                        y: win.pad
-                        width: stack.implicitWidth
-                        height: stack.implicitHeight
-                        maxWidth: win.maxBodyWidth - 2 * win.pad
-                        maxHeight: win.maxBodyHeight - win.dotsHeight - 2 * win.pad
-                    }
+                        opacity: win.face === "open" ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity {
+                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                        }
+                        Keys.onPressed: event => win.handleKey(event)
 
-                    IslandPageDots {
-                        id: dots
-                        island: win.island
-                        rows: stack.available
-                        x: Math.round((body.width - dots.width) / 2)
-                        y: stack.y + stack.height
+                        IslandPageStack {
+                            id: stack
+                            island: win.island
+                            focus: true
+                            x: Math.round((content.width - stack.width) / 2)
+                            y: win.pad
+                            width: stack.implicitWidth
+                            height: stack.implicitHeight
+                            maxWidth: win.maxBodyWidth - 2 * win.pad
+                            maxHeight: win.maxBodyHeight - win.dotsHeight - 2 * win.pad
+                        }
+
+                        IslandPageDots {
+                            id: dots
+                            island: win.island
+                            rows: stack.available
+                            x: Math.round((content.width - dots.width) / 2)
+                            y: stack.y + stack.height
+                        }
                     }
                 }
             }

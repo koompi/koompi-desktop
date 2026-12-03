@@ -27,4 +27,16 @@ ContentSection {
             }
         }
     }
+    ConfigRow {
+        uniform: true
+        ConfigSwitch {
+            buttonIcon: "keyboard_arrow_down"
+            text: Translation.tr("Show the island's tab")
+            enabled: Config.options.island.enable
+            checked: Config.options.island.tab
+            onCheckedChanged: {
+                Config.options.island.tab = checked;
+            }
+        }
+    }
 }
