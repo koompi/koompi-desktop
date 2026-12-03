@@ -155,4 +155,21 @@ else
     echo "qs not installed; skipping the dump smoke test" >&2
 fi
 
+# --- 5. the tray's switch: off, and what an existing user gets ----------------
+# The bar's tray became its pinned apps and one button for the rest, and the switch that
+# turned the pin list over is off by default. A config that never moved it follows the new
+# default; one that turned it off keeps it off.
+if [[ -f "$T/dump-a.json" ]]; then
+    [[ "$(jq -c '[.tray.invertPinnedItems, .tray.pinnedItems]' "$T/dump-a.json")" == '[false,["Fcitx"]]' ]] \
+        || fail "the tray's defaults are not the switch off and Fcitx pinned: $(jq -c .tray "$T/dump-a.json")"
+    cp "$T/dump-a.json" "$T/new.json"
+    jq '.tray.invertPinnedItems = true' "$T/dump-a.json" > "$T/old.json"
+    cp "$T/old.json" "$T/user.json"
+    [[ "$(merge | jq -c '[.tray.invertPinnedItems, .tray.pinnedItems]')" == '[false,["Fcitx"]]' ]] \
+        || fail "a config that never moved the tray's switch did not follow it off: $(merge | jq -c .tray)"
+    jq '.tray.invertPinnedItems = false' "$T/old.json" > "$T/user.json"
+    [[ "$(merge | jq '.tray.invertPinnedItems')" == false ]] \
+        || fail "a config that turned the tray's switch off did not keep it off"
+fi
+
 exit 0

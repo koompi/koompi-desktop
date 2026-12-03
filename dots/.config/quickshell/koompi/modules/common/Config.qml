@@ -626,8 +626,8 @@ Singleton {
             property JsonObject tray: JsonObject {
                 property bool monochromeIcons: true
                 property bool showItemId: false
-                property bool invertPinnedItems: true // Makes the below a whitelist for the tray and blacklist for the pinned area
-                property list<var> pinnedItems: [ "Fcitx" ]
+                property bool invertPinnedItems: false // true: every app on the bar but the ones listed below
+                property list<var> pinnedItems: [ "Fcitx" ] // SNI ids on the bar; the rest are in the tray button's list
                 property list<var> ignoredItems: [] // SNI ids never shown anywhere
                 property bool filterPassive: true
             }
