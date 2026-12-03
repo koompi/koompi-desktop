@@ -10,6 +10,22 @@
 Type a question and press Enter.
 The conversation you were in reopens the next time you log in.
 
+## Reading an answer
+
+The model that answers is named once, at the left of the row under where you type.
+The dot before it is green when the model can be reached; after it comes where it runs, such as "On this computer" or "Using ChatGPT plan".
+Click the name to pick another model.
+An answer that another model wrote names that model above it.
+
+A strip appears at the top only when something needs doing: the model cannot be reached, needs a key, needs you to sign in, or has stopped answering.
+It carries the button that fixes it, and it goes when nothing needs doing.
+
+What the assistant did along the way is one line each, such as "Saved your name: Rithy".
+To see the exact call it made, click the line, or reach it with `Tab` and press `Space` or `Enter`; do it again to hide the call.
+
+"Nothing backed this answer" marks an answer for which it looked something up, on the web, on a page, with the agent or in the browser, and found nothing.
+An answer with sources shows how well they back it instead, and a plain reply such as a greeting carries no mark.
+
 ## Slash commands
 
 Anything starting with `/` is an instruction to the assistant itself, not a question for it.
