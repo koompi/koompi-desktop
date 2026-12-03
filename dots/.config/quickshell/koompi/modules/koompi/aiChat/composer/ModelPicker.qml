@@ -18,6 +18,9 @@ FocusScope {
     // [{ id, name, description, auth }]; auth "chatgpt" is a model on the ChatGPT plan
     property var models: []
     property string currentId: ""
+    // currentId is the model Automatic routes to; the mark goes on Automatic's own row, listed first
+    property bool autoPicked: (Persistent.states?.ai?.model ?? "") === "auto"
+    readonly property string checkedId: root.autoPicked && root.indexOf("auto") >= 0 ? "auto" : root.currentId
     property int selectedIndex: -1
     property real maxHeight: 260
     readonly property int rowCount: rows.count
@@ -112,7 +115,7 @@ FocusScope {
         function onVisibleChanged() {
             if (!root.visible)
                 return;
-            root.selectedIndex = Math.max(0, root.indexOf(root.currentId));
+            root.selectedIndex = Math.max(0, root.indexOf(root.checkedId));
             root.pendingReveal = root.selectedIndex;
             Qt.callLater(root.revealRow, root.selectedIndex);
         }
@@ -219,7 +222,7 @@ FocusScope {
                             id: row
                             required property var modelData
                             required property int index
-                            readonly property bool isCurrent: row.modelData.id === root.currentId
+                            readonly property bool isCurrent: row.modelData.id === root.checkedId
                             readonly property bool selected: root.selectedIndex === row.index
                             readonly property bool usesPlan: (row.modelData.auth ?? "") === "chatgpt"
 

@@ -32,6 +32,12 @@ ColumnLayout {
     readonly property bool needsKey: (root.currentModel?.requires_key ?? false) && !Ai.currentModelHasApiKey
     readonly property bool usesPlan: (root.currentModel?.auth ?? "") === "chatgpt"
     readonly property bool needsSignIn: root.usesPlan && ChatGptAccount.known && !ChatGptAccount.signedIn
+    readonly property string routeLabel: Ai.autoRoute.active ? Ai.autoRoute.label : root.usesPlan ? Translation.tr("Using ChatGPT plan") : ""
+    readonly property string routeKey: [root.onThisMachine ? "computer" : "cloud", root.modelName, root.routeLabel].join("\n")
+    // what the icon, the name and the label show: under Automatic it swaps at the dip of one fade
+    property string shownKey: ""
+    readonly property var shown: root.shownKey.split("\n")
+    property real routeOpacity: 1
     readonly property string host: {
         const match = root.endpoint.match(/^[a-z]+:\/\/([^/]+)/);
         return match ? match[1] : root.endpoint;
@@ -59,6 +65,40 @@ ColumnLayout {
     }
 
     spacing: 2
+
+    onRouteKeyChanged: {
+        if (Ai.autoRoute.active && root.shownKey.length > 0) {
+            routeSwap.restart();
+            return;
+        }
+        routeSwap.stop();
+        root.routeOpacity = 1;
+        root.shownKey = root.routeKey;
+    }
+    Component.onCompleted: root.shownKey = root.routeKey
+
+    SequentialAnimation {
+        id: routeSwap
+        NumberAnimation {
+            target: root
+            property: "routeOpacity"
+            to: 0
+            duration: Appearance.animation.elementMoveFast.duration / 2
+            easing.type: Appearance.animation.elementMoveFast.type
+            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+        }
+        ScriptAction {
+            script: root.shownKey = root.routeKey
+        }
+        NumberAnimation {
+            target: root
+            property: "routeOpacity"
+            to: 1
+            duration: Appearance.animation.elementMoveFast.duration / 2
+            easing.type: Appearance.animation.elementMoveFast.type
+            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+        }
+    }
 
     function probeNow() {
         // LiteRT-LM answers one request at a time, so probing mid-turn would queue
@@ -151,18 +191,22 @@ ColumnLayout {
         }
 
         MaterialSymbol {
-            text: root.onThisMachine ? "computer" : "cloud"
+            objectName: "routeIcon"
+            opacity: root.routeOpacity
+            text: root.shown[0]
             iconSize: Appearance.font.pixelSize.large
             color: Appearance.colors.colSubtext
         }
 
         StyledText {
             id: modelText
+            objectName: "routeModel"
+            opacity: root.routeOpacity
             Layout.maximumWidth: 160
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colOnLayer2
             elide: Text.ElideRight
-            text: root.modelName
+            text: root.shown[1] ?? ""
 
             MouseArea {
                 id: modelArea
@@ -183,10 +227,12 @@ ColumnLayout {
         }
 
         StyledText { // the model is paid for by the ChatGPT sign-in, not a key
-            visible: root.usesPlan
+            objectName: "routeLabel"
+            visible: text.length > 0
+            opacity: root.routeOpacity
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colSubtext
-            text: Translation.tr("Using ChatGPT plan")
+            text: root.shown[2] ?? ""
         }
 
         Rectangle { // separator

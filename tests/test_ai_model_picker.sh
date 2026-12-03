@@ -5,7 +5,10 @@
 # `/model` alone opens the picker. The static half reads the sources; the probe
 # half loads ModelPicker.qml with `qs -p` in a headless KWin on a private bus,
 # three fake models and no Ai singleton, opens it and drives the highlight and
-# the pick the way the keys and a click do.
+# the pick the way the keys and a click do. Automatic's row, fed the way AiChat.qml
+# feeds it: first, marked when stored while it answers with another model, its two
+# subtitles, and gone with no plan model picked. tests/test_ai_auto_route.sh feeds
+# the same picker from the real Ai singleton.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,6 +21,7 @@ COMMANDS="$CHAT/ChatCommands.qml"
 TRANSCRIPT="$CHAT/ChatTranscript.qml"
 AICHAT="$CHAT/AiChat.qml"
 PANE="$SHELL_ROOT/modules/koompi/intelligence/ChatPane.qml"
+AUTOROUTE="$SHELL_ROOT/services/ai/AutoRoute.qml"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
@@ -85,6 +89,19 @@ grep -q 'SettingsPages.openNamed("ai")' "$AICHAT" || fail "AiChat.qml does not o
 grep -q '^    AiChat {' "$PANE" || fail "the Intelligence window's Chat pane does not host AiChat.qml, so it has no model picker"
 echo "ok   static: the window's Chat pane reaches the picker through AiChat.qml; its add-a-provider row opens Settings > AI"
 echo "ok   static: picker takes models, reports picked, knows no Ai, seeds without onVisibleChanged, has list roles; every touched file under 400 lines"
+
+[[ -f "$AUTOROUTE" ]] || fail "missing $AUTOROUTE"
+grep -qF 'readonly property var modelList: autoRoute.available ? ["auto"].concat(modelRegistry.modelList) : modelRegistry.modelList' "$SHELL_ROOT/services/Ai.qml" \
+    || fail "Ai.modelList does not put Automatic first, and only once a plan model is picked"
+grep -qF '"description": root.describe(root.nextReason)' "$AUTOROUTE" \
+    || fail "Automatic's row does not say where the next message goes"
+grep -qF 'return Translation.tr("Using ChatGPT plan");' "$AUTOROUTE" \
+    || fail "Automatic's row does not say Using ChatGPT plan when the next message goes to the plan"
+grep -qF '`${Translation.tr("On this computer")} · ${root.reasonText(reason)}`' "$AUTOROUTE" \
+    || fail "Automatic's row does not say On this computer and why"
+grep -qF 'property bool autoPicked: (Persistent.states?.ai?.model ?? "") === "auto"' "$PICKER" \
+    || fail "ModelPicker.qml does not mark Automatic when it is the stored choice"
+echo "ok   static: Automatic is the first row only once a plan model is picked, says Using ChatGPT plan or On this computer and why, and is marked when stored"
 
 # /usr/bin/qmllint is Qt 5 and rejects list<var> and pragma ComponentBehavior
 QMLLINT=/usr/lib/qt6/bin/qmllint
@@ -170,6 +187,20 @@ ShellRoot {
             onDismissed: probe.dismissals++
             onProvidersRequested: probe.providerAsks++
         }
+        // AiChat.qml's rows with Automatic stored: currentId is the model it answers with
+        ModelPicker {
+            id: auto
+            width: 320
+            visible: false
+            autoPicked: true
+            models: [
+                { id: "auto", name: "Automatic", description: "Using ChatGPT plan", auth: "" },
+                { id: "local", name: "Local", description: "", auth: "" },
+                { id: "gpt-x", name: "GPT X", description: "", auth: "chatgpt" }
+            ]
+            currentId: "gpt-x"
+            onPicked: id => probe.picks.push(id)
+        }
     }
 
     Timer {
@@ -246,6 +277,24 @@ ShellRoot {
             tall.rowAt(11).height += 1;
             probe.check("tall: a pending reveal runs on the row's next geometry change", [tall.pendingReveal, tall.rowInView(11)], [-1, true]);
 
+            auto.visible = true;
+            probe.check("automatic: first, and marked while it answers with another model", [auto.rowAt(0).modelData.id, [0, 1, 2].map(i => auto.rowAt(i).isCurrent)], ["auto", [true, false, false]]);
+            probe.check("automatic: the highlight opens on it", auto.selectedIndex, 0);
+            probe.check("automatic: its subtitle, the plan", [auto.rowAt(0).Accessible.name, auto.rowAt(0).Accessible.description], ["Automatic, current", "Using ChatGPT plan"]);
+            auto.models = [{ id: "auto", name: "Automatic", description: "On this computer · Offline", auth: "" }].concat(auto.models.slice(1));
+            probe.check("automatic: its other subtitle, this computer and why", auto.rowAt(0).Accessible.description, "On this computer · Offline");
+            auto.rowAt(2).clicked();
+            probe.check("automatic: a hand pick reports that model's id", probe.picks[probe.picks.length - 1], "gpt-x");
+            auto.visible = false;
+            auto.autoPicked = false;
+            auto.visible = true;
+            probe.check("a hand pick stored: the mark moves to that model", [0, 1, 2].map(i => auto.rowAt(i).isCurrent), [false, false, true]);
+            auto.visible = false;
+            auto.autoPicked = true;
+            auto.models = auto.models.slice(1);
+            auto.visible = true;
+            probe.check("no plan model picked: no Automatic row, the mark on the model it answers with", [auto.rowCount, auto.rowAt(0).modelData.id, [0, 1].map(i => auto.rowAt(i).isCurrent)], [2, "local", [false, true]]);
+
             console.log(probe.failures === 0 ? "PROBE OK" : "PROBE FAILED " + probe.failures);
             Qt.quit();
         }
@@ -275,4 +324,4 @@ if ! grep -q "PROBE OK" <<< "$out"; then
     fail "the ModelPicker probe did not pass"
 fi
 
-echo "ok   model picker: three rows, the current one marked, keys and a click report the id through picked; a current row past the fold opens in view; hover selects only on pointer movement"
+echo "ok   model picker: three rows, the current one marked, keys and a click report the id through picked; a current row past the fold opens in view; hover selects only on pointer movement; Automatic first and marked when stored, its two subtitles, gone with no plan model"
