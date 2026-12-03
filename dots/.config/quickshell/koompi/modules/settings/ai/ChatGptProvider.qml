@@ -43,6 +43,7 @@ ColumnLayout {
         .filter(row => root.listState !== "list" || root.offered.indexOf(Form.idOf(row.entry)) < 0)
     readonly property bool windowShown: root.Window.visibility !== Window.Hidden
     readonly property bool noteOnScreen: note.visible && root.windowShown
+    readonly property bool automatic: (Persistent.states?.ai?.model ?? "") === "auto"
 
     Layout.fillWidth: true
     spacing: 6
@@ -52,13 +53,16 @@ ColumnLayout {
         const id = slug.trim();
         const key = id.toLowerCase();
         if (key.length === 0) return false;
-        if (key === "remote" || key === "local" || root.entries.some(entry => !Form.isPlan(entry) && Form.idOf(entry) === key)) {
+        if (key === "remote" || key === "local" || key === "auto" || root.entries.some(entry => !Form.isPlan(entry) && Form.idOf(entry) === key)) {
             root.addProblem = Translation.tr("That model is already in the list.");
             return false;
         }
+        const first = root.picked.length === 0;
         root.addProblem = "";
         Config.options.ai.planModel = id;
         Config.options.ai.extraModels = Form.withPlanModel(root.entries, id, name);
+        // the first plan model picked turns Automatic on (design 7.3, open for the founder)
+        if (first) Persistent.states.ai.model = "auto";
         return true;
     }
 
@@ -271,6 +275,48 @@ ColumnLayout {
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colError
             text: root.addProblem
+        }
+
+        RippleButton {
+            id: autoRow
+            objectName: "autoSwitch"
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            visible: root.picked.length > 0
+            implicitHeight: autoContent.implicitHeight + 8 * 2 // ConfigSwitch's row
+            Accessible.role: Accessible.CheckBox
+            Accessible.checkable: true
+            Accessible.checked: root.automatic
+            Accessible.name: autoLabel.text
+            onClicked: Persistent.states.ai.model = root.automatic ? "local" : "auto"
+            contentItem: RowLayout {
+                id: autoContent
+                spacing: 10
+                StyledText {
+                    id: autoLabel
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colOnSecondaryContainer
+                    text: Translation.tr("Use ChatGPT when online")
+                }
+                StyledSwitch {
+                    // the state is Persistent's; a click asks, it does not toggle
+                    checkable: false
+                    checked: root.automatic
+                    down: autoRow.down
+                    onClicked: autoRow.clicked()
+                }
+            }
+        }
+        StyledText {
+            objectName: "autoNote"
+            Layout.fillWidth: true
+            visible: root.picked.length > 0
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: Translation.tr("Questions, and the memory sent with them, go to OpenAI when you're online.")
         }
 
         StyledText {
