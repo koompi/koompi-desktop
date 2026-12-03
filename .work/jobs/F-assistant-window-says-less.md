@@ -1,6 +1,6 @@
 # F. The assistant window says less
 
-Wave 3. Depends on E: your base contains B, D and E.
+Wave 3. Depends on E: your base contains D and E. It started early, beside B: `aiChat/ThinkingIndicator.qml` is B's (one optional colour property) until B lands; do not edit it.
 Design: `docs/design/bar-surfaces-2026-12.md`, section 10, items 2 and 3.
 Paths are under `dots/.config/quickshell/koompi/` unless they start with `tests/` or `docs/`.
 The evidence is the live screenshot the lead holds (`assistant.png`); ask for its path in your dispatch prompt and read it.

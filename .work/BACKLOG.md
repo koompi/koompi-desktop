@@ -107,5 +107,6 @@ When the campaign ends: write this campaign's paragraphs into `docs/navigation.m
 - Wave 1 landed: G and D on 2026-12-03 (lead commit `65446ab1f` keeps a transient notice out of the saved list), A with a lead fix to `test_bar_tone_fade.sh` (`8577b8aa5`: the tone flip's own config write was a 20-60 ms frame inside the fade; TODO has the Config write itself).
 - E landed with the lead's nine translation keys and `ExtraModels` refusing the id "auto" (`ca61171ad`). Suite on `ca61171ad`: 242 passed, 2 skipped, 2 failed (the baseline's audiod pair); no QML errors in the log.
 - B and I dispatched on `8577b8aa5`.
+- F dispatched on `4855c651c`, beside B, with `aiChat/ThinkingIndicator.qml` left to B.
 
 _The rest to be written._
