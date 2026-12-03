@@ -1,0 +1,180 @@
+# Bar surfaces: the island, the dictation pill and Ask follow the bar
+
+Status: plan, 2026-12-03. Base `dev` at `a47974515`. Nothing built yet.
+Jobs and their reports are in `.work/` while the campaign runs; the job table is in section 9.
+
+The founder asked for four things on 2026-12-03:
+
+1. "For the island background colors make it inherit with the top bar background colors."
+2. "Check the right sidebar and Kiri STT as well."
+3. "For the Ask I would like to update the provider when online to use ChatGPT as the provider, authentication subscription."
+4. "See how we can improve our UI", and later: "make sure the animation must be smooth when switching".
+
+QML paths are relative to `dots/.config/quickshell/koompi/` unless they start with `dots/`, `docs/`, `tests/` or `~`.
+
+## 1. Decision in short
+
+- **One rule.** A surface that touches the bar is cut from the bar. A surface that floats clear of it keeps the theme.
+  - Touching: the attached island (open and peek), the bar's menus (already done), Kiri's dictation pill.
+  - Floating: the right panel, notification popups, the detached island card, the Intelligence window.
+- The bar's colour set gains an accent and an error pair, fades as one when the bar changes, and is published per screen so other windows can read it.
+- The island fills with the bar's glass and paints with the bar's colours. Detached it stays a theme card and morphs between the two.
+- The right panel's colours stay as they are (lead's default; the founder can overrule after seeing the island fixed).
+- Kiri's pill takes the bar's surface from a small runtime file. Solid in the bar's tone first; glass is a second step, verified on its own. Blocked until the founder commits their Kiri work.
+- The assistant gets one new model choice, **Automatic**, for Ask and the Intelligence window alike: the founder's picked ChatGPT plan model when online and signed in, otherwise the model on this computer, and it says why when it fell back.
+- No ChatGPT model is hard-coded. After sign-in the plan's models are listed and the founder picks.
+- Three fixes the screenshots asked for: tray icons that are black squares, the assistant window showing its plumbing and the model's name three times, a low-battery notice that outlives the low battery.
+
+## 2. What is there today (verified at `a47974515`)
+
+- **The bar's surface** is not one colour (`modules/koompi/bar/BarContent.qml:68-87`): transparent with `bar.showBackground` off; glass (`scheme.glass` at `glassChoice.tint`) with `bar.smartTransparency` on, no window touching the bar and the wallpaper measured (`services/BarTone.qml`); otherwise solid `colBarBackground`. `glassChoice.flipped` turns the tone: dark text on light glass in dark mode.
+- **The bar's colours** are `modules/koompi/bar/BarScheme.qml`: ten neutrals (`fg`, `subtext`, `inactive`, `element`, `elementActive`, `hover`, `pressed`, `group`, `separator`, `worstCase`). No accent, no error.
+- **Who can read them.** `Bar.qml:70-76` puts `barScheme`, `barGlass`, `barSurface`, `barWallpaper` on the bar window. Every reader is a child of that window (`QsWindow.window`). No other window can find them.
+- **Fading.** Only the bar's background rectangle fades (`BarContent.qml:106`). `Behavior on color` exists in six bar files; most bar text jumps when the tone flips. On the founder's desktop that is every time a window touches the bar, because the glass there is flipped and the solid bar is not.
+- **The island** fills, attached, with static `colBarBackground` (`island/IslandShape.qml:42`) and, detached, with a `colLayer0` card drawn by a second item; the two swap by `visible`, no morph. It attaches when the bar is open on that screen, horizontal, not floating, not autohiding, drawn with a background, and nothing is fullscreen (`IslandWindow.qml:29-30`). 37 of its files name theme colours, but only about ten tokens, and 42 of roughly 180 uses are already bar tokens.
+- **Blur.** `dots/.config/hypr/hyprland/rules.lua:133` sets `xray` on every layer. `quickshell:.*` is blurred with `ignore_alpha 0.79` (181-182); the bar and `quickshell:barMenu` use `0.2` (186, 191). Glass tint starts at `0.3` (`BarContent.glassFloor`). The island (`quickshell:island`) is blurred today only because `colBarBackground` is 0.85/0.90 alpha.
+- **Kiri** (`~/workspace/kiri`, Rust, GTK4) draws its pill as an Overlay layer from the top edge over the bar's centre (`src/ui/voice.rs`), coloured from matugen's `colors.json` (`src/ui/theme.rs`), with no layer namespace, so no blur rule matches it. The founder's uncommitted change makes it opaque because see-through let the bar's icons ghost.
+- **Ask** has no model of its own (`island/pages/ask/AskView.qml:22`): it uses `Ai.getModel()`. `docs/navigation.md` calls Ask and the window "two sizes on one thread".
+- **ChatGPT plan sign-in** is built and never run with a real account: `scripts/ai/chatgpt_auth.py` (`login`, `token`, `status`, `logout`), `services/ChatGptAccount.qml`, `modules/settings/ai/ChatGptProvider.qml`, `services/ai/ResponsesApiStrategy.qml`, `services/ai/request-errors.js`. A plan model must be typed by id in Settings; none is configured; after a sign-in nothing changes for the user.
+
+## 3. The bar's surface, shared (job A)
+
+### 3.1 Tokens
+
+`BarScheme` gains `accent`, `onAccent`, `accentHover`, `accentActive`, `error`, `onError`.
+Unflipped they are the theme's (`colPrimary`, `colOnPrimary`, `colPrimaryHover`, `colPrimaryActive`, `m3error`, `m3onError`).
+Flipped, `accent` is the theme's primary mixed toward `ink` until it holds 4.5:1 on `glass`; `onAccent` is whichever of `glass` and `ink` holds 4.5:1 on it; hover and active are built from `accent` the way the neutrals build theirs; the error pair the same way from `m3error`.
+
+### 3.2 One fade for the whole set
+
+`BarScheme` keeps `flipped` as the target and gains an animated `tone` (0 the theme's set, 1 the flipped set). Every token is the mix of its two ends at `tone`. One animation on `tone` moves the background, text, icons and controls together; no widget needs a `Behavior` of its own, and a widget that has one on a scheme colour loses it (a second ease on top of the first lags).
+The surface colour gets the same treatment: one animated value that the background, the hug corners (`Bar.qml:219,241`) and outside readers all take.
+The role is the effects role, `Appearance.animation.elementMoveFast`: 200 ms, and 100 ms or less with Reduce Motion.
+`tintOver` and the two probes in `BarContent` keep working on the discrete tone; only what is drawn fades.
+
+### 3.3 The registry
+
+A singleton, `services/BarSurface.qml`: each bar window registers under its screen's name and leaves on destruction. `BarSurface.bars[screenName]` is the bar window or undefined; the map is replaced, not mutated, so bindings follow. A reader takes `barScheme`, `barGlass`, `barSurface`, `barWallpaper` from it exactly as a child of the bar does today.
+
+### 3.4 The runtime file, for Kiri
+
+`$XDG_RUNTIME_DIR/koompi-bar-surface.json`, for the focused screen's bar, written whole and renamed into place when a value changes (targets, not animation frames), removed when the shell exits cleanly:
+
+```json
+{"version": 1, "pid": 1234, "solid": false, "flipped": true,
+ "surface": "#f6f8fb", "alpha": 0.45,
+ "ink": "#141816", "subtext": "#40444a", "accent": "#5b4a8a", "on_accent": "#f6f8fb", "error": "#b3261e",
+ "bar_height": 40, "fade_ms": 200}
+```
+
+`pid` is the shell's, so a reader can tell a stale file from a live one the way the shell checks `kiri-voice.pid`. `fade_ms` is the effects role's duration at the time, so a reader honours Reduce Motion without knowing about it. With no bar on the focused screen, or the bar drawn with no background, the file is removed.
+
+### 3.5 Layer rules
+
+`quickshell:island` gets `ignore_alpha = 0.2`, beside the bar's. `kiri-voice` gets `blur` and `ignore_alpha = 0.2`; it has no effect until Kiri sets that namespace and stops being opaque.
+
+## 4. The island (job B)
+
+- **Fill, attached.** With a glass bar: `scheme.glass` at a tint that starts from the bar's and rises to what the wallpaper band under the island asks (`BarTone.under`, `scheme.tintOver`), as `GlobalMenuPopup.qml:48-57` does. The band runs from the bar's lower edge to the island's `targetHeight`, never the animated `bodyHeight`, so the tint moves once per page and not through a resize. With a solid bar: the bar's surface.
+- **Text and controls** read the bar's scheme through the registry. Map: `colOnLayer0` to `fg`, `colSubtext` to `subtext`, the two bar element tokens to `element` and `elementActive`, `colOutlineVariant` to `separator`, the primary family to the accent family, error to the error pair. Detached, the island reads the theme as today: one object, `island.scheme`, answers for both cases so a page never asks which.
+- **Every text and icon sets a colour.** `StyledText` defaults to `m3onBackground` (`modules/common/widgets/StyledText.qml:21`); on flipped glass an unset one is light on light. Shared widgets the island uses take a colour passed in.
+- **Attached to detached is a morph**, not a swap: fillet to zero, the offset to the gap, the top corners to the card's radius, the fill from the bar's surface to `colLayer0`, the border and shadow fading in. One shape draws both.
+- **The error peek** keeps its red plate.
+
+Trade-offs accepted: a step in tint at the bar's lower edge when the band below is busier than the strip (the menus have the same; fade it over the fillet if it shows); album art and lyrics on light glass in dark mode over a bright wallpaper.
+
+## 5. The right panel: unchanged
+
+It does not touch the bar. Its tone would be decided by a 6% strip of wallpaper it does not sit on, and in dark mode a light 400 by 1150 panel beside dark windows is a glare slab. It uses more than thirty theme tokens through shared sliders, switches and notification rows; `BarScheme` is sixteen. Flipping it is a second palette, which is a light mode for the shell, and would be planned as that.
+Job H (room for notifications, cut labels) is written and parked.
+
+## 6. Kiri's dictation pill (job C, blocked)
+
+- `theme.rs` reads the runtime file when the pill shows and watches it while it is up; with no file, a stale `pid` or an unknown `version`, it falls back to matugen as today.
+- Step 1, solid: `surface` at alpha 1, `ink` text, the bar's accent for the dot and the waveform. This builds on the founder's `SURFACE_ALPHA = 1.0`.
+- Step 2, glass, on its own commit and verified on its own: the namespace `kiri-voice`, the file's `alpha`, and the layer rule from 3.5. The claim to prove before it is kept: with `xray`, the blur paints wallpaper over the bar's icons under the pill, so nothing ghosts. If it ghosts, step 2 is dropped and step 1 stands.
+- A colour change while the pill is up fades over `fade_ms`, the Cairo-drawn ears included.
+
+Later, not in this campaign: dictation drawn by the shell as an island peek, Kiri drawing nothing when the shell is up.
+
+## 7. Ask and the assistant on ChatGPT (jobs D and E)
+
+### 7.1 What OpenAI's public pages say
+
+Read 2026-12-03 through a summarising fetch, so each line is to be re-read by the worker before it is built on.
+
+- Confirmed by `scripts/ai/chatgpt_auth.py` and `docs/design/ai-agent-plan.md:46`: the sign-in flow, scopes, `resource=https://api.openai.com/v1`, inference on `POST /v1/responses` with `stream: true`, `store: false`.
+- From `developers.openai.com/siwc/token-sharing-open-source/models-and-inference`: models are listed with `GET https://api.openai.com/v1/models` and the same bearer; the answer has a `models` array; keep entries whose `visibility` is `"list"`; show `display_name`; send `slug` as `model`; refresh when the account changes. No default model is recommended.
+- From `developers.openai.com/siwc/ui-ux-guidelines`: the button says "Continue with ChatGPT" (already so); "Using ChatGPT plan" shows near the composer or model selector (already so in `ChatStatusBar.qml:189` and the picker); a "Manage usage" link goes to `https://chatgpt.com/settings/usage`; on the first sign-in only, a note says eligible requests will use the plan; plan use is the user's opt-in and distinct from any charge of ours.
+- Guesses until a real sign-in: the exact field names beyond `slug`, `display_name` and `visibility`; whether the list pages; which ids a given plan returns; the error bodies in `request-errors.js`.
+
+### 7.2 Sign-in ends with a model (job D)
+
+- `chatgpt_auth.py models` prints the plan's listed models as JSON, slug and display name, no token; it exits as `token` does (3 no plan scope, 4 sign in again, 5 unreachable).
+- `ChatGptAccount` holds the list, refreshed after a sign-in and when Settings opens; `manageUsageUrl` is set.
+- Settings, AI, ChatGPT plan: a list to pick from replaces the typed id. Picking writes `ai.planModel` and the matching `ai.extraModels` entry. The typed id stays as the fallback when the list cannot be read.
+- The first sign-in shows the note once.
+
+### 7.3 Automatic (job E)
+
+- `Persistent.states.ai.model` may be `"auto"`. Then the effective model is the picked plan model when all hold: `Network.linked && !Network.captivePortal`, signed in with plan usage, a plan model picked, and no hold from a recent failure. Otherwise it is the model on this computer. `Network.connected` is not used: its check is a plain-HTTP fetch and reads "limited" where port 80 is blocked.
+- `Ai.getModel()` answers with the effective model, so Ask, the window, the labels and "Open in window" agree without knowing about routes.
+- The route is decided when a message is sent and does not change while an answer streams.
+- When a request on the plan fails before any text arrived because OpenAI could not be reached, or the plan's limit is used up, the same message is sent once to the model on this computer and one line says so: "Couldn't reach ChatGPT. Answered on this computer." or "Your ChatGPT plan's limit is used up for now. Answered on this computer." A used-up limit holds the route local until the reset the error names, or fifteen minutes. A sign-in that ended, or one without plan usage, does not fall back: it needs the user, and the existing messages say so.
+- The picker's first row is Automatic, and says under it where the next message will go and, when that is this computer, why ("Offline", "Not signed in to ChatGPT", "No plan model picked", "Plan limit reached").
+- Settings has one switch beside the picked model, "Use ChatGPT when online"; it is turned on when the founder picks a plan model for the first time. Picking a model by hand in the chat pins it, as today.
+- **Privacy.** With Automatic on, questions, and the memory and context sent with them, go to OpenAI when online. The place a message will go shows before it is sent (Ask's `where` label, the window's status line), and the first-sign-in note says it in one sentence.
+- Risk to test: the two routes use different API formats, and tools are keyed by format (`services/Ai.qml:79`), so a thread that changes route between messages needs a tool call on each side.
+
+## 8. Motion (every job it touches)
+
+"Make sure the animation must be smooth when switching."
+
+- **M1.** The bar's colour set fades as a whole: background, text, icons and controls share one progress. Nothing jumps when the bar goes glass to solid or flips tone. (A)
+- **M2.** The island fades in step with the bar, same role and same timing, and morphs between attached and detached. (B)
+- **M3.** Kiri's pill fades to new colours over `fade_ms`, its Cairo-drawn corners included. (C)
+- **M4.** The route label, in Ask and in the window, changes with a short fade. (B for Ask's label, E for the window's)
+- **M5.** Every switch runs on an `Appearance.animation` role, 200 ms or less (`tests/test_motion.sh`). With Reduce Motion a colour or a fade takes 100 ms or less and a move takes none.
+- **M6.** A glass fade never crosses the blur cutoff: the surface's alpha stays at or above its layer's `ignore_alpha` (0.2) from the first frame to the last, so it never flashes clear. The one exception is `bar.showBackground` going off, which ends transparent by design.
+
+Proof, per job: a test that samples the animated values every frame in the real component and asserts one shared progress, a landing inside the budget, both Reduce Motion cases and the alpha floor; and a frame sequence from the nested harness (`.work/tools/hyprshot.sh`) read by the worker for a jump at the start, a flash in the middle or a snap at the end. If the harness cannot take frames closer than the fade is long, the report says the real spacing and the timing rests on the sampled test.
+
+## 9. Jobs
+
+| Job | Title | Depends on | Wave |
+| --- | --- | --- | --- |
+| A | The bar's surface, shared and fading | none | 1 |
+| D | ChatGPT sign-in ends with a model | none | 1 |
+| G | Tray icons you can tell apart; a low-battery notice that leaves | none | 1 |
+| B | The island on the bar's surface | A | 2 |
+| E | Automatic: ChatGPT when online, this computer otherwise | D | 2 |
+| F | The assistant window says less | E | 3 |
+| C | Kiri's pill in the bar's tone | A, the founder's Kiri commit | when unblocked |
+| H | Right panel: room for notifications | none | parked |
+
+Owned files, steps and acceptance: `.work/BACKLOG.md` and `.work/jobs/`.
+
+## 10. Other improvements, with their evidence
+
+1. **Tray icons are black squares** (G). Live screenshot: three of five. `bar/SysTrayItem.qml:96-113` overlays the opaque ink on the whole icon, so an icon with a background plate becomes a filled shape; `tray.monochromeIcons` is on by default.
+2. **The assistant shows its plumbing** (F). Live screenshot of the Intelligence window: raw `called set_owner_name {...}` lines, a code block headed "None" with line numbers for a one-line task, "AGENT · 0.00", and "Nothing backed this answer" on a greeting.
+3. **The model's name three times** (F): the status pill at the top (as the raw id, overlapping the first message), the header of every answer, the composer's button.
+4. **After sign-in nothing happens** (D).
+5. **The low-battery notice stays** after the battery is at 80% (G). `services/Battery.qml:55-64` sends it and nothing withdraws it.
+6. **The right panel squeezes notifications** (H, parked): at 1920x1200 quick settings takes about 780 of 1150 px, five notifications share the rest and the fifth is cut; two tile labels are cut.
+
+## 11. Risks
+
+- A widget keeps its own `Behavior` on a scheme colour and lags behind the rest (A greps for it; M1's test catches it).
+- An island text with no colour set, light on light (B's static test and flipped screenshots).
+- The glass step for Kiri ghosts after all (C, step 2 is separable).
+- The first real sign-in returns bodies the stand-in did not (D and E are built on recorded shapes; the live step in the BACKLOG checks each).
+- A thread that changes route mid-conversation trips on tool formats (E's test).
+- `ModelRegistry.qml` (399 lines, listed at 403), `Requester.qml` (393) and `Ai.qml` (389) are at the file cap: Automatic lives in a new file.
+
+## 12. Open, for the founder
+
+- The real ChatGPT sign-in and the model pick: a live step after deploy.
+- Whether the right panel should change after all, once the island is seen fixed.
+- Committing the Kiri work, which unblocks C; then solid or glass, by looking.
+- Whether Automatic turning on at the first model pick is right, or it should wait for the switch.
