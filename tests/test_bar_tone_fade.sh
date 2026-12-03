@@ -236,11 +236,16 @@ ShellRoot {
                 return a && b && probe.dist(a, b) > 1e-4;
             }));
             console.log("INFO moving with nothing switched, left out: " + (probe.still.join(", ") || "none"));
+            // a tone flip is driven by the wallpaper option, and Config writes the whole file 50 ms after a
+            // change, on this thread: a 20-60 ms frame inside the fade that is the write's, not the fade's.
+            // Moved past the capture window (500 ms) and short of the next step (900 ms after it ends).
+            Config.readWriteDelay = 1000;
             const wall = name => Config.options.background.wallpaperPath = probe.work + "/" + name + ".png";
             probe.step("flipped glass to solid", 200, () => probe.show(true), true, () =>
             probe.step("solid to flipped glass", 200, () => probe.show(false), false, () =>
             probe.step("tone flip, flipped glass to own glass", 200, () => wall("dark"), false, () =>
             probe.step("tone flip, own glass to flipped glass", 200, () => wall("bright"), false, () => {
+                Config.readWriteDelay = 50; // the pending write lands now, 850 ms before the next capture
                 Config.options.appearance.reduceMotion = true;
                 probe.step("Reduce Motion: flipped glass to solid", 100, () => probe.show(true), true, () =>
                 probe.step("Reduce Motion: solid to flipped glass", 100, () => probe.show(false), false, () => {
