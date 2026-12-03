@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # ChatGPT sign-in (scripts/ai/chatgpt_auth.py) against a fake OAuth server on
 # 127.0.0.1: registration on the first sign-in, PKCE, the loopback callback, the
-# 0600 store, refresh near expiry under a lock, the scope and error exits, and a
-# status that leaks nothing. A small python "browser" follows the redirect. Every
-# directory the helper could touch is a fresh temp dir; nothing leaves the machine.
+# 0600 store, refresh near expiry under a lock, the scope and error exits, a
+# status that leaks nothing, and `models`: the plan's listed models by display name,
+# with its exits. A small python "browser" follows the redirect. Every directory the
+# helper could touch is a fresh temp dir; every proxy variable points at a canary on
+# 127.0.0.1 (loopback alone is exempt), and the canary must see no connection.
 set -euo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,8 +16,10 @@ AUTH="$REPO_ROOT/dots/.config/quickshell/koompi/scripts/ai/chatgpt_auth.py"
 
 tmp="$(mktemp -d)"
 server_pid=""
+canary_pid=""
 cleanup() {
     [[ -n "$server_pid" ]] && kill "$server_pid" 2>/dev/null || true
+    [[ -n "$canary_pid" ]] && kill "$canary_pid" 2>/dev/null || true
     rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -56,9 +60,36 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def models(self):
+        log("models", {"authorization": self.headers.get("Authorization", "")})
+        mode = control().get("models_mode", "ok")
+        if mode == "malformed":
+            raw = b"<html>not json</html>"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            return self.wfile.write(raw)
+        if mode == "shape":
+            return self.reply(200, {"models": "gpt-test-1"})
+        if mode == "noslug":
+            return self.reply(200, {"models": [{"display_name": "Nameless", "visibility": "list"}]})
+        if mode == "401":
+            return self.reply(401, {"error": {"code": "invalid_token", "message": "expired"}})
+        if mode == "500":
+            return self.reply(500, {"error": {"code": "server_error"}})
+        self.reply(200, {"models": [
+            {"slug": "gpt-test-1", "display_name": "GPT Test One", "visibility": "list"},
+            {"slug": "gpt-hidden", "display_name": "Hidden One", "visibility": "hide"},
+            {"slug": "gpt-test-2", "visibility": "list"},
+            {"slug": "gpt-test-0", "display_name": "GPT Test Zero", "visibility": "list"},
+            "not an entry",
+        ]})
+
     def do_GET(self):
         base = f"http://127.0.0.1:{self.server.server_address[1]}"
         url = urllib.parse.urlsplit(self.path)
+        if url.path == "/v1/models":
+            return self.models()
         if url.path == "/.well-known/openid-configuration":
             return self.reply(200, {"issuer": base,
                 "authorization_endpoint": base + "/api/accounts/authorize",
@@ -152,12 +183,35 @@ for _ in $(seq 50); do [[ -s "$tmp/port" ]] && break; sleep 0.1; done
 [[ -s "$tmp/port" ]] || { echo "FAIL: the fake OAuth server did not start" >&2; exit 1; }
 issuer="http://127.0.0.1:$(cat "$tmp/port")"
 callback_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+closed_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+
+# the canary: a request that tries to leave through a proxy lands here and is logged
+cat > "$tmp/canary.py" <<'PY'
+import socket, sys
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+s.listen()
+with open(sys.argv[1], "w") as f: f.write(str(s.getsockname()[1]))
+while True:
+    c, _ = s.accept()
+    with open(sys.argv[2], "a") as f: f.write(repr(c.recv(200)) + "\n")
+    c.close()
+PY
+touch "$tmp/canary.log"
+python3 "$tmp/canary.py" "$tmp/canary.port" "$tmp/canary.log" &
+canary_pid=$!
+for _ in $(seq 50); do [[ -s "$tmp/canary.port" ]] && break; sleep 0.1; done
+[[ -s "$tmp/canary.port" ]] || { echo "FAIL: the canary did not start" >&2; exit 1; }
+canary="http://127.0.0.1:$(cat "$tmp/canary.port")"
 
 # env -i: no DISPLAY, no WAYLAND_DISPLAY, no session bus, no real HOME.
 auth() {
     env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" \
         XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" \
+        http_proxy="$canary" https_proxy="$canary" HTTP_PROXY="$canary" HTTPS_PROXY="$canary" \
+        all_proxy="$canary" ALL_PROXY="$canary" no_proxy=127.0.0.1 NO_PROXY=127.0.0.1 \
         KOOMPI_CHATGPT_ISSUER="$issuer" KOOMPI_CHATGPT_BROWSER="$tmp/browser.py" \
+        KOOMPI_CHATGPT_API="${API_OVERRIDE:-$issuer/v1}" \
         KOOMPI_CHATGPT_CALLBACK_PORT="$callback_port" KOOMPI_CHATGPT_LOGIN_TIMEOUT=20 \
         BROWSER_LOG="$tmp/browser.log" TAMPER_STATE="${TAMPER_STATE:-0}" \
         "$AUTH" "$@"
@@ -169,6 +223,15 @@ field() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.ar
 set_expiry() { python3 -c 'import json,sys,time; p=sys.argv[1]; d=json.load(open(p)); d["expires_at"]=int(time.time())+int(sys.argv[2]); json.dump(d,open(p,"w"))' "$creds" "$1"; }
 authorize_log() { python3 -c 'import json,sys; rows=[json.loads(l) for l in open(sys.argv[1]) if "\"authorize\"" in l]; print(rows[int(sys.argv[2])].get(sys.argv[3], ""))' "$tmp/log.jsonl" "$1" "$2"; }
 refreshes() { grep -c '"refreshed"' "$tmp/log.jsonl" || true; }
+model_requests() { grep -c '"kind": "models"' "$tmp/log.jsonl" || true; }
+# both streams of every models and status run are kept, to be searched for a token at the end
+printed() { cat "$tmp/out" "$tmp/err" >> "$tmp/printed"; }
+models_run() {  # models_run [mode] -> rc, $tmp/out, $tmp/err
+    [[ -z "${1:-}" ]] || control "{\"scope\": \"$PLAN_SCOPES\", \"models_mode\": \"$1\"}"
+    rc=0; auth models > "$tmp/out" 2> "$tmp/err" || rc=$?
+    printed
+}
+one_line() { [[ "$(wc -l < "$tmp/err")" == 1 ]] && ! grep -q Traceback "$tmp/err"; }
 
 # --- first sign-in registers the client
 out="$(auth login 2>&1)" || { echo "FAIL: login exited non-zero: $out" >&2; exit 1; }
@@ -196,8 +259,43 @@ out="$(auth token 2>"$tmp/err")" || fail "token exited non-zero"
 [[ "$out" == "at-1" ]] || fail "token printed '$out'"
 [[ ! -s "$tmp/err" ]] || fail "token wrote to stderr: $(cat "$tmp/err")"
 
+# --- models: the listed ones, by display name, in the server's order, with the bearer
+models_run ok
+[[ "$rc" == 0 && ! -s "$tmp/err" ]] || fail "models exited $rc: $(cat "$tmp/err")"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d==[{"slug":"gpt-test-1","name":"GPT Test One"},{"slug":"gpt-test-2","name":"gpt-test-2"},{"slug":"gpt-test-0","name":"GPT Test Zero"}], d' "$tmp/out" \
+    || fail "models printed $(cat "$tmp/out")"
+grep -q "gpt-hidden" "$tmp/out" && fail "a model whose visibility is not list was printed"
+[[ "$(wc -l < "$tmp/out")" == 1 ]] || fail "models printed more than one line"
+grep -q '"kind": "models", "authorization": "Bearer at-1"' "$tmp/log.jsonl" || fail "models did not send the sign-in's bearer"
+
+# --- models: a body of another shape is one line on stderr and exit 1, never a crash
+for mode in malformed shape noslug 500; do
+    models_run "$mode"
+    [[ "$rc" == 1 && ! -s "$tmp/out" ]] || fail "models on a $mode answer exited $rc, printed '$(cat "$tmp/out")'"
+    one_line || fail "models on a $mode answer did not say why in one line: $(cat "$tmp/err")"
+done
+grep -q "HTTP 500" "$tmp/err" || fail "a 500 does not name the status: $(cat "$tmp/err")"
+models_run 401
+[[ "$rc" == 4 && ! -s "$tmp/out" ]] || fail "models on a 401 exited $rc"
+one_line && grep -q "sign in again" "$tmp/err" || fail "a 401 does not say sign in again: $(cat "$tmp/err")"
+[[ -n "$(field access_token)" ]] || fail "a 401 on the model list dropped the sign-in"
+
+# --- models: unreachable is exit 5; a non-TLS override is refused before any request
+control "{\"scope\": \"$PLAN_SCOPES\"}"
+before="$(model_requests)"
+API_OVERRIDE="http://127.0.0.1:$closed_port/v1" models_run
+[[ "$rc" == 5 && ! -s "$tmp/out" ]] && one_line || fail "models with OpenAI down exited $rc: $(cat "$tmp/err")"
+API_OVERRIDE="http://api.openai.invalid/v1" models_run
+[[ "$rc" == 1 ]] && grep -q "non-TLS" "$tmp/err" || fail "a plain-http model list was not refused: rc $rc, $(cat "$tmp/err")"
+[[ "$(model_requests)" == "$before" ]] || fail "the refused or unreachable model list still reached the fake server"
+# the guard proves itself: an https host that is not loopback goes to the canary (.invalid never resolves)
+API_OVERRIDE="https://api.openai.invalid/v1" models_run
+[[ "$rc" == 5 ]] && grep -q "CONNECT api.openai.invalid:443" "$tmp/canary.log" || fail "the proxy canary did not catch a request off the machine: rc $rc"
+: > "$tmp/canary.log"
+
 # --- status: shape, and no secret
 out="$(auth status)"
+printf '%s\n' "$out" >> "$tmp/printed"
 python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d=={"signed_in":True,"email":"founder@example.test","plan_usage":True,"expires_at":d["expires_at"]} and isinstance(d["expires_at"],int), d' "$out" \
     || fail "status is $out"
 grep -qE 'at-|rt-|token' <<< "$out" && fail "status leaks a token: $out"
@@ -256,6 +354,9 @@ grep -q "sign in again" "$tmp/err" || fail "no sign-in advice: $(cat "$tmp/err")
 [[ "$(field client_id)" == "oaiapp_test123" ]] || fail "a terminal error dropped the client id"
 rc=0; auth token >/dev/null 2>&1 || rc=$?
 [[ "$rc" == 4 ]] || fail "token when signed out exited $rc"
+before="$(model_requests)"
+models_run
+[[ "$rc" == 4 && ! -s "$tmp/out" && "$(model_requests)" == "$before" ]] || fail "models when signed out exited $rc or asked for the list"
 
 # --- a sign-in without the plan scope is refused
 control '{"scope": "openid profile email offline_access"}'
@@ -263,6 +364,10 @@ auth login >/dev/null 2>&1 || fail "login without the plan scope failed outright
 rc=0; out="$(auth token 2>"$tmp/err")" || rc=$?
 [[ "$rc" == 3 && -z "$out" ]] || fail "missing plan scope exited $rc, printed '$out'"
 grep -q "chatgpt.tokens.use.direct" "$tmp/err" || fail "the scope refusal does not say why"
+before="$(model_requests)"
+models_run
+[[ "$rc" == 3 && ! -s "$tmp/out" ]] || fail "models without the plan scope exited $rc"
+[[ "$(model_requests)" == "$before" ]] || fail "models without the plan scope still asked for the list"
 python3 -c 'import json,sys; assert json.loads(sys.argv[1])["plan_usage"] is False' "$(auth status)" || fail "status claims plan usage without the scope"
 
 # --- a forged state is refused and nothing is saved
@@ -280,5 +385,12 @@ auth logout >/dev/null || fail "logout failed"
 [[ "$(field client_id)" == "oaiapp_test123" ]] || fail "logout dropped the client id"
 python3 -c 'import json,sys; assert json.loads(sys.argv[1])["signed_in"] is False' "$(auth status)" || fail "status after logout"
 
+# --- no token in anything models or status printed; nothing tried to leave through a proxy
+[[ -s "$tmp/printed" ]] || fail "nothing was captured to search for a token"
+if leaked="$(grep -oE '\b(at|rt)-[0-9]+\b' "$tmp/printed")"; then
+    fail "models or status printed a token: $(sort -u <<< "$leaked" | tr '\n' ' ')"
+fi
+[[ ! -s "$tmp/canary.log" ]] || fail "a request tried to leave the machine through a proxy: $(cat "$tmp/canary.log")"
+
 (( failed == 0 )) || exit 1
-echo "ok: chatgpt sign-in, token refresh under a lock, scope and error exits, private store"
+echo "ok: chatgpt sign-in, token refresh under a lock, scope and error exits, private store, the plan's model list"

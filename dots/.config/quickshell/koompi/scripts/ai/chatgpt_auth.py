@@ -7,11 +7,12 @@ a loopback callback on 127.0.0.1, a rotating refresh token kept in a 0600 file.
 
     chatgpt_auth.py login    open the browser, wait for the callback, store tokens
     chatgpt_auth.py token    print a valid access token, refreshing it if needed
+    chatgpt_auth.py models   JSON: the plan's listed models, [{slug, name}], in OpenAI's order
     chatgpt_auth.py status   JSON: signed_in, email, plan_usage, expires_at
     chatgpt_auth.py logout   forget the tokens, keep the registered client id
 
-`token` exits 3 when the sign-in does not grant plan usage, 4 when the user has
-to sign in again, 5 when OpenAI could not be reached (nothing is lost).
+`token` and `models` exit 3 when the sign-in does not grant plan usage, 4 when the
+user has to sign in again, 5 when OpenAI could not be reached (nothing is lost).
 Stdlib only, like web.py. The KOOMPI_CHATGPT_* variables exist for tests.
 """
 import base64
@@ -37,6 +38,7 @@ LOGIN_TIMEOUT = int(os.environ.get("KOOMPI_CHATGPT_LOGIN_TIMEOUT", "300"))
 HTTP_TIMEOUT = 30
 
 RESOURCE = "https://api.openai.com/v1"
+API = os.environ.get("KOOMPI_CHATGPT_API", RESOURCE).rstrip("/")
 PLAN_SCOPE = "chatgpt.tokens.use.direct"
 SCOPES = f"openid profile email offline_access resource.invoke {PLAN_SCOPE}"
 REGISTER_CLIENT = "dynamic_agent_client"
@@ -125,12 +127,15 @@ def checked_url(url):
     raise Exit(EXIT_FAILED, f"refusing a non-TLS endpoint: {url}")
 
 
-def request(url, form=None):
+def request(url, form=None, bearer=None):
     """(status, parsed JSON or {}). Network failures raise Exit(EXIT_NETWORK)."""
     data = urllib.parse.urlencode(form).encode() if form is not None else None
     req = urllib.request.Request(checked_url(url), data=data, headers={"Accept": "application/json"})
     if data is not None:
         req.add_header("Content-Type", "application/x-www-form-urlencoded")
+    if bearer is not None:
+        # unredirected: a redirect elsewhere does not carry the token with it
+        req.add_unredirected_header("Authorization", f"Bearer {bearer}")
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
             status, raw = resp.status, resp.read()
@@ -247,7 +252,7 @@ def require_plan_scope(creds):
         raise Exit(EXIT_SCOPE, f"this ChatGPT sign-in does not grant plan usage ({PLAN_SCOPE})")
 
 
-def cmd_token():
+def access_token():
     creds = load()
     if not creds.get("refresh_token") and not creds.get("access_token"):
         raise Exit(EXIT_SIGN_IN, "not signed in to ChatGPT; run: chatgpt_auth.py login")
@@ -260,7 +265,39 @@ def cmd_token():
                     raise Exit(EXIT_SIGN_IN, "the ChatGPT sign-in has ended; sign in again")
                 creds = refresh(creds)
         require_plan_scope(creds)
-    print(creds["access_token"])
+    return creds["access_token"]
+
+
+def cmd_token():
+    print(access_token())
+    return 0
+
+
+def listed_models(body):
+    """The entries OpenAI marks for display, in its order, as {slug, name}."""
+    entries = body.get("models")
+    if not isinstance(entries, list):
+        raise Exit(EXIT_FAILED, "the model list has no models array")
+    listed = []
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("visibility") != "list":
+            continue
+        slug = entry.get("slug")
+        if not isinstance(slug, str) or not slug.strip():
+            raise Exit(EXIT_FAILED, "a listed model has no slug")
+        name = entry.get("display_name")
+        listed.append({"slug": slug.strip(), "name": name.strip() if isinstance(name, str) and name.strip() else slug.strip()})
+    return listed
+
+
+def cmd_models():
+    url = checked_url(f"{API}/models")
+    status, body = request(url, bearer=access_token())
+    if status == 401:
+        raise Exit(EXIT_SIGN_IN, "OpenAI refused the ChatGPT sign-in (HTTP 401); sign in again")
+    if status != 200:
+        raise Exit(EXIT_FAILED, f"the model list failed (HTTP {status}, {oauth_error(body)})")
+    print(json.dumps(listed_models(body)))
     return 0
 
 
@@ -397,7 +434,7 @@ def cmd_login():
     return 0
 
 
-COMMANDS = {"login": cmd_login, "token": cmd_token, "status": cmd_status, "logout": cmd_logout}
+COMMANDS = {"login": cmd_login, "token": cmd_token, "models": cmd_models, "status": cmd_status, "logout": cmd_logout}
 
 
 def main():
