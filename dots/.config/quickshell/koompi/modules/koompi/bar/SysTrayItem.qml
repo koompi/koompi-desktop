@@ -66,7 +66,7 @@ MouseArea {
         event.accepted = true;
     }
     onEntered: {
-        tooltip.text = TrayService.getTooltipForItem(root.item);
+        tooltip.text = root.item ? TrayService.getTooltipForItem(root.item) : "";
     }
 
     Loader {
@@ -77,8 +77,8 @@ MouseArea {
         active: false
         sourceComponent: SysTrayMenu {
             Component.onCompleted: this.open();
-            trayItemMenuHandle: root.item.menu
-            trayItemId: root.item.id
+            trayItemMenuHandle: root.item?.menu ?? null
+            trayItemId: root.item?.id ?? ""
             anchor {
                 window: root.QsWindow.window
                 item: root
@@ -100,7 +100,7 @@ MouseArea {
     IconImage {
         id: trayIcon
         visible: !Config.options.tray.monochromeIcons && trayIcon.status !== Image.Error
-        source: root.item.icon
+        source: root.item?.icon ?? ""
         anchors.centerIn: parent
         width: parent.width
         height: parent.height
@@ -121,7 +121,7 @@ MouseArea {
         id: sampler
         anchors.fill: trayIcon
         image: trayIcon
-        source: String(root.item.icon)
+        source: String(root.item?.icon ?? "")
         active: Config.options.tray.monochromeIcons
     }
 

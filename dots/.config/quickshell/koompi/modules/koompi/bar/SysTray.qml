@@ -26,9 +26,11 @@ Item {
 
     readonly property real gap: root.vertical ? 8 : 15 // the tray's spacing before the button
 
-    // an unpinned app keeps its slot until it has shrunk away
+    // an unpinned app keeps its slot until it has shrunk away; an app that quits loses it at once
     property var slots: []
+    readonly property var liveItems: SystemTray.items.values
     onPinnedItemsChanged: root.syncSlots()
+    onLiveItemsChanged: root.syncSlots()
     Component.onCompleted: root.syncSlots()
     onHasListChanged: Qt.callLater(() => {
         if (!root.hasList)
@@ -47,8 +49,8 @@ Item {
     implicitHeight: root.vertical ? Math.max(0, grid.implicitHeight - root.trim) : grid.implicitHeight
 
     function syncSlots() {
-        const next = Array.from(root.pinnedItems);
-        const live = SystemTray.items.values;
+        const next = root.pinnedItems.filter(item => !!item);
+        const live = root.liveItems;
         root.slots.forEach((item, i) => {
             if (!next.includes(item) && live.includes(item))
                 next.splice(Math.min(i, next.length), 0, item);
@@ -57,8 +59,8 @@ Item {
     }
 
     function dropSlot(item) {
-        if (!root.pinnedItems.includes(item))
-            root.slots = root.slots.filter(i => i !== item);
+        if (!item || !root.pinnedItems.includes(item))
+            root.slots = root.slots.filter(i => !!i && i !== item);
     }
 
     function toggleList() {
@@ -123,8 +125,11 @@ Item {
                     animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
                 }
                 Component.onCompleted: slot.slotShown = Qt.binding(() => slot.present ? 1 : 0)
-                onSlotShownChanged: if (slot.slotShown === 0 && !slot.present)
-                    Qt.callLater(root.dropSlot, slot.modelData)
+                // callLater keeps one call per function, so each slot drops through its own
+                onSlotShownChanged: if (slot.slotShown === 0 && !slot.present) {
+                    const item = slot.modelData;
+                    Qt.callLater(() => root.dropSlot(item));
+                }
 
                 Layout.fillHeight: !root.vertical
                 Layout.fillWidth: root.vertical

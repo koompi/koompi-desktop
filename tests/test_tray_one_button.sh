@@ -16,6 +16,7 @@
 #   and the piece settling on one value within the snap step; Reduce Motion: no scale.
 #   Attention: an app asking for it puts a dot on the button. Every app pinned: no button.
 #   Contrast: every name 4.5:1 on the list's glass, dark and light, flipped and not.
+#   Quit: an app that quits leaves the bar or the open list, and nothing reads it once gone.
 # TRAY_SHOTS=<dir> keeps the screenshots, the grabbed icons and the shell's log.
 set -euo pipefail
 
@@ -582,9 +583,23 @@ ShellRoot {
                     probe.light();
                     return probe.later(300, () => probe.contrast("light", false));
                 }
-                probe.finish();
+                probe.quits();
             }));
         });
+    }
+
+    // 10: an app quits while shown, one on the bar and one in the open list: each just leaves
+    function quits() {
+        Config.options.tray.pinnedItems = ["Fcitx", "steam"];
+        probe.later(700, () => probe.open(() => {
+            probe.run(["sh", "-c", "kill \"$(cat \"$WORK/steam.pid\")\" \"$(cat \"$WORK/khmer.pid\")\""], () => probe.later(1000, () => {
+                probe.verdict(JSON.stringify(probe.slotIds()) === '["Fcitx"]', "quit: the pinned app left the bar: " + JSON.stringify(probe.slotIds()));
+                const names = probe.rows().map(r => r.name).sort();
+                probe.verdict(tray.listOpen && JSON.stringify(names) === '["Easy Effects","KDE Connect","tray-icon tray app lab"]',
+                    "quit: the listed app left the open list: " + JSON.stringify(names));
+                probe.finish();
+            }));
+        }));
     }
     function light() {
         const m = Appearance.m3colors;
@@ -778,4 +793,4 @@ else
 fi
 
 (( failed )) && exit 1
-echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases"
+echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases; an app that quits just leaves"

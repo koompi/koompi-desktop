@@ -199,8 +199,8 @@ PanelWindow {
         readonly property int side: list.vertical && !list.atEnd ? Edges.Right : Edges.Left
         active: false
         sourceComponent: SysTrayMenu {
-            trayItemMenuHandle: appMenu.trayItem.menu
-            trayItemId: appMenu.trayItem.id
+            trayItemMenuHandle: appMenu.trayItem?.menu ?? null
+            trayItemId: appMenu.trayItem?.id ?? ""
             anchor {
                 window: list
                 item: appMenu.row
@@ -273,7 +273,7 @@ PanelWindow {
                     scheme: list.scheme
                     Layout.fillWidth: true
                     keyHighlighted: list.highlight === index
-                    menuColumn: list.rows.some(i => i.hasMenu)
+                    menuColumn: list.rows.some(i => i?.hasMenu)
 
                     onEntered: list.highlight = index
                     onTriggered: list.trigger(index)

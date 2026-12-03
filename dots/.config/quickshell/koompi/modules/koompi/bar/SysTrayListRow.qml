@@ -19,7 +19,8 @@ Item {
     property bool menuColumn: true
 
     readonly property bool selected: hover.hovered || row.keyHighlighted
-    readonly property string name: TrayService.titleForItem(row.item)
+    // an app that quits leaves its row for a turn with no item
+    readonly property string name: row.item ? TrayService.titleForItem(row.item) : ""
 
     signal triggered
     signal menuRequested
@@ -73,14 +74,14 @@ Item {
                 id: icon
                 objectName: "rowIcon"
                 anchors.fill: parent
-                source: row.item.icon
+                source: row.item?.icon ?? ""
                 visible: icon.status !== Image.Error && sampler.reading !== null && !sampler.reading.glyph
             }
             TrayIconSampler {
                 id: sampler
                 anchors.fill: icon
                 image: icon
-                source: String(row.item.icon)
+                source: String(row.item?.icon ?? "")
             }
             // a glyph's one flat colour is no identity of its own: it takes the list's ink
             ColorOverlay {
@@ -126,7 +127,7 @@ Item {
                 id: menuButton
                 objectName: "rowMenu"
                 anchors.fill: parent
-                visible: row.item.hasMenu
+                visible: row.item?.hasMenu ?? false
                 glyph: "more_vert"
                 tip: Translation.tr("Menu")
                 onClicked: row.menuRequested()
