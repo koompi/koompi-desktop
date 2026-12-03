@@ -77,13 +77,27 @@ With `policies.ai == 2` (local only) entries whose endpoint is not local are dro
 
 With `policies.ai == 2` only the first is listed.
 
-- **ChatGPT plan.** `ChatGptProvider.qml` over the `ChatGptAccount` singleton (`services/ChatGptAccount.qml`), which runs `chatgpt_auth.py status | login | logout`.
+- **ChatGPT plan.** `ChatGptProvider.qml` over the `ChatGptAccount` singleton (`services/ChatGptAccount.qml`), which runs `chatgpt_auth.py status | login | logout | models`.
   - `KOOMPI_CHATGPT_AUTH` names a stand-in helper for tests.
   - The URL `login` prints is kept for "Open the page again".
   - A failed exit is shown in plain words. A cancel is not a failure.
-  - The plan's models are `extraModels` entries made by `endpoint-form.js` `planEntry`: Responses, `auth: "chatgpt"`, `requires_key: false`.
-  - The picker and the status bar say "Using ChatGPT plan" for them. The status bar offers "Continue with ChatGPT" when the account is signed out.
-  - "Manage usage" stays hidden while `ChatGptAccount.manageUsageUrl` is empty. That URL is still a TODO.
+  - "Manage usage" is shown while signed in. It opens `ChatGptAccount.manageUsageUrl`, `https://chatgpt.com/settings/usage`.
+  - The picker and the status bar say "Using ChatGPT plan" for plan entries. The status bar offers "Continue with ChatGPT" when the account is signed out.
+  - The first sign-in with plan usage shows one note, once: "You're using your ChatGPT plan", that questions sent with a ChatGPT model use the plan and go to OpenAI, separate from KOOMPI, and one button, "Got it". `Persistent.states.ai.planNoteShown` records that it was shown, so a later sign-in shows none.
+- **The plan's models.** The user picks the plan model from the plan's own list. No model id is written into the code.
+  - `chatgpt_auth.py models` asks `GET <api>/models` with the sign-in's bearer. `<api>` is `https://api.openai.com/v1`, or `KOOMPI_CHATGPT_API` for tests, which must be https or `http://127.0.0.1`.
+  - It keeps the entries whose `visibility` is `"list"`, in OpenAI's order, and prints one JSON array of `{"slug": ..., "name": ...}`. `name` is `display_name`, else the slug. It never prints a token.
+  - Its exits are `token`'s: 3 no plan scope; 4 sign in again (not signed in, the sign-in ended, or HTTP 401); 5 OpenAI unreachable; 1 anything else. A body without a `models` array, or a listed entry without a slug, is exit 1 with one line on stderr.
+  - `ChatGptAccount.models` holds the list for the account signed in now. `modelsKnown` is true once it was read, `modelsProblem` says in plain words why it was not, and `modelsLoading` is true while it runs.
+  - It is read after a successful sign-in, when the signed-in account changes, and when the page opens (`refreshModels()`). Signing out empties it. An answer for an account no longer signed in is dropped.
+  - A pick writes `ai.planModel`, the slug as OpenAI spells it, and leaves `ai.extraModels` with one plan entry for it, where the first plan entry was (`endpoint-form.js` `withPlanModel`). Every other plan entry goes; every other entry stays as it was.
+  - The plan entry is `{"model": <slug>, "name": <display name>, "endpoint": "https://api.openai.com/v1/responses", "api_format": "responses", "auth": "chatgpt", "requires_key": false, "icon": "openai-symbolic"}`. ExtraModels registers it under the lower-cased slug, so `/model` and the picker offer it.
+  - When the list cannot be read, the page says why and offers "Try again" and a typed model id, which is picked the same way.
+  - Plan entries the list does not hold are listed apart with Remove. Removing the picked one empties `ai.planModel`.
+  - Signing out keeps `ai.planModel` and its entry, so signing in again needs no second pick.
+  - A config from before the list, with a plan entry typed by id and no `ai.planModel`, keeps working. The entry stays in the chat's list. The page shows it as picked when the plan lists that id, and apart otherwise. Nothing is written until the user picks.
+  - What is confirmed: `developers.openai.com/siwc/token-sharing-open-source/models-and-inference` (read 2026-12-03, signed out) gives the endpoint, the bearer, the `models` array, `visibility: "list"`, `display_name` to show, `slug` to send as the model, and a new read when the account changes. `developers.openai.com/siwc/ui-ux-guidelines` gives the Manage usage URL and the first-sign-in note with one action.
+  - What is a guess until a real sign-in: whether the list pages (no paging is followed); the statuses `/models` answers with beyond 200 and 401 (all others are exit 1); `visibility` values other than `"list"`; whether `display_name` is always there (the slug stands in).
 - **The engine, without the engine.** `modules/` may not import `qs.services.ai`, and Settings does not start `Ai`. `services/AiProviders.qml` holds a `KeyGate` of its own and forwards `ready`, `has`, `store`, `forget` and `isLocal` (`endpoints.js`), so KeyGate is still the one reader and writer of keys.
 - **API keys.** `ApiKeyProviders.qml` lists one row per key id of `ModelRegistry.providers`; `tests/test_ai_providers.sh` keeps the two in step.
   - Keys go through `KeyGate.storeKey` / `forgetKey`, never before the keyring has loaded, because `secret-tool store` replaces the whole item.
