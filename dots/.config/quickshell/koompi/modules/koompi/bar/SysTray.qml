@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -9,84 +11,182 @@ import qs.modules.common.widgets
 
 Item {
     id: root
-    implicitWidth: gridLayout.implicitWidth
-    implicitHeight: gridLayout.implicitHeight
     property bool vertical: false
     property bool invertSide: false
     property bool showSeparator: true
+    property bool listOpen: false
+    readonly property var listWindow: listLoader.item
     property var activeMenu: null
+    property bool menuFromList: false
 
     property list<var> pinnedItems: TrayService.pinnedItems
     property list<var> unpinnedItems: TrayService.unpinnedItems
+    readonly property bool hasList: root.unpinnedItems.length > 0
+    readonly property bool attention: root.unpinnedItems.some(i => i.status === Status.NeedsAttention)
 
-    function grabFocus() {
-        focusGrab.active = true;
+    readonly property real gap: root.vertical ? 8 : 15 // the tray's spacing before the button
+
+    // an unpinned app keeps its slot until it has shrunk away
+    property var slots: []
+    onPinnedItemsChanged: root.syncSlots()
+    Component.onCompleted: root.syncSlots()
+    onHasListChanged: Qt.callLater(() => {
+        if (!root.hasList)
+            root.closeList();
+    })
+
+    // each icon carries the gap after it; with no button, the last gap goes
+    readonly property real slotSum: {
+        let sum = 0;
+        for (const child of grid.children)
+            sum += child.slotShown ?? 0;
+        return sum;
+    }
+    readonly property real trim: root.gap * Math.min(1, root.slotSum) * (1 - buttonSlot.shown)
+    implicitWidth: root.vertical ? grid.implicitWidth : Math.max(0, grid.implicitWidth - root.trim)
+    implicitHeight: root.vertical ? Math.max(0, grid.implicitHeight - root.trim) : grid.implicitHeight
+
+    function syncSlots() {
+        const next = Array.from(root.pinnedItems);
+        const live = SystemTray.items.values;
+        root.slots.forEach((item, i) => {
+            if (!next.includes(item) && live.includes(item))
+                next.splice(Math.min(i, next.length), 0, item);
+        });
+        root.slots = next;
     }
 
-    function setExtraWindowAndGrabFocus(window) {
-        if (root.activeMenu && root.activeMenu !== window) {
-            if (typeof root.activeMenu.close === "function")
-                root.activeMenu.close();
+    function dropSlot(item) {
+        if (!root.pinnedItems.includes(item))
+            root.slots = root.slots.filter(i => i !== item);
+    }
+
+    function toggleList() {
+        if (root.listOpen)
+            return root.closeAll();
+        if (root.activeMenu)
+            root.activeMenu.close();
+        root.listOpen = true;
+    }
+
+    function closeList() {
+        if (root.menuFromList)
             root.activeMenu = null;
+        root.listOpen = false;
+    }
+
+    function closeAll() {
+        root.closeList();
+        if (root.activeMenu)
+            root.activeMenu.close();
+        root.activeMenu = null;
+    }
+
+    function showMenu(window, fromList) {
+        if (!fromList) {
+            root.closeList();
+            if (root.activeMenu && root.activeMenu !== window)
+                root.activeMenu.close();
         }
         root.activeMenu = window;
-        root.grabFocus();
-    }
-
-    function releaseFocus() {
-        focusGrab.active = false;
+        root.menuFromList = fromList;
     }
 
     HyprlandFocusGrab {
         id: focusGrab
-        active: false
-        windows: [root.activeMenu]
-        onCleared: {
-            if (root.activeMenu) {
-                root.activeMenu.close();
-                root.activeMenu = null;
+        active: root.listOpen ? root.listWindow !== null : root.activeMenu !== null
+        windows: (root.listOpen ? [root.listWindow, root.QsWindow.window, root.activeMenu] : [root.activeMenu]).filter(w => !!w)
+        onCleared: root.closeAll()
+    }
+
+    GridLayout {
+        id: grid
+        columns: root.vertical ? 1 : -1
+        rowSpacing: 0
+        columnSpacing: 0
+        width: root.vertical ? root.width : implicitWidth
+        height: root.vertical ? implicitHeight : root.height
+
+        Repeater {
+            model: ScriptModel {
+                values: root.slots
+            }
+
+            // one value for the slot's room and its icon's fade
+            delegate: Item {
+                id: slot
+                objectName: "traySlot"
+                required property SystemTrayItem modelData
+                readonly property bool present: root.pinnedItems.includes(slot.modelData)
+                property real slotShown: 0
+                Behavior on slotShown {
+                    animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+                }
+                Component.onCompleted: slot.slotShown = Qt.binding(() => slot.present ? 1 : 0)
+                onSlotShownChanged: if (slot.slotShown === 0 && !slot.present)
+                    Qt.callLater(root.dropSlot, slot.modelData)
+
+                Layout.fillHeight: !root.vertical
+                Layout.fillWidth: root.vertical
+                implicitWidth: root.vertical ? icon.implicitWidth : (icon.implicitWidth + root.gap) * slot.slotShown
+                implicitHeight: root.vertical ? (icon.implicitHeight + root.gap) * slot.slotShown : icon.implicitHeight
+
+                SysTrayItem {
+                    id: icon
+                    item: slot.modelData
+                    enabled: slot.present
+                    opacity: slot.slotShown
+                    x: root.vertical ? 0 : (slot.width - root.gap * slot.slotShown - icon.width) / 2
+                    y: root.vertical ? (slot.height - root.gap * slot.slotShown - icon.height) / 2 : 0
+                    width: root.vertical ? slot.width : icon.implicitWidth
+                    height: root.vertical ? icon.implicitHeight : slot.height
+                    onMenuOpened: window => root.showMenu(window, false)
+                    onMenuClosed: root.activeMenu = null
+                }
+            }
+        }
+
+        Item {
+            id: buttonSlot
+            property real shown: 0
+            Behavior on shown {
+                animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+            }
+            Component.onCompleted: buttonSlot.shown = Qt.binding(() => root.hasList ? 1 : 0)
+
+            Layout.fillHeight: !root.vertical
+            Layout.fillWidth: root.vertical
+            implicitWidth: root.vertical ? button.implicitWidth : button.implicitWidth * buttonSlot.shown
+            implicitHeight: root.vertical ? button.implicitHeight * buttonSlot.shown : button.implicitHeight
+
+            SysTrayButton {
+                id: button
+                anchors.centerIn: parent
+                vertical: root.vertical
+                visible: buttonSlot.shown > 0
+                opacity: buttonSlot.shown
+                toggled: root.listOpen
+                attention: root.attention
+                onClicked: root.toggleList()
             }
         }
     }
 
-    GridLayout {
-        id: gridLayout
-        columns: root.vertical ? 1 : -1
-        anchors.fill: parent
-        rowSpacing: 8
-        columnSpacing: 15
-
-        // Previously-hidden (unpinned) tray items, shown inline on the bar.
-        // Replaces the broken expand_more overflow button.
-        Repeater {
-            model: ScriptModel {
-                values: root.unpinnedItems
-            }
-
-            delegate: SysTrayItem {
-                required property SystemTrayItem modelData
-                item: modelData
-                Layout.fillHeight: !root.vertical
-                Layout.fillWidth: root.vertical
-                onMenuClosed: root.releaseFocus();
-                onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
-            }
-        }
-
-        Repeater {
-            model: ScriptModel {
-                values: root.pinnedItems
-            }
-
-            delegate: SysTrayItem {
-                required property SystemTrayItem modelData
-                item: modelData
-                Layout.fillHeight: !root.vertical
-                Layout.fillWidth: root.vertical
-                onMenuClosed: root.releaseFocus();
-                onMenuOpened: (qsWindow) => {
-                    root.setExtraWindowAndGrabFocus(qsWindow);
-                }
+    Loader {
+        id: listLoader
+        active: root.listOpen
+        sourceComponent: SysTrayList {
+            anchorItem: button
+            edgeItem: root
+            open: root.listOpen
+            items: root.unpinnedItems
+            vertical: root.vertical
+            onDismissed: root.closeAll()
+            onMenuOpened: window => root.showMenu(window, true)
+            onMenuClosed: acted => {
+                root.activeMenu = null;
+                if (acted)
+                    Qt.callLater(root.closeAll);
             }
         }
     }

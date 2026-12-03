@@ -17,9 +17,13 @@ Singleton {
     property list<var> pinnedItems: invertPins ? itemsNotInUserList : itemsInUserList
     property list<var> unpinnedItems: invertPins ? itemsInUserList : itemsNotInUserList
 
-    function getTooltipForItem(item) {
-        var result = item.tooltipTitle.length > 0 ? item.tooltipTitle
+    function titleForItem(item) {
+        return item.tooltipTitle.length > 0 ? item.tooltipTitle
                 : (item.title.length > 0 ? item.title : item.id);
+    }
+
+    function getTooltipForItem(item) {
+        var result = root.titleForItem(item);
         if (item.tooltipDescription.length > 0) result += " • " + item.tooltipDescription;
         if (Config.options.tray.showItemId) result += "\n[" + item.id + "]";
         return result;
