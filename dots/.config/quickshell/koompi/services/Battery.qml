@@ -52,32 +52,46 @@ Singleton {
             "KOOMPI_HOOK_BATTERY_PERCENT=" + Math.round(root.percentage * 100)]);
     }
 
+    // A notice of the battery's own carries a tag and is withdrawn by it, never by its words, once
+    // it stops being true. Only a process that sent one reaches for Notifications: the standalone
+    // Settings window loads this service too, and must not start a second notification server.
+    property bool sentNotice: false
+    readonly property bool lowNoticeStale: root.available && !root.isLowAndNotCharging
+    readonly property bool criticalNoticeStale: root.available && !root.isCriticalAndNotCharging
+    onLowNoticeStaleChanged: root.withdraw(root.isStale)
+    onCriticalNoticeStaleChanged: root.withdraw(root.isStale)
+
+    function isStale(tag) {
+        return (tag === "battery-low" && root.lowNoticeStale) || (tag === "battery-critical" && root.criticalNoticeStale);
+    }
+    function withdraw(matches) {
+        if (!root.sentNotice) return;
+        Notifications.list.filter((notif) => matches(notif.notification?.hints["koompi-tag"] ?? ""))
+            .forEach((notif) => Notifications.discardNotification(notif.notificationId));
+    }
+    function notice(tag, summary, body) {
+        root.withdraw((t) => t === tag);
+        root.sentNotice = true;
+        Quickshell.execDetached(["notify-send", summary, body, "-u", "critical", "-a", "Shell",
+            "--hint=int:transient:1", "--hint=string:koompi-tag:" + tag]);
+    }
+    // one that lands after it stopped being true
+    Connections {
+        target: root.sentNotice ? Notifications : null
+        function onNotify() { root.withdraw(root.isStale); }
+    }
+
     onIsLowAndNotChargingChanged: {
         if (!root.available || !isLowAndNotCharging) return;
-        Quickshell.execDetached([
-            "notify-send",
-            Translation.tr("Low battery"),
-            Translation.tr("Consider plugging in your device"),
-            "-u", "critical",
-            "-a", "Shell",
-            "--hint=int:transient:1",
-        ])
-
+        root.notice("battery-low", Translation.tr("Low battery"), Translation.tr("Consider plugging in your device"));
         if (root.soundEnabled) Audio.playSystemSound("dialog-warning");
         root.fireHook("battery-low");
     }
 
     onIsCriticalAndNotChargingChanged: {
         if (!root.available || !isCriticalAndNotCharging) return;
-        Quickshell.execDetached([
-            "notify-send",
-            Translation.tr("Critically low battery"),
-            Translation.tr("Please charge!\nAutomatic suspend triggers at %1%").arg(Config.options.battery.suspend),
-            "-u", "critical",
-            "-a", "Shell",
-            "--hint=int:transient:1",
-        ]);
-
+        root.notice("battery-critical", Translation.tr("Critically low battery"),
+            Translation.tr("Please charge!\nAutomatic suspend triggers at %1%").arg(Config.options.battery.suspend));
         if (root.soundEnabled) Audio.playSystemSound("suspend-error");
         root.fireHook("battery-critical");
     }
