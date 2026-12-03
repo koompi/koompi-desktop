@@ -9,11 +9,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "ask.js" as AskJs
+import qs.modules.koompi.island
 
 // Source left, result right, each under its language. Online, and only on Enter.
 FocusScope {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property real fieldHeight
     required property real capHeight
     property bool stacked: false
@@ -123,7 +125,7 @@ FocusScope {
                 Layout.leftMargin: Appearance.spacing.small
                 text: "translate"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
             }
             AskButton {
                 objectName: "sourceLanguage"
@@ -190,7 +192,10 @@ FocusScope {
                 wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                 selectByMouse: true
                 placeholderText: Translation.tr("Text to translate")
-                placeholderTextColor: Appearance.colors.colSubtext
+                placeholderTextColor: root.scheme.subtext
+                color: root.scheme.fg
+                selectionColor: root.scheme.accent
+                selectedTextColor: root.scheme.onAccent
                 font.pixelSize: Appearance.font.pixelSize.normal
                 Keys.onPressed: event => {
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -202,6 +207,11 @@ FocusScope {
                         event.accepted = true;
                     }
                 }
+            }
+
+            IslandScrollTint {
+                view: sourcePane
+                value: root.scheme.subtext
             }
         }
 
@@ -227,7 +237,12 @@ FocusScope {
                 text: runner.running ? Translation.tr("Translating...")
                     : runner.failed ? Translation.tr("Could not translate. Check the connection.")
                     : runner.result.length > 0 ? runner.result : Translation.tr("Translation")
-                color: runner.failed ? Appearance.colors.colError : runner.result.length > 0 && !runner.running ? Appearance.colors.colOnLayer0 : Appearance.colors.colSubtext
+                color: runner.failed ? root.scheme.error : runner.result.length > 0 && !runner.running ? root.scheme.fg : root.scheme.subtext
+            }
+
+            IslandScrollTint {
+                view: resultPane
+                value: root.scheme.subtext
             }
         }
 
@@ -239,7 +254,7 @@ FocusScope {
             leftPadding: Appearance.spacing.small
             opacity: root.panesShown ? 1 : 0
             text: Translation.tr("%1 characters").arg(source.length)
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             font.pixelSize: Appearance.font.pixelSize.smaller
         }
 
@@ -271,7 +286,7 @@ FocusScope {
         y: root.fieldHeight + root.gap
         width: 1
         height: root.paneHeight + root.gap + root.underHeight
-        color: Appearance.colors.colBarElementBackgroundActive
+        color: root.scheme.elementActive
     }
 
     LanguagePicker {
@@ -302,13 +317,13 @@ FocusScope {
             Layout.leftMargin: Appearance.spacing.small
             text: "cloud"
             iconSize: Appearance.font.pixelSize.normal
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
         }
         StyledText {
             objectName: "translateOnline"
             Layout.fillWidth: true
             text: Translation.tr("Online: %1").arg(root.engineName)
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             font.pixelSize: Appearance.font.pixelSize.smaller
             elide: Text.ElideRight
         }

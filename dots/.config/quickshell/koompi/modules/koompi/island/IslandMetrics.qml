@@ -23,4 +23,7 @@ Singleton {
     readonly property real dot: 6
     readonly property real dotBar: 16
     readonly property real dotTarget: 20
+
+    // the theme's colours, for a part whose window has no scheme
+    readonly property IslandScheme theme: IslandScheme {}
 }

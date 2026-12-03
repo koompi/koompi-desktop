@@ -1,11 +1,14 @@
 import QtQuick
 import qs.services
 import qs.modules.common
+import Quickshell
+import qs.modules.koompi.island
 
 // Left and Right are taken here, so with the focus they step the track instead of switching pages
 Item {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property real value: 0
     property bool seekable: false
     property real dragged: -1
@@ -40,13 +43,13 @@ Item {
         width: parent.width
         height: root.line
         radius: Appearance.rounding.full
-        color: Appearance.colors.colBarElementBackgroundActive
+        color: root.scheme.elementActive
 
         Rectangle {
             width: Math.max(track.height, track.width * root.shown)
             height: track.height
             radius: Appearance.rounding.full
-            color: Appearance.colors.colPrimary
+            color: root.scheme.accent
         }
     }
 
@@ -57,9 +60,9 @@ Item {
         width: root.knob
         height: root.knob
         radius: Appearance.rounding.full
-        color: Appearance.colors.colPrimary
+        color: root.scheme.accent
         border.width: root.activeFocus ? Appearance.spacing.hairline : 0
-        border.color: Appearance.colors.colOnLayer0
+        border.color: root.scheme.fg
         Behavior on width {
             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }

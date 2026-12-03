@@ -4,10 +4,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "calendar_layout.js" as CalendarLayout
+import Quickshell
+import qs.modules.koompi.island
 
 DayTile {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property date today: DateTime.clock.date
     readonly property int remaining: Todo.list.filter(t => !t.done).length
     readonly property var next: {
@@ -37,7 +40,7 @@ DayTile {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     font.pixelSize: Appearance.font.pixelSize.smallest
-                    color: Appearance.colors.colSubtext
+                    color: root.scheme.subtext
                     text: Translation.tr(CalendarLayout.weekDays[day.index])
                 }
                 Rectangle {
@@ -45,14 +48,14 @@ DayTile {
                     implicitWidth: Math.max(number.implicitWidth, number.implicitHeight) + Appearance.spacing.hairline
                     implicitHeight: implicitWidth
                     radius: Appearance.rounding.full
-                    color: day.isToday ? Appearance.colors.colPrimary : "transparent"
+                    color: day.isToday ? root.scheme.accent : "transparent"
 
                     StyledText {
                         id: number
                         anchors.centerIn: parent
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         font.weight: day.isToday ? Font.DemiBold : Font.Normal
-                        color: day.isToday ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer0
+                        color: day.isToday ? root.scheme.onAccent : root.scheme.fg
                         text: day.modelData.getDate()
                     }
                 }
@@ -64,7 +67,7 @@ DayTile {
         Layout.fillWidth: true
         elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colOnLayer0
+        color: root.scheme.fg
         text: root.remaining === 0 ? Translation.tr("Nothing left to do") : root.remaining === 1 ? Translation.tr("1 task left") : Translation.tr("%1 tasks left").arg(root.remaining)
     }
     StyledText {
@@ -72,7 +75,7 @@ DayTile {
         visible: root.next !== null
         elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: root.next ? `${root.next.start.toLocaleDateString(Qt.locale(), "ddd")} ${root.next.allDay ? "" : Qt.locale().toString(root.next.start, Config.options.time.format) + " "}${root.next.summary}` : ""
     }
 }

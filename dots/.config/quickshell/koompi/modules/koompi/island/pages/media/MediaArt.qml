@@ -3,11 +3,14 @@ import Quickshell.Io
 import Quickshell.Widgets
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // an http(s) or data: cover is fetched once into the cover cache, named by the url's md5, so a replay reads the file
 ClippingRectangle {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property string url: ""
     readonly property bool local: root.url.startsWith("file://")
     readonly property string cached: root.url.length > 0 && !root.local ? `${Directories.coverArt}/${Qt.md5(root.url)}` : ""
@@ -18,7 +21,7 @@ ClippingRectangle {
     implicitWidth: 64
     implicitHeight: 64
     radius: Appearance.rounding.small
-    color: Appearance.colors.colBarElementBackground
+    color: root.scheme.element
 
     function fetch(): void {
         root.fetched = false;
@@ -44,7 +47,7 @@ esac && mv "$2.part" "$2" || { rm -f "$2.part"; exit 1; }`, "cover-art", root.ur
         visible: art.status !== Image.Ready
         fill: 1
         iconSize: Appearance.font.pixelSize.hugeass
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: "music_note"
     }
 

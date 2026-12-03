@@ -10,11 +10,13 @@ import qs.modules.common.widgets
 import qs.modules.koompi.aiChat
 import qs.modules.koompi.intelligence
 import "ask.js" as AskJs
+import qs.modules.koompi.island
 
 // One line to the assistant's current thread and model. The answer grows under it.
 FocusScope {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property real fieldHeight
     required property real capHeight
     signal translateRequested
@@ -23,6 +25,12 @@ FocusScope {
     readonly property string modelName: `${root.model?.name ?? ""}`.length > 0 ? root.model.name : `${root.model?.model ?? ""}`
     readonly property bool local: AiProviders.isLocal(root.model?.endpoint ?? "")
     readonly property string where: root.local ? Translation.tr("On this computer") : AskJs.providerName(root.model)
+    readonly property IslandFade route: IslandFade {
+        value: [root.local ? "computer" : "cloud", root.where]
+    }
+    readonly property IslandFade footerRoute: IslandFade {
+        value: `${root.modelName} · ${root.where}`
+    }
     readonly property string trouble: {
         if (!root.model || `${root.model.model ?? ""}`.length === 0)
             return Translation.tr("No model is set up");
@@ -95,7 +103,7 @@ FocusScope {
             Layout.leftMargin: Appearance.spacing.small
             text: "chat_bubble"
             iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
         }
 
         StyledTextInput {
@@ -106,15 +114,17 @@ FocusScope {
             focus: true
             clip: true
             selectByMouse: true
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             font.pixelSize: Appearance.font.pixelSize.normal
+            selectionColor: root.scheme.accent
+            selectedTextColor: root.scheme.onAccent
             onAccepted: root.ask()
 
             StyledText {
                 anchors.fill: parent
                 visible: field.text.length === 0
                 text: Translation.tr("Ask anything")
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 font.pixelSize: Appearance.font.pixelSize.normal
                 elide: Text.ElideRight
             }
@@ -125,7 +135,7 @@ FocusScope {
             Layout.fillWidth: true
             visible: root.trouble.length > 0
             text: root.trouble
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             font.pixelSize: Appearance.font.pixelSize.normal
             elide: Text.ElideRight
         }
@@ -145,18 +155,19 @@ FocusScope {
         Row {
             visible: root.trouble.length === 0 && !root.asked
             spacing: Appearance.spacing.small
+            opacity: root.route.opacity
 
             MaterialSymbol {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.local ? "computer" : "cloud"
+                text: root.route.shown?.[0] ?? ""
                 iconSize: Appearance.font.pixelSize.normal
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
             }
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.where
+                text: root.route.shown?.[1] ?? ""
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
             }
         }
 
@@ -186,7 +197,7 @@ FocusScope {
             StyledText {
                 width: parent.width
                 text: root.question
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 font.pixelSize: Appearance.font.pixelSize.small
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 maximumLineCount: 3
@@ -199,7 +210,7 @@ FocusScope {
                 visible: root.answer.length > 0
                 text: root.answer
                 textFormat: Text.MarkdownText
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 font.pixelSize: Appearance.font.pixelSize.normal
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 onLinkActivated: link => Qt.openUrlExternally(link)
@@ -208,16 +219,22 @@ FocusScope {
             ThinkingIndicator {
                 visible: root.busy && root.answer.length === 0
                 active: visible
+                dotColor: root.scheme.accent
             }
 
             StyledText {
                 width: parent.width
                 visible: root.needsApproval
                 text: Translation.tr("The assistant wants to do something that needs your approval")
-                color: Appearance.colors.colPrimary
+                color: root.scheme.accent
                 font.pixelSize: Appearance.font.pixelSize.small
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
+        }
+
+        IslandScrollTint {
+            view: body
+            value: root.scheme.subtext
         }
     }
 
@@ -232,8 +249,9 @@ FocusScope {
             objectName: "askWhere"
             Layout.fillWidth: true
             Layout.leftMargin: Appearance.spacing.small
-            text: `${root.modelName} · ${root.where}`
-            color: Appearance.colors.colSubtext
+            text: root.footerRoute.shown ?? ""
+            opacity: root.footerRoute.opacity
+            color: root.scheme.subtext
             font.pixelSize: Appearance.font.pixelSize.smaller
             elide: Text.ElideRight
         }

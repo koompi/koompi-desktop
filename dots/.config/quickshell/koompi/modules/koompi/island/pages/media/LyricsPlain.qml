@@ -3,17 +3,25 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // untimed lyrics have no current line, so nothing is lit and the reader scrolls
 StyledFlickable {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property var lines: []
 
     objectName: "lyrics-plain"
     clip: true
     contentWidth: root.width
     contentHeight: column.implicitHeight
+
+    IslandScrollTint {
+        view: root
+        value: root.scheme.subtext
+    }
 
     Column {
         id: column
@@ -29,7 +37,7 @@ StyledFlickable {
                 width: column.width
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: modelData.text
             }
         }

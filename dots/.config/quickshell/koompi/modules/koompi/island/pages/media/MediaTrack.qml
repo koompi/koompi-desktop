@@ -5,10 +5,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import Quickshell
+import qs.modules.koompi.island
 
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property MprisPlayer player
     property bool shown: false
     readonly property Item playButton: transport.playButton
@@ -68,7 +71,7 @@ ColumnLayout {
                 font.family: Appearance.font.family.title
                 font.variableAxes: Appearance.font.variableAxes.title
                 font.pixelSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || root.player?.trackTitle || Translation.tr("Unknown Title")
             }
             StyledText {
@@ -77,7 +80,7 @@ ColumnLayout {
                 visible: text.length > 0
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: root.player?.trackArtist ?? ""
             }
             StyledText {
@@ -86,7 +89,7 @@ ColumnLayout {
                 visible: text.length > 0
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: root.player?.trackAlbum ?? ""
             }
         }
@@ -106,7 +109,7 @@ ColumnLayout {
             Layout.preferredWidth: Math.ceil(widest.advanceWidth)
             font.family: Appearance.font.family.numbers
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: root.time(Math.min(root.positionMs, root.lengthMs || root.positionMs))
         }
         SeekBar {
@@ -125,7 +128,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             font.family: Appearance.font.family.numbers
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: root.lengthMs > 0 ? `−${root.time(Math.max(0, root.lengthMs - root.positionMs))}` : ""
         }
     }

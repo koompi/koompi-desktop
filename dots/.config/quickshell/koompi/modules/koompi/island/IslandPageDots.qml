@@ -2,10 +2,13 @@ import QtQuick
 import QtQuick.Controls
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 Row {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property var island
     property var rows: []
 
@@ -34,7 +37,7 @@ Row {
                     width: dot.current ? IslandMetrics.dotBar : IslandMetrics.dot
                     height: IslandMetrics.dot
                     radius: height / 2
-                    color: dot.current ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                    color: dot.current ? root.scheme.accent : root.scheme.subtext
                     Behavior on width {
                         animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
                     }

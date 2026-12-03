@@ -6,11 +6,14 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "ask.js" as AskJs
+import Quickshell
+import qs.modules.koompi.island
 
 // The languages trans knows, filtered as you type. Enter takes the highlighted one, Escape goes back.
 FocusScope {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property var languages: []
     property bool withDetect: false
     property string current: ""
@@ -47,7 +50,7 @@ FocusScope {
             Layout.leftMargin: Appearance.spacing.small
             text: "search"
             iconSize: Appearance.font.pixelSize.normal
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
         }
 
         StyledTextInput {
@@ -57,8 +60,10 @@ FocusScope {
             focus: true
             clip: true
             selectByMouse: true
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             font.pixelSize: Appearance.font.pixelSize.small
+            selectionColor: root.scheme.accent
+            selectedTextColor: root.scheme.onAccent
             onTextChanged: list.currentIndex = 0
             onAccepted: root.take()
             Keys.onPressed: event => {
@@ -77,7 +82,7 @@ FocusScope {
                 anchors.fill: parent
                 visible: filter.text.length === 0
                 text: Translation.tr("Search languages")
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 font.pixelSize: Appearance.font.pixelSize.small
                 elide: Text.ElideRight
             }
@@ -106,11 +111,11 @@ FocusScope {
             focusPolicy: Qt.NoFocus
             toggled: row.index === list.currentIndex
             colBackground: "transparent"
-            colBackgroundHover: Appearance.colors.colBarElementBackground
-            colBackgroundToggled: Appearance.colors.colBarElementBackgroundActive
-            colBackgroundToggledHover: Appearance.colors.colBarElementBackgroundActive
-            colRipple: Appearance.colors.colBarElementBackgroundActive
-            colRippleToggled: Appearance.colors.colBarElementBackgroundActive
+            colBackgroundHover: root.scheme.target.element
+            colBackgroundToggled: root.scheme.target.elementActive
+            colBackgroundToggledHover: root.scheme.target.elementActive
+            colRipple: root.scheme.target.elementActive
+            colRippleToggled: root.scheme.target.elementActive
             onClicked: root.chosen(row.modelData.code)
 
             contentItem: RowLayout {
@@ -120,14 +125,14 @@ FocusScope {
                     id: label
                     Layout.leftMargin: Appearance.spacing.small
                     text: row.modelData.name
-                    color: Appearance.colors.colOnLayer0
+                    color: root.scheme.fg
                     font.pixelSize: Appearance.font.pixelSize.small
                 }
                 StyledText {
                     Layout.fillWidth: true
                     visible: row.modelData.own !== row.modelData.name
                     text: row.modelData.own
-                    color: Appearance.colors.colSubtext
+                    color: root.scheme.subtext
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     elide: Text.ElideRight
                 }
@@ -136,9 +141,14 @@ FocusScope {
                     visible: row.modelData.code === root.current
                     text: "check"
                     iconSize: Appearance.font.pixelSize.normal
-                    color: Appearance.colors.colPrimary
+                    color: root.scheme.accent
                 }
             }
+        }
+
+        IslandScrollTint {
+            view: list
+            value: root.scheme.subtext
         }
     }
 }

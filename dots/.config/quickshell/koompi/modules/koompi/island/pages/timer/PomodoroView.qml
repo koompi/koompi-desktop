@@ -4,10 +4,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.day
+import Quickshell
+import qs.modules.koompi.island
 
 RowLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property string phase: TimerService.pomodoroLongBreak ? Translation.tr("Long break") : TimerService.pomodoroBreak ? Translation.tr("Break") : Translation.tr("Focus")
     readonly property bool fresh: TimerService.pomodoroSecondsLeft === TimerService.pomodoroLapDuration && TimerService.pomodoroCycle === 0 && !TimerService.pomodoroBreak
 
@@ -20,8 +23,8 @@ RowLayout {
         lineWidth: Appearance.spacing.small
         value: TimerService.pomodoroLapDuration > 0 ? TimerService.pomodoroSecondsLeft / TimerService.pomodoroLapDuration : 0
         enableAnimation: false
-        colPrimary: TimerService.pomodoroBreak ? Appearance.colors.colTertiary : Appearance.colors.colPrimary
-        colSecondary: Appearance.colors.colBarElementBackgroundActive
+        colPrimary: root.scheme.accent
+        colSecondary: root.scheme.elementActive
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -32,7 +35,7 @@ RowLayout {
                 font.family: Appearance.font.family.numbers
                 font.variableAxes: Appearance.font.variableAxes.numbers
                 font.pixelSize: Appearance.font.pixelSize.hugeass
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: {
                     const m = Math.floor(TimerService.pomodoroSecondsLeft / 60).toString().padStart(2, "0");
                     const s = Math.floor(TimerService.pomodoroSecondsLeft % 60).toString().padStart(2, "0");
@@ -42,7 +45,7 @@ RowLayout {
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: root.phase
             }
         }
@@ -56,12 +59,12 @@ RowLayout {
             font.family: Appearance.font.family.title
             font.variableAxes: Appearance.font.variableAxes.title
             font.pixelSize: Appearance.font.pixelSize.large
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: Translation.tr("Lap %1 of %2").arg(TimerService.pomodoroCycle + 1).arg(TimerService.cyclesBeforeLongBreak)
         }
         StyledText {
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Translation.tr("Focus %1 min, break %2 min").arg(Math.round(TimerService.focusTime / 60)).arg(Math.round(TimerService.breakTime / 60))
         }
         RowLayout {

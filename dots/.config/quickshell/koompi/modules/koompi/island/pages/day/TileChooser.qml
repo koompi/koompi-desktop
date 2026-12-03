@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // picking a tile drops the older of the two showing
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property var kinds
     required property var titles
     required property var icons
@@ -32,9 +35,9 @@ ColumnLayout {
             implicitHeight: line.implicitHeight + 2 * Appearance.spacing.small
             enabled: row.can
             buttonRadius: Appearance.rounding.small
-            colBackground: row.picked ? Appearance.colors.colBarElementBackground : "transparent"
-            colBackgroundHover: Appearance.colors.colBarElementBackgroundActive
-            colRipple: Appearance.colors.colBarElementBackgroundActive
+            colBackground: row.picked ? root.scheme.target.element : "transparent"
+            colBackgroundHover: root.scheme.target.elementActive
+            colRipple: root.scheme.target.elementActive
             onClicked: root.chosen(row.modelData)
 
             contentItem: RowLayout {
@@ -45,13 +48,13 @@ ColumnLayout {
                     Layout.leftMargin: Appearance.spacing.small
                     text: root.icons[row.modelData]
                     iconSize: Appearance.font.pixelSize.normal
-                    color: row.can ? Appearance.colors.colOnLayer0 : Appearance.colors.colSubtext
+                    color: row.can ? root.scheme.fg : root.scheme.subtext
                 }
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     font.pixelSize: Appearance.font.pixelSize.small
-                    color: row.can ? Appearance.colors.colOnLayer0 : Appearance.colors.colSubtext
+                    color: row.can ? root.scheme.fg : root.scheme.subtext
                     text: row.can ? root.titles[row.modelData] : Translation.tr("%1 (none on this computer)").arg(root.titles[row.modelData])
                 }
                 MaterialSymbol {
@@ -59,7 +62,7 @@ ColumnLayout {
                     visible: row.picked
                     text: "check"
                     iconSize: Appearance.font.pixelSize.normal
-                    color: Appearance.colors.colPrimary
+                    color: root.scheme.accent
                 }
             }
         }

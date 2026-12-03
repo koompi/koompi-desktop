@@ -4,10 +4,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "moon-phase.js" as Moon
+import Quickshell
+import qs.modules.koompi.island
 
 DayTile {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property date today: DateTime.clock.date
     // spelled out so the translation scan finds each name
     readonly property var names: ({
@@ -31,14 +34,14 @@ DayTile {
         font.family: Appearance.font.family.title
         font.variableAxes: Appearance.font.variableAxes.title
         font.pixelSize: Appearance.font.pixelSize.large
-        color: Appearance.colors.colOnLayer0
+        color: root.scheme.fg
         text: root.names[Moon.phaseName(root.today)]
     }
     StyledText {
         Layout.fillWidth: true
         elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: Translation.tr("%1% lit").arg(Math.round(Moon.lit(root.today) * 100))
     }
 }

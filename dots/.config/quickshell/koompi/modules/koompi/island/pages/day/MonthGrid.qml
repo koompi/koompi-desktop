@@ -3,11 +3,14 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "calendar_layout.js" as CalendarLayout
+import Quickshell
+import qs.modules.koompi.island
 
 // focused, the arrows walk the days, so Left and Right do not switch pages there
 Item {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property date first
     required property date selected
     readonly property date today: DateTime.clock.date
@@ -57,7 +60,7 @@ Item {
                 width: root.cellWidth
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: Translation.tr(modelData)
             }
         }
@@ -85,16 +88,16 @@ Item {
                     width: root.cellHeight - Appearance.spacing.hairline
                     height: width
                     radius: Appearance.rounding.full
-                    color: cell.isToday ? Appearance.colors.colPrimary : cell.isSelected || hover.hovered ? Appearance.colors.colBarElementBackgroundActive : "transparent"
+                    color: cell.isToday ? root.scheme.accent : cell.isSelected || hover.hovered ? root.scheme.elementActive : "transparent"
                     border.width: cell.isSelected && root.activeFocus ? 2 : 0
-                    border.color: cell.isToday ? Appearance.colors.colOnLayer0 : Appearance.colors.colPrimary
+                    border.color: cell.isToday ? root.scheme.fg : root.scheme.accent
                 }
                 StyledText {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: -Appearance.spacing.hairline
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     font.weight: cell.isToday ? Font.DemiBold : Font.Normal
-                    color: cell.isToday ? Appearance.colors.colOnPrimary : cell.inMonth ? Appearance.colors.colOnLayer0 : Appearance.colors.colOutlineVariant
+                    color: cell.isToday ? root.scheme.onAccent : cell.inMonth ? root.scheme.fg : root.scheme.separator
                     text: cell.modelData.getDate()
                 }
                 Rectangle {
@@ -107,7 +110,7 @@ Item {
                     width: Appearance.spacing.hairline * 2
                     height: width
                     radius: Appearance.rounding.full
-                    color: cell.isToday ? Appearance.colors.colOnPrimary : Appearance.colors.colPrimary
+                    color: cell.isToday ? root.scheme.onAccent : root.scheme.accent
                 }
                 HoverHandler {
                     id: hover

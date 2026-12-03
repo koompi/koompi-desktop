@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // a task ticked here stays, struck through, until the page closes, so a slip can be unticked
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property alias field: addField
     property var ticked: []
     // the last delete or clear, so one press puts it back: [{ item, index }] in list order
@@ -72,14 +75,14 @@ ColumnLayout {
             font.family: Appearance.font.family.title
             font.variableAxes: Appearance.font.variableAxes.title
             font.pixelSize: Appearance.font.pixelSize.large
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: Translation.tr("To-do")
         }
         StyledText {
             objectName: "day-todo-count"
             visible: Todo.list.length > 0 && root.undoable.length === 0
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Translation.tr("%1 of %2 done").arg(root.doneCount).arg(Todo.list.length)
         }
         IslandIconButton {
@@ -87,7 +90,7 @@ ColumnLayout {
             visible: root.doneCount > 0 && root.undoable.length === 0
             symbol: "playlist_remove"
             tip: Translation.tr("Remove done tasks")
-            colIcon: Appearance.colors.colSubtext
+            colIcon: root.scheme.subtext
             onClicked: root.remove(Todo.list.map((t, i) => t.done ? i : -1).filter(i => i >= 0))
         }
         IslandPill {
@@ -115,6 +118,11 @@ ColumnLayout {
                 onToggled: root.toggle(modelData)
                 onDeleteRequested: root.remove([modelData.index])
             }
+
+            IslandScrollTint {
+                view: list
+                value: root.scheme.subtext
+            }
         }
         StyledText {
             anchors.centerIn: parent
@@ -123,7 +131,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Translation.tr("Nothing left to do")
         }
     }
@@ -135,8 +143,11 @@ ColumnLayout {
         Layout.fillHeight: false
         padding: Appearance.spacing.small
         leftPadding: Appearance.spacing.normal
-        colBackground: Appearance.colors.colBarElementBackground
-        color: Appearance.colors.colOnLayer0
+        colBackground: root.scheme.element
+        color: root.scheme.fg
+        placeholderTextColor: root.scheme.subtext
+        selectionColor: root.scheme.accent
+        selectedTextColor: root.scheme.onAccent
         placeholderText: Translation.tr("Add a task")
         onAccepted: root.add()
     }

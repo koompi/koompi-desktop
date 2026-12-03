@@ -3,10 +3,13 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property alias field: urlField
 
     signal done
@@ -22,7 +25,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: Translation.tr("Google Calendar > Settings > your calendar > Secret address in iCal format. Paste it here.")
     }
 
@@ -33,8 +36,11 @@ ColumnLayout {
         Layout.fillHeight: false
         padding: Appearance.spacing.small
         leftPadding: Appearance.spacing.normal
-        colBackground: Appearance.colors.colBarElementBackground
-        color: Appearance.colors.colOnLayer0
+        colBackground: root.scheme.element
+        color: root.scheme.fg
+        placeholderTextColor: root.scheme.subtext
+        selectionColor: root.scheme.accent
+        selectedTextColor: root.scheme.onAccent
         placeholderText: Translation.tr("https://calendar.google.com/calendar/ical/.../basic.ics")
         text: GoogleCalendar.url
         onAccepted: root.save()
@@ -45,7 +51,7 @@ ColumnLayout {
         visible: GoogleCalendar.error.length > 0
         wrapMode: Text.Wrap
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colError
+        color: root.scheme.error
         text: GoogleCalendar.error
     }
 

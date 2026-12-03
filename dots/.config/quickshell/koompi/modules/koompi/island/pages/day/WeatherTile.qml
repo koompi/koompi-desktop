@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // the Weather service is only named inside the loader: naming it anywhere else would start its fetch
 DayTile {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property bool on: Config.options.bar.weather.enable
 
     objectName: "day-tile-weather"
@@ -27,21 +30,21 @@ DayTile {
                 font.family: Appearance.font.family.numbers
                 font.variableAxes: Appearance.font.variableAxes.numbers
                 font.pixelSize: Appearance.font.pixelSize.huge
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: Weather.data.temp || "--"
             }
             StyledText {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: Weather.data.condition
             }
             StyledText {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: Weather.data.high ? Translation.tr("High %1, low %2").arg(Weather.data.high).arg(Weather.data.low) : ""
             }
         }
@@ -57,7 +60,7 @@ DayTile {
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: Translation.tr("Weather is off")
         }
         IslandPill {
@@ -69,7 +72,7 @@ DayTile {
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Config.options.bar.weather.enableGPS ? Translation.tr("Sends your location to wttr.in") : Translation.tr("Sends your city to wttr.in")
         }
     }

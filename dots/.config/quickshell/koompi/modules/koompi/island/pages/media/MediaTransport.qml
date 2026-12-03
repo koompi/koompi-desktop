@@ -4,11 +4,14 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.day
+import Quickshell
+import qs.modules.koompi.island
 
 // play or pause is the one filled control so it reads first; previous and next sit either side, quieter
 Row {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property MprisPlayer player
     readonly property Item playButton: play
 
@@ -32,9 +35,9 @@ Row {
         implicitWidth: implicitHeight
         implicitHeight: Appearance.font.pixelSize.huge + 2 * Appearance.spacing.normal
         buttonRadius: Appearance.rounding.full
-        colBackground: Appearance.colors.colPrimary
-        colBackgroundHover: Appearance.colors.colPrimaryHover
-        colRipple: Appearance.colors.colPrimaryActive
+        colBackground: root.scheme.target.accent
+        colBackgroundHover: root.scheme.target.accentHover
+        colRipple: root.scheme.target.accentActive
         enabled: root.player?.canTogglePlaying ?? false
         Accessible.name: play.playing ? Translation.tr("Pause") : Translation.tr("Play")
         onClicked: root.player.togglePlaying()
@@ -44,7 +47,7 @@ Row {
             verticalAlignment: Text.AlignVCenter
             fill: 1
             iconSize: Appearance.font.pixelSize.huge
-            color: Appearance.colors.colOnPrimary
+            color: root.scheme.onAccent
             text: play.playing ? "pause" : "play_arrow"
         }
 
@@ -55,7 +58,7 @@ Row {
             radius: Appearance.rounding.full
             color: "transparent"
             border.width: Appearance.spacing.hairline
-            border.color: Appearance.colors.colPrimary
+            border.color: root.scheme.accent
         }
     }
 

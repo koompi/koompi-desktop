@@ -3,10 +3,13 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property var kinds: ["weather", "week", "focus", "battery", "moon"]
     readonly property var titles: ({
             "weather": Translation.tr("Weather"),
@@ -64,7 +67,7 @@ ColumnLayout {
             font.family: Appearance.font.family.title
             font.variableAxes: Appearance.font.variableAxes.title
             font.pixelSize: Appearance.font.pixelSize.large
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: DateTime.fullDate
         }
         IslandIconButton {

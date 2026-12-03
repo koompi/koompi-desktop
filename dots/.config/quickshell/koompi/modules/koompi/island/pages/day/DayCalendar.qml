@@ -4,10 +4,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "calendar_layout.js" as CalendarLayout
+import Quickshell
+import qs.modules.koompi.island
 
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property alias grid: monthGrid
     property date selected: new Date()
     property bool connecting: false
@@ -37,7 +40,7 @@ ColumnLayout {
             font.family: Appearance.font.family.title
             font.variableAxes: Appearance.font.variableAxes.title
             font.pixelSize: Appearance.font.pixelSize.large
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: root.first.toLocaleDateString(Qt.locale(), "MMMM yyyy")
         }
         IslandIconButton {
@@ -80,7 +83,7 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: !GoogleCalendar.connected ? Translation.tr("No calendar connected") : root.events.length === 0 ? Translation.tr("Nothing on %1").arg(root.selected.toLocaleDateString(Qt.locale(), "ddd d MMM")) : root.selected.toLocaleDateString(Qt.locale(), "dddd d MMMM")
         }
         IslandPill {
@@ -93,7 +96,7 @@ ColumnLayout {
             visible: GoogleCalendar.connected
             symbol: "link"
             tip: Translation.tr("Calendar link")
-            colIcon: Appearance.colors.colSubtext
+            colIcon: root.scheme.subtext
             onClicked: root.connecting = true
         }
     }
@@ -102,11 +105,13 @@ ColumnLayout {
     StyledText {
         id: line
         visible: false
+        color: root.scheme.fg
         font.pixelSize: Appearance.font.pixelSize.smaller
         text: "Ag ប្រជុំ"
     }
 
     StyledListView {
+        id: eventList
         objectName: "day-calendar-events"
         Layout.fillWidth: true
         // two whole rows, kept on an empty day too, so picking a day does not resize the island
@@ -126,8 +131,13 @@ ColumnLayout {
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: `${modelData.allDay ? Translation.tr("All day") : Qt.locale().toString(modelData.start, Config.options.time.format)}  ${modelData.summary}`
+        }
+
+        IslandScrollTint {
+            view: eventList
+            value: root.scheme.subtext
         }
     }
 

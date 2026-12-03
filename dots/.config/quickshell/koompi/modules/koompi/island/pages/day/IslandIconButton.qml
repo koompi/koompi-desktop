@@ -1,19 +1,22 @@
 import QtQuick
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 RippleButton {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property string symbol
     property string tip
-    property color colIcon: Appearance.colors.colOnLayer0
+    property color colIcon: root.scheme.fg
 
     implicitWidth: implicitHeight
     implicitHeight: Appearance.font.pixelSize.larger + 2 * Appearance.spacing.small
     buttonRadius: Appearance.rounding.full
-    colBackgroundHover: Appearance.colors.colBarElementBackground
-    colRipple: Appearance.colors.colBarElementBackgroundActive
+    colBackgroundHover: root.scheme.target.element
+    colRipple: root.scheme.target.elementActive
     Accessible.name: root.tip
 
     contentItem: MaterialSymbol {

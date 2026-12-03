@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // the lines, and under them where they came from
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property bool seekable: false
 
     signal seek(int ms)
@@ -43,14 +46,14 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Lyrics.source === "sidecar" ? Translation.tr("From a file beside the song") : Lyrics.source === "cache" ? Translation.tr("Saved on this computer") : Translation.tr("From lrclib.net")
         }
         StyledText {
             objectName: "lyrics-untimed"
             visible: !Lyrics.synced
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Translation.tr("Not timed")
         }
     }

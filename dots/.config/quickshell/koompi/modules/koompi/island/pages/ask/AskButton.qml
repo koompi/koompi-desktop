@@ -1,11 +1,14 @@
 import QtQuick
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // a labelled action on the island's own surface: a veil on hover, a denser one when it is the face's main action
 RippleButton {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property string symbol: ""
     property string label: ""
     property bool trailingIcon: false
@@ -15,9 +18,9 @@ RippleButton {
     implicitWidth: row.implicitWidth + 2 * Appearance.spacing.normal
     buttonRadius: Appearance.rounding.full
     focusPolicy: Qt.NoFocus
-    colBackground: root.strong ? Appearance.colors.colBarElementBackground : "transparent"
-    colBackgroundHover: root.strong ? Appearance.colors.colBarElementBackgroundActive : Appearance.colors.colBarElementBackground
-    colRipple: Appearance.colors.colBarElementBackgroundActive
+    colBackground: root.strong ? root.scheme.target.element : "transparent"
+    colBackgroundHover: root.strong ? root.scheme.target.elementActive : root.scheme.target.element
+    colRipple: root.scheme.target.elementActive
     Accessible.name: root.label
 
     Keys.onReturnPressed: root.click()
@@ -38,7 +41,7 @@ RippleButton {
                 visible: root.symbol.length > 0
                 text: root.symbol
                 iconSize: Appearance.font.pixelSize.normal
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
             }
 
             StyledText {
@@ -46,7 +49,7 @@ RippleButton {
                 visible: root.label.length > 0
                 text: root.label
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
             }
         }
     }

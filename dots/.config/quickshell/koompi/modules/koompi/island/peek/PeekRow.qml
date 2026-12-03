@@ -8,6 +8,7 @@ import qs.modules.koompi.island
 Item {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property string icon: ""
     property string text: ""
     property real progress: -1
@@ -15,7 +16,7 @@ Item {
     property string tone: root.QsWindow.window?.island?.peekSpec?.tone ?? ""
     readonly property bool hasBar: root.progress >= 0
     readonly property bool warning: root.tone === "error"
-    readonly property color ink: root.warning ? Appearance.m3colors.m3onError : Appearance.colors.colOnLayer0
+    readonly property color ink: root.warning ? root.scheme.onError : root.scheme.fg
 
     implicitWidth: row.implicitWidth + 2 * Appearance.spacing.large
     implicitHeight: IslandMetrics.peekHeight
@@ -27,7 +28,7 @@ Item {
         }
         visible: root.warning
         radius: Appearance.rounding.full
-        color: Appearance.m3colors.m3error
+        color: root.scheme.error
     }
 
     RowLayout {
@@ -80,6 +81,8 @@ Item {
             visible: root.hasBar
             value: Math.max(0, Math.min(1, root.progress))
             valueBarWidth: IslandMetrics.peekBarWidth
+            highlightColor: root.warning ? root.scheme.onError : root.scheme.accent
+            trackColor: root.scheme.elementActive
         }
     }
 }

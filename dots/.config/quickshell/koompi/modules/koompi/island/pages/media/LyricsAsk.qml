@@ -5,11 +5,14 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.day
 import qs.modules.koompi.aiChat
+import Quickshell
+import qs.modules.koompi.island
 
 // nothing on this computer: one compact row that says so, and asks online only on a press that names what is sent
 ColumnLayout {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     readonly property string status: Lyrics.status
     readonly property bool asking: root.status === "needs_consent" || root.status === "searching"
     readonly property bool searching: root.status === "searching"
@@ -25,20 +28,21 @@ ColumnLayout {
         MaterialSymbol {
             text: "lyrics"
             iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
         }
         StyledText {
             objectName: "lyrics-message"
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colOnLayer0
+            color: root.scheme.fg
             text: root.offline ? Translation.tr("Could not reach lrclib.net") : root.status === "not_found" ? Translation.tr("No lyrics found") : Translation.tr("No lyrics on this computer")
         }
         ThinkingIndicator {
             objectName: "lyrics-searching"
             visible: root.searching
             active: visible
+            dotColor: root.scheme.accent
             Accessible.name: Translation.tr("Looking up lyrics")
         }
     }
@@ -70,7 +74,7 @@ ColumnLayout {
         visible: root.asking
         wrapMode: Text.Wrap
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: Translation.tr("Sends the title, artist, album and length to lrclib.net")
     }
 }

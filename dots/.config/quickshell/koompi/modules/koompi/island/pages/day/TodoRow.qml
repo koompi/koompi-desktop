@@ -3,10 +3,13 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 Item {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     required property var modelData
     readonly property string content: root.modelData.content
     readonly property bool done: root.modelData.done
@@ -21,8 +24,8 @@ Item {
         id: tick
         anchors.fill: parent
         buttonRadius: Appearance.rounding.small
-        colBackgroundHover: Appearance.colors.colBarElementBackground
-        colRipple: Appearance.colors.colBarElementBackgroundActive
+        colBackgroundHover: root.scheme.target.element
+        colRipple: root.scheme.target.elementActive
         Accessible.role: Accessible.CheckBox
         Accessible.checkable: true
         Accessible.checked: root.done
@@ -40,16 +43,16 @@ Item {
                 implicitWidth: Appearance.font.pixelSize.normal
                 implicitHeight: implicitWidth
                 radius: Appearance.rounding.unsharpen
-                color: root.done ? Appearance.colors.colPrimary : "transparent"
+                color: root.done ? root.scheme.accent : "transparent"
                 border.width: root.done ? 0 : 2
-                border.color: Appearance.colors.colSubtext
+                border.color: root.scheme.subtext
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     visible: root.done
                     text: "check"
                     iconSize: Appearance.font.pixelSize.small
-                    color: Appearance.colors.colOnPrimary
+                    color: root.scheme.onAccent
                 }
             }
             StyledText {
@@ -61,7 +64,7 @@ Item {
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.small
                 font.strikeout: root.done
-                color: root.done ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer0
+                color: root.done ? root.scheme.subtext : root.scheme.fg
                 text: root.content
             }
         }
@@ -74,7 +77,7 @@ Item {
         opacity: tick.hovered || remove.hovered || tick.activeFocus || remove.activeFocus ? 1 : 0
         symbol: "delete"
         tip: Translation.tr("Delete")
-        colIcon: Appearance.colors.colSubtext
+        colIcon: root.scheme.subtext
         onClicked: root.deleteRequested()
     }
 }

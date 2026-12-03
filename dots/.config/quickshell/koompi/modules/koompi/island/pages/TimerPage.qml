@@ -5,10 +5,13 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.day
 import qs.modules.koompi.island.pages.timer
+import Quickshell
+import qs.modules.koompi.island
 
 FocusScope {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property real maxWidth: 0
     property real maxHeight: 0
     readonly property bool available: true
@@ -69,9 +72,9 @@ FocusScope {
                     implicitWidth: name.implicitWidth + 2 * Appearance.spacing.normal
                     buttonRadius: Appearance.rounding.full
                     focusPolicy: Qt.NoFocus
-                    colBackground: tab.current ? Appearance.colors.colBarElementBackgroundActive : "transparent"
-                    colBackgroundHover: tab.current ? Appearance.colors.colBarElementBackgroundActive : Appearance.colors.colBarElementBackground
-                    colRipple: Appearance.colors.colBarElementBackgroundActive
+                    colBackground: tab.current ? root.scheme.target.elementActive : "transparent"
+                    colBackgroundHover: tab.current ? root.scheme.target.elementActive : root.scheme.target.element
+                    colRipple: root.scheme.target.elementActive
                     Accessible.role: Accessible.PageTab
                     Accessible.name: tab.modelData
                     onClicked: root.stopwatch = tab.index === 1
@@ -81,7 +84,7 @@ FocusScope {
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         font.weight: tab.current ? Font.DemiBold : Font.Normal
-                        color: tab.current ? Appearance.colors.colOnLayer0 : Appearance.colors.colSubtext
+                        color: tab.current ? root.scheme.fg : root.scheme.subtext
                         text: tab.modelData
                     }
                 }

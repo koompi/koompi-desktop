@@ -3,10 +3,13 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 DayTile {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     function duration(seconds: real): string {
         const minutes = Math.round(seconds / 60);
         const hours = Math.floor(minutes / 60);
@@ -21,14 +24,14 @@ DayTile {
         font.family: Appearance.font.family.numbers
         font.variableAxes: Appearance.font.variableAxes.numbers
         font.pixelSize: Appearance.font.pixelSize.huge
-        color: Battery.isLowAndNotCharging ? Appearance.colors.colError : Appearance.colors.colOnLayer0
+        color: Battery.isLowAndNotCharging ? root.scheme.error : root.scheme.fg
         text: `${Math.round(Battery.percentage * 100)}%`
     }
     StyledText {
         Layout.fillWidth: true
         elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: {
             if (Battery.isCharging)
                 return Battery.timeToFull > 0 ? Translation.tr("Charging, full in %1").arg(root.duration(Battery.timeToFull)) : Translation.tr("Charging");

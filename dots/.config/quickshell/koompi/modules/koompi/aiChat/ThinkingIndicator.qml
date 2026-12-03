@@ -10,6 +10,7 @@ Item {
     id: root
     property bool active: true
     property real dotSize: 5
+    property color dotColor: Appearance.colors.colPrimary
 
     implicitWidth: dots.implicitWidth
     implicitHeight: root.dotSize * 2
@@ -32,7 +33,7 @@ Item {
                 width: root.dotSize
                 height: root.dotSize
                 radius: width / 2
-                color: Appearance.colors.colPrimary
+                color: root.dotColor
                 opacity: Appearance.reduceMotion ? 0.6 : dot.pulse
 
                 SequentialAnimation on pulse {

@@ -4,11 +4,14 @@ import QtQuick
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
+import qs.modules.koompi.island
 
 // three lines in sight, the current one lit in the middle; the list slides with elementMove, so reduce motion swaps it
 Item {
     id: root
 
+    readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
     property var lines: []
     property int index: -1
     property bool seekable: false
@@ -74,7 +77,7 @@ Item {
                 font.family: line.lit ? Appearance.font.family.title : Appearance.font.family.main
                 font.variableAxes: line.lit ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                 font.pixelSize: line.lit ? Appearance.font.pixelSize.large : Appearance.font.pixelSize.small
-                color: line.lit ? Appearance.colors.colOnLayer0 : Appearance.colors.colSubtext
+                color: line.lit ? root.scheme.fg : root.scheme.subtext
                 // a timed rest has no words; a note keeps its place in the list
                 text: line.modelData.text || "♪"
                 opacity: line.near ? 1 : 0
