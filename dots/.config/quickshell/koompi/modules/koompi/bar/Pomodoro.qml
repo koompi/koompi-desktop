@@ -1,6 +1,7 @@
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.modules.koompi.island.pages.timer
 import QtQuick
@@ -77,14 +78,16 @@ MouseArea {
         }
 
         StyledText {
+            // running is eased here, as a number; the scheme's colours already fade
+            property real lit: root.running ? 1 : 0
             Layout.alignment: Qt.AlignVCenter
             font.pixelSize: Appearance.font.pixelSize.normal
             font.family: Appearance.font.family.monospace // tabular -> width stays constant as it ticks
-            color: root.running ? root.barScheme.fg : root.barScheme.inactive
+            color: ColorUtils.mix(root.barScheme.fg, root.barScheme.inactive, lit)
             text: root.timeText
 
-            Behavior on color {
-                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            Behavior on lit {
+                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
         }
     }

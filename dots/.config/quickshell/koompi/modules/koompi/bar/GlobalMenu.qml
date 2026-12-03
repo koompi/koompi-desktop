@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // The focused window's menubar, inline in the bar. The daemon does all the
@@ -364,14 +365,13 @@ Item {
             width: parent.width
             height: Math.min(parent.height, 26)
             radius: Appearance.rounding.small
-            // Open is a denser veil than hover, so a title with its menu down is
-            // tellable from one the pointer is merely crossing.
-            color: button.opened ? button.barScheme.elementActive
-                : hoverHandler.hovered ? button.barScheme.element
-                : "transparent"
+            // open is a denser veil than hover: 0 none, 1 hover, 2 open, eased as one number
+            property real veil: button.opened ? 2 : hoverHandler.hovered ? 1 : 0
+            color: ColorUtils.mix(button.barScheme.elementActive, button.barScheme.element, Math.max(0, veil - 1))
+            opacity: Math.min(1, veil)
 
-            Behavior on color {
-                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            Behavior on veil {
+                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
         }
 

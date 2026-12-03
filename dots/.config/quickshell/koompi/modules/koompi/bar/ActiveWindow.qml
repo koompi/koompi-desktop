@@ -119,10 +119,12 @@ Item { // Faux global menu: bold app name + window title
                 width: parent.width + 8
                 height: Math.min(parent.height, 30)
                 radius: Appearance.rounding.small
-                color: root.actionsAvailable && (actionsMenu.menuOpen || identityHover.hovered) ? root.barScheme.hover : "transparent"
+                // hover is eased as opacity; the scheme's colour already fades
+                color: root.barScheme.hover
+                opacity: root.actionsAvailable && (actionsMenu.menuOpen || identityHover.hovered) ? 1 : 0
 
-                Behavior on color {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+                Behavior on opacity {
+                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                 }
             }
 

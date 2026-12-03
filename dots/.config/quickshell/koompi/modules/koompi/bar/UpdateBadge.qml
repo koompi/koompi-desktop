@@ -32,7 +32,8 @@ Revealer {
         padding: 0
         buttonRadius: Appearance.rounding.full
         colBackground: "transparent"
-        colBackgroundHover: root.barScheme.hover
+        // RippleButton eases its background itself: it takes where the scheme goes, not its fade
+        colBackgroundHover: root.barScheme.target.hover
         colRipple: root.barScheme.pressed
         colBackgroundToggled: Appearance.colors.colSecondaryContainer
         colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover

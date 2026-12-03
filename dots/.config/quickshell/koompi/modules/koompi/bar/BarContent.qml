@@ -79,12 +79,15 @@ Item { // Bar content region
         } : null;
     }
     readonly property bool glass: root.glassChoice !== null
+    // the colours and the surface fade as one: the background, the hug corners and every widget
     readonly property BarScheme scheme: BarScheme {
         flipped: root.glassChoice?.flipped ?? false
+        animated: true
+        surfaceTarget: root.surfaceColor
     }
-    // the bar's surface, shared with the hug corners so the two stay one shape
+    // where the bar's surface is going; scheme.surface is what is drawn
     readonly property color surfaceColor: !Config.options.bar.showBackground ? "transparent"
-        : root.glass ? ColorUtils.applyAlpha(root.scheme.glass, root.glassChoice.tint) : Appearance.colors.colBarBackground
+        : root.glassChoice ? ColorUtils.applyAlpha(root.scheme.glass, root.glassChoice.tint) : Appearance.colors.colBarBackground
 
     // Background shadow
     Loader {
@@ -102,10 +105,7 @@ Item { // Bar content region
             fill: parent
             margins: Config.options.bar.cornerStyle === 1 ? (Appearance.sizes.hyprlandGapsOut) : 0 // idk why but +1 is needed
         }
-        color: root.surfaceColor
-        Behavior on color {
-            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-        }
+        color: root.scheme.surface
         radius: Config.options.bar.cornerStyle === 1 ? Appearance.rounding.windowRounding : 0
         border.width: Config.options.bar.cornerStyle === 1 ? 1 : 0
         border.color: Appearance.colors.colLayer0Border
@@ -155,7 +155,8 @@ Item { // Bar content region
                 // by hairline gaps that vanish against the bar without a field
                 // behind them. Thinner than colBarElementBackground - this one
                 // only has to separate the star, not carry a label.
-                colBackground: barLeftSideMouseArea.hovered ? root.scheme.element : ColorUtils.transparentize(root.scheme.fg, 0.965)
+                // the target, not the fade: RippleButton eases its background itself
+                colBackground: barLeftSideMouseArea.hovered ? root.scheme.target.element : ColorUtils.transparentize(root.scheme.target.fg, 0.965)
             }
 
             ActiveWindow {
@@ -320,7 +321,8 @@ Item { // Bar content region
             BarPanelButton { // quick settings
                 id: controlCenterButton
                 objectName: "controlCenterButton"
-                colBackground: root.scheme.element
+                // RippleButton eases its background itself: it takes where the scheme goes, not its fade
+                colBackground: root.scheme.target.element
                 toggled: GlobalStates.sidebarRightOpen
                 tooltip: Translation.tr("Quick settings")
                 onClicked: GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen

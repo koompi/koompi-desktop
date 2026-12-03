@@ -67,12 +67,14 @@ Scope {
                 }
                 property bool superShow: false
                 property bool mustShow: hoverRegion.containsMouse || superShow
-                // the colours of the bar's surface, glass or solid, for the widgets drawn on it
+                // the colours of the bar's surface, glass or solid, for the widgets drawn on it: they
+                // fade, so a reader adds no Behavior
                 readonly property BarScheme barScheme: barContent.scheme
                 // what the menus hanging from it are cut from: the glass ({flipped, tint}, null when
-                // solid), the colour drawn, and the wallpaper under it (GlobalMenuPopup)
+                // solid), the colour drawn and where it is going, and the wallpaper under it
                 readonly property var barGlass: barContent.glassChoice
-                readonly property color barSurface: barContent.surfaceColor
+                readonly property color barSurface: barContent.scheme.surface
+                readonly property color barSurfaceTarget: barContent.surfaceColor
                 readonly property string barWallpaper: barContent.wallpaper
                 // Which right-section popup the keyboard holds open (StyledPopup.keyIndex), 0 for none
                 property int keyboardPopup: 0
@@ -216,10 +218,7 @@ Scope {
                                 }
 
                                 implicitSize: Appearance.rounding.screenRounding
-                                color: barContent.surfaceColor
-                                Behavior on color {
-                                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                                }
+                                color: barContent.scheme.surface
 
                                 corner: RoundCorner.CornerEnum.TopLeft
                                 states: State {
@@ -238,10 +237,7 @@ Scope {
                                     bottom: Config.options.bar.bottom ? parent.bottom : undefined
                                 }
                                 implicitSize: Appearance.rounding.screenRounding
-                                color: barContent.surfaceColor
-                                Behavior on color {
-                                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                                }
+                                color: barContent.scheme.surface
 
                                 corner: RoundCorner.CornerEnum.TopRight
                                 states: State {

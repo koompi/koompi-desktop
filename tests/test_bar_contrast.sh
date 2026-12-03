@@ -7,7 +7,8 @@
 # measured. The light palette is the Material baseline tones the matugen scheme
 # produces: the bar's tokens must hold on it, not on one wallpaper's scheme.
 # The glass bar (BarScheme.tintOver) is measured too: over a dark, a bright and a busy
-# wallpaper, in both tones, at whatever tint it settles on.
+# wallpaper, in both tones, at whatever tint it settles on. So are the accent and error
+# pairs, on the glass in both tones (the light primary is matugen's scheme-neutral tone 40).
 # bar.showBackground false is the user's explicit choice and is exempt.
 # Headless qs in a virtual KWin, on a private bus with its own HOME and runtime dir.
 set -uo pipefail
@@ -26,9 +27,10 @@ files=("$SHELL_ROOT"/modules/koompi/bar/{ActiveWindow,BarContent,BarPanelButton,
        "$SHELL_ROOT"/modules/koompi/verticalBar/{VerticalBarContent,VerticalClockWidget,BatteryIndicator}.qml)
 tokens="$(grep -hE '^[[:space:]]*(property color )?(icon)?[cC]olor:|^[[:space:]]*property color colText:' "${files[@]}" \
     | grep -oE 'Appearance\.colors\.(colOn[A-Za-z0-9]*|colSubtext|colBar(Subtext|TextInactive))' | sed 's/Appearance\.colors\.//' | sort -u | tr '\n' ' ')"
-# the widgets draw through BarScheme (the glass bar); its unflipped colours are theme tokens too
+# the widgets draw through BarScheme (the glass bar); its unflipped colours are theme tokens too.
+# colOnPrimary and colOnError are drawn on the accent and the error, not on the bar: pairs() below
 tokens="$tokens $(grep -oE 'Appearance\.colors\.(colOn[A-Za-z0-9]*|colSubtext|colBar(Subtext|TextInactive))' "$SHELL_ROOT/modules/koompi/bar/BarScheme.qml" \
-    | sed 's/Appearance\.colors\.//' | sort -u | tr '\n' ' ')"
+    | grep -vE '\.colOn(Primary|Error)$' | sed 's/Appearance\.colors\.//' | sort -u | tr '\n' ' ')"
 tokens="$(tr ' ' '\n' <<< "$tokens" | sort -u | tr '\n' ' ')"
 [[ -n "$tokens" ]] || { fail "found no bar text colours in the bar QML; the scan broke"; exit 1; }
 echo "bar text colours: $tokens"
@@ -96,6 +98,17 @@ ShellRoot {
         const floor = otherScheme.tintOver(walls[easy], 0.3);
         console.log((floor === 0.3 ? "PASS " : "FAIL ") + mode + " the other tone's glass sits at the 0.3 floor on a " + easy + " wallpaper, at " + floor.toFixed(2));
     }
+    // The accent and error pairs, in the bar's own tone and flipped: each on the glass, and the
+    // text drawn on each on it.
+    function pairs(mode) {
+        for (const scheme of [ownScheme, otherScheme]) {
+            const tag = mode + (scheme.flipped ? " flipped" : " own tone");
+            probe.report(tag, "accent", scheme.accent, scheme.glass);
+            probe.report(tag, "onAccent on accent", scheme.onAccent, scheme.accent);
+            probe.report(tag, "error", scheme.error, scheme.glass);
+            probe.report(tag, "onError on error", scheme.onError, scheme.error);
+        }
+    }
     function light() {
         const m = Appearance.m3colors;
         m.darkmode = false;
@@ -103,16 +116,17 @@ ShellRoot {
         m.m3surfaceContainerLow = "#f6f3f3"; m.m3onSurfaceVariant = "#4a454a";
         m.m3outline = "#7b757a"; m.m3outlineVariant = "#cbc5ca";
         m.m3secondaryContainer = "#e8dee8"; m.m3onSecondaryContainer = "#211a22";
-        m.m3error = "#ba1a1a";
+        m.m3error = "#ba1a1a"; m.m3onError = "#ffffff";
+        m.m3primary = "#645b6a"; m.m3onPrimary = "#ffffff";
     }
 
     Timer {
         interval: 400; running: true; repeat: true
         onTriggered: {
             probe.ticks++;
-            if (probe.ticks === 3) { probe.measure("dark"); probe.glass("dark"); }
+            if (probe.ticks === 3) { probe.measure("dark"); probe.glass("dark"); probe.pairs("dark"); }
             if (probe.ticks === 4) probe.light();
-            if (probe.ticks === 6) { probe.measure("light"); probe.glass("light"); console.log("PROBE DONE"); Qt.quit(); }
+            if (probe.ticks === 6) { probe.measure("light"); probe.glass("light"); probe.pairs("light"); console.log("PROBE DONE"); Qt.quit(); }
         }
     }
 }
@@ -139,5 +153,5 @@ if ! grep -q "PROBE DONE" <<< "$out" || grep -q '^ DEBUG qml: FAIL' <<< "$out"; 
     grep -E "ERROR|TypeError|ReferenceError" <<< "$out" | head -30 >&2
     fail "a bar colour is under 4.5:1 on the worst wallpaper, or the probe did not finish"
 fi
-(( failed )) || echo "ok   contrast: every bar text colour reaches 4.5:1 in dark and light, solid and glass"
+(( failed )) || echo "ok   contrast: every bar text colour reaches 4.5:1 in dark and light, solid and glass; the accent and error pairs in both tones"
 exit $failed
