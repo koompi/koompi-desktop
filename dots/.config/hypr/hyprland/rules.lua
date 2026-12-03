@@ -190,6 +190,11 @@ hl.layer_rule({ match = { namespace = "quickshell:bar" }, ignore_alpha = 0.2})
 -- the pointer runs along the titles.
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, no_anim = true})
+-- The island hangs from the bar and is cut from the same glass, from the same cutoff.
+hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})
+-- Kiri's dictation pill is cut from the bar's glass too (koompi-bar-surface.json), once Kiri names its layer so.
+hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
+hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:dock" }, animation = "slide bottom"})
