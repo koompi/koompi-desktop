@@ -97,6 +97,7 @@ QtObject {
     property var modelList: Object.keys(root.models)
     property var currentModelId: {
         const stored = Persistent.states?.ai?.model ?? "";
+        if (stored === "auto" && root.engine?.autoRoute) return root.engine.autoRoute.effectiveId;
         if (stored in root.models) return stored;
         return "remote" in root.models ? "remote" : "local";
     }
@@ -110,14 +111,11 @@ QtObject {
     property ApiStrategy currentApiStrategy: root.apiStrategies[root.models[root.currentModelId]?.api_format || "openai"]
 
     Component.onCompleted: {
-        // Migrate: old state may have a model ID like "gemini-2.5-flash" that no
-        // longer exists as a key in models{}. Treat it as a remote model name.
+        // a stored id that is no key in models{} (an old "gemini-2.5-flash") is a remote model name
         const stored = Persistent.states?.ai?.model ?? "";
-        if (stored !== "remote" && stored !== "local" && stored.length > 0) {
-            if (root.modelList.indexOf(stored) === -1) {
-                Persistent.states.ai.remoteModel = stored;
-                Persistent.states.ai.model = "remote";
-            }
+        if (stored.length > 0 && !["remote", "local", "auto"].includes(stored) && root.modelList.indexOf(stored) === -1) {
+            Persistent.states.ai.remoteModel = stored;
+            Persistent.states.ai.model = "remote";
         }
         root.setModel(root.currentModelId, false, false);
     }
@@ -273,6 +271,7 @@ QtObject {
             );
             return;
         }
+        if (modelId === "auto") return root.engine.autoRoute.pick(feedback, setPersistentState);
 
         // "local:<name>" - set local model name and switch to local slot
         if (modelId.startsWith("local:")) {

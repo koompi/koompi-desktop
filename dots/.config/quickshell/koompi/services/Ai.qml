@@ -23,6 +23,7 @@ import qs.services.ai
  * - Conversation  - the message store, its persistence and compaction
  * - Requester     - one turn of inference, cancel, retry and the send queue
  * - ModelRegistry - model slots, inference of endpoint/format/key, discovery
+ * - AutoRoute     - Automatic: the ChatGPT plan when online, this computer otherwise
  *
  * Every name the UI calls stays on this object.
  */
@@ -38,6 +39,7 @@ Singleton {
 
     readonly property ToolRegistry toolRegistry: ToolRegistry { extraEntries: [root.browserTool.entry, root.desktopTool.entry] }
     readonly property ModelRegistry modelRegistry: ModelRegistry { engine: root }
+    readonly property AutoRoute autoRoute: AutoRoute { engine: root }
     readonly property Conversation conversation: Conversation { engine: root }
     readonly property Requester requester: Requester { engine: root }
     readonly property ToolRunner toolRunner: ToolRunner { engine: root }
@@ -50,8 +52,9 @@ Singleton {
     readonly property var apiKeys: modelRegistry.apiKeys
     readonly property var apiKeysLoaded: modelRegistry.apiKeysLoaded
     readonly property bool currentModelHasApiKey: modelRegistry.currentModelHasApiKey
-    readonly property var models: modelRegistry.models
-    readonly property var modelList: modelRegistry.modelList
+    // requests look up currentModelId, which is never "auto"
+    readonly property var models: autoRoute.available ? Object.assign({ "auto": autoRoute.entry }, modelRegistry.models) : modelRegistry.models
+    readonly property var modelList: autoRoute.available ? ["auto"].concat(modelRegistry.modelList) : modelRegistry.modelList
     readonly property var currentModelId: modelRegistry.currentModelId
     readonly property ApiStrategy currentApiStrategy: modelRegistry.currentApiStrategy
 

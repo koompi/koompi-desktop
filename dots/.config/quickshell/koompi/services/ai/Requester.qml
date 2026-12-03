@@ -81,6 +81,7 @@ QtObject {
         if (proc.message.done) return; // onExited and the stream both reach here
         proc.message.done = true;
         root.deadlineTimer.stop();
+        if (root.engine.autoRoute?.claims(proc.message)) return; // Automatic sends it again, here
         if (root.engine.postResponseHook) {
             root.engine.postResponseHook();
             root.engine.postResponseHook = null;
@@ -131,6 +132,7 @@ QtObject {
     }
 
     function makeRequest() {
+        root.engine.autoRoute?.begin();
         const model = root.engine.models[root.engine.currentModelId];
 
         // A keyed model goes out only with a key: a keyring not loaded yet defers the
@@ -264,6 +266,7 @@ QtObject {
 
             const pending = proc.pendingFunctionCalls;
             proc.pendingFunctionCalls = null;
+            if (root.engine.autoRoute?.settle(proc.message, !!pending || root._retryAfterCancel, root._cancelled || root._timedOut)) return root.makeRequest();
 
             if (root._timedOut) {
                 root._timedOut = false;
@@ -357,6 +360,7 @@ QtObject {
             root.engine.addMessage("Compacting context… your message will send when done.", root.engine.interfaceRole);
             return;
         }
+        root.engine.autoRoute?.take();
         root.engine.addMessage(message, "user");
         root.engine.saveChat("lastSession");
         // The user's own words are the half worth learning from. Logging only the

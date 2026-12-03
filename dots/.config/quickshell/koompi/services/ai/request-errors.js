@@ -145,11 +145,36 @@ function explain(err, Translation, nowMs) {
     const e = err ?? {};
     const [title, text, action] = classify(e, Translation, nowMs);
     const code = `${e.code ?? ""}`.length > 0 ? `${e.code}` : (Number(e.status) > 0 ? `HTTP ${e.status}` : "");
-    return { "title": title, "text": text, "action": action, "code": code };
+    const explained = { "title": title, "text": text, "action": action, "code": code };
+    lastFailure = { "explained": explained, "kind": fallbackKind(e), "seconds": resetSeconds(e, nowMs), "rendered": "" };
+    return explained;
 }
 
 // what the chat shows: the plain words first, the code last for anyone reporting it
 function render(explained) {
     const code = explained.code.length > 0 ? ` \`${explained.code}\`` : "";
-    return `\n\n**${explained.title}** ${explained.text}${code}`;
+    const text = `\n\n**${explained.title}** ${explained.text}${code}`;
+    if (lastFailure && lastFailure.explained === explained) lastFailure.rendered = text;
+    return text;
+}
+
+// a sign-in that ended or lacks plan usage needs the user, so of chatgpt_auth_* only 5 falls back
+function fallbackKind(err) {
+    const e = err ?? {};
+    const code = `${e.code ?? ""}`.toLowerCase();
+    const status = Number(e.status ?? 0) || 0;
+    if (code.indexOf("chatgpt_auth_") === 0) return code === "chatgpt_auth_5" ? "unreachable" : "";
+    const planLimit = has(code, ["usage_limit", "usage_not_included"])
+        || (e.auth === "chatgpt" && (has(code, ["quota"]) || status === 429 || code === "rate_limit_exceeded"));
+    if (planLimit) return "limit";
+    return e.auth === "chatgpt" && (status === -1 || code === "unreachable") ? "unreachable" : "";
+}
+
+// automatic's fallback reads it right after the strategy rendered it
+var lastFailure = null;
+
+function takeFailure() {
+    const failure = lastFailure;
+    lastFailure = null;
+    return failure;
 }
