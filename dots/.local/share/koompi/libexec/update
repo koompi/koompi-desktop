@@ -239,31 +239,7 @@ EOF
     rm -rf "$work"
 }
 
-# Three-way merge of config defaults over the user's config.
-#
-# For every leaf: user == old default and new default differs -> apply the new
-# default; user != old default -> the user owns it, keep theirs; a leaf new in
-# the defaults -> add it. Arrays are one leaf (Quickshell's JsonAdapter replaces
-# lists wholesale, so element-wise merging would fight the shell). Values the
-# user added that the defaults never had are kept. Nothing is deleted.
-# shellcheck disable=SC2016  # $old/$new/$user are jq variables
-readonly MERGE_JQ_PROGRAM='
-def merge3($old; $new; $user):
-  if (($new | type) == "object") and (($old | type) == "object") and (($user | type) == "object")
-  then reduce (($old | keys_unsorted) + ($new | keys_unsorted) + ($user | keys_unsorted) | unique[]) as $k
-      ({};
-        . + (
-          if $new | has($k)
-          then { ($k): merge3($old[$k]; $new[$k]; $user[$k]) }
-          elif $user | has($k)
-          then { ($k): $user[$k] }
-          else {} end))
-  elif $user == null then $new
-  elif $user == $old then $new
-  else $user
-  end;
-merge3($old[0]; $new[0]; $user[0])
-'
+# The merge's jq program, MERGE_JQ_PROGRAM, is in update-lib.sh.
 
 # Every leaf of a JSON doc as "path<TAB>json" rows; arrays are one leaf, same
 # as the merge treats them. Used only to size the report lines.

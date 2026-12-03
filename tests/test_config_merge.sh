@@ -172,4 +172,26 @@ if [[ -f "$T/dump-a.json" ]]; then
         || fail "a config that turned the tray's switch off did not keep it off"
 fi
 
+# --- 6. a linked leaf follows its switch --------------------------------------
+# The founder's tray: the switch never moved, the pin list did. Under the old switch the
+# list named the apps kept off the bar; carried over as it stands it would put them on it.
+echo '{"tray":{"invertPinnedItems":true,"pinnedItems":["Fcitx"]}}' > "$T/old.json"
+echo '{"tray":{"invertPinnedItems":false,"pinnedItems":["Fcitx"]}}' > "$T/new.json"
+echo '{"tray":{"invertPinnedItems":true,"pinnedItems":["Fcitx","tray-icon tray app lab"]}}' > "$T/user.json"
+[[ "$(merge | jq -c .tray)" == '{"invertPinnedItems":false,"pinnedItems":["Fcitx"]}' ]] \
+    || fail "a pin list written for the old switch was carried over: $(merge | jq -c .tray)"
+# turned off by hand before: the list already named the apps on the bar, and stays
+echo '{"tray":{"invertPinnedItems":false,"pinnedItems":["Fcitx","steam"]}}' > "$T/user.json"
+[[ "$(merge | jq -c .tray)" == '{"invertPinnedItems":false,"pinnedItems":["Fcitx","steam"]}' ]] \
+    || fail "a pin list written for the new meaning was reset: $(merge | jq -c .tray)"
+# a config with no tray section takes the new defaults
+echo '{}' > "$T/user.json"
+[[ "$(merge | jq -c .tray)" == '{"invertPinnedItems":false,"pinnedItems":["Fcitx"]}' ]] \
+    || fail "a config with no tray section did not take the defaults: $(merge | jq -c .tray)"
+# a later update that leaves the switch alone leaves the list to the user
+echo '{"tray":{"invertPinnedItems":false,"pinnedItems":["Fcitx"]}}' > "$T/old.json"
+echo '{"tray":{"invertPinnedItems":false,"pinnedItems":["Fcitx","steam"]}}' > "$T/user.json"
+[[ "$(merge | jq -c .tray.pinnedItems)" == '["Fcitx","steam"]' ]] \
+    || fail "a pin list was reset by an update that did not move the switch"
+
 exit 0

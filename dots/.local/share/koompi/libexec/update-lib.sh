@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sourced by libexec/update and bin/koompi-reload, never run. Messages, the
-# process helpers, and the J24 guards (audit O02 O10 O21).
+# process helpers, the J24 guards (audit O02 O10 O21) and the config merge.
 
 if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]]; then
     C_RED=$'\e[31m'; C_GREEN=$'\e[32m'; C_YELLOW=$'\e[33m'
@@ -280,3 +280,46 @@ prune_config_backups() {
         rm -f -- "$old"
     done
 }
+
+# Three-way merge of config defaults over the user's config.
+#
+# For every leaf: user == old default and new default differs -> apply the new
+# default; user != old default -> the user owns it, keep theirs; a leaf new in
+# the defaults -> add it. Arrays are one leaf (Quickshell's JsonAdapter replaces
+# lists wholesale, so element-wise merging would fight the shell). Values the
+# user added that the defaults never had are kept. Nothing is deleted.
+#
+# A linked leaf means what another leaf, its switch, says it means. When the
+# merge moves the switch to its new default, the linked leaf takes its new
+# default too: the user's value of it was written for the switch's old meaning.
+# shellcheck disable=SC2016  # $old/$new/$user are jq variables
+readonly MERGE_JQ_PROGRAM='
+def linked: [
+  # the tray: on, the pin list named the apps kept off the bar; off, the apps on it
+  { "switch": ["tray", "invertPinnedItems"], "leaf": ["tray", "pinnedItems"] }
+];
+def follow($old; $new; $user):
+  reduce linked[] as $l (.;
+    ($user | getpath($l.switch)) as $u
+    | ($old | getpath($l.switch)) as $o
+    | ($new | getpath($l.switch)) as $n
+    | if ($u == null or $u == $o) and $o != null and $n != null and $o != $n
+         and ($new | getpath($l.leaf)) != null
+      then setpath($l.leaf; $new | getpath($l.leaf))
+      else . end);
+def merge3($old; $new; $user):
+  if (($new | type) == "object") and (($old | type) == "object") and (($user | type) == "object")
+  then reduce (($old | keys_unsorted) + ($new | keys_unsorted) + ($user | keys_unsorted) | unique[]) as $k
+      ({};
+        . + (
+          if $new | has($k)
+          then { ($k): merge3($old[$k]; $new[$k]; $user[$k]) }
+          elif $user | has($k)
+          then { ($k): $user[$k] }
+          else {} end))
+  elif $user == null then $new
+  elif $user == $old then $new
+  else $user
+  end;
+merge3($old[0]; $new[0]; $user[0]) | follow($old[0]; $new[0]; $user[0])
+'
