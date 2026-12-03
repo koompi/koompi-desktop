@@ -42,7 +42,7 @@ When a focus spell or a break ends, the island shows for a moment which one begi
 The right end always reads in the same order.
 From left to right:
 
-- the tray icons of running programs, then agent usage while it has something to show
+- the programs running in the background: the ones you pinned, as icons, then one arrow that lists the rest by name, with **Pin** beside each (a dot on the arrow means one of them needs you); then agent usage while it has something to show
 - small lights for things that are on and easy to forget, each only while it is on: a red dot while the screen is being recorded, a microphone while a program is listening, a crossed microphone or speaker while one is muted, a coffee cup for **Keep awake**, a moon for **Night light**, a circle with a bar for **Do Not Disturb**, a red microphone while dictation is listening
 - a glyph with the number of updates waiting, which you can click to install them
 - which keyboard layout is live, English or Khmer

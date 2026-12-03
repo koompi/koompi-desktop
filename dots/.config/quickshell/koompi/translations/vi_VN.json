@@ -1676,5 +1676,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "Không kết nối được ChatGPT. Đã trả lời trên máy tính này.",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Gói ChatGPT của bạn tạm thời đã hết giới hạn. Đã trả lời trên máy tính này.",
   "Use ChatGPT when online": "Dùng ChatGPT khi có mạng",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Khi bạn có mạng, câu hỏi và bộ nhớ gửi kèm sẽ được gửi tới OpenAI."
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Khi bạn có mạng, câu hỏi và bộ nhớ gửi kèm sẽ được gửi tới OpenAI.",
+  "Background apps": "Ứng dụng chạy nền",
+  "Menu": "Menu"
 }

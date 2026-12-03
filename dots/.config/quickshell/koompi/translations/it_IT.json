@@ -1669,5 +1669,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "Impossibile raggiungere ChatGPT. Risposta data su questo computer.",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Il limite del tuo piano ChatGPT è esaurito per ora. Risposta data su questo computer.",
   "Use ChatGPT when online": "Usa ChatGPT quando sei online",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Le domande, e la memoria inviata con esse, vanno a OpenAI quando sei online."
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Le domande, e la memoria inviata con esse, vanno a OpenAI quando sei online.",
+  "Background apps": "App in background",
+  "Menu": "Menu"
 }

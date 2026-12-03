@@ -1676,5 +1676,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "ChatGPT に接続できませんでした。このコンピューターで回答しました。",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "ChatGPT プランの上限に達しています。このコンピューターで回答しました。",
   "Use ChatGPT when online": "オンライン時は ChatGPT を使う",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "オンライン時は、質問とそれに添えて送られるメモリーが OpenAI に送られます。"
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "オンライン時は、質問とそれに添えて送られるメモリーが OpenAI に送られます。",
+  "Background apps": "バックグラウンドのアプリ",
+  "Menu": "メニュー"
 }

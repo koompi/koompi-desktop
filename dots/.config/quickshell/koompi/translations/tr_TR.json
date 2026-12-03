@@ -1669,5 +1669,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "ChatGPT'ye ulaşılamadı. Bu bilgisayarda yanıtlandı.",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "ChatGPT planınızın sınırı şimdilik doldu. Bu bilgisayarda yanıtlandı.",
   "Use ChatGPT when online": "Çevrimiçiyken ChatGPT'yi kullan",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Çevrimiçiyken sorular ve onlarla gönderilen bellek OpenAI'ye gider."
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Çevrimiçiyken sorular ve onlarla gönderilen bellek OpenAI'ye gider.",
+  "Background apps": "Arka plan uygulamaları",
+  "Menu": "Menü"
 }

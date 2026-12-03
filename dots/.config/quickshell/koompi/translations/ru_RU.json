@@ -1676,5 +1676,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "Не удалось связаться с ChatGPT. Ответ получен на этом компьютере.",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Лимит вашего тарифа ChatGPT пока исчерпан. Ответ получен на этом компьютере.",
   "Use ChatGPT when online": "Использовать ChatGPT, когда есть сеть",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Когда вы в сети, вопросы и отправляемая с ними память уходят в OpenAI."
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Когда вы в сети, вопросы и отправляемая с ними память уходят в OpenAI.",
+  "Background apps": "Фоновые приложения",
+  "Menu": "Меню"
 }

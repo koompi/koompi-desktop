@@ -1676,5 +1676,7 @@
   "Couldn't reach ChatGPT. Answered on this computer.": "无法连接 ChatGPT。已在这台电脑上回答。",
   "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "你的 ChatGPT 套餐额度暂时已用完。已在这台电脑上回答。",
   "Use ChatGPT when online": "联网时使用 ChatGPT",
-  "Questions, and the memory sent with them, go to OpenAI when you're online.": "联网时，问题及随附的记忆会发送到 OpenAI。"
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "联网时，问题及随附的记忆会发送到 OpenAI。",
+  "Background apps": "后台应用",
+  "Menu": "菜单"
 }
