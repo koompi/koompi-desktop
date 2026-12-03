@@ -21,7 +21,8 @@ RippleButton {
 
     readonly property bool openable: root.url.length > 0
     readonly property string typeLabel: root.sourceType.toUpperCase()
-    readonly property string scoreLabel: isFinite(root.score) ? root.score.toFixed(2) : ""
+    // a zero is the tool saying it did not score this one, not a match of nothing
+    readonly property string scoreLabel: isFinite(root.score) && root.score.toFixed(2) !== "0.00" ? root.score.toFixed(2) : ""
 
     readonly property color badgeColor: {
         switch (root.sourceType) {

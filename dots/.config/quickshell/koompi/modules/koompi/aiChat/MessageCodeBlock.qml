@@ -30,6 +30,16 @@ ColumnLayout {
         if (root.isApprovalRequest) return "plaintext";
         return segmentLang;
     }
+    // what the tool layer asked of the agent, a page or a setting is a sentence, not code;
+    // a command stays code
+    readonly property bool quoted: root.isApprovalRequest && root.segmentLang !== "command"
+        && !root.approvalPending && !root.editing
+    // the highlighter's name for the language; one it does not know is called "None"
+    readonly property string langLabel: {
+        if (!root.segmentLang) return "";
+        const name = Repository.definitionForName(root.displayLang).name;
+        return name === "None" ? root.segmentLang : name;
+    }
 
     property real codeBlockBackgroundRounding: Appearance.rounding.small
     property real codeBlockHeaderPadding: 3
@@ -48,8 +58,29 @@ ColumnLayout {
         }
     }
 
+    RowLayout { // the quoted line
+        visible: root.quoted
+        Layout.fillWidth: true
+        spacing: 8
+
+        Rectangle {
+            Layout.fillHeight: true
+            implicitWidth: 3
+            radius: width / 2
+            color: Appearance.colors.colOutlineVariant
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            text: String(root.segmentContent).trim()
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.small
+            color: Appearance.colors.colSubtext
+        }
+    }
+
     Rectangle { // Code background
-        visible: !root.approvalPending
+        visible: !root.approvalPending && !root.quoted
         Layout.fillWidth: true
         topLeftRadius: codeBlockBackgroundRounding
         topRightRadius: codeBlockBackgroundRounding
@@ -69,6 +100,7 @@ ColumnLayout {
 
             StyledText {
                 id: codeBlockLanguage
+                visible: text.length > 0
                 Layout.alignment: Qt.AlignLeft
                 Layout.fillWidth: false
                 Layout.topMargin: 7
@@ -77,7 +109,7 @@ ColumnLayout {
                 font.pixelSize: Appearance.font.pixelSize.small
                 font.weight: Font.DemiBold
                 color: Appearance.colors.colOnLayer2
-                text: root.displayLang ? Repository.definitionForName(root.displayLang).name : "plain"
+                text: root.langLabel
             }
 
             Item { Layout.fillWidth: true }
@@ -143,7 +175,7 @@ ColumnLayout {
     }
 
     RowLayout { // Line numbers and code
-        visible: !root.approvalPending
+        visible: !root.approvalPending && !root.quoted
         spacing: codeBlockComponentSpacing
 
         Rectangle { // Line numbers
