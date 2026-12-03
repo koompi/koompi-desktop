@@ -20,6 +20,8 @@ Item {
     // A rebuilt transcript holds this place while its messages lay out, until the
     // user moves it or a message arrives; -1 follows the newest message.
     property real resumeY: -1
+    // where the status line's first row sits: the composer's model button
+    property Item routeHost: null
     readonly property real place: messageListView.atYEnd ? -1 : messageListView.contentY
 
     signal starterChosen(string text)
@@ -91,38 +93,32 @@ Item {
         }
     }
 
-    StyledRectangularShadow {
-        z: 1
-        target: statusBg
-        opacity: messageListView.atYBeginning ? 0 : 1
-        visible: opacity > 0
-        Behavior on opacity {
-            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-        }
-    }
+    // The pill is for trouble only, and the list starts under it, so it never covers
+    // a message. Its fade and the list's move are one progress.
     Rectangle {
         id: statusBg
         z: 2
+        property real shown: statusBar.trouble.length > 0 ? 1 : 0
+        Behavior on shown {
+            animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
+        }
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top
             topMargin: 4
         }
+        opacity: statusBg.shown
+        visible: statusBg.shown > 0
         implicitWidth: Math.min(parent.width - 8, statusBar.implicitWidth + 10 * 2)
         implicitHeight: Math.max(statusBar.implicitHeight + 6 * 2, 38)
         radius: Appearance.rounding.normal - root.padding
-        color: messageListView.atYBeginning ? Appearance.colors.colLayer2 : Appearance.colors.colLayer2Base
-        Behavior on color {
-            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-        }
-        Behavior on implicitHeight {
-            animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
-        }
+        color: Appearance.colors.colLayer2
 
         ChatStatusBar {
             id: statusBar
             anchors.centerIn: parent
             width: parent.width - 10 * 2
+            routeHost: root.routeHost
             stalled: root.stallDetected
             active: root.visible
             onStopRequested: {
@@ -148,9 +144,9 @@ Item {
         id: messageListView
         z: 0
         anchors.fill: parent
+        anchors.topMargin: (statusBg.implicitHeight + statusBg.anchors.topMargin * 2) * statusBg.shown
         spacing: 10
         popin: false
-        topMargin: statusBg.implicitHeight + statusBg.anchors.topMargin * 2
         scrollAnimation: false
         activeFocusOnTab: true
 

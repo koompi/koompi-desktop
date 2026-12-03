@@ -25,6 +25,7 @@ ColumnLayout {
     property bool helpShown: false
     property bool attachMenuShown: false
     property bool modelPickerShown: false
+    property alias modelSlot: modelSlotRow
     readonly property bool suggestionsVisible: suggestions.visible
 
     signal submitted(string text)
@@ -323,12 +324,13 @@ ColumnLayout {
             anchors.rightMargin: 5
             spacing: 4
 
-            ApiInputBoxIndicator {
-                // Model indicator
-                icon: "api"
-                text: Ai.getModel().name
-                tooltipText: Translation.tr("Answering: %1\nClick to switch model").arg(Ai.getModel().name)
-                onClickedAction: () => root.modelPickerShown = !root.modelPickerShown
+            RowLayout {
+                // The model button: the status line's first row, with its dot, the
+                // model's name and where it runs, lands here. A click on the name picks.
+                id: modelSlotRow
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                spacing: 0
             }
 
             ApiInputBoxIndicator {

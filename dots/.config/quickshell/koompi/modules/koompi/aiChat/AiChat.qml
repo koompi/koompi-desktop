@@ -102,6 +102,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             padding: root.padding
+            routeHost: composer.modelSlot
             composerEmpty: composer.text.length === 0
             messageInputField: composer
             onStarterChosen: text => {
