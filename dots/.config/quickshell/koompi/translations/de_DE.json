@@ -1660,5 +1660,14 @@
   "Your plan lists no models to pick from.": "Ihr Abo bietet keine Modelle zur Auswahl.",
   "ChatGPT asks you to sign in again.": "ChatGPT bittet Sie, sich erneut anzumelden.",
   "Not in your plan's list now:": "Derzeit nicht in der Liste Ihres Abos:",
-  "Use": "Verwenden"
+  "Use": "Verwenden",
+  "Offline": "Offline",
+  "Not signed in to ChatGPT": "Nicht bei ChatGPT angemeldet",
+  "No plan model picked": "Kein Modell des Abos gewählt",
+  "Plan limit reached": "Limit des Abos erreicht",
+  "ChatGPT can't be reached": "ChatGPT ist nicht erreichbar",
+  "Couldn't reach ChatGPT. Answered on this computer.": "ChatGPT war nicht erreichbar. Auf diesem Computer beantwortet.",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Das Limit Ihres ChatGPT-Abos ist vorerst aufgebraucht. Auf diesem Computer beantwortet.",
+  "Use ChatGPT when online": "ChatGPT verwenden, wenn online",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Fragen und das mit ihnen gesendete Gedächtnis gehen an OpenAI, wenn Sie online sind."
 }

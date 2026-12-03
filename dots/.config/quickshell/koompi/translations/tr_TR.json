@@ -1660,5 +1660,14 @@
   "Your plan lists no models to pick from.": "Planınızda seçilecek model yok.",
   "ChatGPT asks you to sign in again.": "ChatGPT yeniden oturum açmanızı istiyor.",
   "Not in your plan's list now:": "Şu anda planınızın listesinde olmayanlar:",
-  "Use": "Kullan"
+  "Use": "Kullan",
+  "Offline": "Çevrimdışı",
+  "Not signed in to ChatGPT": "ChatGPT'de oturum açılmadı",
+  "No plan model picked": "Plan modeli seçilmedi",
+  "Plan limit reached": "Plan sınırına ulaşıldı",
+  "ChatGPT can't be reached": "ChatGPT'ye ulaşılamıyor",
+  "Couldn't reach ChatGPT. Answered on this computer.": "ChatGPT'ye ulaşılamadı. Bu bilgisayarda yanıtlandı.",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "ChatGPT planınızın sınırı şimdilik doldu. Bu bilgisayarda yanıtlandı.",
+  "Use ChatGPT when online": "Çevrimiçiyken ChatGPT'yi kullan",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Çevrimiçiyken sorular ve onlarla gönderilen bellek OpenAI'ye gider."
 }

@@ -45,8 +45,8 @@ QtObject {
             const entry = entries[i] ?? {};
             const id = `${entry.model ?? ""}`.trim().toLowerCase(); // /model lowercases its argument
             const endpoint = `${entry.endpoint ?? ""}`.trim();
-            if (id.length === 0 || endpoint.length === 0 || id === "remote" || id === "local") {
-                root.warnOnce(i, entry, `an entry needs a "model" id (not remote/local) and an "endpoint"`);
+            if (id.length === 0 || endpoint.length === 0 || id === "remote" || id === "local" || id === "auto") {
+                root.warnOnce(i, entry, `an entry needs a "model" id (not remote/local/auto) and an "endpoint"`);
                 continue;
             }
             if (id in models) {

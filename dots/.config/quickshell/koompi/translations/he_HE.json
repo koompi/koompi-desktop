@@ -1667,5 +1667,14 @@
   "Your plan lists no models to pick from.": "המנוי שלך לא מציע מודלים לבחירה.",
   "ChatGPT asks you to sign in again.": "ChatGPT מבקש שתתחבר שוב.",
   "Not in your plan's list now:": "לא ברשימת המנוי שלך כעת:",
-  "Use": "השתמש"
+  "Use": "השתמש",
+  "Offline": "לא מקוון",
+  "Not signed in to ChatGPT": "לא מחובר ל-ChatGPT",
+  "No plan model picked": "לא נבחר מודל מהמנוי",
+  "Plan limit reached": "הגעת למגבלת המנוי",
+  "ChatGPT can't be reached": "אין גישה ל-ChatGPT",
+  "Couldn't reach ChatGPT. Answered on this computer.": "לא ניתן היה להגיע ל-ChatGPT. נענה במחשב הזה.",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "המגבלה של מנוי ה-ChatGPT שלך נוצלה לעת עתה. נענה במחשב הזה.",
+  "Use ChatGPT when online": "השתמש ב-ChatGPT כשיש חיבור",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "שאלות, והזיכרון שנשלח איתן, נשלחים ל-OpenAI כשאתה מחובר."
 }

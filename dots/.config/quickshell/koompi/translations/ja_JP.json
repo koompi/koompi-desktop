@@ -1667,5 +1667,14 @@
   "Your plan lists no models to pick from.": "プランに選べるモデルがありません。",
   "ChatGPT asks you to sign in again.": "ChatGPT から再度サインインするよう求められています。",
   "Not in your plan's list now:": "現在プランの一覧にないもの:",
-  "Use": "使用"
+  "Use": "使用",
+  "Offline": "オフライン",
+  "Not signed in to ChatGPT": "ChatGPT にサインインしていません",
+  "No plan model picked": "プランのモデルが選ばれていません",
+  "Plan limit reached": "プランの上限に達しました",
+  "ChatGPT can't be reached": "ChatGPT に接続できません",
+  "Couldn't reach ChatGPT. Answered on this computer.": "ChatGPT に接続できませんでした。このコンピューターで回答しました。",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "ChatGPT プランの上限に達しています。このコンピューターで回答しました。",
+  "Use ChatGPT when online": "オンライン時は ChatGPT を使う",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "オンライン時は、質問とそれに添えて送られるメモリーが OpenAI に送られます。"
 }

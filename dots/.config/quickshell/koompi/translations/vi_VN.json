@@ -1667,5 +1667,14 @@
   "Your plan lists no models to pick from.": "Gói của bạn không có mô hình nào để chọn.",
   "ChatGPT asks you to sign in again.": "ChatGPT yêu cầu bạn đăng nhập lại.",
   "Not in your plan's list now:": "Hiện không có trong danh sách của gói:",
-  "Use": "Dùng"
+  "Use": "Dùng",
+  "Offline": "Ngoại tuyến",
+  "Not signed in to ChatGPT": "Chưa đăng nhập ChatGPT",
+  "No plan model picked": "Chưa chọn mô hình của gói",
+  "Plan limit reached": "Đã đạt giới hạn của gói",
+  "ChatGPT can't be reached": "Không kết nối được ChatGPT",
+  "Couldn't reach ChatGPT. Answered on this computer.": "Không kết nối được ChatGPT. Đã trả lời trên máy tính này.",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Gói ChatGPT của bạn tạm thời đã hết giới hạn. Đã trả lời trên máy tính này.",
+  "Use ChatGPT when online": "Dùng ChatGPT khi có mạng",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Khi bạn có mạng, câu hỏi và bộ nhớ gửi kèm sẽ được gửi tới OpenAI."
 }

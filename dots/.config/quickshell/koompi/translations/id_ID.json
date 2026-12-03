@@ -1660,5 +1660,14 @@
   "Your plan lists no models to pick from.": "Paket Anda tidak menyediakan model untuk dipilih.",
   "ChatGPT asks you to sign in again.": "ChatGPT meminta Anda masuk lagi.",
   "Not in your plan's list now:": "Tidak ada di daftar paket Anda sekarang:",
-  "Use": "Pakai"
+  "Use": "Pakai",
+  "Offline": "Luring",
+  "Not signed in to ChatGPT": "Belum masuk ke ChatGPT",
+  "No plan model picked": "Belum ada model paket yang dipilih",
+  "Plan limit reached": "Batas paket tercapai",
+  "ChatGPT can't be reached": "ChatGPT tidak dapat dijangkau",
+  "Couldn't reach ChatGPT. Answered on this computer.": "Tidak dapat menjangkau ChatGPT. Dijawab di komputer ini.",
+  "Your ChatGPT plan's limit is used up for now. Answered on this computer.": "Batas paket ChatGPT Anda habis untuk saat ini. Dijawab di komputer ini.",
+  "Use ChatGPT when online": "Pakai ChatGPT saat online",
+  "Questions, and the memory sent with them, go to OpenAI when you're online.": "Pertanyaan, beserta memori yang dikirim bersamanya, dikirim ke OpenAI saat Anda online."
 }
