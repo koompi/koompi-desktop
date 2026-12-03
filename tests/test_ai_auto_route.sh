@@ -322,7 +322,8 @@ for _ in $(seq 100); do
     sleep 0.05
 done
 [[ -e "$AUTO_RUN/ready" ]] || { echo "the fake server did not start" >&2; exit 1; }
-timeout 200 dbus-run-session --config-file="$AUTO_BUS_CONF" -- kwin_wayland --virtual --width 1280 --height 800 \
+env -u WAYLAND_DISPLAY -u DISPLAY HOME="$AUTO_RUN/home" XDG_RUNTIME_DIR="$AUTO_RUN/rt" \
+    timeout 200 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1280 --height 800 \
     --no-lockscreen --no-global-shortcuts --exit-with-session "$AUTO_TOOLS/inner.sh"
 SH
 cat > "$WORK/tools/inner.sh" <<'SH'
@@ -1008,7 +1009,7 @@ run_probe() {
         QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         AUTO_MODE="$mode" AUTO_RUN="$run" AUTO_TOOLS="$WORK/tools" AUTO_BIN="$WORK/bin" AUTO_SHELL="$WORK/shell" \
         AUTO_PORT="$PORT" AUTO_CANARY_PORT="$CANARY_PORT" AUTO_REAL_CURL="$REAL_CURL" \
-        AUTO_HELPER="$SHELL_ROOT/scripts/ai/chatgpt_auth.py" AUTO_BUS_CONF="$REPO_ROOT/tests/private-bus.conf" \
+        AUTO_HELPER="$SHELL_ROOT/scripts/ai/chatgpt_auth.py" REPO_ROOT="$REPO_ROOT" \
         KOOMPI_SHELLD="$WORK/bin/koompi-shelld" KOOMPI_CHATGPT_AUTH="$WORK/bin/chatgpt-auth" \
         KOOMPI_CHATGPT_ISSUER="http://127.0.0.1:$PORT" KOOMPI_CHATGPT_API="http://127.0.0.1:$PORT/backend-api" \
         KOOMPI_CHATGPT_BROWSER=false \
