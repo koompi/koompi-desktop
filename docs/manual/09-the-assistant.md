@@ -2,20 +2,28 @@
 
 ## Where it is
 
-`Super+A` opens the assistant as a window over the desktop, or click the KOOMPI star at the top left.
-`Super+A` or `Escape` puts it away.
+`Super+A` opens the assistant in a window in the middle of the screen, or click the KOOMPI star at the top left.
+The desktop dims behind it.
+`Super+A`, `Escape` or a click outside the window puts it away.
 
 `Super+O` asks a quick question in a line under the strip, without leaving your work.
 
 Type a question and press Enter.
+A new conversation offers three questions to start with; click one to ask it.
 The conversation you were in reopens the next time you log in.
+Its title is at the top of the window; "New chat" next to it starts another.
+
+The icons down the left side are the assistant's other pages.
+Point at one for its name; the top one spells them all out.
 
 ## Reading an answer
 
-The model that answers is named once, at the left of the row under where you type.
-The dot before it is green when the model can be reached; after it comes where it runs, such as "On this computer" or "Using ChatGPT plan".
+The model that answers is named once, in the box where you type, next to the paperclip.
+A laptop before the name means it runs on this computer, a cloud that it runs somewhere else; "Using ChatGPT plan" after it means your ChatGPT sign-in pays for it.
+A red dot comes first only when the model cannot answer.
 Click the name to pick another model.
-An answer that another model wrote names that model above it.
+When the agent or another model wrote an answer, the exchange says so once, above its first message.
+Scrolled up, a round arrow above the box takes you back to the newest message.
 
 A strip appears at the top only when something needs doing: the model cannot be reached, needs a key, needs you to sign in, or has stopped answering.
 It carries the button that fixes it, and it goes when nothing needs doing.
