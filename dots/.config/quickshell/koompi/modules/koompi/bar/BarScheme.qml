@@ -127,8 +127,17 @@ QtObject {
         if (fade)
             scheme._fade.start();
     }
+    // mixed in full precision like blend(): ColorUtils.mix rounds both ends to 8 bits, so a colour whose
+    // two ends are close (the calm palette's are) sat half a step off its path and reached the end a
+    // frame after the surface
     function at(own: color, flippedEnd: color): color {
-        return scheme.tone <= 0 ? own : scheme.tone >= 1 ? flippedEnd : ColorUtils.mix(flippedEnd, own, scheme.tone);
+        const t = scheme.tone;
+        if (t <= 0)
+            return own;
+        if (t >= 1)
+            return flippedEnd;
+        const m = (a, b) => a + (b - a) * t;
+        return Qt.rgba(m(own.r, flippedEnd.r), m(own.g, flippedEnd.g), m(own.b, flippedEnd.b), m(own.a, flippedEnd.a));
     }
     // a clear end takes the other's colour, so a background drawn from nothing does not pass through black;
     // mixed here, not by ColorUtils.mix, which rounds both ends to 8 bits and jumps a step on the first frame
