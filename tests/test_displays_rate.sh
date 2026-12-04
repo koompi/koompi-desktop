@@ -84,7 +84,7 @@ hdmi_rate_is 60 || fail "revert left the monitor at $(jq '.[1].refreshRate' "$tm
 run_displays keep
 status=$?
 (( status != 0 )) || fail "keep exited 0 after a revert"
-grep -q 'no refresh-rate change is waiting' "$tmp/out" || fail "keep after a revert did not say nothing is waiting: $(cat "$tmp/out")"
+grep -q 'no change is waiting' "$tmp/out" || fail "keep after a revert did not say nothing is waiting: $(cat "$tmp/out")"
 end_case "revert puts the old rate back and monitors.lua stays as it was"
 
 fresh
