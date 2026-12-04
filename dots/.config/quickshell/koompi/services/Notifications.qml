@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import "notification-system.js" as System
+import "notice-rules.js" as Rules
 
 /**
  * Provides extra features not in Quickshell.Services.Notifications:
@@ -36,6 +37,7 @@ Singleton {
         property string appHint: notification?.hints["x-kde-appname"] ?? ""
         readonly property bool isSystem: System.isSender(Config.options.notifications.systemApps, appName, appHint)
         property string urgency: System.heldUrgency(isSystem, notification?.urgency.toString() ?? "normal", NotificationUrgency.Critical.toString(), NotificationUrgency.Normal.toString())
+        readonly property string level: Rules.level(urgency, NotificationUrgency.Low.toString(), NotificationUrgency.Critical.toString())
         // koompi-notify-send --exec; [] when absent, malformed, or restored from disk
         property var execArgv: root.parseExecArgv(notification?.hints["koompi-exec-argv"])
         property Timer timer
@@ -82,7 +84,7 @@ Singleton {
         return ["bash", "-lc", 'exec "$@"', "--"].concat(argv);
     }
 
-    // Left-click on a toast or history row carrying the hint, and invokeLast's
+    // A click on the peek, a toast or a history row carrying the hint, and invokeLast's
     // fallback. Discards the notification after, like attemptInvokeAction.
     function invokeExec(id) {
         const notif = root.list.find((notif) => notif.notificationId === id);
@@ -117,7 +119,6 @@ Singleton {
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
     property var popupList: list.filter((notif) => notif.popup);
-    property bool popupInhibited: (GlobalStates?.sidebarRightOpen ?? false) || silent
     property var latestTimeForApp: ({})
     Component {
         id: notifComponent
@@ -209,17 +210,16 @@ Singleton {
             });
 			root.list = [...root.list, newNotifObject];
 
-            // Popup
-            if (!root.popupInhibited) {
+            // notice-rules.js decides whether it peeks and for how long; unread marks the bell either way
+            const panelOpen = GlobalStates?.sidebarRightOpen ?? false;
+            if (Rules.peeks(newNotifObject.level, root.silent, panelOpen)) {
                 newNotifObject.popup = true;
-                if (notification.expireTimeout != 0) {
-                    newNotifObject.timer = notifTimerComponent.createObject(root, {
-                        "notificationId": newNotifObject.notificationId,
-                        "interval": notification.expireTimeout < 0 ? (Config?.options.notifications.timeout ?? 7000) : notification.expireTimeout,
-                    });
-                }
-                root.unread++;
+                const interval = Rules.timeout(newNotifObject.level, notification.expireTimeout, Config?.options.notifications.timeout ?? 7000);
+                if (interval > 0)
+                    newNotifObject.timer = notifTimerComponent.createObject(root, { "notificationId": newNotifObject.notificationId, "interval": interval });
             }
+            if (!panelOpen)
+                root.unread++;
             root.notify(newNotifObject);
             notifFileView.setText(stringifyList(root.list));
         }
@@ -291,14 +291,14 @@ Singleton {
         root.discardNotification(id);
     }
 
-    // The newest toast still on screen; list is appended in arrival order.
+    // The newest one still showing (the peek, or a waffle toast); list is appended in arrival order.
     function newestPopup() {
         return root.popupList.length > 0 ? root.popupList[root.popupList.length - 1] : null;
     }
 
-    // `qs -c koompi ipc call notifications ...`, the keyboard's way at a toast
+    // `qs -c koompi ipc call notifications ...`, the keyboard's way at the one showing
     // (hyprland/keybinds_shell_extra.lua) and koompi-toggle's `silent`.
-    // dismiss* take toasts off the popup layer the way their timeout does; the
+    // dismiss* take them off the screen the way their timeout does; the
     // history in the right sidebar keeps them, so a chord cannot lose one.
     IpcHandler {
         target: "notifications"
@@ -325,7 +325,7 @@ Singleton {
         }
 
         // The freedesktop "default" action when the sender registered one, else its
-        // first action, else the koompi-notify-send --exec hint; discards the toast after.
+        // first action, else the koompi-notify-send --exec hint; discards it after.
         function invokeLast(): string {
             const notif = root.newestPopup();
             if (!notif) return "none";
