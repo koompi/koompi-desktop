@@ -31,6 +31,8 @@ LazyLoader {
     property BarScheme _ownScheme: BarScheme {
         id: ownScheme
     }
+    // a card's action is an elementActive plate; under the pointer one step denser, as elementActive is past element
+    readonly property color actionHover: ColorUtils.transparentize(root.scheme.target.fg, 0.76)
 
     active: keyboardOpen || (clickToShow ? pinned : (hoverTarget && hoverTarget.containsMouse))
 

@@ -42,6 +42,7 @@ StyledPopup {
             text: Updates.lastChecked === null ? "" : Translation.tr("Last checked %1").arg(Qt.locale().toString(Updates.lastChecked, Config.options.time.format))
         }
 
+        // neutral plates in the bar's text, the action the denser; target colours, as the buttons ease their own
         RowLayout {
             Layout.topMargin: Appearance.spacing.small
             spacing: Appearance.spacing.small
@@ -49,10 +50,10 @@ StyledPopup {
             DialogButton {
                 objectName: "updateNow"
                 buttonText: Translation.tr("Update now")
-                colBackground: Appearance.colors.colPrimary
-                colBackgroundHover: Appearance.colors.colPrimaryHover
-                colRipple: Appearance.colors.colPrimaryActive
-                colText: Appearance.colors.colOnPrimary
+                colBackground: root.scheme.target.elementActive
+                colBackgroundHover: root.actionHover
+                colRipple: root.scheme.target.elementActive
+                colEnabled: root.scheme.target.fg
                 onClicked: {
                     Hyprland.dispatch(root.runUpdate);
                     root.close();
@@ -62,6 +63,11 @@ StyledPopup {
             DialogButton {
                 enabled: !Updates.checking
                 buttonText: Updates.checking ? Translation.tr("Checking...") : Translation.tr("Check again")
+                colBackground: root.scheme.target.element
+                colBackgroundHover: root.scheme.target.elementActive
+                colRipple: root.scheme.target.elementActive
+                colEnabled: root.scheme.target.fg
+                colDisabled: root.scheme.target.fg
                 onClicked: Updates.refresh()
             }
         }
