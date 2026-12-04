@@ -47,25 +47,27 @@ To hide it, turn off **Show the island's tab** in Settings, Interface, Island.
 The right end always reads in the same order.
 From left to right:
 
-- the programs running in the background: the ones you pinned, as icons, then one arrow that lists the rest by name, with **Pin** beside each (a dot on the arrow means one of them needs you); then agent usage while it has something to show
-- small lights for things that are on and easy to forget, each only while it is on: a red dot while the screen is being recorded, a microphone while a program is listening, a crossed microphone or speaker while one is muted, a coffee cup for **Keep awake**, a moon for **Night light**, a circle with a bar for **Do Not Disturb**, a red microphone while dictation is listening
+- the programs running in the background: the ones you pinned, as icons, then one arrow that lists the rest by name, with **Pin** beside each (a dot on the arrow means one of them needs you)
+- small lights for things that are on and easy to forget, each only while it is on: a red dot while the screen is being recorded, a microphone while a program is listening, a crossed microphone while it is muted, a coffee cup for **Keep awake**, a circle with a bar for **Do Not Disturb**, a red microphone while dictation is listening
 - a glyph with the number of updates waiting, which you can click to install them
 - which keyboard layout is live, English or Khmer
 - Wi-Fi
 - the battery, as a glyph with its percentage beside it, on a laptop
-- the quick settings glyph, a row of sliders
-- the bell
-- the clock
+- the date and the clock
 
 Each of these is its own target.
 A click on a light turns that mode off or undoes the mute, and a click on the update glyph opens its list.
-Nothing else on the strip opens a panel: **the sliders glyph**, **the bell** and **the clock** all open the one panel on the right, with the switches and sliders on top and your notifications under them.
-All three are drawn pressed in while it is open.
+Night light and a muted speaker have no light of their own: the screen and the silence show them, and their switches are in the panel.
 
-Unread notifications show as a small dot on the bell.
+**The clock opens the panel on the right**, with the switches and sliders on top and your notifications under them; `Super+N` does the same.
+It is drawn pressed in while the panel is open.
+A click on the battery opens the same panel on the battery: the time left, and the charge limit.
+Its health and charge cycles are one step further, under **More power settings**.
+
+Unread notifications show as a small dot just after the clock.
 Do Not Disturb is its own light, and the dot stays away while it is on.
 
-Hover the clock for the date and your next tasks.
+Your day, with the month and your to-do list, is in the island: `Super+Alt+D`.
 The time the computer has been on is in Settings under About.
 
 The strip stays readable on any wallpaper: the text is dimmed on a screen that is not the one you are working on, but never below a clear contrast against even a white or black picture behind it.
@@ -93,7 +95,7 @@ A low-priority one goes straight to the list.
 | `Super+Alt+,` | do what it is offering, then dismiss it |
 
 Nothing dismissed is lost.
-Every notification is in the list under the switches in the right-hand panel, `Super+N`, with all its text and its buttons, and the dot on the bell is the only sign that something is waiting there.
+Every notification is in the list under the switches in the right-hand panel, `Super+N`, with all its text and its buttons, and the dot on the clock is the only sign that something is waiting there.
 
 While the island is open, a notification waits and shows when it closes.
 What the desktop shows in the island itself, such as a timer's next phase or a volume change, does not also send a notification.
@@ -107,20 +109,6 @@ koompi toggle silent
 ```
 
 While it is on, only critical notifications show; everything else goes to the list, and the dot is there for them when you turn it off.
-
-## Hovering, and the three popups
-
-Hover a widget on the right and it opens a small panel with the detail behind it.
-
-Three of them can also be opened from the keyboard:
-
-| Keys | Opens |
-| --- | --- |
-| `Super+Ctrl+1` | agent usage |
-| `Super+Ctrl+2` | battery |
-| `Super+Ctrl+3` | the clock |
-
-The same key again closes it, and so does Escape.
 
 ## Turning it off, and moving it
 

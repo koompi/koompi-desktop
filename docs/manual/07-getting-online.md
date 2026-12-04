@@ -2,7 +2,7 @@
 
 ## Wi-Fi
 
-Click the sliders glyph left of the clock, or press `Super+N`, for the panel on the right.
+Click the clock, or press `Super+N`, for the panel on the right.
 The **Wi-Fi** row at the top shows the network you are on.
 
 Click the row and the list of networks in range opens under it.
