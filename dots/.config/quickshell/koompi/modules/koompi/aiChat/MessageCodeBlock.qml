@@ -75,7 +75,7 @@ ColumnLayout {
             text: String(root.segmentContent).trim()
             wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
     }
 
@@ -205,7 +205,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight
                     font.family: Appearance.font.family.monospace
                     font.pixelSize: Appearance.font.pixelSize.small
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                     horizontalAlignment: Text.AlignRight
                     text: Array.from({length: codeTextArea.text.split("\n").length}, (_, i) => i + 1).join("\n")
                 }
@@ -272,7 +272,7 @@ ColumnLayout {
                         selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
                         selectionColor: Appearance.colors.colSecondaryContainer
                         // wrapMode: TextEdit.Wrap
-                        color: messageData.thinking ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
+                        color: messageData.thinking ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnLayer1
 
                         text: segmentContent
                         onTextChanged: {

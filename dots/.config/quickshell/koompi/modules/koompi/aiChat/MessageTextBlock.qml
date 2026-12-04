@@ -31,8 +31,9 @@ ColumnLayout {
 
     readonly property bool annotateProvenance: root.renderMarkdown && !root.editing
         && (root.sources?.length ?? 0) > 0 && (root.messageData?.done ?? false)
-    readonly property string colRecorded: Appearance.colors.colPrimary.toString()
-    readonly property string colInferred: Appearance.colors.colSubtext.toString()
+    // the underline marks a recorded fact; the accent stays on send
+    readonly property string colRecorded: Appearance.colors.colOnLayer0.toString()
+    readonly property string colInferred: Appearance.colors.colOnSurfaceVariant.toString()
 
     property list<string> renderedLatexHashes: []
     property string renderedSegmentContent: ""
@@ -160,7 +161,7 @@ ColumnLayout {
             selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
             selectionColor: Appearance.colors.colSecondaryContainer
             wrapMode: TextEdit.Wrap
-            color: root.messageData?.thinking ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
+            color: root.messageData?.thinking ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnLayer0
             textFormat: renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
             text: {
                 const line = root.lines[index] ?? "";

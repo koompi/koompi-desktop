@@ -46,7 +46,7 @@ ColumnLayout {
                 visible: groupColumn.modelData.title.length > 0
                 Layout.fillWidth: true
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 text: groupColumn.modelData.title
             }
 
@@ -60,7 +60,7 @@ ColumnLayout {
                         id: entryButton
                         required property var modelData
                         readonly property bool selected: root.selectedIndex === entryButton.modelData.flatIndex
-                        colBackground: selected ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colSecondaryContainer
+                        colBackground: selected ? Appearance.colors.colLayer2Active : Appearance.colors.colLayer2
                         bounce: false
                         Accessible.name: entryButton.modelData.label
                         Accessible.description: entryButton.modelData.description ?? ""
@@ -75,7 +75,7 @@ ColumnLayout {
                             StyledText {
                                 visible: (entryButton.modelData.badge ?? "").length > 0
                                 font.pixelSize: Appearance.font.pixelSize.smallest
-                                color: Appearance.colors.colSubtext
+                                color: Appearance.colors.colOnSurfaceVariant
                                 text: entryButton.modelData.badge ?? ""
                             }
                         }

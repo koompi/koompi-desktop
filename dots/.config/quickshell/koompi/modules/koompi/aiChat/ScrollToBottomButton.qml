@@ -2,56 +2,37 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
-import QtQuick.Layouts
 
+// Back to the newest message: a small round arrow, there only while the reader is scrolled up.
 RippleButton {
     id: root
     required property ListView target
+    readonly property bool wanted: !root.target.atYEnd && root.target.count > 0
 
-    anchors {
-        bottom: parent.bottom
-        horizontalCenter: parent.horizontalCenter
-        bottomMargin: 10
-    }
-
-    opacity: !target.atYEnd ? 1 : 0
-    scale: !target.atYEnd ? 1 : 0.7
-    visible: opacity > 0
-    Behavior on opacity {
+    // one progress: the fade and the grow land together
+    property real shown: root.wanted ? 1 : 0
+    Behavior on shown {
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
-    Behavior on scale {
-        animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
-    }
+    opacity: root.shown
+    scale: Appearance.reduceMotion ? 1 : 0.7 + 0.3 * root.shown
+    visible: root.shown > 0
 
-    implicitWidth: contentItem.implicitWidth + 8 * 2
-    implicitHeight: contentItem.implicitHeight + 4 * 2
+    implicitWidth: 32
+    implicitHeight: 32
+    buttonRadius: Appearance.rounding.full
+    colBackground: Appearance.colors.colLayer2
+    colBackgroundHover: Appearance.colors.colLayer2Hover
+    colRipple: Appearance.colors.colLayer2Active
+    Accessible.name: Translation.tr("Scroll to Bottom")
 
-    colBackground: Appearance.colors.colSecondary
-    colBackgroundHover: Appearance.colors.colSecondaryHover
-    colRipple: Appearance.colors.colSecondaryActive
-    buttonRadius: Appearance.rounding.verysmall
+    downAction: () => root.target.positionViewAtEnd()
 
-    downAction: () => {
-        target.positionViewAtEnd()
-    }
-
-    contentItem: Row {
-        id: contentItem
-        spacing: 4
-        MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "arrow_downward"
-            font.pixelSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnSecondary
-            verticalAlignment: Text.AlignVCenter
-        }
-        StyledText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Translation.tr("Scroll to Bottom")
-            font.pixelSize: Appearance.font.pixelSize.smallie
-            color: Appearance.colors.colOnSecondary
-            verticalAlignment: Text.AlignVCenter
-        }
+    contentItem: MaterialSymbol {
+        anchors.centerIn: parent
+        horizontalAlignment: Text.AlignHCenter
+        text: "arrow_downward"
+        iconSize: Appearance.font.pixelSize.larger
+        color: Appearance.colors.colOnLayer2
     }
 }

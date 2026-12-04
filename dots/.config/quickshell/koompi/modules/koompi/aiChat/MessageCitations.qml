@@ -37,7 +37,7 @@ ColumnLayout {
         text: Translation.tr("Sources (%1)").arg(root.count)
         font.pixelSize: Appearance.font.pixelSize.smallest
         font.weight: Font.DemiBold
-        color: Appearance.colors.colSubtext
+        color: Appearance.colors.colOnSurfaceVariant
     }
 
     Repeater {
@@ -65,7 +65,7 @@ ColumnLayout {
         MaterialSymbol {
             text: root.anyRemote ? "public" : "lock"
             iconSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
 
         StyledText {
@@ -75,7 +75,7 @@ ColumnLayout {
                 ? Translation.tr("A web source was fetched, so this turn left the machine.")
                 : Translation.tr("Every source is on this machine. Nothing left it.")
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
     }
 }

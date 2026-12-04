@@ -25,22 +25,9 @@ RippleButton {
     // the same test the answer's grounding uses: an unscored source shows its kind alone
     readonly property string scoreLabel: Grounding.isScored(root.score) ? root.score.toFixed(2) : ""
 
-    readonly property color badgeColor: {
-        switch (root.sourceType) {
-        case "web": return Appearance.colors.colPrimaryContainer;
-        case "file": return Appearance.colors.colSecondaryContainer;
-        case "memory": return Appearance.colors.colTertiaryContainer;
-        default: return Appearance.colors.colSurfaceContainerHighest;
-        }
-    }
-    readonly property color onBadgeColor: {
-        switch (root.sourceType) {
-        case "web": return Appearance.colors.colOnPrimaryContainer;
-        case "file": return Appearance.colors.colOnSecondaryContainer;
-        case "memory": return Appearance.colors.colOnTertiaryContainer;
-        default: return Appearance.colors.colOnSurface;
-        }
-    }
+    // the badge's word names the kind; a colour per kind would only repeat it
+    readonly property color badgeColor: Appearance.colors.colLayer3
+    readonly property color badgeTextColor: Appearance.colors.colOnLayer3
 
     Layout.fillWidth: true
     implicitHeight: rowLayout.implicitHeight + 12
@@ -89,7 +76,7 @@ RippleButton {
                 text: root.scoreLabel.length > 0 ? `${root.typeLabel} · ${root.scoreLabel}` : root.typeLabel
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 font.weight: Font.DemiBold
-                color: root.onBadgeColor
+                color: root.badgeTextColor
             }
         }
 
@@ -115,7 +102,7 @@ RippleButton {
                 maximumLineCount: 2
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
             }
         }
 
@@ -141,7 +128,7 @@ RippleButton {
             Layout.alignment: Qt.AlignVCenter
             text: "open_in_new"
             iconSize: Appearance.font.pixelSize.normal
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
     }
 }

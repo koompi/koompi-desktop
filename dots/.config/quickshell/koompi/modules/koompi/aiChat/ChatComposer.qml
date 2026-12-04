@@ -11,9 +11,9 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 
-// The input area: the text field and send button, the toolbar, the command
-// palette, the help and attach sheets and the agent activity panel. What it
-// needs from the transcript goes out as signals; it never reaches for an id.
+// The input area: one box with the field, attach, the model and send; above it the
+// command palette and the agent activity panel. What it needs from the transcript
+// goes out as signals; it never reaches for an id.
 ColumnLayout {
     id: root
     property real padding: 4
@@ -26,6 +26,7 @@ ColumnLayout {
     property bool attachMenuShown: false
     property bool modelPickerShown: false
     property alias modelSlot: modelSlotRow
+    property alias box: inputWrapper
     readonly property bool suggestionsVisible: suggestions.visible
 
     signal submitted(string text)
@@ -122,46 +123,49 @@ ColumnLayout {
 
     AgentActivityPanel { Layout.fillWidth: true } // the agent while it works, above the input
 
-    component ToolbarIcon: MaterialSymbol {
-        horizontalAlignment: Text.AlignHCenter
-        iconSize: Appearance.font.pixelSize.larger
-        color: Appearance.m3colors.m3onSurface
+    component BoxButton: RippleButton {
+        implicitWidth: 32
+        implicitHeight: 32
+        buttonRadius: Appearance.rounding.full
+        colBackground: "transparent"
+        colBackgroundHover: Appearance.colors.colLayer2Hover
+        colBackgroundToggled: Appearance.colors.colLayer2
+        colBackgroundToggledHover: Appearance.colors.colLayer2Hover
+        colRipple: Appearance.colors.colLayer2Active
+        colRippleToggled: Appearance.colors.colLayer2Active
     }
 
-    Rectangle { // Input area
+    Rectangle { // the box: what you type, and under it attach, the model and send
         id: inputWrapper
-        property real spacing: 5
         Layout.fillWidth: true
-        radius: Appearance.rounding.normal - root.padding
-        color: Appearance.colors.colLayer2
-        implicitHeight: Math.max(inputFieldRowLayout.implicitHeight + inputFieldRowLayout.anchors.topMargin + commandButtonsRow.implicitHeight + commandButtonsRow.anchors.bottomMargin + spacing, 45) + (attachedFileIndicator.implicitHeight + spacing + attachedFileIndicator.anchors.topMargin)
+        radius: Appearance.rounding.large
+        color: Appearance.colors.colLayer1
+        border.width: 1
+        border.color: Appearance.colors.colLayer0Border
+        implicitHeight: boxColumn.implicitHeight + Appearance.spacing.small * 2
         clip: true
 
         Behavior on implicitHeight {
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
         }
 
-        AttachedFileIndicator {
-            id: attachedFileIndicator
+        ColumnLayout {
+            id: boxColumn
             anchors {
+                left: parent.left
+                right: parent.right
                 top: parent.top
-                left: parent.left
-                right: parent.right
-                margins: visible ? 5 : 0
-            }
-            filePath: Ai.pendingFilePath
-            onRemove: Ai.attachFile("")
-        }
-
-        RowLayout { // Input field and send button
-            id: inputFieldRowLayout
-            anchors {
-                bottom: commandButtonsRow.top
-                left: parent.left
-                right: parent.right
-                bottomMargin: 5
+                margins: Appearance.spacing.small
             }
             spacing: 0
+
+            AttachedFileIndicator {
+                id: attachedFileIndicator
+                Layout.fillWidth: true
+                Layout.bottomMargin: Appearance.spacing.small
+                filePath: Ai.pendingFilePath
+                onRemove: Ai.attachFile("")
+            }
 
             ScrollView {
                 id: inputScrollView
@@ -174,11 +178,9 @@ ColumnLayout {
                     id: messageInputField
                     anchors.fill: parent
                     wrapMode: TextArea.Wrap
-                    padding: 10
-                    color: activeFocus ? Appearance.m3colors.m3onSurface : Appearance.m3colors.m3onSurfaceVariant
-                    placeholderText: Ai.toolStatusLabel.length > 0
-                        ? Ai.toolStatusLabel
-                        : Translation.tr('Message the model... "%1" for commands').arg(root.prefix)
+                    padding: Appearance.spacing.normal
+                    color: Appearance.colors.colOnLayer1
+                    placeholderText: Ai.toolStatusLabel.length > 0 ? Ai.toolStatusLabel : Translation.tr("Ask anything")
 
                     background: null
 
@@ -279,107 +281,74 @@ ColumnLayout {
                     }
                 }
             }
-            RippleButton { // Send button
-                id: sendButton
-                Layout.alignment: Qt.AlignBottom
-                Layout.rightMargin: 5
-                implicitWidth: 40
-                implicitHeight: 40
-                buttonRadius: Appearance.rounding.small
-                enabled: Ai.requestActive || messageInputField.text.length > 0
-                toggled: enabled
-                Accessible.name: Ai.requestActive ? Translation.tr("Stop response") : Translation.tr("Send message")
+            RowLayout {
+                id: commandButtonsRow
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: sendButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
-                        if (Ai.requestActive) {
-                            Ai.cancelRequest();
-                            return;
-                        }
-                        const inputText = messageInputField.text;
-                        root.submit(inputText);
-                        messageInputField.clear();
+                BoxButton {
+                    id: attachButton
+                    toggled: root.attachMenuShown
+                    onClicked: root.attachMenuShown = !root.attachMenuShown
+                    Accessible.name: Translation.tr("Attach")
+                    contentItem: MaterialSymbol {
+                        anchors.centerIn: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colOnLayer1
+                        text: "attach_file"
+                    }
+
+                    StyledToolTip {
+                        id: attachTip
+                        // above the box, clear of the field and of the buttons beside it
+                        y: attachTip.visible ? attachButton.mapFromItem(inputWrapper, 0, 0).y - attachTip.implicitHeight - Appearance.spacing.small : 0
+                        text: Translation.tr("A screenshot, the selection, this window, or a file")
                     }
                 }
 
-                contentItem: MaterialSymbol {
-                    anchors.centerIn: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    iconSize: 22
-                    color: sendButton.enabled ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer2Disabled
-                    text: Ai.requestActive ? "stop" : "arrow_upward"
+                RowLayout {
+                    // The model button: the status line's first row, with its dot, the
+                    // model's name and where it runs, lands here. A click on the name picks.
+                    id: modelSlotRow
+                    spacing: 0
                 }
-            }
-        }
 
-        RowLayout { // Controls
-            id: commandButtonsRow
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 5
-            anchors.leftMargin: 10
-            anchors.rightMargin: 5
-            spacing: 4
-
-            RowLayout {
-                // The model button: the status line's first row, with its dot, the
-                // model's name and where it runs, lands here. A click on the name picks.
-                id: modelSlotRow
-                Layout.leftMargin: 4
-                Layout.rightMargin: 4
-                spacing: 0
-            }
-
-            ApiInputBoxIndicator {
-                // Tool indicator
-                icon: "service_toolbox"
-                text: Ai.currentTool.charAt(0).toUpperCase() + Ai.currentTool.slice(1)
-                tooltipText: Translation.tr("Current tool: %1\nSet it with %2tool TOOL").arg(Ai.currentTool).arg(root.prefix)
-                onClickedAction: () => root.prefill(root.prefix + "tool ")
-            }
-
-            ApiCommandButton {
-                // Attach button
-                colBackground: root.attachMenuShown ? Appearance.colors.colLayer2Active : Appearance.colors.colLayer2
-                contentItem: ToolbarIcon { text: "attach_file" }
-                onClicked: root.attachMenuShown = !root.attachMenuShown
-                Accessible.name: Translation.tr("Attach")
-
-                StyledToolTip { text: Translation.tr("A screenshot, the selection, this window, or a file") }
-            }
-
-            ApiCommandButton {
-                // Keyboard help
-                colBackground: root.helpShown ? Appearance.colors.colLayer2Active : Appearance.colors.colLayer2
-                contentItem: ToolbarIcon { text: "keyboard" }
-                onClicked: root.helpShown = !root.helpShown
-                Accessible.name: Translation.tr("Keyboard shortcuts")
-
-                StyledToolTip { text: Translation.tr("Keys — F1") }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            ButtonGroup {
-                // Command buttons
-                padding: 0
-
-                ApiCommandButton {
-                    buttonText: root.prefix
-                    Accessible.name: Translation.tr("Commands")
-                    StyledToolTip { text: Translation.tr("Commands — Ctrl+K") }
-                    downAction: () => root.prefill(root.prefix)
+                Item {
+                    Layout.fillWidth: true
                 }
-                ApiCommandButton {
-                    buttonText: `${root.prefix}clear`
-                    downAction: () => {
-                        messageInputField.text = "";
-                        root.submit(`${root.prefix}clear`);
+
+                BoxButton {
+                    id: sendButton
+                    enabled: Ai.requestActive || messageInputField.text.length > 0
+                    // the accent is for one thing in the window: sending what you typed
+                    toggled: !Ai.requestActive && sendButton.enabled
+                    colBackground: Appearance.colors.colLayer2
+                    colBackgroundToggled: Appearance.colors.colPrimary
+                    colBackgroundToggledHover: Appearance.colors.colPrimaryHover
+                    colRippleToggled: Appearance.colors.colPrimaryActive
+                    Accessible.name: Ai.requestActive ? Translation.tr("Stop response") : Translation.tr("Send message")
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: sendButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (Ai.requestActive) {
+                                Ai.cancelRequest();
+                                return;
+                            }
+                            const inputText = messageInputField.text;
+                            root.submit(inputText);
+                            messageInputField.clear();
+                        }
+                    }
+
+                    contentItem: MaterialSymbol {
+                        anchors.centerIn: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: sendButton.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        text: Ai.requestActive ? "stop" : "arrow_upward"
                     }
                 }
             }

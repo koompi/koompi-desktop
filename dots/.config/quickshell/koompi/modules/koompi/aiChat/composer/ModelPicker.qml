@@ -195,7 +195,7 @@ FocusScope {
                 visible: root.models.length === 0
                 Layout.fillWidth: true
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 text: Translation.tr("No models to choose from")
             }
 
@@ -230,8 +230,8 @@ FocusScope {
                             implicitHeight: rowContent.implicitHeight + 6 * 2
                             buttonRadius: Appearance.rounding.small
                             focusPolicy: Qt.NoFocus
-                            colBackground: selected ? Appearance.colors.colSecondaryContainerHover : "transparent"
-                            colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                            colBackground: selected ? Appearance.colors.colLayer2Hover : "transparent"
+                            colBackgroundHover: Appearance.colors.colLayer2Hover
                             Accessible.role: Accessible.ListItem
                             Accessible.name: row.isCurrent ? Translation.tr("%1, current").arg(row.modelData.name) : row.modelData.name
                             Accessible.description: row.modelData.description ?? ""
@@ -248,7 +248,7 @@ FocusScope {
                                     text: "check"
                                     opacity: row.isCurrent ? 1 : 0
                                     iconSize: Appearance.font.pixelSize.larger
-                                    color: Appearance.colors.colPrimary
+                                    color: Appearance.colors.colOnLayer2
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -265,7 +265,7 @@ FocusScope {
                                         Layout.fillWidth: true
                                         visible: text.length > 0
                                         font.pixelSize: Appearance.font.pixelSize.smallest
-                                        color: Appearance.colors.colSubtext
+                                        color: Appearance.colors.colOnSurfaceVariant
                                         elide: Text.ElideRight
                                         // a plan model is paid for by the sign-in, not a key; say so where it is picked
                                         text: row.usesPlan ? Translation.tr("Using ChatGPT plan") : (row.modelData.description ?? "")
@@ -294,7 +294,7 @@ FocusScope {
                 buttonRadius: Appearance.rounding.small
                 focusPolicy: Qt.NoFocus
                 colBackground: "transparent"
-                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                colBackgroundHover: Appearance.colors.colLayer2Hover
                 Accessible.name: Translation.tr("Add a provider")
                 onClicked: root.providersRequested()
 
@@ -306,7 +306,7 @@ FocusScope {
                         Layout.leftMargin: 4
                         text: "add"
                         iconSize: Appearance.font.pixelSize.larger
-                        color: Appearance.colors.colPrimary
+                        color: Appearance.colors.colOnLayer2
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -314,13 +314,13 @@ FocusScope {
                         StyledText {
                             Layout.fillWidth: true
                             font.pixelSize: Appearance.font.pixelSize.small
-                            color: Appearance.colors.colPrimary
+                            color: Appearance.colors.colOnLayer2
                             text: Translation.tr("Add a provider")
                         }
                         StyledText {
                             Layout.fillWidth: true
                             font.pixelSize: Appearance.font.pixelSize.smallest
-                            color: Appearance.colors.colSubtext
+                            color: Appearance.colors.colOnSurfaceVariant
                             elide: Text.ElideRight
                             text: Translation.tr("ChatGPT plan, an API key or your own server")
                         }

@@ -19,6 +19,8 @@ ColumnLayout {
     property bool stalled: false
     property bool active: true
     property Item routeHost: null
+    // the composer's box: a tooltip on the row hosted there opens above it, clear of the field
+    property Item tipCeiling: null
     signal stopRequested()
     signal retryRequested()
     signal modelPickerRequested()
@@ -97,6 +99,11 @@ ColumnLayout {
         }
     }
 
+    function tipY(item, tip) {
+        const lift = tip.implicitHeight + Appearance.spacing.small;
+        return root.tipCeiling ? item.mapFromItem(root.tipCeiling, 0, 0).y - lift : -lift;
+    }
+
     function probeNow() {
         // LiteRT-LM answers one request at a time, so probing mid-turn would queue
         // behind the answer and read as a failure.
@@ -160,17 +167,13 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: 8
 
-        Rectangle { // Reachability
+        Rectangle { // only when the model cannot answer: the glyph beside it already says where it runs
+            objectName: "reachDot"
+            visible: root.trouble.length > 0
             implicitWidth: 8
             implicitHeight: 8
             radius: width / 2
-            color: root.stalled ? Appearance.m3colors.m3tertiary
-                 : root.trouble.length > 0 ? Appearance.colors.colError
-                 : root.reachable === "yes" ? Appearance.colors.colPrimary
-                 : Appearance.colors.colOutlineVariant
-            Behavior on color {
-                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-            }
+            color: Appearance.colors.colError
 
             MouseArea {
                 id: healthArea
@@ -178,12 +181,14 @@ ColumnLayout {
                 anchors.margins: -6
                 hoverEnabled: true
                 StyledToolTip {
+                    id: healthTip
+                    y: healthTip.visible ? root.tipY(healthArea, healthTip) : 0
                     extraVisibleCondition: false
                     alternativeVisibleCondition: healthArea.containsMouse
-                    text: root.stalled ? Translation.tr("Answering, but nothing has arrived for a minute")
-                        : root.reachable === "yes" ? Translation.tr("Answering from %1").arg(root.host)
-                        : root.reachable === "no" ? Translation.tr("Nothing is listening on %1").arg(root.host)
-                        : Translation.tr("Not checked yet")
+                    text: root.trouble === "stalled" ? Translation.tr("Answering, but nothing has arrived for a minute")
+                        : root.trouble === "unreachable" ? Translation.tr("Nothing is listening on %1").arg(root.host)
+                        : root.trouble === "signin" ? Translation.tr("Sign in to ChatGPT to use %1").arg(root.modelName)
+                        : Translation.tr("%1 needs an API key").arg(root.modelName)
                 }
             }
         }
@@ -193,7 +198,7 @@ ColumnLayout {
             opacity: root.routeOpacity
             text: root.shown[0]
             iconSize: Appearance.font.pixelSize.large
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
 
         StyledText {
@@ -213,6 +218,8 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.modelPickerRequested()
                 StyledToolTip {
+                    id: modelTip
+                    y: modelTip.visible ? root.tipY(modelArea, modelTip) : 0
                     extraVisibleCondition: false
                     alternativeVisibleCondition: modelArea.containsMouse
                     text: (root.onThisMachine
@@ -229,7 +236,7 @@ ColumnLayout {
             visible: text.length > 0
             opacity: root.routeOpacity
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
             text: root.shown[2] ?? ""
         }
 
@@ -244,13 +251,15 @@ ColumnLayout {
             id: memoryIcon
             text: root.memoryOn ? "database" : "database_off"
             iconSize: Appearance.font.pixelSize.large
-            color: root.memoryOn ? Appearance.colors.colSubtext : Appearance.colors.colOutlineVariant
+            color: root.memoryOn ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOutlineVariant
 
             MouseArea {
                 id: memoryArea
                 anchors.fill: parent
                 hoverEnabled: true
                 StyledToolTip {
+                    id: memoryTip
+                    y: memoryTip.visible ? root.tipY(memoryArea, memoryTip) : 0
                     extraVisibleCondition: false
                     alternativeVisibleCondition: memoryArea.containsMouse
                     text: root.memoryOn
@@ -298,6 +307,7 @@ ColumnLayout {
                     restartBackend.running = true;
             }
             StyledToolTip {
+                y: parent.height + Appearance.spacing.small
                 text: Translation.tr("systemctl --user restart litert-lm")
             }
         }
@@ -311,6 +321,7 @@ ColumnLayout {
             buttonText: Translation.tr("Set key")
             onClicked: root.keyRequested()
             StyledToolTip {
+                y: parent.height + Appearance.spacing.small
                 text: Translation.tr("Puts /key in the composer. The key is stored in the keyring, not in a file.")
             }
         }

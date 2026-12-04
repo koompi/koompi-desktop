@@ -102,7 +102,7 @@ Item {
                     visible: root.elapsedText.length > 0
                     text: root.elapsedText
                     font.pixelSize: Appearance.font.pixelSize.smallie
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
 
                 StyledText {
@@ -111,7 +111,7 @@ Item {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     font.pixelSize: Appearance.font.pixelSize.smallie
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
 
                 MaterialSymbol {
@@ -159,7 +159,7 @@ Item {
                         wrapMode: Text.Wrap
                         font.family: Appearance.font.family.monospace
                         font.pixelSize: Appearance.font.pixelSize.smallie
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.colors.colOnSurfaceVariant
                     }
 
                     StyledText {

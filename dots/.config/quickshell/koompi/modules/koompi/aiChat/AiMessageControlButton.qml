@@ -12,17 +12,22 @@ GroupButton {
     Accessible.role: Accessible.Button
     Accessible.name: accessibleName
     toggled: activated
+    // fits the 28 px break between exchanges that an answer's controls sit in
+    baseHeight: 24
     baseWidth: height
-    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-    colBackgroundActive: Appearance.colors.colSecondaryContainerActive
+    colBackgroundHover: Appearance.colors.colLayer2Hover
+    colBackgroundActive: Appearance.colors.colLayer2Active
+    colBackgroundToggled: Appearance.colors.colLayer2
+    colBackgroundToggledHover: Appearance.colors.colLayer2Hover
+    colBackgroundToggledActive: Appearance.colors.colLayer2Active
 
     // Tab reaches it, Space and Return fire it, and the focused one wears the
     // state layer so the keyboard can see where it is.
     focusPolicy: Qt.StrongFocus
     activeFocusOnTab: true
     colBackground: button.activeFocus
-        ? Appearance.colors.colSecondaryContainerActive
-        : ColorUtils.transparentize(Appearance.colors.colSecondaryContainerHover, 1)
+        ? Appearance.colors.colLayer2Active
+        : ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 1)
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             button.clicked()
@@ -32,11 +37,9 @@ GroupButton {
 
     contentItem: MaterialSymbol {
         horizontalAlignment: Text.AlignHCenter
-        iconSize: Appearance.font.pixelSize.larger
+        iconSize: Appearance.font.pixelSize.normal
         text: buttonIcon
-        color: button.activated ? Appearance.m3colors.m3onPrimary :
-            button.enabled ? Appearance.m3colors.m3onSurface :
-            Appearance.colors.colOnLayer1Inactive
+        color: button.enabled ? Appearance.colors.colOnLayer1 : Appearance.colors.colOnLayer1Inactive
 
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)

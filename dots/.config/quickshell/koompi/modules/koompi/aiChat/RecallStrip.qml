@@ -59,7 +59,7 @@ ColumnLayout {
         Layout.fillWidth: true
         StyledText {
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
             text: Translation.tr("Recalled:")
         }
         Item { Layout.fillWidth: true }
@@ -81,7 +81,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
             text: "• " + (modelData.text ?? "")
             wrapMode: Text.WordWrap
             elide: Text.ElideRight

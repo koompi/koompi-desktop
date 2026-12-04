@@ -4,10 +4,11 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
 
-// Token HUD (#14): a thin context-fill bar, and a warning once it is nearly full.
+// Token HUD (#14): a thin context-fill bar once the conversation is past 80% of what
+// the model holds, and a warning once it is nearly full. Below that it says nothing.
 ColumnLayout {
     id: root
-    visible: Ai.tokenCount.total > 0
+    visible: Ai.tokenCount.total > 0 && Ai.tokenCount.total >= Ai.contextWindow * 0.8
     spacing: 4
 
     Rectangle {
@@ -20,9 +21,7 @@ ColumnLayout {
             width: parent.width * Math.min(1.0, fill)
             height: parent.height
             radius: parent.radius
-            color: fill >= 0.85 ? Appearance.colors.colError
-                 : fill >= 0.60 ? Appearance.m3colors.m3tertiary
-                 : Appearance.colors.colPrimary
+            color: fill >= 0.85 ? Appearance.colors.colError : Appearance.m3colors.m3tertiary
             Behavior on width {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }

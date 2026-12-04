@@ -76,7 +76,7 @@ Item {
                             .arg(root.clock(root.elapsedSeconds))
                             .arg(root.clock(AgentRun.timeoutSec))
                         font.pixelSize: Appearance.font.pixelSize.smallie
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.colors.colOnSurfaceVariant
                     }
                 }
 
@@ -121,7 +121,7 @@ Item {
                         text: AgentRun.output
                         font.family: Appearance.font.family.monospace
                         font.pixelSize: Appearance.font.pixelSize.smallie
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.colors.colOnSurfaceVariant
                         wrapMode: Text.Wrap
                         onImplicitHeightChanged: log.contentY = Math.max(0, log.contentHeight - log.height)
                     }

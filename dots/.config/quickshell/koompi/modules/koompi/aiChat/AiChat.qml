@@ -9,11 +9,34 @@ import QtQuick.Layouts
 // The chat tab: a transcript over a composer, with the command table, its
 // completion, the context meter and the recall strip between them. The
 // transcript and the composer never name each other; this file wires them.
+// An empty conversation has the field in the middle, with three things to ask under it.
 Item {
     id: root
     property real padding: 4
     property string commandPrefix: "/"
     readonly property ChatTranscript transcriptItem: transcript
+    readonly property bool empty: transcript.shownIds.length === 0
+
+    // 1 while the conversation is empty, 0 once it has a message: the field's lift and the
+    // heading's and starters' fade ride it
+    property real emptiness: root.empty ? 1 : 0
+    property bool settled: false
+    Behavior on emptiness {
+        enabled: root.settled
+        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+    }
+    Component.onCompleted: Qt.callLater(() => root.settled = true)
+    // The field, and whatever sits on it, rise by a transform while the conversation is empty, so the
+    // heading, the field and the starters stand in the middle. The list keeps its size, so the first
+    // message does not resize it under its rows while the field slides down.
+    readonly property real stackTop: [contextMeter, recallStrip, undoBar, helpSheet, attachMenu, modelPicker]
+        .filter(item => item.visible && item.height > 0).reduce((top, item) => Math.min(top, item.y), composer.y)
+    readonly property real lift: {
+        const above = heading.implicitHeight + Appearance.spacing.normal;
+        const block = above + composer.y + composer.height - root.stackTop + Appearance.spacing.normal + starters.implicitHeight;
+        return Math.max(0, root.stackTop - Math.max(above, (column.height - block) / 2 + above));
+    }
+    readonly property real rise: -root.lift * root.emptiness
 
     onFocusChanged: focus => {
         if (focus) {
@@ -91,6 +114,7 @@ Item {
     }
 
     ColumnLayout {
+        id: column
         anchors {
             fill: parent
             margins: root.padding
@@ -103,36 +127,51 @@ Item {
             Layout.fillHeight: true
             padding: root.padding
             routeHost: composer.modelSlot
-            composerEmpty: composer.text.length === 0
+            tipCeiling: composer.box
             messageInputField: composer
-            onStarterChosen: text => {
-                composer.text = "";
-                composer.submit(text);
-            }
             onModelPickerRequested: composer.modelPickerShown = true
             onKeyRequested: composer.prefill(root.commandPrefix + "key ")
             onComposerFocusRequested: composer.focusInput()
         }
 
+        Item { // the way back to the newest message waits here, under the messages, never on one
+            id: band
+            objectName: "scrollBand"
+            Layout.fillWidth: true
+            implicitHeight: scrollButton.implicitHeight + Appearance.spacing.hairline * 2
+
+            ScrollToBottomButton {
+                id: scrollButton
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                target: transcript.listView
+            }
+        }
+
         ContextMeter {
+            id: contextMeter
             Layout.fillWidth: true
             spacing: root.padding
+            transform: Translate { y: root.rise }
         }
 
         RecallStrip {
             id: recallStrip
             Layout.fillWidth: true
             prefix: root.commandPrefix
+            transform: Translate { y: root.rise }
         }
 
         RowLayout { // Undo-clear bar
+            id: undoBar
+            transform: Translate { y: root.rise }
             visible: Ai.canUndoClear
             Layout.alignment: Qt.AlignHCenter
             spacing: 5
 
             StyledText {
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 text: Translation.tr("Chat cleared")
             }
             ApiCommandButton {
@@ -142,6 +181,8 @@ Item {
         }
 
         KeyboardHelpSheet {
+            id: helpSheet
+            transform: Translate { y: root.rise }
             Layout.fillWidth: true
             shown: composer.helpShown
             onDismissed: composer.helpShown = false
@@ -149,6 +190,7 @@ Item {
 
         AttachMenu {
             id: attachMenu
+            transform: Translate { y: root.rise }
             Layout.fillWidth: true
             visible: composer.attachMenuShown
             onVisibleChanged: if (visible) Qt.callLater(attachMenu.focusFirst)
@@ -168,6 +210,7 @@ Item {
 
         ModelPicker {
             id: modelPicker
+            transform: Translate { y: root.rise }
             Layout.fillWidth: true
             visible: composer.modelPickerShown
             onVisibleChanged: if (visible) Qt.callLater(modelPicker.focusFirst)
@@ -191,6 +234,7 @@ Item {
 
         ChatComposer {
             id: composer
+            transform: Translate { y: root.rise }
             Layout.fillWidth: true
             padding: root.padding
             inputHeightLimit: root.height * 3 / 5
@@ -219,6 +263,37 @@ Item {
                 Ai.retryRequest();
                 transcript.stallDetected = false;
             }
+        }
+    }
+
+    StyledText {
+        id: heading
+        x: column.x
+        y: column.y + root.stackTop + root.rise - Appearance.spacing.normal - heading.height
+        width: column.width
+        visible: root.emptiness > 0
+        opacity: root.emptiness
+        horizontalAlignment: Text.AlignHCenter
+        text: Translation.tr("Ask about this computer")
+        color: Appearance.colors.colOnLayer0
+        font {
+            family: Appearance.font.family.title
+            pixelSize: Appearance.font.pixelSize.huge
+            variableAxes: Appearance.font.variableAxes.title
+        }
+    }
+
+    ChatStarters {
+        id: starters
+        x: column.x
+        y: column.y + composer.y + composer.height + root.rise + Appearance.spacing.normal
+        width: column.width
+        room: column.width
+        visible: root.emptiness > 0
+        opacity: root.emptiness
+        onChosen: text => {
+            composer.text = "";
+            composer.submit(text);
         }
     }
 }

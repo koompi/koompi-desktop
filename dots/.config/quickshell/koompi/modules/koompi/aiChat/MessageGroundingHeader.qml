@@ -9,10 +9,10 @@ import "grounding.js" as Grounding
 
 // Who answered, from where, and how much of the answer is held up by something
 // other than the model's own weights. The composer names the model answering now,
-// so a header names one only when another wrote this answer. The number is the
-// grounding computed in grounding.js over the sources that carry a score; when a
-// lookup ran and none came back scored it says exactly that, and when none ran it
-// says nothing. A chip only: no meter.
+// so a header names one only when another wrote this answer or the agent did. The
+// number is the grounding computed in grounding.js over the sources that carry a
+// score; when a lookup ran and none came back scored it says exactly that, and when
+// none ran it says nothing. A chip only: no meter. With neither, there is no header.
 ColumnLayout {
     id: root
     property var messageData: null
@@ -29,6 +29,11 @@ ColumnLayout {
     readonly property var grounding: Grounding.computeGrounding(root.sourceList.filter(s => Grounding.isScored(s?.score)),
         root.messageData?.content ?? "")
     readonly property bool backedNothing: root.grounding === null && root.lookups.length > 0
+    readonly property string route: root.usedAgent || root.otherModel ? `${root.usedAgent} ${root.modelId}` : ""
+    // the call and the answer of one exchange often share a route: it is named on the first of them only
+    readonly property bool namesRoute: root.route.length > 0 && !root.routeNamedAbove()
+    readonly property bool hasChip: root.grounding !== null || root.backedNothing
+    readonly property bool matters: root.namesRoute || root.hasChip
 
     readonly property var modelInfo: Ai.models?.[root.modelId] ?? null
     readonly property string modelName: root.modelInfo?.name ?? root.modelId
@@ -62,24 +67,31 @@ ColumnLayout {
         return names;
     }
 
+    // An answer earlier in this exchange, back to the person's message, that went the same way.
+    function routeNamedAbove() {
+        const ids = Ai.messageIDs;
+        for (let i = ids.findIndex(id => Ai.messageByID[id] === root.messageData) - 1; i >= 0; i--) {
+            const m = Ai.messageByID[ids[i]];
+            const result = m?.role === "tool" || (m?.toolCallId ?? "").length > 0 || (m?.functionResponse ?? "").length > 0;
+            if (!m || (m.role === "user" && !result))
+                return false;
+            // a turn that only dispatched a call has no header to name it in
+            if (m.role !== "assistant" || !m.done || (m.content ?? "").trim().length === 0)
+                continue;
+            const agent = Array.from(m.sources ?? []).some(s => s?.type === "agent")
+                || Array.from(m.toolCalls ?? []).some(c => c?.name === "ask_agent");
+            const model = m.model ?? "";
+            if ((agent || (model.length > 0 && model !== Ai.currentModelId)) && `${agent} ${model}` === root.route)
+                return true;
+        }
+        return false;
+    }
+
     readonly property real value: root.grounding?.value ?? -1
     readonly property string band: root.grounding?.band ?? "none"
-    readonly property color chipColor: {
-        switch (root.band) {
-        case "grounded": return Appearance.colors.colPrimaryContainer;
-        case "partial": return Appearance.colors.colSecondaryContainer;
-        case "guessing": return Appearance.colors.colErrorContainer;
-        default: return Appearance.colors.colSurfaceContainerHighest;
-        }
-    }
-    readonly property color onChipColor: {
-        switch (root.band) {
-        case "grounded": return Appearance.colors.colOnPrimaryContainer;
-        case "partial": return Appearance.colors.colOnSecondaryContainer;
-        case "guessing": return Appearance.colors.colOnErrorContainer;
-        default: return Appearance.colors.colSubtext;
-        }
-    }
+    // the words carry the band; only a guess takes the error colour
+    readonly property color chipColor: root.band === "guessing" ? Appearance.colors.colErrorContainer : Appearance.colors.colLayer2
+    readonly property color chipTextColor: root.band === "guessing" ? Appearance.colors.colOnErrorContainer : Appearance.colors.colOnLayer2
     readonly property string chipText: {
         switch (root.band) {
         case "grounded": return Translation.tr("Grounding %1% - traced").arg(Math.round(root.value * 100));
@@ -93,21 +105,16 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 6
-
-        MaterialSymbol {
-            text: "auto_awesome"
-            iconSize: Appearance.font.pixelSize.smallie
-            color: Appearance.colors.colOnLayer1
-        }
+        spacing: Appearance.spacing.small
 
         StyledText {
+            objectName: "routeLine"
+            visible: root.namesRoute
             Layout.fillWidth: true
             elide: Text.ElideRight
             maximumLineCount: 1
             text: root.identity
-            font.pixelSize: Appearance.font.pixelSize.smallest
-            font.weight: Font.DemiBold
+            font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colOnLayer1
         }
 
@@ -115,9 +122,10 @@ ColumnLayout {
             // StyledToolTip reads `hovered` off its parent, so the chip needs one.
             property bool hovered: chipHover.hovered
             // a greeting, or anything no lookup ran for, has nothing to report
-            visible: root.grounding !== null || root.backedNothing
-            implicitWidth: chipLabel.implicitWidth + 14
-            implicitHeight: chipLabel.implicitHeight + 4
+            visible: root.hasChip
+            Layout.alignment: Qt.AlignLeft
+            implicitWidth: chipLabel.implicitWidth + Appearance.spacing.normal * 2
+            implicitHeight: chipLabel.implicitHeight + Appearance.spacing.hairline * 2
             radius: Appearance.rounding.full
             color: root.chipColor
 
@@ -130,9 +138,8 @@ ColumnLayout {
                 id: chipLabel
                 anchors.centerIn: parent
                 text: root.chipText
-                font.pixelSize: Appearance.font.pixelSize.smallest
-                font.weight: Font.DemiBold
-                color: root.onChipColor
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.chipTextColor
             }
 
             StyledToolTip {

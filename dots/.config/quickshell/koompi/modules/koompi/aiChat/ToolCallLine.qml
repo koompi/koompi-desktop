@@ -114,17 +114,17 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignTop
                 text: "arrow_outward"
                 iconSize: Appearance.font.pixelSize.smallie
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
             }
 
             StyledText {
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 text: root.sentence
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
             }
 
             MaterialSymbol {
@@ -132,8 +132,12 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignTop
                 text: "keyboard_arrow_down"
                 iconSize: Appearance.font.pixelSize.normal
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 rotation: 180 * root.progress
+            }
+
+            Item { // the chevron sits by the words it opens, not across the column
+                Layout.fillWidth: true
             }
         }
     }
@@ -158,7 +162,7 @@ ColumnLayout {
             wrapMode: Text.WrapAnywhere
             font.family: Appearance.font.family.monospace
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
     }
 }

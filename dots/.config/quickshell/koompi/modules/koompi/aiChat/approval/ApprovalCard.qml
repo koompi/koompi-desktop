@@ -132,7 +132,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: Translation.tr("%1 · %2").arg(root.toolName).arg(ToolRisk.label(root.risk))
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                     wrapMode: Text.Wrap
                 }
             }
@@ -159,7 +159,7 @@ Rectangle {
                     text: Translation.tr("tool")
                     font.family: Appearance.font.family.monospace
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
                 StyledText {
                     Layout.fillWidth: true
@@ -176,7 +176,7 @@ Rectangle {
                         : (root.isConfig ? Translation.tr("setting") : Translation.tr("command")))
                     font.family: Appearance.font.family.monospace
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
                 StyledText {
                     Layout.fillWidth: true
@@ -193,7 +193,7 @@ Rectangle {
                     text: Translation.tr("reason")
                     font.family: Appearance.font.family.monospace
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
                 StyledText {
                     Layout.fillWidth: true
@@ -262,7 +262,7 @@ Rectangle {
             visible: !root.tainted
             text: root.scopeSentence
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
             wrapMode: Text.Wrap
         }
 
@@ -272,7 +272,7 @@ Rectangle {
 
             DialogButton {
                 buttonText: Translation.tr("Allowed rules")
-                colEnabled: Appearance.colors.colSubtext
+                colEnabled: Appearance.colors.colOnSurfaceVariant
                 activeFocusOnTab: true
                 onClicked: {
                     const page = SettingsPages.list.find(entry => entry.component.endsWith("AiConfig.qml"));
@@ -297,16 +297,18 @@ Rectangle {
                 // not from a tainted turn: the page may have written this request
                 visible: root.canRemember && !root.tainted
                 buttonText: Translation.tr("Always allow")
+                colEnabled: Appearance.colors.colOnLayer2
                 activeFocusOnTab: true
                 onClicked: Ai.approveCommand(root.messageData, true)
             }
 
             DialogButton {
                 buttonText: root.isConsent ? Translation.tr("Allow for this chat") : Translation.tr("Allow once")
-                colBackground: Appearance.colors.colPrimary
-                colBackgroundHover: Appearance.colors.colPrimaryHover
-                colRipple: Appearance.colors.colPrimaryActive
-                colEnabled: Appearance.colors.colOnPrimary
+                // a neutral plate on the card: the window keeps its accent for send
+                colBackground: Appearance.colors.colLayer3
+                colBackgroundHover: Appearance.colors.colLayer3Hover
+                colRipple: Appearance.colors.colLayer3Active
+                colEnabled: Appearance.colors.colOnLayer3
                 activeFocusOnTab: true
                 onClicked: Ai.approveCommand(root.messageData, false)
             }

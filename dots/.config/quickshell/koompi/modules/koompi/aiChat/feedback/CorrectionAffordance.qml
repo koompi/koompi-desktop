@@ -95,13 +95,13 @@ RowLayout {
             MaterialSymbol {
                 text: root.suppressed ? "visibility" : "visibility_off"
                 iconSize: Appearance.font.pixelSize.smaller
-                color: root.suppressed ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                color: root.suppressed ? Appearance.colors.colOnLayer2 : Appearance.colors.colOnSurfaceVariant
             }
 
             StyledText {
                 text: root.suppressed ? Translation.tr("Suppressed") : Translation.tr("Stop surfacing this")
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: root.suppressed ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                color: root.suppressed ? Appearance.colors.colOnLayer2 : Appearance.colors.colOnSurfaceVariant
             }
         }
 

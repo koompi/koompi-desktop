@@ -13,11 +13,13 @@ Item {
     property var messageData
     property var messageInputField
 
-    property real messagePadding: 10
     property real contentSpacing: 3
-    property real avatarSize: 28
-    property bool showAvatar: root.isUser || root.isAssistant
-    property real avatarSpace: showAvatar ? (avatarSize + 6) : 0
+    // the last message of an exchange: the wider break follows it, and the answer's controls sit in it
+    property bool endsExchange: true
+    // own number: an exchange ends with a clearer break than the 16 between its turns
+    readonly property real exchangeGap: 28
+    readonly property real gapBelow: root.endsExchange ? root.exchangeGap : Appearance.spacing.large
+    readonly property real bodyHeight: outerColumn.implicitHeight
 
     property bool enableMouseSelection: false
     property bool renderMarkdown: true
@@ -76,7 +78,7 @@ Item {
 
     anchors.left: parent?.left
     anchors.right: parent?.right
-    implicitHeight: outerColumn.implicitHeight
+    implicitHeight: root.bodyHeight + root.gapBelow
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Paragraph
@@ -201,7 +203,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        spacing: 2
+        spacing: 0
 
         Loader { // Tool plumbing renders as an activity row, never as a message
             Layout.fillWidth: true
@@ -216,93 +218,74 @@ Item {
         }
 
         Loader { // Bubble row (aligns the bubble left/right)
+            id: bubbleRow
             Layout.fillWidth: true
             active: !root.isToolResult
             visible: active
             sourceComponent: bubbleRowComponent
         }
+    }
 
-        Loader {
-            Layout.fillWidth: true
-            sourceComponent: controlsRowComponent
-        }
+    Loader {
+        // the person's controls sit left of their words; the answer's in the gap under it
+        active: root.isUser || root.endsExchange
+        x: 0
+        y: root.isUser ? root.bodyHeight - height : root.bodyHeight + (root.gapBelow - height) / 2
+        width: root.isUser ? Math.max(0, root.width - (bubbleRow.item?.bubbleWidth ?? 0) - Appearance.spacing.small) : root.width
+        sourceComponent: controlsRowComponent
     }
 
     Component {
         id: bubbleRowComponent
 
         Item {
+            readonly property real bubbleWidth: bubble.width
             implicitHeight: bubble.implicitHeight
-
-            Rectangle { // Sender avatar
-                id: avatar
-                visible: root.showAvatar
-                y: 0
-                x: root.isUser ? (parent.width - width) : 0
-                implicitWidth: root.avatarSize
-                implicitHeight: root.avatarSize
-                radius: width / 2
-                color: root.isUser ? Appearance.colors.colLayer2 : Appearance.colors.colLayer1
-
-                MaterialSymbol { // User avatar
-                    visible: root.isUser
-                    anchors.centerIn: parent
-                    iconSize: root.avatarSize * 0.62
-                    color: Appearance.colors.colOnLayer2
-                    text: "person"
-                }
-
-                CustomIcon { // Assistant avatar: KOOMPI logo
-                    visible: root.isAssistant && !root.loadingOnly
-                    anchors.centerIn: parent
-                    width: root.avatarSize * 0.7
-                    height: root.avatarSize * 0.7
-                    source: "koompi-symbolic.svg"
-                    colorize: true
-                    color: Appearance.colors.colOnLayer1
-                }
-
-                ThinkingIndicator { // takes the logo's place until the first token
-                    visible: root.isAssistant && root.loadingOnly
-                    anchors.centerIn: parent
-                    active: visible
-                }
-            }
 
             Rectangle {
                 id: bubble
+                // the person's words in a plate at the right; the answer as text on the column's edge
+                readonly property real padX: root.isUser ? Appearance.spacing.large : 0
+                readonly property real padY: root.isUser ? Appearance.spacing.normal : 0
                 y: 0
-                x: root.isUser ? (parent.width - width - root.avatarSpace) : root.avatarSpace
+                x: root.isUser ? (parent.width - width) : 0
                 radius: Appearance.rounding.normal
-                color: root.isUser ? Appearance.colors.colLayer2
-                    : (root.isInterface || root.loadingOnly) ? "transparent"
-                    : Appearance.colors.colLayer1
-                implicitHeight: contentColumn.implicitHeight + root.messagePadding * 2
-                readonly property real maxWidth: (parent.width - root.avatarSpace)
-                    * (root.isUser ? 0.88 : root.isInterface ? 1.0 : 0.96)
+                color: root.isUser ? Appearance.colors.colLayer2 : "transparent"
+                implicitHeight: contentColumn.implicitHeight + bubble.padY * 2
+                // leaves the person's controls a place beside their words
+                readonly property real maxWidth: parent.width * (root.isUser ? 0.75 : 1.0)
                 // A wrapped TextArea reports an implicitWidth derived from the width the
                 // layout just gave it, so shrink-wrapping a markdown reply collapses it to
                 // one word per line. Only the user's own short bubbles shrink to fit.
-                width: (root.hasFullWidthBlock || (!root.isUser && !root.loadingOnly))
+                width: (root.hasFullWidthBlock || !root.isUser)
                     ? maxWidth
-                    : Math.min(contentColumn.implicitWidth + root.messagePadding * 2, maxWidth)
+                    : Math.min(contentColumn.implicitWidth + bubble.padX * 2, maxWidth)
 
                 ColumnLayout {
                     id: contentColumn
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: root.messagePadding
+                    anchors.leftMargin: bubble.padX
+                    anchors.rightMargin: bubble.padX
+                    anchors.topMargin: bubble.padY
                     spacing: root.contentSpacing
 
+                    ThinkingIndicator { // until the first token
+                        visible: root.isAssistant && root.loadingOnly
+                        active: visible
+                        dotColor: Appearance.colors.colOnLayer1
+                    }
+
                     Loader {
+                        id: groundingHeader
                         Layout.fillWidth: true
-                        Layout.bottomMargin: active ? 4 : 0
+                        Layout.bottomMargin: visible ? Appearance.spacing.small : 0
                         // A turn that only dispatched a tool claims nothing, so it
                         // gets no grounding header to claim it with.
                         active: root.isAssistant && (root.messageData?.done ?? false)
                             && (root.messageData?.content ?? "").trim().length > 0
-                        visible: active
+                        visible: active && (groundingHeader.item?.matters ?? false)
                         sourceComponent: MessageGroundingHeader {
                             messageData: root.messageData
                             sources: root.sources
@@ -312,6 +295,8 @@ Item {
 
                     Loader {
                         Layout.fillWidth: true
+                        // an empty slot still takes the column's spacing, so a turn would start lower than its words
+                        visible: active
                         active: (root.messageData?.localFilePath ?? "").length > 0
                         sourceComponent: AttachedFileIndicator {
                             filePath: root.messageData?.localFilePath ?? ""
@@ -322,6 +307,7 @@ Item {
                     ColumnLayout { // Message content
                         id: messageContentColumnLayout
                         Layout.fillWidth: true
+                        visible: root.messageBlocks.length > 0
                         spacing: 0
 
                         Repeater {
@@ -533,9 +519,9 @@ Item {
                 StyledText {
                     visible: (root.messageData?.timestamp ?? 0) > 0
                     Layout.alignment: Qt.AlignVCenter
-                    Layout.leftMargin: 4
+                    Layout.leftMargin: Appearance.spacing.small
                     font.pixelSize: Appearance.font.pixelSize.smallie
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                     text: {
                         if (!((root.messageData?.timestamp ?? 0) > 0)) return "";
                         const time = Qt.formatTime(new Date(root.messageData.timestamp), "hh:mm");

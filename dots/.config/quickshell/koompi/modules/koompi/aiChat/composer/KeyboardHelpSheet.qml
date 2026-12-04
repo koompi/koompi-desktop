@@ -96,7 +96,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.leftMargin: 4
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                     wrapMode: Text.Wrap
                     text: bindingRow.modelData.action
                 }

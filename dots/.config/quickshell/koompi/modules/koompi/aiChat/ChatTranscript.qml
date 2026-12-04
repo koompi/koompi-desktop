@@ -8,12 +8,11 @@ import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
 
-// The message list with its status bar, empty-state starters and the stall
-// watchdog. It never touches the composer: focus and text go out as signals.
+// The message list with its status pill and the stall watchdog. It never
+// touches the composer: focus and text go out as signals.
 Item {
     id: root
     property real padding: 4
-    property bool composerEmpty: true
     // Forwarded to every AiMessage; the composer this transcript pairs with.
     property var messageInputField: null
     property bool stallDetected: false
@@ -22,9 +21,12 @@ Item {
     property real resumeY: -1
     // where the status line's first row sits: the composer's model button
     property Item routeHost: null
-    readonly property real place: messageListView.atYEnd ? -1 : messageListView.contentY
+    // the composer's box: the status line's tooltips open above it, not on its field
+    property Item tipCeiling: null
+    readonly property real place: messageListView.following ? -1 : messageListView.contentY
+    readonly property ListView listView: messageListView
+    readonly property var shownIds: Ai.messageIDs.filter(id => Ai.messageByID[id]?.visibleToUser ?? true)
 
-    signal starterChosen(string text)
     signal modelPickerRequested()
     signal keyRequested()
     signal composerFocusRequested()
@@ -37,6 +39,12 @@ Item {
         messageListView.positionViewAtEnd();
         messageListView.forceActiveFocus(Qt.TabFocusReason);
         return true;
+    }
+
+    // a person's own message starts an exchange; a tool's result is carried as one but is not
+    function opensExchange(id) {
+        const m = Ai.messageByID[id];
+        return !!m && m.role === "user" && (m.toolCallId ?? "").length === 0 && (m.functionResponse ?? "").length === 0;
     }
 
     function positionAtEnd() {
@@ -52,11 +60,20 @@ Item {
     // burst lands after the resume and undoes it.
     function settle() {
         if (root.resumeY < 0) {
+            messageListView.following = true;
             messageListView.positionViewAtEnd();
             return;
         }
+        messageListView.following = false;
         messageListView.holding = true;
         messageListView.contentY = root.resumeY;
+    }
+
+    // Queued from a change inside the list, so it runs after the move that caused it: by then a
+    // reader's scroll has cleared following, and a list already at its end is left alone.
+    function follow() {
+        if (root.resumeY < 0 && messageListView.following && !messageListView.atYEnd)
+            messageListView.positionViewAtEnd();
     }
 
     function pageUp() {
@@ -119,6 +136,7 @@ Item {
             anchors.centerIn: parent
             width: parent.width - 10 * 2
             routeHost: root.routeHost
+            tipCeiling: root.tipCeiling
             stalled: root.stallDetected
             active: root.visible
             onStopRequested: {
@@ -138,6 +156,8 @@ Item {
         z: 1
         target: messageListView
         vertical: true
+        // the list sits on the card, so its edges fade into the card's colour, not a band of layer 1
+        color: Appearance.colors.colLayer0
     }
 
     StyledListView { // Message list
@@ -147,7 +167,8 @@ Item {
         anchors.topMargin: (statusBg.implicitHeight + statusBg.anchors.topMargin * 2) * statusBg.shown
         // a row scrolled past the top stops there, not beside or under the pill
         clip: true
-        spacing: 10
+        // each message keeps its own gap below, which depends on what follows it
+        spacing: 0
         popin: false
         scrollAnimation: false
         activeFocusOnTab: true
@@ -159,6 +180,8 @@ Item {
         property bool holding: false
         property int filledCount: 0
         property real lastHeight: 0
+        // at the newest message, by the last move of the view: rows growing under it do not change that
+        property bool following: true
         // A new message (user or AI) always jumps the view to the newest one,
         // so the user never has to scroll down to see the latest chat. The first
         // fill of a rebuilt transcript is not a new message, and the model repeats
@@ -172,8 +195,10 @@ Item {
         // While a response streams in, keep the bottom pinned — but only if the
         // user is already at the bottom, so scrolling up to read isn't yanked back.
         onContentHeightChanged: {
-            if (root.resumeY >= 0 || messageListView.atYEnd)
+            if (root.resumeY >= 0)
                 Qt.callLater(root.settle);
+            else
+                Qt.callLater(root.follow);
         }
         // The wheel sets contentY without a movement signal, so the place is let go
         // here. A Connections block: an onContentYChanged here would replace StyledListView's.
@@ -184,6 +209,11 @@ Item {
                     messageListView.holding = false;
                     root.resumeY = -1;
                 }
+                messageListView.following = messageListView.atYEnd;
+            }
+            // a row above the view measured after the first settle moves where the list starts and ends
+            function onOriginYChanged() {
+                Qt.callLater(root.follow);
             }
             // The pill coming or going moves the list's top; a reader who was at the
             // newest message stays there.
@@ -205,10 +235,7 @@ Item {
         add: null // Prevent function calls from being janky
 
         model: ScriptModel {
-            values: Ai.messageIDs.filter(id => {
-                const message = Ai.messageByID[id];
-                return message?.visibleToUser ?? true;
-            })
+            values: root.shownIds
         }
         delegate: AiMessage {
             required property var modelData
@@ -216,53 +243,7 @@ Item {
             messageIndex: index
             messageData: Ai.messageByID[modelData]
             messageInputField: root.messageInputField
+            endsExchange: index + 1 >= root.shownIds.length || root.opensExchange(root.shownIds[index + 1])
         }
-    }
-
-    PagePlaceholder {
-        z: 2
-        shown: Ai.messageIDs.length === 0
-        icon: "auto_awesome"
-        title: Translation.tr("Ask about this computer")
-        description: Translation.tr("I read and change your settings,\nrun a command when you say yes,\nlook things up, and send an agent\nto inspect this machine.\n\nIt runs here. No key, no network.")
-        descriptionHorizontalAlignment: Text.AlignHCenter
-        shape: MaterialShape.Shape.PixelCircle
-    }
-
-    ColumnLayout { // Empty-state starters
-        z: 2
-        visible: Ai.messageIDs.length === 0 && root.composerEmpty
-        anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            leftMargin: 20
-            rightMargin: 20
-            bottomMargin: 20
-        }
-        spacing: 5
-
-        Repeater {
-            // Every starter has to finish on the local model with no key and
-            // no network, so none of them may reach for ask_agent.
-            model: [
-                Translation.tr("What can you do on this computer?"),
-                Translation.tr("Run df -h and tell me how full my disk is"),
-                Translation.tr("Is my bar at the top or the bottom?")
-            ]
-            delegate: ApiCommandButton {
-                id: starterButton
-                required property string modelData
-                Layout.fillWidth: true
-                buttonText: starterButton.modelData
-                Accessible.name: starterButton.modelData
-                onClicked: root.starterChosen(starterButton.modelData)
-            }
-        }
-    }
-
-    ScrollToBottomButton {
-        z: 3
-        target: messageListView
     }
 }
