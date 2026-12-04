@@ -102,12 +102,11 @@ ShellRoot {
     function named(name) {
         return all().find(i => i.objectName === name) ?? null;
     }
-    // the brightness row's slider and percent; the slider eases to a new device value over a frame or more, so each
-    // change is read in a later call
+    // the brightness row, its slider and its percent
     function slider() {
-        const inner = [];
-        walk(named("cc-brightness"), inner, new Set());
-        return { bar: inner.find(i => i.highlightColor !== undefined && typeof i.increase === "function"), percent: inner.find(i => i.objectName === "percent") };
+        const row = named("cc-brightness"), inner = [];
+        walk(row, inner, new Set());
+        return { row: row, bar: inner.find(i => i.highlightColor !== undefined && typeof i.increase === "function"), percent: inner.find(i => i.objectName === "percent") };
     }
     function rows() {
         return all().filter(i => /^cc-(extra-)?[A-Za-z]+$/.test(i.objectName ?? "") && !/^cc-(output|input)$/.test(i.objectName) && i.visible)
@@ -196,18 +195,19 @@ ShellRoot {
         function extras(): string {
             return Config.options.controlCenter.extraModules.join(",");
         }
-        // the device's value, as the page's binding would give it
+        // the stand-in for the device: the row's own value, which the page binds to the backlight (none here); the write
+        // replaces that binding, so nothing headless can set it back
         function sliderDevice(value: real): void {
-            named("cc-brightness").value = value;
+            slider().row.value = value;
         }
         // a step the slider takes by itself, as a drag does, with no answer from the device
         function sliderStep(): void {
             slider().bar.increase();
         }
-        // "fill/text"
+        // "device:fill/text", the device as the row holds it
         function sliderRead(): string {
             const s = slider();
-            return `${Math.round(s.bar.value * 100)}%/${s.percent.text}`;
+            return `${Math.round(s.row.value * 100)}:${Math.round(s.bar.value * 100)}%/${s.percent.text}`;
         }
     }
 }
@@ -314,15 +314,14 @@ note more_after_edit "$(call probe more)"
 call probe click cc-more
 sleep 0.8
 note modules_after_more "$(call probe modules)"
+# the slider eases to a new device value (Behavior on value), so a reading waits up to 3 s for the one it wants
+settle() { local r; for _ in $(seq 1 15); do r="$(call probe sliderRead)"; [[ $r == "$1" ]] && break; sleep 0.2; done; echo "$r"; }
 call probe sliderDevice 0.3
-sleep 0.5
-agree="$(call probe sliderRead)"
+agree="$(settle "30:30%/30%")"
 call probe sliderStep
-sleep 0.5
-agree="$agree $(call probe sliderRead)"
+agree="$agree $(settle "30:40%/40%")"
 call probe sliderDevice 0.25
-sleep 0.5
-note sliders_agree "$agree $(call probe sliderRead)"
+note sliders_agree "$agree $(settle "25:25%/25%")"
 call controlCenter close
 
 cp "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" "$WORK/hyprland-run.log" 2> /dev/null
@@ -396,5 +395,6 @@ expect modules_after_edit "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd
 expect more_after_edit "open=false spare=3" "the module chosen in Edit is the third behind More"
 expect modules_after_more "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-extra-screenRecord,cc-more,cc-brightness,cc-volume" "a click on More shows it, after the fixed tiles"
 echo "ok   probe: Edit lists the optional modules, Space shows one, and it joins the tiles behind More"
-expect sliders_agree "30%/30% 40%/40% 25%/25%" "a slider's percent and its fill read one value: the device's, and a step the device has not answered yet"
-echo "ok   probe: a slider's percent says where its fill is, before and after the device answers"
+expect sliders_agree "30:30%/30% 30:40%/40% 25:25%/25%" \
+    "as device:fill/text, a slider's percent and its fill read one value: the device's, a step the device has not answered, the device's again"
+echo "ok   probe: a slider's percent says where its fill is, before and after the device answers ($(reading sliders_agree))"
