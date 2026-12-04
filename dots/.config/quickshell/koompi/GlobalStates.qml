@@ -11,7 +11,6 @@ Singleton {
     id: root
     property bool barOpen: true
     property bool cheatsheetOpen: false
-    property bool crosshairOpen: false
     property bool intelligenceOpen: false
     property bool islandOpen: false
     property bool launchpadOpen: false
@@ -21,7 +20,6 @@ Singleton {
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
-    property bool overlayOpen: false
     property bool overviewOpen: false
     property bool regionSelectorOpen: false
     property bool searchOpen: false

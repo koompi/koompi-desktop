@@ -205,8 +205,6 @@ hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, ignore_alpha = 0
 hl.layer_rule({ match = { namespace = "quickshell:intelligence" }, no_anim = true}) -- the shell fades and scales its card itself
 hl.layer_rule({ match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, animation = "fade"})
-hl.layer_rule({ match = { namespace = "quickshell:overlay" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "quickshell:overlay" }, ignore_alpha = 1})
 hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:osk" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:polkit" }, no_anim = true})

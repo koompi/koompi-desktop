@@ -468,11 +468,6 @@ Singleton {
 
             // extraModules: the optional tile types the right panel shows after its fixed tiles
             property JsonObject controlCenter: JsonObject { property list<string> extraModules: [] }
-            property JsonObject crosshair: JsonObject {
-                // Valorant crosshair format. Use https://www.vcrdb.net/builder
-                property string code: "0;P;d;1;0l;10;0o;2;1b;0"
-            }
-
             // the dock is gone; its pins are still the app pins Search and waffle's taskbar read (services/TaskbarApps.qml)
             property JsonObject dock: JsonObject {
                 property list<string> pinnedApps: [ // IDs of pinned entries
@@ -562,16 +557,6 @@ Singleton {
             property JsonObject osk: JsonObject {
                 property string layout: "English (US)"
                 property bool pinnedOnStartup: false
-            }
-
-            property JsonObject overlay: JsonObject {
-                property bool openingZoomAnimation: true
-                property bool darkenScreen: true
-                property real clickthroughOpacity: 0.8
-                property JsonObject floatingImage: JsonObject {
-                    property string imageSource: "https://media.tenor.com/H5U5bJzj3oAAAAAi/kukuru.gif"
-                    property real scale: 0.5
-                }
             }
 
             property JsonObject overview: JsonObject {

@@ -25,7 +25,6 @@ import qs.modules.koompi.sidebarRight
 import qs.modules.koompi.settings
 import qs.modules.koompi.snapPreview
 import qs.modules.koompi.tour
-import qs.modules.koompi.overlay
 import qs.modules.koompi.verticalBar
 import qs.modules.koompi.wallpaperSelector
 import qs.modules.koompi.scratchpadDismiss
@@ -43,7 +42,6 @@ Scope {
     PanelLoader { component: Launchpad {} }
     PanelLoader { component: Lock {} }
     PanelLoader { component: OnScreenKeyboard {} }
-    PanelLoader { component: Overlay {} }
     PanelLoader { component: Overview {} }
     PanelLoader { component: Polkit {} }
     PanelLoader { component: RegionSelector {} }

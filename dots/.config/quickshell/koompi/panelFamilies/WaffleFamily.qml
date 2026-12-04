@@ -22,7 +22,6 @@ import qs.modules.koompi.cheatsheet
 import qs.modules.koompi.tour
 import qs.modules.koompi.settings
 import qs.modules.koompi.onScreenKeyboard
-import qs.modules.koompi.overlay
 import qs.modules.koompi.screenTranslator
 import qs.modules.koompi.wallpaperSelector
 
@@ -44,7 +43,6 @@ Scope {
     PanelLoader { component: Cheatsheet {} }
     PanelLoader { component: SettingsWindow {} }
     PanelLoader { component: OnScreenKeyboard {} }
-    PanelLoader { component: Overlay {} }
     PanelLoader { component: ScreenTranslator {} }
     PanelLoader { component: WallpaperSelector {} }
     PanelLoader { component: Tour {} }

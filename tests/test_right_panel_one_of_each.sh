@@ -21,9 +21,8 @@ for gone in quickToggles QuickSliders.qml ChargeLimitRow.qml nightLight volumeMi
     [[ -e "$SR/$gone" ]] && fail "sidebarRight/$gone still exists"
 done
 [[ -e "$SHELL_ROOT/modules/koompi/bar/weather" ]] && fail "bar/weather still exists"
-for kept in VolumeDialogContent.qml VolumeMixerEntry.qml; do
-    [[ -f "$SHELL_ROOT/modules/koompi/overlay/volumeMixer/$kept" ]] || fail "overlay/volumeMixer/$kept is missing; the widget overlay's mixer draws it"
-done
+# the mixer's VolumeDialogContent and VolumeMixerEntry lived on only for the widget overlay, which is gone with them
+[[ -e "$SHELL_ROOT/modules/koompi/overlay" ]] && fail "modules/koompi/overlay still exists"
 dead='AndroidQuickPanel|ClassicQuickPanel|AbstractQuickPanel|QuickSliders|quickSliders|androidStyle|classicStyle|WifiDialog|BluetoothDialog|NightLightDialog|VolumeDialog\b|ChargeLimitRow|NotificationStatusButton|NotificationList\b|WeatherBar|WeatherPopup|WeatherCard|WindowDialogSeparator|WindowDialogSectionHeader|migrate_quick_toggles|quick-toggles-v1'
 hits="$(cd "$REPO_ROOT" && grep -rnE "$dead" dots sdata tests docs \
     | grep -vE 'modules[./]waffle[./]|docs/design/|docs/brainstorm/|tests/test_config_merge\.sh|tests/test_notification_center\.sh|tests/test_right_panel_one_of_each\.sh')"

@@ -8,7 +8,6 @@ IslandSection IslandSection.qml
 LockScreenSection LockScreenSection.qml
 NotificationsSection NotificationsSection.qml
 OsdSection OsdSection.qml
-OverlaySection OverlaySection.qml
 OverviewSection OverviewSection.qml
 RegionSelectorSection RegionSelectorSection.qml
 SidebarsSection SidebarsSection.qml

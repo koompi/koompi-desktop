@@ -9,7 +9,6 @@ ContentPage {
     IslandSection {}
     LockScreenSection {}
     NotificationsSection {}
-    OverlaySection {}
     RegionSelectorSection {}
     SidebarsSection {}
     OsdSection {}
