@@ -56,11 +56,11 @@ QtObject {
         readonly property color group: ColorUtils.transparentize(ink, 0.9)
         readonly property color separator: ColorUtils.transparentize(ink, 0.8)
         readonly property color worstCase: glass
-        readonly property color accent: scheme.legible(Appearance.colors.colPrimary, ink, glass)
+        readonly property color accent: scheme.graphic(scheme.legible(Appearance.colors.colPrimary, ink, glass), ink)
         readonly property color textOnAccent: scheme.legibleOn(accent, glass, ink)
         readonly property color accentHover: ColorUtils.mix(accent, ink, 0.9)
         readonly property color accentActive: ColorUtils.mix(accent, ink, 0.8)
-        readonly property color error: scheme.legible(Appearance.colors.colError, ink, glass)
+        readonly property color error: scheme.graphic(scheme.legible(Appearance.colors.colError, ink, glass), ink)
         readonly property color textOnError: scheme.legibleOn(error, glass, ink)
     }
     readonly property QtObject target: scheme.flipped ? scheme.other : scheme.theme
@@ -149,6 +149,23 @@ QtObject {
         for (let step = 0; step <= 20; step++) {
             const mixed = ColorUtils.mix(towards, c, step / 20);
             if (scheme.contrast(mixed, ground) >= 4.5)
+                return mixed;
+        }
+        return towards;
+    }
+    // the least further step toward ink at which a graphic keeps 3:1 on the faintest ground the other tone's
+    // glass may settle on: a grey where its inactive text is just 4.5:1, the least tint tintOver leaves;
+    // a colour that already does is kept as it is, since ColorUtils.mix rounds it to 8 bits
+    function graphic(c: color, towards: color): color {
+        const li = scheme.luminance(scheme.other.inactive);
+        const y = Math.max(0, Appearance.m3colors.darkmode ? (li + 0.05) * 4.5 - 0.05 : (li + 0.05) / 4.5 - 0.05);
+        const v = y <= 0.0031308 ? y * 12.92 : 1.055 * Math.pow(y, 1 / 2.4) - 0.055;
+        const ground = Qt.rgba(v, v, v, 1);
+        if (scheme.contrast(c, ground) >= 3)
+            return c;
+        for (let step = 1; step <= 20; step++) {
+            const mixed = ColorUtils.mix(towards, c, step / 20);
+            if (scheme.contrast(mixed, ground) >= 3)
                 return mixed;
         }
         return towards;

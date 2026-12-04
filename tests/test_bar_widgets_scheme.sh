@@ -141,13 +141,8 @@ ShellRoot {
         const r = probe.s.contrast(fg, bg);
         probe.verdict(r >= need, tag + ": " + what + " " + r.toFixed(2) + ":1 (" + need + ":1)");
     }
-    // the other tone's accent and error are legible on its opaque glass (BarScheme.legible), which in light
-    // mode leaves them under 3:1 on its faintest glass: BarScheme's to raise, reported, not asserted here
     function graphic(tag, what, c, bg) {
-        const r = probe.s.contrast(c, bg);
-        if (probe.flipped && !Appearance.m3colors.darkmode && r < 3)
-            return console.log("SHORT " + tag + ": " + what + " " + r.toFixed(2) + ":1 (3:1), BarScheme.other");
-        probe.verdict(r >= 3, tag + ": " + what + " " + r.toFixed(2) + ":1 (3:1)");
+        probe.measure(tag, what, c, bg, 3);
     }
 
     // per frame, from the frame go() runs in to span ms after it
@@ -458,7 +453,7 @@ env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
     timeout 120 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 400 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
-grep -E '^ DEBUG qml: (PASS|FAIL|SHORT|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
+grep -E '^ DEBUG qml: (PASS|FAIL|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
 if ! grep -q '^ DEBUG qml: PROBE DONE' <<< "$out" || grep -q '^ DEBUG qml: FAIL' <<< "$out"; then
     echo "--- probe output ---" >&2
     grep -vE "qmlscanner|GlobalShortcut|global_shortcuts|MESA|^\s*$" <<< "$out" | tail -30 >&2
