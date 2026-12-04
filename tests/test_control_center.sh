@@ -189,6 +189,20 @@ ShellRoot {
         function extras(): string {
             return Config.options.controlCenter.extraModules.join(",");
         }
+        // the fill and the percent, as "fill/text": the device's value, a step the device has not answered, the device again
+        function agree(): string {
+            const row = named("cc-brightness"), inner = [];
+            walk(row, inner, new Set());
+            const bar = inner.find(i => i.highlightColor !== undefined && typeof i.increase === "function");
+            const percent = inner.find(i => i.objectName === "percent");
+            const read = () => `${Math.round(bar.value * 100)}%/${percent.text}`;
+            row.value = 0.3;
+            const device = read();
+            bar.increase();
+            const unanswered = read();
+            row.value = 0.25;
+            return `${device} ${unanswered} ${read()}`;
+        }
     }
 }
 QML
@@ -294,6 +308,7 @@ note more_after_edit "$(call probe more)"
 call probe click cc-more
 sleep 0.8
 note modules_after_more "$(call probe modules)"
+note sliders_agree "$(call probe agree)"
 call controlCenter close
 
 cp "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" "$WORK/hyprland-run.log" 2> /dev/null
@@ -367,3 +382,5 @@ expect modules_after_edit "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd
 expect more_after_edit "open=false spare=3" "the module chosen in Edit is the third behind More"
 expect modules_after_more "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-extra-screenRecord,cc-more,cc-brightness,cc-volume" "a click on More shows it, after the fixed tiles"
 echo "ok   probe: Edit lists the optional modules, Space shows one, and it joins the tiles behind More"
+expect sliders_agree "30%/30% 40%/40% 25%/25%" "a slider's percent and its fill read one value: the device's, and a step the device has not answered yet"
+echo "ok   probe: a slider's percent says where its fill is, before and after the device answers"
