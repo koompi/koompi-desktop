@@ -1701,5 +1701,7 @@
   "%1%": "%1 %",
   "%1 min, then a %2 min break": "%1 Min., dann %2 Min. Pause",
   "Which apps are open?": "Welche Apps sind geöffnet?",
-  "+%1": "+%1"
+  "+%1": "+%1",
+  "Wallpaper": "Hintergrundbild",
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
 }

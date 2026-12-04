@@ -1701,5 +1701,7 @@
   "%1%": "%%1",
   "%1 min, then a %2 min break": "%1 dk, sonra %2 dk mola",
   "Which apps are open?": "Hangi uygulamalar açık?",
-  "+%1": "+%1"
+  "+%1": "+%1",
+  "Wallpaper": "Duvar kağıdı",
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
 }

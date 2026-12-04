@@ -1708,5 +1708,7 @@
   "%1%": "%1 %",
   "%1 min, then a %2 min break": "%1 хв, потім перерва %2 хв",
   "Which apps are open?": "Які програми відкрито?",
-  "+%1": "+%1"
+  "+%1": "+%1",
+  "Wallpaper": "Шпалери",
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
 }
