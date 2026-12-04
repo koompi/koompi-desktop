@@ -1707,5 +1707,6 @@
   "Recommended": "推奨",
   "%1%": "%1%",
   "%1 min, then a %2 min break": "%1 分、その後 %2 分休憩",
-  "Which apps are open?": "開いているアプリは?"
+  "Which apps are open?": "開いているアプリは?",
+  "+%1": "+%1"
 }

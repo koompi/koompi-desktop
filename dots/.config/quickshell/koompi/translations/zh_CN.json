@@ -1707,5 +1707,6 @@
   "Recommended": "推荐",
   "%1%": "%1%",
   "%1 min, then a %2 min break": "%1 分钟，然后休息 %2 分钟",
-  "Which apps are open?": "打开了哪些应用?"
+  "Which apps are open?": "打开了哪些应用?",
+  "+%1": "+%1"
 }

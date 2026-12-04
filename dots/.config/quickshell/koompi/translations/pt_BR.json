@@ -1700,5 +1700,6 @@
   "Recommended": "Recomendado",
   "%1%": "%1%",
   "%1 min, then a %2 min break": "%1 min, depois %2 min de pausa",
-  "Which apps are open?": "Quais apps estão abertos?"
+  "Which apps are open?": "Quais apps estão abertos?",
+  "+%1": "+%1"
 }

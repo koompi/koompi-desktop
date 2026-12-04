@@ -1700,5 +1700,6 @@
   "Recommended": "Disarankan",
   "%1%": "%1%",
   "%1 min, then a %2 min break": "%1 mnt, lalu istirahat %2 mnt",
-  "Which apps are open?": "Aplikasi apa yang terbuka?"
+  "Which apps are open?": "Aplikasi apa yang terbuka?",
+  "+%1": "+%1"
 }
