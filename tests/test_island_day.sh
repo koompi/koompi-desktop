@@ -3,8 +3,9 @@
 # real Island and two bar pomodoro chips in Hyprland nested in a headless KWin, on a private bus and its own runtime
 # dir, with a seeded to-do file, a calendar served from a file:// link, weather off and a battery from a stand-in
 # koompi-shelld. Keys are real, through wtype. It reads back: the to-do rows in order, a tick marking the task done
-# and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, the weather
-# tile's off state, island.widgets choosing the tiles and passing over an unknown name, the event days dotted, Space
+# and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, weather that is
+# off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
+# passing over an unknown name, the event days dotted, Space
 # starting the pomodoro on the Timer page, and a phase end raising one peek and the notification. curl is shimmed:
 # a file:// link goes through, anything else is logged and refused, and the log must stay empty.
 set -uo pipefail
@@ -171,7 +172,13 @@ ShellRoot {
             return ["weather", "week", "focus", "battery", "moon"].map(n => probe.named(`day-tile-${n}`)[0]).filter(t => t).sort((a, b) => a.mapToItem(null, 0, 0).y - b.mapToItem(null, 0, 0).y).map(t => t.objectName.slice(9)).join(",");
         }
         function widgets(names: string): string { Config.options.island.widgets = names.split(","); return Array.from(Config.options.island.widgets).join(","); }
-        function weather(): string { return `${probe.named("day-weather-off").length} ${probe.named("day-weather-on").length}`; }
+        // the chooser's weather row, shown or not: whether it can be picked and what it says picking it sends
+        function offer(): string {
+            const out = [];
+            walk(island.window?.contentItem, out);
+            const row = out.find(i => i.objectName === "day-choose-weather");
+            return row ? `${row.enabled} ${row.note}` : "none";
+        }
         function dots(): int { return probe.named("day-calendar-dot").length; }
         function calendar(): string { return `${GoogleCalendar.connected} ${GoogleCalendar.events.length} ${GoogleCalendar.error || "ok"}`; }
         function running(): string { return String(TimerService.pomodoroRunning); }
@@ -207,14 +214,17 @@ check "and it stays, checked and struck through" "$(call probe row 0)" "Pay the 
 wtype -k Shift_R; wtype "Buy rice"; sleep 0.5; keys -k Return
 check "Enter adds the typed task" "$(call probe todo | awk -F'|' '{ print $NF }')" "Buy rice:false"
 check "and it shows in the list" "$(call probe rows | awk -F'|' '{ print $NF }')" "Buy rice"
-check "weather is off: the tile says so and offers to turn it on" "$(call probe tiles) $(call probe weather)" "weather,week 1 1"
+check "weather is off: the key's weather is passed over" "$(call probe tiles)" "week,focus"
+check "and the tile chooser offers to turn it on, saying what it sends" "$(call probe offer)" "true Sends your location to wttr.in"
 check "the calendar was read from its file" "$(call probe calendar)" "true 2 ok"
 check "today and the day with the second event are dotted" "$(call probe dots)" 2
 
 check "island.widgets takes the names" "$(call probe widgets moon,battery)" "moon,battery"; sleep 0.5
 check "island.widgets picks the tiles" "$(call probe tiles)" "moon,battery"
 check "and an unknown one" "$(call probe widgets nope,moon)" "nope,moon"; sleep 0.5
-check "an unknown name is passed over" "$(call probe tiles)" "moon,weather"
+check "an unknown name is passed over" "$(call probe tiles)" "moon,week"
+check "weather put in the key while off" "$(call probe widgets weather,moon)" "weather,moon"; sleep 0.5
+check "is passed over like an unknown name" "$(call probe tiles)" "moon,week"
 
 call island close; sleep 0.5
 call island pageWith day calendar; sleep 1

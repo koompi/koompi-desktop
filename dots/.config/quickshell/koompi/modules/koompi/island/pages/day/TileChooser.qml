@@ -6,7 +6,7 @@ import qs.modules.common.widgets
 import Quickshell
 import qs.modules.koompi.island
 
-// picking a tile drops the older of the two showing
+// picking a tile drops the older of the two showing; a tile that is off says what picking it turns on and sends
 ColumnLayout {
     id: root
 
@@ -16,6 +16,7 @@ ColumnLayout {
     required property var icons
     required property var shown
     required property var usable
+    property var offer: name => ""
 
     signal chosen(string name)
 
@@ -29,11 +30,14 @@ ColumnLayout {
             required property string modelData
             readonly property bool picked: root.shown.includes(row.modelData)
             readonly property bool can: root.usable(row.modelData)
+            readonly property string note: root.offer(row.modelData)
+            // a plain flag, not the item's enabled: that one flips as the row is torn down, while root is gone
+            readonly property bool open: row.can || row.note.length > 0
 
             objectName: `day-choose-${row.modelData}`
             Layout.fillWidth: true
             implicitHeight: line.implicitHeight + 2 * Appearance.spacing.small
-            enabled: row.can
+            enabled: row.open
             buttonRadius: Appearance.rounding.small
             colBackground: row.picked ? root.scheme.target.element : "transparent"
             colBackgroundHover: root.scheme.target.elementActive
@@ -48,14 +52,35 @@ ColumnLayout {
                     Layout.leftMargin: Appearance.spacing.small
                     text: root.icons[row.modelData]
                     iconSize: Appearance.font.pixelSize.normal
-                    color: row.can ? root.scheme.fg : root.scheme.subtext
+                    color: row.open ? root.scheme.fg : root.scheme.subtext
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: row.open ? root.scheme.fg : root.scheme.subtext
+                        text: row.open ? root.titles[row.modelData] : Translation.tr("%1 (none on this computer)").arg(root.titles[row.modelData])
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: row.note.length > 0
+                        elide: Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.smallest
+                        color: root.scheme.subtext
+                        text: row.note
+                    }
                 }
                 StyledText {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
+                    objectName: "day-choose-turn-on"
+                    Layout.rightMargin: Appearance.spacing.small
+                    visible: row.note.length > 0
                     font.pixelSize: Appearance.font.pixelSize.small
-                    color: row.can ? root.scheme.fg : root.scheme.subtext
-                    text: row.can ? root.titles[row.modelData] : Translation.tr("%1 (none on this computer)").arg(root.titles[row.modelData])
+                    color: root.scheme.fg
+                    text: Translation.tr("Turn on")
                 }
                 MaterialSymbol {
                     Layout.rightMargin: Appearance.spacing.small

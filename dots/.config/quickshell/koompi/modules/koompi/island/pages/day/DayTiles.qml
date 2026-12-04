@@ -32,7 +32,7 @@ ColumnLayout {
             "battery": batteryTile,
             "moon": moonTile
         })
-    // the key's known names in order, then the defaults, until there are two; an unknown name is passed over
+    // the key's known names in order, then the defaults, until there are two; a name that cannot show is passed over
     readonly property var shown: {
         const out = [];
         const add = name => {
@@ -45,11 +45,21 @@ ColumnLayout {
     }
     property bool editing: false
 
+    // weather that is off is skipped like a missing battery: a tile that only says it is off wastes the column
     function usable(name: string): bool {
-        return root.kinds.includes(name) && (name !== "battery" || Battery.available);
+        return root.kinds.includes(name) && (name !== "battery" || Battery.available) && (name !== "weather" || Config.options.bar.weather.enable);
+    }
+
+    // what choosing a tile that is off turns on, said before the choice; empty when there is nothing to turn on
+    function offer(name: string): string {
+        if (name !== "weather" || Config.options.bar.weather.enable)
+            return "";
+        return Config.options.bar.weather.enableGPS ? Translation.tr("Sends your location to wttr.in") : Translation.tr("Sends your city to wttr.in");
     }
 
     function choose(name: string): void {
+        if (root.offer(name).length > 0)
+            Config.options.bar.weather.enable = true;
         if (root.shown.includes(name) || !root.usable(name))
             return;
         Config.options.island.widgets = [root.shown[root.shown.length - 1], name];
@@ -98,6 +108,7 @@ ColumnLayout {
         icons: root.icons
         shown: root.shown
         usable: name => root.usable(name)
+        offer: name => root.offer(name)
         onChosen: name => root.choose(name)
     }
 

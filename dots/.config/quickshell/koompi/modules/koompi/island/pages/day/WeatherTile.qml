@@ -6,7 +6,8 @@ import qs.modules.common.widgets
 import Quickshell
 import qs.modules.koompi.island
 
-// the Weather service is only named inside the loader: naming it anywhere else would start its fetch
+// the Weather service is only named inside the loader: naming it anywhere else would start its fetch. The tile shows
+// only while weather is on (DayTiles); the tile chooser is where it is turned on
 DayTile {
     id: root
 
@@ -15,7 +16,7 @@ DayTile {
 
     objectName: "day-tile-weather"
     icon: "partly_cloudy_day"
-    label: root.on ? (now.item?.place ?? "") : Translation.tr("Weather")
+    label: now.item?.place ?? Translation.tr("Weather")
 
     Loader {
         id: now
@@ -47,33 +48,6 @@ DayTile {
                 color: root.scheme.subtext
                 text: Weather.data.high ? Translation.tr("High %1, low %2").arg(Weather.data.high).arg(Weather.data.low) : ""
             }
-        }
-    }
-
-    ColumnLayout {
-        objectName: "day-weather-off"
-        Layout.fillWidth: true
-        visible: !root.on
-        spacing: Appearance.spacing.small
-
-        StyledText {
-            Layout.fillWidth: true
-            elide: Text.ElideRight
-            font.pixelSize: Appearance.font.pixelSize.small
-            color: root.scheme.fg
-            text: Translation.tr("Weather is off")
-        }
-        IslandPill {
-            objectName: "day-weather-on"
-            label: Translation.tr("Turn on")
-            onClicked: Config.options.bar.weather.enable = true
-        }
-        StyledText {
-            Layout.fillWidth: true
-            elide: Text.ElideRight
-            font.pixelSize: Appearance.font.pixelSize.smallest
-            color: root.scheme.subtext
-            text: Config.options.bar.weather.enableGPS ? Translation.tr("Sends your location to wttr.in") : Translation.tr("Sends your city to wttr.in")
         }
     }
 }
