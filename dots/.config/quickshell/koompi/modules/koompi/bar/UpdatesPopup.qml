@@ -21,7 +21,7 @@ StyledPopup {
 
     ColumnLayout {
         anchors.centerIn: parent
-        spacing: 4
+        spacing: Appearance.spacing.small
 
         StyledPopupHeaderRow {
             icon: "system_update"
@@ -29,7 +29,7 @@ StyledPopup {
         }
 
         StyledText {
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.scheme.fg
             text: Updates.count === 1
                 ? Translation.tr("1 package can be updated")
                 : Translation.tr("%1 packages can be updated").arg(Updates.count)
@@ -37,14 +37,14 @@ StyledPopup {
 
         StyledText {
             visible: Updates.lastChecked !== null
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             font.pixelSize: Appearance.font.pixelSize.small
             text: Updates.lastChecked === null ? "" : Translation.tr("Last checked %1").arg(Qt.locale().toString(Updates.lastChecked, Config.options.time.format))
         }
 
         RowLayout {
-            Layout.topMargin: 6
-            spacing: 6
+            Layout.topMargin: Appearance.spacing.small
+            spacing: Appearance.spacing.small
 
             DialogButton {
                 objectName: "updateNow"

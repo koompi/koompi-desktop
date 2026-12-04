@@ -69,12 +69,13 @@ MouseArea {
     }
 
     Bar.StyledPopup {
+        id: mediaPopup
         hoverTarget: root
         active: GlobalStates.islandOpen ? false : root.containsMouse
 
-        Column {
+        ColumnLayout {
             anchors.centerIn: parent
-            spacing: 4
+            spacing: Appearance.spacing.small
 
             Bar.StyledPopupHeaderRow {
                 icon: "music_note"
@@ -82,8 +83,13 @@ MouseArea {
             }
 
             StyledText {
-                color: Appearance.colors.colOnSurfaceVariant
-                text: `${cleanedTitle}${activePlayer?.trackArtist ? '\n' + activePlayer.trackArtist : ''}`
+                color: mediaPopup.scheme.fg
+                text: root.cleanedTitle
+            }
+            StyledText {
+                visible: text !== ""
+                color: mediaPopup.scheme.subtext
+                text: root.activePlayer?.trackArtist ?? ""
             }
         }
     }

@@ -7,13 +7,11 @@ import QtQuick.Layouts
 StyledPopup {
     id: root
     keyIndex: 2 // Super+Ctrl+2; the order is listed in Bar.qml
-    
-    ColumnLayout {
-        id: columnLayout
-        anchors.centerIn: parent
-        spacing: 4
 
-        // Header
+    ColumnLayout {
+        anchors.centerIn: parent
+        spacing: Appearance.spacing.small
+
         StyledPopupHeaderRow {
             icon: "battery_android_full"
             label: Translation.tr("Battery")

@@ -1,13 +1,15 @@
 import QtQuick
-import QtQuick.Layouts
+import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
+// StyledPopup puts the bar's scheme on its window
 Row {
     id: root
     required property var icon
     required property var label
-    spacing: 5
+    readonly property BarScheme scheme: root.QsWindow.window?.barScheme ?? null
+    spacing: Appearance.spacing.small
 
     MaterialSymbol {
         anchors.verticalCenter: parent.verticalCenter
@@ -15,7 +17,7 @@ Row {
         font.weight: Font.DemiBold
         text: root.icon
         iconSize: Appearance.font.pixelSize.large
-        color: Appearance.colors.colOnSurfaceVariant
+        color: root.scheme?.fg ?? "transparent"
     }
 
     StyledText {
@@ -25,6 +27,6 @@ Row {
             weight: Font.DemiBold
             pixelSize: Appearance.font.pixelSize.normal
         }
-        color: Appearance.colors.colOnSurfaceVariant
+        color: root.scheme?.fg ?? "transparent"
     }
 }

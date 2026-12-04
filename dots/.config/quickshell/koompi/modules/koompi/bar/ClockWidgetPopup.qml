@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
@@ -8,57 +10,65 @@ StyledPopup {
     id: root
     keyIndex: 3 // Super+Ctrl+3; the order is listed in Bar.qml
     property string formattedDate: Qt.locale().toString(DateTime.clock.date, "dddd, MMMM dd, yyyy")
-    property string formattedTime: DateTime.time
-    property string todosSection: getUpcomingTodos()
-
-    function getUpcomingTodos() {
-        const unfinishedTodos = Todo.list.filter(function (item) {
-            return !item.done;
-        });
-        if (unfinishedTodos.length === 0) {
-            return Translation.tr("No pending tasks");
-        }
-
-        // Limit to first 5 todos to keep popup manageable
-        const limitedTodos = unfinishedTodos.slice(0, 5);
-        let todoText = limitedTodos.map(function (item, index) {
-            return `  ${index + 1}. ${item.content}`;
-        }).join('\n');
-
-        if (unfinishedTodos.length > 5) {
-            todoText += `\n  ${Translation.tr("... and %1 more").arg(unfinishedTodos.length - 5)}`;
-        }
-
-        return todoText;
-    }
+    readonly property var pending: Todo.list.filter(item => !item.done)
+    // five keep the card a glance; the rest are counted
+    readonly property int listed: 5
+    // a task's line starts under the label's text, past the row's glyph
+    readonly property real indent: Appearance.font.pixelSize.large + Appearance.spacing.small
 
     ColumnLayout {
-        id: columnLayout
         anchors.centerIn: parent
-        spacing: 4
+        spacing: Appearance.spacing.small
 
         StyledPopupHeaderRow {
             icon: "calendar_month"
             label: root.formattedDate
         }
 
-        // Tasks
-        Column {
-            spacing: 0
-            Layout.fillWidth: true
+        StyledPopupValueRow {
+            icon: "checklist"
+            label: Translation.tr("To Do:")
+            value: ""
+        }
 
-            StyledPopupValueRow {
-                icon: "checklist"
-                label: Translation.tr("To Do:")
-                value: ""
-            }
+        StyledText {
+            Layout.leftMargin: root.indent
+            visible: root.pending.length === 0
+            color: root.scheme.subtext
+            text: Translation.tr("No pending tasks")
+        }
 
-            StyledText {
-                horizontalAlignment: Text.AlignLeft
-                wrapMode: Text.Wrap
-                color: Appearance.colors.colOnSurfaceVariant
-                text: root.todosSection
+        Repeater {
+            model: root.pending.slice(0, root.listed)
+            delegate: RowLayout {
+                id: task
+                required property var modelData
+                required property int index
+                Layout.leftMargin: root.indent
+                // past two OSD widths a task wraps, as the island's peek elides past them
+                Layout.maximumWidth: Appearance.sizes.osdWidth * 2
+                spacing: Appearance.spacing.small
+
+                StyledText {
+                    Layout.alignment: Qt.AlignTop
+                    color: root.scheme.subtext
+                    font.features: ({ "tnum": 1 })
+                    text: `${task.index + 1}.`
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: root.scheme.fg
+                    text: task.modelData.content
+                }
             }
+        }
+
+        StyledText {
+            Layout.leftMargin: root.indent
+            visible: root.pending.length > root.listed
+            color: root.scheme.subtext
+            text: Translation.tr("... and %1 more").arg(root.pending.length - root.listed)
         }
     }
 }

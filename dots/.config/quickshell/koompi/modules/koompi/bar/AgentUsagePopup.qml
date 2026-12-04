@@ -55,9 +55,8 @@ StyledPopup {
     }
 
     ColumnLayout {
-        id: columnLayout
         anchors.centerIn: parent
-        spacing: 10
+        spacing: Appearance.spacing.large
 
         Repeater {
             model: root.sectionKeys
@@ -69,7 +68,8 @@ StyledPopup {
                     icon: "smart_toy",
                     label: modelData
                 }
-                spacing: 4
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
 
                 StyledPopupHeaderRow {
                     icon: section.meta.icon

@@ -159,7 +159,7 @@ ShellRoot {
 
     // A window's contentItem is Quickshell's proxy and cannot be grabbed, so
     // grab a child: the bar's first child is the hover region that fills it,
-    // the popup's last child is its background (the first is the shadow).
+    // the popup's last child is its card.
     function grab(win, name, last, next) {
         const children = win?.contentItem?.children ?? [];
         const item = children.length ? children[last ? children.length - 1 : 0] : null;
