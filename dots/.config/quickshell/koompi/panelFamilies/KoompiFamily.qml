@@ -7,7 +7,6 @@ import qs.services
 import qs.modules.koompi.background
 import qs.modules.koompi.bar
 import qs.modules.koompi.cheatsheet
-import qs.modules.koompi.dock
 import qs.modules.koompi.intelligence
 import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
@@ -35,7 +34,6 @@ Scope {
     PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
     PanelLoader { component: Background {} }
     PanelLoader { component: Cheatsheet {} }
-    PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
     PanelLoader { component: Intelligence {} }
     PanelLoader { component: Island {} }
     PanelLoader { component: AiControl {} }

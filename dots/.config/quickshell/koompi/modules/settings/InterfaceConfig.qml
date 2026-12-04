@@ -6,7 +6,6 @@ ContentPage {
     forceWidth: true
 
     CheatSheetSection {}
-    DockSection {}
     IslandSection {}
     LockScreenSection {}
     NotificationsSection {}

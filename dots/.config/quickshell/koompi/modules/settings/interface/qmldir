@@ -3,7 +3,6 @@
 # qmldir for this directory the way it does for directories reached from shell.qml.
 module qs.modules.settings.interface
 CheatSheetSection CheatSheetSection.qml
-DockSection DockSection.qml
 FontsSection FontsSection.qml
 IslandSection IslandSection.qml
 LockScreenSection LockScreenSection.qml

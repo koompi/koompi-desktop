@@ -13,7 +13,6 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 SITES=(
     modules/koompi/launchpad/LaunchpadItem.qml
     modules/koompi/overview/SearchItem.qml
-    modules/koompi/dock/DockAppButton.qml
     modules/koompi/overview/OverviewWindow.qml
     modules/koompi/bar/Workspaces.qml
     modules/koompi/bar/ActiveWindow.qml

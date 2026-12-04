@@ -59,7 +59,7 @@ function same(what, got, want) {
 check("the middle of the screen snapped", at(960, 600) === null);
 check("just inside the left edge snapped", at(25, 600) === null);
 check("just inside the right edge snapped", at(W - 26, 600) === null);
-check("the bottom edge snapped, over the dock", at(960, H - 1) === null);
+check("the bottom edge snapped", at(960, H - 1) === null);
 check("the bottom-left corner without a side snapped", at(960, H - 1) === null);
 
 same("left edge", at(0, 600), { x: UX, y: UY, width: HALF_W, height: UH });

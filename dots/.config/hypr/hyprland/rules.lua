@@ -197,7 +197,6 @@ hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
 hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom"})
-hl.layer_rule({ match = { namespace = "quickshell:dock" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%"})
 hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, no_anim = true})
 -- The grid animates itself in; the scrim is what needs blurring behind it, and

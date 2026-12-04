@@ -141,8 +141,8 @@ else
 fi
 
 # 8. the shell's launch paths use it: no DesktopEntry.execute() left at the
-#    Search, Launchpad, dock and waffle call sites, and every App: bind goes through app()
-for qml in services/LauncherSearch.qml modules/koompi/launchpad/LaunchpadContent.qml modules/koompi/dock/DockAppButton.qml; do
+#    Search, Launchpad and waffle call sites, and every App: bind goes through app()
+for qml in services/LauncherSearch.qml modules/koompi/launchpad/LaunchpadContent.qml; do
     file="$SHELL_ROOT/$qml"
     if grep -nE '(entry|desktopEntry|action)\??\.execute\(\)' "$file"; then
         fail "$qml still calls DesktopEntry.execute(), which cannot reach app.slice"
@@ -154,7 +154,6 @@ offenders="$(grep -rnE '\.execute\(' --include='*.qml' "$SHELL_ROOT/modules/waff
 $offenders"
 grep -q 'koompi-launch' "$SHELL_ROOT/services/LauncherSearch.qml" || fail "LauncherSearch.qml no longer launches through koompi-launch"
 grep -q 'LauncherSearch.launch(' "$SHELL_ROOT/modules/koompi/launchpad/LaunchpadContent.qml" || fail "LaunchpadContent.qml does not use LauncherSearch.launch"
-grep -q 'LauncherSearch.launch(' "$SHELL_ROOT/modules/koompi/dock/DockAppButton.qml" || fail "DockAppButton.qml does not use LauncherSearch.launch"
 
 grep -q 'exec_cmd("koompi-launch --id "' "$KEYBINDS" || fail "keybinds.lua: app() no longer wraps koompi-launch"
 while IFS= read -r line; do

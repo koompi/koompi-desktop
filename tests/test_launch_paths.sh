@@ -98,7 +98,6 @@ cat > "$WORK/shell/launch_probe.qml" <<'QML'
 //@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 import qs.services
 import qs.modules.common
-import qs.modules.koompi.dock
 import qs.modules.waffle.bar.tasks
 import qs.modules.waffle.startMenu
 import qs.modules.waffle.startMenu.searchPage
@@ -126,7 +125,6 @@ ShellRoot {
     Component { id: categoryComp; AggregatedAppCategoryModel {} }
     Component { id: folderComp; AppCategoryGrid {} }
     Component { id: taskComp; TaskAppButton {} }
-    Component { id: dockComp; DockAppButton {} }
     Component { id: contextComp; StartMenuContext {} }
     Component { id: resultsComp; SearchResults {} }
 
@@ -217,9 +215,6 @@ ShellRoot {
     function classlessEntries() {
         const idOf = (component, props) => component.createObject(host.contentItem, props).desktopEntry?.id ?? null;
         const toplevel = appId => ({ appId: appId, toplevels: [] });
-        const dock = appId => ({ appToplevel: toplevel(appId), appListRoot: ({}) });
-        probe.check("dock: a window with no class has no entry", idOf(dockComp, dock("")), null);
-        probe.check("dock: the X11 class of Dolphin still finds its entry", idOf(dockComp, dock("dolphin")), "org.kde.dolphin");
         probe.check("taskbar: a window with no class has no entry", idOf(taskComp, { appEntry: toplevel("") }), null);
         probe.check("taskbar: the Wayland class of Dolphin still finds its entry", idOf(taskComp, { appEntry: toplevel("org.kde.dolphin") }), "org.kde.dolphin");
     }

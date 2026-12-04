@@ -72,8 +72,7 @@ Scope {
         const nearBottom = localY >= height - 1 - root.edgeThreshold;
 
         // A side takes a half and a corner a quarter. The top edge on its own
-        // takes the lot; the bottom edge on its own takes nothing, because that
-        // is where the dock lives.
+        // takes the lot; the bottom edge on its own takes nothing.
         const side = nearLeft !== nearRight;
         if (!side && !(nearTop && !nearBottom))
             return null;

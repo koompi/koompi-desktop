@@ -28,9 +28,6 @@ On the right are the clock, sound, network, battery, and anything asking for you
 You do not click along a taskbar to change programs.
 You tap Super and type the name, or press `Super+Tab` and see every window at once.
 
-A dock exists and it ships switched off.
-Settings has the switch if you want one back.
-
 ## Windows arrange themselves
 
 Nothing overlaps by default.

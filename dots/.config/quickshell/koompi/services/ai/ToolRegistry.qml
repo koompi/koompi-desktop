@@ -65,8 +65,8 @@ QtObject {
             "priority": 40,
             "risk": "reads-system",
             "approval": "never",
-            "hints": "bar dock panel top bottom position move borderless border theme dark light wallpaper font clock transparent setting settings config change enable disable turn hide",
-            "description": "Read the desktop shell's settings (bar, dock, appearance, ...). Without a section it lists the sections and their keys",
+            "hints": "bar panel top bottom position move borderless border theme dark light wallpaper font clock transparent setting settings config change enable disable turn hide",
+            "description": "Read the desktop shell's settings (bar, appearance, ...). Without a section it lists the sections and their keys",
             "parameters": { "type": "object", "properties": { "section": { "type": "string", "description": "A section or dotted path, e.g. `bar` or `bar.autoHide`" } } },
             "formats": ["gemini", "openai", "mistral"],
             "enabled": true
@@ -76,7 +76,7 @@ QtObject {
             "priority": 30,
             "risk": "writes-system",
             "approval": "never",
-            "hints": "bar dock panel top bottom position move borderless border theme dark light wallpaper font clock transparent setting settings config change enable disable turn hide",
+            "hints": "bar panel top bottom position move borderless border theme dark light wallpaper font clock transparent setting settings config change enable disable turn hide",
             "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
             "parameters": {
                 "type": "object",
