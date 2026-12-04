@@ -1693,5 +1693,10 @@
   "the browser": "le navigateur",
   "the desktop": "le bureau",
   "%1 more": "%1 de plus",
-  "No output": "Aucune sortie"
+  "No output": "Aucune sortie",
+  "Scale": "Échelle",
+  "Keep this scale?": "Conserver cette échelle ?",
+  "Looks like %1": "Équivaut à %1",
+  "Recommended": "Recommandé",
+  "%1%": "%1 %"
 }

@@ -1700,5 +1700,10 @@
   "the browser": "浏览器",
   "the desktop": "桌面",
   "%1 more": "还有 %1 个",
-  "No output": "无输出"
+  "No output": "无输出",
+  "Scale": "缩放",
+  "Keep this scale?": "保留此缩放？",
+  "Looks like %1": "看起来像 %1",
+  "Recommended": "推荐",
+  "%1%": "%1%"
 }

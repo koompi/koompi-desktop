@@ -1700,5 +1700,10 @@
   "the browser": "הדפדפן",
   "the desktop": "שולחן העבודה",
   "%1 more": "עוד %1",
-  "No output": "אין פלט"
+  "No output": "אין פלט",
+  "Scale": "קנה מידה",
+  "Keep this scale?": "לשמור את קנה המידה הזה?",
+  "Looks like %1": "נראה כמו %1",
+  "Recommended": "מומלץ",
+  "%1%": "%1%"
 }

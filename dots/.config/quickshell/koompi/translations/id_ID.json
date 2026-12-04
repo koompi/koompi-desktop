@@ -1693,5 +1693,10 @@
   "the browser": "browser",
   "the desktop": "desktop",
   "%1 more": "%1 lainnya",
-  "No output": "Tidak ada output"
+  "No output": "Tidak ada output",
+  "Scale": "Skala",
+  "Keep this scale?": "Pertahankan skala ini?",
+  "Looks like %1": "Tampak seperti %1",
+  "Recommended": "Disarankan",
+  "%1%": "%1%"
 }

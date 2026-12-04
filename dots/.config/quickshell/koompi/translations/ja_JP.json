@@ -1700,5 +1700,10 @@
   "the browser": "ブラウザー",
   "the desktop": "デスクトップ",
   "%1 more": "他 %1 個",
-  "No output": "出力なし"
+  "No output": "出力なし",
+  "Scale": "拡大率",
+  "Keep this scale?": "この拡大率を維持しますか？",
+  "Looks like %1": "%1 相当",
+  "Recommended": "推奨",
+  "%1%": "%1%"
 }

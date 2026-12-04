@@ -1693,5 +1693,10 @@
   "the browser": "the browser",
   "the desktop": "the desktop",
   "%1 more": "%1 more",
-  "No output": "No output"
+  "No output": "No output",
+  "Scale": "Scale",
+  "Keep this scale?": "Keep this scale?",
+  "Looks like %1": "Looks like %1",
+  "Recommended": "Recommended",
+  "%1%": "%1%"
 }

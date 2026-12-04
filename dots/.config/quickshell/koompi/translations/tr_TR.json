@@ -1693,5 +1693,10 @@
   "the browser": "tarayıcı",
   "the desktop": "masaüstü",
   "%1 more": "%1 daha",
-  "No output": "Çıkış yok"
+  "No output": "Çıkış yok",
+  "Scale": "Ölçek",
+  "Keep this scale?": "Bu ölçek korunsun mu?",
+  "Looks like %1": "%1 gibi görünür",
+  "Recommended": "Önerilen",
+  "%1%": "%%1"
 }
