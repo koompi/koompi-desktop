@@ -48,8 +48,10 @@ A System group follows, collapsed: the senders in `notifications.systemApps` (KO
 It holds no cards: the events, the weather, the to-do list and the timer are the island's Day and Timer pages (`Super+Alt+C`, `D` and `T`), and `sidebarRight drawer calendar`, `todo` or `timer` opens nothing and answers with the island call that does.
 The quick settings head the same panel; see "The quick settings" below.
 
-**Island** hangs under the bar's centre (`modules/koompi/island/`), one window on the focused screen.
-At rest it is two chips beside the workspaces, what is playing on the left and a running pomodoro on the right, and no window.
+**Island** hangs under the bar's centre (`modules/koompi/island/`), on the focused screen.
+Its mark, the lower half of the KOOMPI star in the bar's text colour, sits in the bar against the screen's top edge, in a window of its own that keeps to no zone (`island/IslandTabWindow.qml`, layer `quickshell:islandTab`), and nothing the island does moves it.
+A click on the mark toggles the island, a rest shows its chord as a tip under the bar, and `island.tab` off hides it.
+At rest it is the mark and two chips beside the workspaces, what is playing on the left and a running pomodoro on the right; the island's own window shows only while it is open or peeking.
 A peek is a pill under the bar: one icon, one line and an optional bar, no keyboard and no pointer input, gone after `osd.timeout` or its own duration, and never over an open island.
 The peek is the on-screen display: volume and mute, brightness, night-light gamma, the volume protection warning, a keyboard layout switch and `koompi osd` lines draw in it (`island/peek/PeekHost.qml`).
 Open, it shows one page and under it the page row: each page's own glyph, the current one on a plate, one per page that has something to show; a click on a glyph switches to that page.
@@ -59,7 +61,8 @@ Resting the pointer on a chip for 250 ms opens its page without the keyboard (`i
 `Super+M`, IPC, a click on the media chip or a click inside a hover-open island holds it open with the keyboard, until `Escape`, `Super+M` again or a click outside.
 `Super+M` opens it on Now Playing while something plays, else on the first other page.
 Opening it times out the notification on screen, as opening the right panel does, and does not close the right panel; one that arrives while it is open waits and peeks when it closes.
-Attached, it joins the bar with a fillet each side; with a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge.
+Attached, it is the bar's own surface grown down, a fillet each side: its fill is the bar's `barSurface` every frame, never a tint of the band under it, so there is no line where the two meet.
+With a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge, and there is no mark.
 It is not built while the screen is locked.
 With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
 IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
@@ -95,7 +98,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
-| Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
+| Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the mark in the bar's top centre toggles it; the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
 | Update badge | none | its own glyph, no count, left of the status cluster (layout, Wi-Fi, battery) while updates are pending; click opens the updates popup (count, last check, Update now, Check again), click again or outside closes it, middle-click rechecks | none | none | no |
 
 The update badge is deliberately not part of any panel button: it used to sit inside the one that opened the right sidebar, and a click aimed at the panel could start a system upgrade.
