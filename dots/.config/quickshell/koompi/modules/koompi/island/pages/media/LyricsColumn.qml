@@ -21,7 +21,6 @@ ColumnLayout {
     LyricsLines {
         id: synced
         Layout.fillWidth: true
-        Layout.fillHeight: true
         visible: Lyrics.synced
         lines: Lyrics.lines
         index: Lyrics.index
@@ -37,13 +36,19 @@ ColumnLayout {
         lines: Lyrics.lines
     }
 
+    // timed lines keep their own height and the source line takes what is left, its words at the top, so they sit
+    // one step under the lines and not at the column's foot; the words fill too, or the row could grow no taller
+    // than them and the layout would hand the rest out between the lines and the row
     RowLayout {
         Layout.fillWidth: true
+        Layout.fillHeight: Lyrics.synced
         spacing: Appearance.spacing.small
 
         StyledText {
             objectName: "lyrics-source"
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            verticalAlignment: Text.AlignTop
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext
@@ -51,6 +56,7 @@ ColumnLayout {
         }
         StyledText {
             objectName: "lyrics-untimed"
+            Layout.alignment: Qt.AlignTop
             visible: !Lyrics.synced
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext

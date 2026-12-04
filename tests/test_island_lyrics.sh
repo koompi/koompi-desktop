@@ -4,7 +4,8 @@
 # dir, beside fixture MPRIS players (python3 gi). koompi-shelld is a stand-in that replays the `lyrics` state the test
 # writes, logs every command it is sent, answers `unavailable` on cue and exits on cue; nothing here is the real daemon
 # and nothing can fetch. It reads back: no subscribe at rest; open, one subscribe and `configure` with online off; a
-# local synced state widens the page, lights lines[index], moves with the index (sliding, or a swap with Reduce Motion)
+# local synced state widens the page, puts the source line one step under the lines, lights lines[index], moves with the
+# index (sliding, or a swap with Reduce Motion)
 # and seeks on a click; plain lyrics say "Not timed"; L and the toggle hide the column for the session; another player
 # than shelld's shows none; needs_consent is one row naming what is sent, with no lookup until the button, then one;
 # searching disables it; "Always look up" writes island.lyrics.online and sends configure; not_found and offline, and
@@ -296,6 +297,19 @@ ShellRoot {
         function lit(): string { return probe.named("lyrics-line").find(l => l.lit)?.text ?? "-"; }
         function flown(): string { return probe.flight; }
         function source(): string { return probe.one("lyrics-source")?.text ?? "-"; }
+        // how far the source line sits under the timed lines' own height: one spacing step, not at the column's foot
+        function under(): string {
+            const lines = probe.one("lyrics-lines"), source = probe.one("lyrics-source");
+            if (!lines || !source)
+                return "-";
+            const gap = Math.round(source.mapToItem(lines, 0, 0).y - lines.fullHeight);
+            return gap <= Appearance.spacing.normal + 1 ? "under" : `${gap} px under`;
+        }
+        // whether the column is taller than its lines and source line need, so a stretch would show
+        function slack(): string {
+            const column = probe.one("lyrics-column");
+            return column && column.height > column.implicitHeight + 1 ? "taller" : `fits (${column?.height} of ${column?.implicitHeight})`;
+        }
         function untimed(): string { return String(!!probe.one("lyrics-untimed")); }
         function pick(n: int): void { probe.named("lyrics-line").find(l => l.index === n)?.pick(); }
         function toggle(): string { const t = probe.one("lyrics-toggle"); return t ? `true ${t.Accessible.checked}` : "false"; }
@@ -362,6 +376,7 @@ wide="$(call probe width)"
 check "and the page is wider ($narrow to $wide)" "$(( wide > narrow + 150 ))" 1
 check "the lit line is lines[index]" "$(call probe lit)" "Line two"
 check "the source line names the file" "$(call probe source)" "From a file beside the song"
+check "and sits under the lines, not at the column's foot" "$(call probe under)" "under"
 put local 2
 check "index + 1 lights the next line" "$(call probe lit)" "Line three"
 check "and the list slides to it" "$(call probe flown)" moving
@@ -386,6 +401,9 @@ call probe pickPlayer "Beta Player"; sleep 0.8
 check "the page on another player than shelld's: no column, no toggle" "$(call probe face) $(call probe toggle)" "- false"
 call probe pickPlayer "Alpha Player"; sleep 0.8
 check "back on alpha the column returns" "$(call probe face)" "lines beside"
+put local 1
+check "the switcher makes the player taller than the lines, and the source line stays one step under them" \
+    "$(call probe slack) $(call probe under)" "taller under"
 kill "${players[-1]}"; wait_players "Alpha Player"
 
 put needs_consent
