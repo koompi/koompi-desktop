@@ -4,16 +4,16 @@ import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.intelligence
+import qs.modules.koompi.aiChat
 import qs.services
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
 /**
- * Master-detail, the same shape the settings window uses: a rail that expands
- * past a width threshold, a content pane that cross-fades. Built when the window
- * opens and destroyed when it closes, so nothing here costs anything while the
- * assistant is not on screen.
+ * The card's inside: a rail of icons, one header row and the pane, which
+ * cross-fades. Built when the window opens and destroyed when it closes, so
+ * nothing here costs anything while the assistant is not on screen.
  */
 FocusScope {
     id: root
@@ -54,12 +54,13 @@ FocusScope {
         }
     }
 
-    // 0 follows the width, anything else is the user overruling it.
-    property int railOverride: 0
-    readonly property int railWidthThreshold: 900
-    readonly property bool railExpanded: root.railOverride === 0 ? root.width > root.railWidthThreshold : root.railOverride > 0
-
-    readonly property real contentPadding: Appearance.spacing.normal
+    // icons only unless the user spells the panes out
+    property bool railExpanded: false
+    readonly property real padding: Appearance.spacing.large
+    // the chat is a conversation, not a log: its title is what you are talking about
+    readonly property string title: root.currentPane === 0
+        ? (Ai.threadTitle && Ai.threadTitle.length > 0 ? Ai.threadTitle : Translation.tr("New conversation"))
+        : root.panes[root.currentPane].name
 
     function goToPane(index) {
         root.currentPane = Math.max(0, Math.min(index, root.panes.length - 1));
@@ -67,6 +68,12 @@ FocusScope {
 
     function stepPane(delta) {
         root.goToPane((root.currentPane + delta + root.panes.length) % root.panes.length);
+    }
+
+    function newChat() {
+        Ai.newThread();
+        IntelligenceContext.chatScrollY = -1;
+        root.goToPane(0);
     }
 
     Component.onCompleted: {
@@ -89,7 +96,10 @@ FocusScope {
                 root.stepPane(-1);
                 event.accepted = true;
             } else if (event.key === Qt.Key_B) {
-                root.railOverride = root.railExpanded ? -1 : 1;
+                root.railExpanded = !root.railExpanded;
+                event.accepted = true;
+            } else if (event.key === Qt.Key_N) {
+                root.newChat();
                 event.accepted = true;
             } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
                 // Ctrl, not Alt: Hyprland binds Alt and Super plus a number to
@@ -100,64 +110,65 @@ FocusScope {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Appearance.colors.colLayer0
+    RowLayout {
+        anchors {
+            fill: parent
+            topMargin: root.padding
+            bottomMargin: root.padding
+            leftMargin: Appearance.spacing.small
+            rightMargin: root.padding
+        }
+        spacing: Appearance.spacing.normal
+
+        IntelligenceRail {
+            id: rail
+            Layout.fillHeight: true
+            panes: root.panes
+            currentIndex: root.currentPane
+            expanded: root.railExpanded
+            onPicked: index => root.goToPane(index)
+            onToggleRequested: root.railExpanded = !root.railExpanded
+        }
 
         ColumnLayout {
-            anchors {
-                fill: parent
-                margins: root.contentPadding
-            }
-            spacing: root.contentPadding
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Appearance.spacing.large
 
-            RowLayout { // titlebar
+            RowLayout { // one header row: what this is, a new chat, close
+                objectName: "intelligenceHeader"
                 Layout.fillWidth: true
+                Layout.preferredHeight: rail.buttonSize
                 spacing: Appearance.spacing.small
 
-                RippleButton {
-                    implicitWidth: 35
-                    implicitHeight: 35
-                    buttonRadius: Appearance.rounding.full
-                    onClicked: root.railOverride = root.railExpanded ? -1 : 1
-                    Accessible.name: Translation.tr("Toggle the navigation rail")
-
-                    contentItem: MaterialSymbol {
-                        anchors.centerIn: parent
-                        horizontalAlignment: Text.AlignHCenter
-                        iconSize: 20
-                        color: Appearance.colors.colOnLayer0
-                        text: root.railExpanded ? "menu_open" : "menu"
-                    }
-
-                    StyledToolTip {
-                        text: Translation.tr("Collapse or expand the rail (Ctrl+B)")
-                    }
-                }
-
                 StyledText {
-                    text: Translation.tr("Intelligence")
+                    objectName: "intelligenceTitle"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Appearance.spacing.small
+                    text: root.title
+                    elide: Text.ElideRight
                     color: Appearance.colors.colOnLayer0
                     font {
                         family: Appearance.font.family.title
-                        pixelSize: Appearance.font.pixelSize.title
+                        pixelSize: Appearance.font.pixelSize.larger
                         variableAxes: Appearance.font.variableAxes.title
                     }
                 }
 
-                StyledText {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Appearance.spacing.small
-                    text: Ai.threadTitle && Ai.threadTitle.length > 0 ? Ai.threadTitle : Translation.tr("New conversation")
-                    color: Appearance.colors.colSubtext
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    elide: Text.ElideRight
+                PlateButton {
+                    objectName: "newChatButton"
+                    glyph: "add"
+                    buttonText: Translation.tr("New chat")
+                    onClicked: root.newChat()
                 }
 
                 RippleButton {
-                    implicitWidth: 35
-                    implicitHeight: 35
+                    objectName: "closeButton"
+                    implicitWidth: rail.buttonSize
+                    implicitHeight: rail.buttonSize
                     buttonRadius: Appearance.rounding.full
+                    colBackgroundHover: Appearance.colors.colLayer2
+                    colRipple: Appearance.colors.colLayer2Active
                     onClicked: GlobalStates.intelligenceOpen = false
                     Accessible.name: Translation.tr("Close")
 
@@ -165,119 +176,56 @@ FocusScope {
                         anchors.centerIn: parent
                         horizontalAlignment: Text.AlignHCenter
                         text: "close"
-                        iconSize: 20
+                        iconSize: Appearance.font.pixelSize.larger
                         color: Appearance.colors.colOnLayer0
                     }
                 }
             }
 
-            RowLayout { // rail and content
+            Loader {
+                id: paneLoader
+                objectName: "paneLoader"
                 Layout.fillWidth: true
+                // every pane is one column of 720 at most under the header: past that a line is too long to read
+                Layout.maximumWidth: 720
+                Layout.alignment: Qt.AlignHCenter
                 Layout.fillHeight: true
-                spacing: root.contentPadding
+                opacity: 1.0
+                sourceComponent: root.componentFor(root.currentPane)
 
-                Item {
-                    id: navRailWrapper
-                    Layout.fillHeight: true
-                    implicitWidth: root.railExpanded ? 190 : 56
-
-                    Behavior on implicitWidth {
-                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                    }
-
-                    NavigationRail {
-                        id: navRail
-                        anchors {
-                            left: parent.left
-                            top: parent.top
-                            bottom: parent.bottom
-                        }
-                        spacing: Appearance.spacing.normal
-                        expanded: root.railExpanded
-
-                        NavigationRailTabArray {
-                            id: navTabs
-                            currentIndex: root.currentPane
-                            expanded: root.railExpanded
-
-                            Repeater {
-                                model: root.panes
-
-                                NavigationRailButton {
-                                    required property var index
-                                    required property var modelData
-                                    toggled: root.currentPane === index
-                                    onPressed: root.goToPane(index)
-                                    expanded: root.railExpanded
-                                    buttonIcon: modelData.icon
-                                    buttonText: modelData.name
-                                    showToggledHighlight: false
-                                    showCollapsedLabel: false
-                                    Accessible.name: modelData.name
-                                }
-                            }
-                        }
-
-                        Item {
-                            Layout.fillHeight: true
-                        }
-
-                        ContextBudgetBar {
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: Appearance.spacing.normal
-                            compact: !root.railExpanded
-                        }
+                Connections {
+                    target: root
+                    function onCurrentPaneChanged() {
+                        switchAnim.complete();
+                        switchAnim.start();
                     }
                 }
 
-                Rectangle { // content container
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    color: Appearance.m3colors.m3surfaceContainerLow
-                    radius: Appearance.rounding.normal
+                SequentialAnimation {
+                    id: switchAnim
 
-                    Loader {
-                        id: paneLoader
-                        anchors.fill: parent
-                        anchors.margins: root.contentPadding
-                        opacity: 1.0
-                        sourceComponent: root.componentFor(root.currentPane)
-
-                        Connections {
-                            target: root
-                            function onCurrentPaneChanged() {
-                                switchAnim.complete();
-                                switchAnim.start();
-                            }
-                        }
-
-                        SequentialAnimation {
-                            id: switchAnim
-
-                            NumberAnimation {
-                                target: paneLoader
-                                properties: "opacity"
-                                from: 1
-                                to: 0
-                                duration: Appearance.animation.elementMoveExit.duration
-                                easing.type: Appearance.animation.elementMoveExit.type
-                                easing.bezierCurve: Appearance.animation.elementMoveExit.bezierCurve
-                            }
-                            PropertyAction {
-                                target: paneLoader
-                                property: "sourceComponent"
-                                value: root.componentFor(root.currentPane)
-                            }
-                            NumberAnimation {
-                                target: paneLoader
-                                properties: "opacity"
-                                from: 0
-                                to: 1
-                                duration: Appearance.animation.elementMoveEnter.duration
-                                easing.type: Appearance.animation.elementMoveEnter.type
-                                easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
-                            }
-                        }
+                    NumberAnimation {
+                        target: paneLoader
+                        properties: "opacity"
+                        from: 1
+                        to: 0
+                        duration: Appearance.animation.elementMoveExit.duration
+                        easing.type: Appearance.animation.elementMoveExit.type
+                        easing.bezierCurve: Appearance.animation.elementMoveExit.bezierCurve
+                    }
+                    PropertyAction {
+                        target: paneLoader
+                        property: "sourceComponent"
+                        value: root.componentFor(root.currentPane)
+                    }
+                    NumberAnimation {
+                        target: paneLoader
+                        properties: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Appearance.animation.elementMoveEnter.duration
+                        easing.type: Appearance.animation.elementMoveEnter.type
+                        easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
                     }
                 }
             }

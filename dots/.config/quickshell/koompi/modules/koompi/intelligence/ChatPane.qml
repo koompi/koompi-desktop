@@ -3,7 +3,7 @@ import qs.modules.koompi.aiChat
 import qs.services
 import QtQuick
 
-// The full chat in one column; a transcript as wide as a 1920 px screen is unreadable.
+// The full chat in one column of 720 at most: past that a line of text is too long to read.
 FocusScope {
     id: root
 
@@ -18,6 +18,6 @@ FocusScope {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(920, root.width)
+        width: Math.min(720, root.width)
     }
 }
