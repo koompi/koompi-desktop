@@ -12,8 +12,8 @@
 # glyph holds 4.5:1 on the card over the wallpaper (solid: over white and over black). Every frame of the bar going
 # glass to solid, back, and both tone flips, with both open: the cards, their edges, text and buttons start and land
 # on the bar background's frames, on its one progress, at rest in 200 ms (100 with Reduce Motion), the cards at 0.2
-# alpha or more. Opening a card: its glass is there from its first frame and the rows are in within 200 ms of it (100 and
-# no scale with Reduce Motion).
+# alpha or more. Opening a card: its glass is there from its first frame and the rows are in 200 ms after their fade
+# starts (100 and no scale with Reduce Motion).
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -279,6 +279,18 @@ ShellRoot {
         const gaps = probe.frames.slice(1).map((f, i) => f.t - probe.frames[i].t).sort((a, b) => a - b);
         return gaps[Math.floor(gaps.length / 2)];
     }
+    // how long a fade on elementMoveFast has run when it is at p: the role's bezier, solved for its time
+    function fadeTime(p) {
+        const c = Appearance.animation.elementMoveFast.bezierCurve;
+        const bez = (s, a, b) => 3 * a * s * (1 - s) * (1 - s) + 3 * b * s * s * (1 - s) + s * s * s;
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 30; i++) {
+            const mid = (lo + hi) / 2;
+            if (bez(mid, c[1], c[3]) < p) lo = mid;
+            else hi = mid;
+        }
+        return bez(lo, c[0], c[2]) * Appearance.animation.elementMoveFast.duration;
+    }
 
     function analyse(label, budget) {
         const frames = probe.frames;
@@ -376,7 +388,7 @@ ShellRoot {
         probe.later(700, () => probe.capture(() => {
             const w = probe.clock.item, c = probe.card(w);
             const rows = c ? probe.find(c, it => it.objectName === "popupRows") : null;
-            return c && rows ? { alpha: c.color.a, opacity: rows.opacity, scale: c.scale } : null;
+            return c && rows ? { alpha: c.color.a, opacity: rows.opacity, scale: c.scale, mapped: w.backingWindowVisible } : null;
         }, () => { probe.win.keyboardPopup = 3; }, () => {
             const seen = probe.frames.filter(f => f.v);
             probe.verdict(seen.length > 3, label + ": the card appeared, " + seen.length + " frames sampled");
@@ -384,11 +396,21 @@ ShellRoot {
                 return then();
             probe.verdict(Math.min(...seen.map(f => f.v.alpha)) >= 0.2, label + ": the card's glass is at 0.2 alpha or more from its first frame ("
                 + seen[0].v.alpha.toFixed(3) + ")");
-            // timed from the card's first frame: building the window before it is the loader's, not the fade's
-            const done = seen.find(f => f.v.opacity >= 1 && f.v.scale >= 1);
-            const took = done ? done.t - seen[0].t : -1, frame = probe.frameGap();
-            probe.verdict(done && took <= budget + frame, label + ": the rows are in " + took + " ms after the card's first frame ("
-                + (seen[0].t - probe.t0) + " ms after the call), budget " + budget + " ms and one frame (" + frame + " ms)");
+            // from the fade's start, back along the curve; two frames, as its first update can carry time from before it and the last sample be one late
+            const moving = seen.find(f => f.v.opacity > 0), done = seen.find(f => f.v.opacity >= 1 && f.v.scale >= 1);
+            const start = moving ? moving.t - probe.fadeTime(moving.v.opacity) : -1;
+            const took = done && moving ? Math.round(done.t - start) : -1, frame = probe.frameGap();
+            probe.verdict(took >= 0 && took <= budget + 2 * frame, label + ": the rows are in " + took + " ms after the fade starts ("
+                + Math.round(start - probe.t0) + " ms after the call, the window handed over at " + (seen[0].t - probe.t0) + "), budget "
+                + budget + " ms and two frames (" + frame + " ms each)");
+            // once the window is shown, frames that run at opacity 0 are the fade held back; a gap past 1.5 frames is the shell blocked
+            const shownAt = seen.findIndex(f => f.v.mapped), upTo = moving ? seen.indexOf(moving) : -1;
+            let held = 0;
+            for (let i = shownAt + 1; shownAt >= 0 && i <= upTo; i++)
+                held += seen[i].t - seen[i - 1].t <= 1.5 * frame ? seen[i].t - seen[i - 1].t : 0;
+            const samples = seen.slice(0, upTo + 1).map(f => (f.t - probe.t0) + (f.v.mapped ? "" : " hidden") + " " + f.v.opacity.toFixed(2));
+            probe.verdict(shownAt >= 0 && upTo >= shownAt && held <= 1.5 * frame, label + ": the rows start fading on the frame after the window is shown, "
+                + held + " ms on (ms after the call, opacity: " + samples.join(", ") + ")");
             if (Appearance.reduceMotion)
                 probe.verdict(seen.every(f => f.v.scale === 1), label + ": no scale with Reduce Motion");
             else
