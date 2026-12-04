@@ -245,8 +245,8 @@ Item { // Bar content region
 
     FocusedScrollMouseArea { // Right side | scroll to change volume
         id: barRightSideMouseArea
-        // Hover and wheel only. The clock, the bell and the sliders glyph own their clicks; a
-        // strip-wide toggle would open the panel, which marks every notification read.
+        // Hover and wheel only. The clock owns its click; a strip-wide toggle would open the
+        // panel, which marks every notification read.
         acceptedButtons: Qt.NoButton
 
         anchors {
@@ -318,28 +318,7 @@ Item { // Bar content region
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            BarPanelButton { // quick settings
-                id: controlCenterButton
-                objectName: "controlCenterButton"
-                // RippleButton eases its background itself: it takes where the scheme goes, not its fade
-                colBackground: root.scheme.target.element
-                toggled: GlobalStates.sidebarRightOpen
-                tooltip: Translation.tr("Quick settings")
-                onClicked: GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
-
-                contentItem: MaterialSymbol {
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: "tune"
-                    fill: GlobalStates.sidebarRightOpen ? 1 : 0
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: controlCenterButton.colText
-                }
-            }
-
-            NotificationButton {} // the bell, with the unread dot: opens the same panel
-
-            BarPanelButton { // clock: opens the same panel
+            BarPanelButton { // the clock, with the date and the unread dot: the right panel's one door
                 objectName: "clockButton"
                 Layout.rightMargin: Appearance.rounding.screenRounding - Appearance.spacing.small
                 toggled: GlobalStates.sidebarRightOpen
@@ -349,12 +328,11 @@ Item { // Bar content region
                     implicitWidth: clockSlot.implicitWidth
                     implicitHeight: clockSlot.implicitHeight
 
-                    PluginSlot { // time, far-right corner; date removed by default
+                    PluginSlot {
                         id: clockSlot
                         anchors.centerIn: parent
                         pluginId: "koompi.clock"
                         builtin: ClockWidget {
-                            showDate: false
                             color: root.scheme.fg
                         }
                     }

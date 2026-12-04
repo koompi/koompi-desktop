@@ -136,7 +136,7 @@ Item { // Bar content region
             vertical: true
             padding: 8
             
-            Bar.BarPanelButton { // clock: opens the same panel
+            Bar.BarPanelButton { // the clock, with the date and the unread dot: the right panel's one door
                 id: clockButton
                 objectName: "clockButton"
                 vertical: true
@@ -147,11 +147,6 @@ Item { // Bar content region
                 contentItem: VerticalClockWidget {
                     color: clockButton.colText
                 }
-            }
-
-            Bar.NotificationButton { // the bell, with the unread dot: opens the same panel
-                vertical: true
-                Layout.fillWidth: true
             }
 
             HorizontalBarSeparator {
@@ -169,7 +164,7 @@ Item { // Bar content region
 
     FocusedScrollMouseArea { // Bottom section | scroll to change volume
         id: barBottomSectionMouseArea
-        // Clicks belong to the sliders button below. This parent exists only for hover and wheel input.
+        // Clicks belong to the lights and glyphs below. This parent exists only for hover and wheel input.
         acceptedButtons: Qt.NoButton
 
         anchors {
@@ -215,26 +210,7 @@ Item { // Bar content region
 
             Bar.NetworkIndicator {
                 Layout.alignment: Qt.AlignHCenter
-            }
-
-            Bar.BarPanelButton { // quick settings
-                id: controlCenterButton
-                objectName: "controlCenterButton"
-                colBackground: Appearance.colors.colBarElementBackground
-                vertical: true
                 Layout.bottomMargin: Appearance.rounding.screenRounding
-                toggled: GlobalStates.sidebarRightOpen
-                tooltip: Translation.tr("Quick settings")
-                onClicked: GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
-
-                contentItem: MaterialSymbol {
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: "tune"
-                    fill: GlobalStates.sidebarRightOpen ? 1 : 0
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: controlCenterButton.colText
-                }
             }
         }
     }

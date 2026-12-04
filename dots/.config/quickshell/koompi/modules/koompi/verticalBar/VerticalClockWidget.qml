@@ -49,14 +49,11 @@ Item {
         }
     }
 
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: !Config.options.bar.tooltips.clickToShow
-        acceptedButtons: Qt.NoButton
-
-        Bar.ClockWidgetPopup {
-            hoverTarget: mouseArea
+    // in the free width beside the digits, so an arriving notification moves nothing
+    Bar.NotificationUnreadCount {
+        anchors {
+            right: parent.right
+            top: column.top
         }
     }
 }

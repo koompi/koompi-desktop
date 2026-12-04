@@ -12,8 +12,7 @@ Item {
     BarScheme {
         id: ownBarScheme
     }
-    property bool borderless: Config.options.bar.borderless
-    property bool showDate: Config.options.bar.verbose
+    property bool showDate: true
     property color color: root.barScheme.fg
     implicitWidth: rowLayout.implicitWidth
     implicitHeight: Appearance.sizes.barHeight
@@ -21,37 +20,36 @@ Item {
     RowLayout {
         id: rowLayout
         anchors.centerIn: parent
-        spacing: 4
+        spacing: Appearance.spacing.small
 
         StyledText {
+            objectName: "clockDate"
+            visible: root.showDate
             font.pixelSize: Appearance.font.pixelSize.large
+            color: root.color
+            text: DateTime.longDate
+        }
+
+        StyledText {
+            id: time
+            objectName: "clockTime"
+            font.pixelSize: Appearance.font.pixelSize.large
+            // tabular digits: a ticking second does not nudge the date beside it
+            font.features: ({ "tnum": 1 })
             color: root.color
             text: DateTime.time
         }
 
-        StyledText {
-            visible: root.showDate
-            font.pixelSize: Appearance.font.pixelSize.small
-            color: root.color
-            text: "•"
-        }
+        // centred, apart from the digits, so it does not read as a degree sign;
+        // its place is kept while it is away, so an arriving notification moves nothing
+        Item {
+            implicitWidth: unreadDot.implicitWidth
+            implicitHeight: unreadDot.implicitHeight
 
-        StyledText {
-            visible: root.showDate
-            font.pixelSize: Appearance.font.pixelSize.small
-            color: root.color
-            text: DateTime.longDate
-        }
-    }
-
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: !Config.options.bar.tooltips.clickToShow
-        acceptedButtons: Qt.NoButton
-
-        ClockWidgetPopup {
-            hoverTarget: mouseArea
+            NotificationUnreadCount {
+                id: unreadDot
+                anchors.centerIn: parent
+            }
         }
     }
 }
