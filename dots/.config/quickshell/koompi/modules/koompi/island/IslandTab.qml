@@ -1,12 +1,11 @@
 import QtQuick
 import Quickshell
 import qs.services
-import qs.modules.common
 import qs.modules.common.widgets
 import "../cheatsheet/cheatsheet-binds.js" as CheatsheetBinds
 
 // The island at rest: the KOOMPI star tucked behind the bar, cut on its centre line. A click toggles the island
-// as its key does, at rest and open alike; the tooltip names that key from the bind.
+// as its key does, at rest and open alike; the tooltip is that key's chord, read from the bind.
 Item {
     id: root
 
@@ -25,10 +24,8 @@ Item {
             return "";
         const key = HyprlandKeybinds.keyOf(bind);
         const mods = CheatsheetBinds.byModOrder(CheatsheetBinds.withoutSent(HyprlandKeybinds.modifiersOf(bind.modmask), key));
-        const names = {
-            Super: Config.options.cheatsheet.superKey || "Super"
-        };
-        return mods.concat([key]).map(name => CheatsheetBinds.keyLabel(name, names)).filter(label => label.length > 0).join("+");
+        // the keys in words: the cheatsheet's super glyph is only in the cheatsheet's font, not the tip's
+        return mods.concat([key]).map(name => CheatsheetBinds.keyLabel(name)).filter(label => label.length > 0).join("+");
     }
 
     CustomIcon {
@@ -59,14 +56,10 @@ Item {
     }
 
     IslandTip {
+        id: tip
         objectName: "islandTabTip"
-        extraVisibleCondition: root.hovered
-        // read on hover, so the binds are asked for only when someone looks
-        text: {
-            if (!root.hovered)
-                return "";
-            const chord = root.chord();
-            return chord.length > 0 ? Translation.tr("Island · %1").arg(chord) : Translation.tr("Island");
-        }
+        // read on hover, so the binds are asked for only when someone looks; no bind, no tip
+        text: root.hovered ? root.chord() : ""
+        extraVisibleCondition: tip.text.length > 0
     }
 }

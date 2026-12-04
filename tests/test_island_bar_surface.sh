@@ -5,9 +5,9 @@
 # nothing has been seen to find something.
 # Runtime: the real Island in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
 # BarSurface whose glass is flipped. At rest the island is its tab: the tab's size, its input region, the half-star
-# in the bar's text colour, a tooltip naming the bind, hover that does not open it, and a click that does, then
-# closes it. Every frame of the open, the close and a peek, the shape grows from the tab and back to it. Every frame
-# of the bar going glass to solid and back, the island's fill, its text and every coloured item in it move on the
+# in the bar's text colour, a tooltip that is the repo bind's chord in words ("Super+M", no private-use glyph) and
+# none with no bind, hover that does not open it, and a click that does, then closes it. Every frame of the open,
+# the close and a peek, the shape grows from the tab and back to it. Every frame of the bar going glass to solid and back, the island's fill, its text and every coloured item in it move on the
 # bar's one progress, land inside 200 ms (100 with Reduce Motion) and keep 0.2 alpha. Every frame of a detach and a
 # reattach the morph runs on the reveal's role (none with Reduce Motion), the colours ride it and the fill keeps 0.2
 # alpha. Ask's route label fades its old words out and its new ones in, in 200 ms (100 with Reduce Motion). A bottom
@@ -158,12 +158,14 @@ ShellRoot {
     // the probe is Hyprland's bind list: with no compositor, `hyprctl binds` prints its error, which the service parses
     // into a bind of its own whenever that process ends; the fixture goes back over it
     property string fixture: ""
+    property int fixtureMask: 64
+    property string repoBind: Quickshell.env("PROBE_ISLAND_BIND") ?? ""
     Connections {
         target: HyprlandKeybinds
         function onRawBindsChanged() {
             if (probe.fixture.length > 0 && !HyprlandKeybinds.rawBinds.some(b => b.arg === "quickshell:islandToggle")) {
                 console.log("INFO the service replaced the bind list; the fixture goes back");
-                Qt.callLater(() => probe.rawBinds(probe.fixture));
+                Qt.callLater(() => probe.rawBinds(probe.fixture, probe.fixtureMask));
             }
         }
     }
@@ -456,11 +458,30 @@ ShellRoot {
                                        "dispatcher": "", "arg": "", "description": "Shell: Toggle island" }];
     }
     // a classic bind under the service's own list, which the recorder's late merge keeps
-    function rawBinds(key) {
+    function rawBinds(key, mask) {
         probe.fixture = key;
-        HyprlandKeybinds.rawBinds = [{ "modmask": 64, "key": key, "keycode": 0, "dispatcher": "global", "arg": "quickshell:islandToggle",
+        probe.fixtureMask = mask ?? 64;
+        HyprlandKeybinds.rawBinds = [{ "modmask": probe.fixtureMask, "key": key, "keycode": 0, "dispatcher": "global", "arg": "quickshell:islandToggle",
                                        "submap": "", "description": "Shell: Toggle island", "bindType": "bind", "catchall": false }];
         HyprlandKeybinds.merge();
+    }
+    // the repo's own bind as keybinds.lua writes it ("SUPER + M"), reported as hyprctl reports a Lua bind
+    function repoBinds() {
+        const bits = { "SUPER": 64, "CTRL": 4, "CONTROL": 4, "SHIFT": 1, "ALT": 8 };
+        const mods = probe.repoBind.split(" + ").slice(0, -1);
+        probe.rawBinds(probe.repoBind, mods.reduce((mask, mod) => mask | (bits[mod.toUpperCase()] ?? 0), 0));
+    }
+    // code points no ordinary font draws: the private-use areas, where the cheatsheet's super glyph sits (U+100000)
+    function privateUse(text) {
+        const found = [];
+        for (let i = 0; i < text.length; i++) {
+            const cp = text.codePointAt(i);
+            if ((cp >= 0xE000 && cp <= 0xF8FF) || cp >= 0xF0000)
+                found.push("U+" + cp.toString(16).toUpperCase());
+            if (cp > 0xFFFF)
+                i++;
+        }
+        return found;
     }
 
     function run() {
@@ -477,6 +498,8 @@ ShellRoot {
         probe.verdict(/\+I$/.test(probe.tab.chord()), "a new bind, a new chord: " + probe.tab.chord());
         probe.rawBinds("K");
         probe.verdict(/\+K$/.test(probe.tab.chord()), "a classic bind's chord: " + probe.tab.chord());
+        probe.repoBinds();
+        probe.verdict(/^Super\+M$/.test(probe.tab.chord()), "the repo's bind (" + probe.repoBind + ") in words: " + probe.tab.chord());
         const h = probe.hit();
         events.mouseMove(h, h.width / 2, h.height / 2, -1, Qt.NoButton, Qt.NoModifier);
         const seen = [];
@@ -484,10 +507,17 @@ ShellRoot {
             probe.later(ms, () => seen.push(ms + ":" + tip.text.length + "/" + probe.tab.hovered));
         probe.later(900, () => {
             console.log("INFO hover trace " + seen.join(" "));
-            probe.verdict(/\+K$/.test(probe.tab.chord()) && tip.text === Translation.tr("Island · %1").arg(probe.tab.chord()),
-                "hover: the tooltip names it and its shortcut: " + tip.text + " (the bind's chord " + probe.tab.chord() + ")");
+            const odd = probe.privateUse(tip.text);
+            probe.verdict(/^Super\+M$/.test(tip.text) && odd.length === 0 && tip.internalVisibleCondition,
+                "hover: the tooltip is the repo bind's chord alone, in words, no private-use glyph: " + JSON.stringify(tip.text)
+                + (odd.length > 0 ? " holds " + odd.join(" ") : "") + ", shown " + tip.internalVisibleCondition);
             probe.verdict(island.state === "rest", "hover does not open it: " + island.state);
             console.log("INFO hover reached the window: " + island.windowHovered);
+            probe.fixture = "";
+            HyprlandKeybinds.rawBinds = [];
+            HyprlandKeybinds.merge();
+            probe.verdict(tip.text === "" && !tip.internalVisibleCondition,
+                "no bind, no tip, under the pointer: " + JSON.stringify(tip.text) + ", shown " + tip.internalVisibleCondition);
             events.mouseMove(probe.win.contentItem, 1, 1, -1, Qt.NoButton, Qt.NoModifier);
             probe.later(300, probe.opening);
         });
@@ -645,8 +675,12 @@ timeout 110 qs -p "$WORK/shell/probe.qml" > "$WORK/qs.log" 2>&1
 SH
 chmod +x "$WORK/inner.sh"
 
+# the island's bind as the repo ships it, for the tab's tooltip
+island_bind="$(grep -oP 'hl\.bind\("\K[^"]+(?=", hl\.dsp\.global\("quickshell:islandToggle"\))' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" | head -1)"
+[[ -n "$island_bind" ]] || fail "no quickshell:islandToggle bind in hyprland/keybinds.lua"
+
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
-    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" PROBE_WORK="$WORK" \
+    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" PROBE_WORK="$WORK" PROBE_ISLAND_BIND="$island_bind" \
     QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
     timeout 140 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts \
@@ -661,5 +695,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable
     echo "$errors" >&2
     fail "the island logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   island on the bar: a tab at rest (its size, its input region, the bar's text, the bind's tooltip, a click opens and closes), one shape from the tab and back, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), the upper half under a bottom bar, no tab detached or with island.tab off"
+(( failed )) || echo "ok   island on the bar: a tab at rest (its size, its input region, the bar's text, a tooltip that is the bind's chord in words and none with no bind, a click opens and closes), one shape from the tab and back, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), the upper half under a bottom bar, no tab detached or with island.tab off"
 exit $failed
