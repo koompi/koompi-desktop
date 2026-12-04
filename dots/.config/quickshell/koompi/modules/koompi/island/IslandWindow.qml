@@ -148,7 +148,8 @@ PanelWindow {
     implicitHeight: (win.resting ? IslandMetrics.tabHeight : Math.ceil(win.resize.roomHeight)) + win.gap + Appearance.sizes.elevationMargin
     mask: Region {
         id: inputRegion
-        item: win.island.state === "peek" ? null : win.tabbed && !win.wanted ? shape.body : card
+        // a peek lets the pointer through, but a notice, which a click opens
+        item: win.island.state === "peek" && !win.island.peekSpec?.open ? null : win.tabbed && !win.wanted ? shape.body : card
     }
 
     // tabbed the window grows from the tab's size, and the compositor gives it the room a frame or more later:
