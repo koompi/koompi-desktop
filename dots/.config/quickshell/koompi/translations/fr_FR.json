@@ -1699,5 +1699,6 @@
   "Looks like %1": "Équivaut à %1",
   "Recommended": "Recommandé",
   "%1%": "%1 %",
-  "%1 min, then a %2 min break": "%1 min, puis %2 min de pause"
+  "%1 min, then a %2 min break": "%1 min, puis %2 min de pause",
+  "Which apps are open?": "Quelles applications sont ouvertes ?"
 }
