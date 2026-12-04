@@ -266,7 +266,7 @@ ShellRoot {
         const big = moving.filter(k => probe.dist(start(k), end(k)) >= 0.03);
         const prog = (f, k) => probe.along(at(f, k), start(k), end(k));
         const first = k => frames.findIndex(f => prog(f, k) > 0.02);
-        const landed = k => frames.findIndex((f, i) => frames.slice(i).every(g => prog(g, k) >= 0.98 || probe.dist(at(g, k), end(k)) <= 1 / 255));
+        const landed = k => frames.findIndex((f, i) => frames.slice(i).every(g => prog(g, k) >= 0.98));
         const rest = k => frames.findIndex((f, i) => frames.slice(i).every(g => probe.dist(at(g, k), end(k)) <= 1e-4));
         const ref = "bar surface";
         const follow = ["bar fg", "panel fill", "panel fg", "panel subtext"];
@@ -278,7 +278,9 @@ ShellRoot {
         const f0 = first(ref), l0 = landed(ref);
         const late = big.filter(k => first(k) !== f0).map(k => k + " starts at frame " + first(k));
         probe.verdict(late.length === 0, label + ": everything starts moving on frame " + f0 + (late.length ? "; " + late.join("; ") : ""));
-        const off = big.filter(k => landed(k) !== l0).map(k => k + " lands at frame " + landed(k));
+        // a Text keeps its colour in 8 bits: one frame late by under one 8-bit step is not a late landing
+        const near = k => landed(k) === l0 + 1 && probe.dist(at(frames[l0], k), end(k)) <= 1 / 255;
+        const off = big.filter(k => landed(k) !== l0 && !near(k)).map(k => k + " lands at frame " + landed(k));
         const small = moving.filter(k => !big.includes(k) && (first(k) < f0 - 1 || landed(k) > l0 + 1)).map(k => k + " " + first(k) + ".." + landed(k));
         probe.verdict(off.length === 0 && small.length === 0, label + ": everything lands on frame " + l0
             + (off.length ? "; " + off.join("; ") : "") + (small.length ? "; small moves outside it: " + small.join("; ") : ""));

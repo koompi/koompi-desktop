@@ -39,6 +39,11 @@ esac
 shell="$config/quickshell/koompi"
 [[ -d "$shell" ]] || shell=/etc/xdg/quickshell/koompi
 palette="$shell/scripts/colors/palette.json"
+# a home with no shell installed has no colours to write and no engine to write them with
+if [[ ! -x "${KOOMPI_SWITCHWALL:-$shell/scripts/colors/switchwall.sh}" ]]; then
+    echo "no KOOMPI shell in this home; no colours to regenerate"
+    exit 0
+fi
 if [[ -n "$mode" && -f "$palette" && -f "$generated/colors.json" ]] \
     && [[ "$(jq -r .primary "$generated/colors.json" 2> /dev/null)" == "$(jq -r ".$mode.primary" "$palette")" ]] \
     && [[ "$(jq -r .background "$generated/colors.json" 2> /dev/null)" == "$(jq -r ".$mode.background" "$palette")" ]]; then
