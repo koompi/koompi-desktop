@@ -226,7 +226,7 @@ FocusScope {
                 width: parent.width
                 visible: root.needsApproval
                 text: Translation.tr("The assistant wants to do something that needs your approval")
-                color: root.scheme.accent
+                color: root.scheme.fg
                 font.pixelSize: Appearance.font.pixelSize.small
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }

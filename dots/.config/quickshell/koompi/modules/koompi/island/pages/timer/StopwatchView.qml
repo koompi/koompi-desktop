@@ -86,7 +86,7 @@ RowLayout {
             StyledText {
                 font.family: Appearance.font.family.numbers
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: root.scheme.accent
+                color: root.scheme.subtext
                 text: root.format(modelData.split, true)
             }
         }
