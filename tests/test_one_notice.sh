@@ -110,7 +110,7 @@ ShellRoot {
         onTriggered: {
             const r = probe.row(), s = probe.shape();
             probe.frames.push({ "t": Date.now(), "n": probe.onScreen(), "o": r ? r.fadeOpacity : -1, "more": r?.shown?.more ?? -1,
-                                "text": r?.shown?.text ?? "", "bw": island.window?.drawnWidth ?? -1, "fill": s ? s.drawn.a : -1 });
+                                "text": r?.shown?.text ?? "", "bw": island.window?.bodyWidth ?? -1, "fill": s ? s.drawn.a : -1 });
         }
     }
 
