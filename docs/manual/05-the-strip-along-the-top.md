@@ -54,14 +54,15 @@ From left to right:
 - Wi-Fi
 - the battery, as a glyph with its percentage beside it, on a laptop
 - the quick settings glyph, a row of sliders
+- the bell
 - the clock
 
 Each of these is its own target.
 A click on a light turns that mode off or undoes the mute, and a click on the update glyph opens its list.
-Nothing else on the strip opens a panel: **the sliders glyph** and **the clock** both open the one panel on the right, with the switches and sliders on top and your notifications under them.
-Both are drawn pressed in while it is open.
+Nothing else on the strip opens a panel: **the sliders glyph**, **the bell** and **the clock** all open the one panel on the right, with the switches and sliders on top and your notifications under them.
+All three are drawn pressed in while it is open.
 
-Unread notifications show as a small dot on the clock.
+Unread notifications show as a small dot on the bell.
 Do Not Disturb is its own light, and the dot stays away while it is on.
 
 Hover the clock for the date and your next tasks.
@@ -74,26 +75,38 @@ Scroll anywhere on the right half of the strip to change the volume.
 
 ## Notifications
 
-A notification arrives as a card in the top right and goes away on its own.
+A notification shows once, as one line under the middle of the strip: the program's icon, its name and what it says.
+It goes away on its own after a few seconds; rest the pointer on it to keep it there.
+If more arrive while it shows, the newest takes its place and **+1**, **+2** says how many came with it.
+Nothing piles up on the screen.
+With the strip down the side of the screen, or the island turned off, the same line shows as a small card at the top.
+
+Click it to open what it is about.
+When it offers more than one choice, the click opens the list instead, where the choices are.
+A critical one, such as a battery about to run out, stays until you click it or dismiss it.
+A low-priority one goes straight to the list.
 
 | Keys | Does |
 | --- | --- |
-| `Super+,` | dismiss the newest card |
-| `Super+Shift+,` | dismiss all of them |
-| `Super+Alt+,` | do what the newest card is offering, then dismiss it |
+| `Super+,` | dismiss it |
+| `Super+Shift+,` | dismiss it and anything still waiting |
+| `Super+Alt+,` | do what it is offering, then dismiss it |
 
 Nothing dismissed is lost.
-The right-hand panel, `Super+N`, keeps the history either way.
+Every notification is in the list under the switches in the right-hand panel, `Super+N`, with all its text and its buttons, and the dot on the bell is the only sign that something is waiting there.
 
-Opening the Notification Center from the clock marks everything read once it has stayed open for a second, so a panel you open and close at once leaves the dot alone.
+While the island is open, a notification waits and shows when it closes.
+What the desktop shows in the island itself, such as a timer's next phase or a volume change, does not also send a notification.
 
-For a quiet hour:
+Opening the panel marks everything read once it has stayed open for a second, so a panel you open and close at once leaves the dot alone.
+
+For a quiet hour, turn on **Do Not Disturb** in the panel, or:
 
 ```sh
 koompi toggle silent
 ```
 
-No toasts appear while it is on, and they are all still in the history when you turn it off.
+While it is on, only critical notifications show; everything else goes to the list, and the dot is there for them when you turn it off.
 
 ## Hovering, and the three popups
 
