@@ -166,7 +166,7 @@ ShellRoot {
     // what is drawn: the card, its window, each page where it is and how opaque, the page row, the fill's alpha
     function read() {
         const w = probe.win, card = probe.shape.parent;
-        const v = { "bw": w.drawnWidth, "bh": w.drawnHeight, "ww": w.width, "wh": w.height, "cw": probe.shape.implicitWidth, "ch": card.height,
+        const v = { "bw": w.bodyWidth, "bh": w.bodyHeight, "ww": w.width, "wh": w.height, "cw": probe.shape.implicitWidth, "ch": card.height,
                     "cx": card.x, "cy": card.y, "fill": probe.shape.drawn.a, "pages": {}, "marks": {} };
         for (const s of probe.slots()) {
             const pg = s.page, r = pg.mapToItem(probe.body, 0, 0), a = pg.mapToItem(w.contentItem, 0, 0);
