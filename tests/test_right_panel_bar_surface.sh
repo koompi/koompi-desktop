@@ -344,9 +344,11 @@ ShellRoot {
         const dnd = probe.named("cc-dnd"), icon = probe.named("icon", dnd), detail = probe.named("detail", dnd);
         const square = probe.dist(probe.vec(icon.parent.color), probe.vec(probe.win.fill)) <= 1e-4;
         const word = probe.dist(probe.vec(detail.color), probe.vec(s.fg)) <= 1e-4 && detail.text === Translation.tr("On");
-        probe.verdict(tiles.length >= 6 && accent.length === 0 && square && word, label + ": no tile plate is the accent (" + tiles.length
-            + " tiles; in the accent: " + (accent.join(", ") || "none") + "); the lit icon sits in the panel's fill (" + square
-            + "); its second line says On in the text colour (" + word + ")");
+        // a short screen folds rows behind More, so how many tiles show is no clause; the lit one being shown is
+        const shown = tiles.includes(dnd);
+        probe.verdict(shown && accent.length === 0 && square && word, label + ": no tile plate is the accent (" + tiles.length
+            + " tiles shown, Do Not Disturb among them: " + shown + "; in the accent: " + (accent.join(", ") || "none")
+            + "); the lit icon sits in the panel's fill (" + square + "); its second line says On in the text colour (" + word + ")");
     }
 
     function run() {
