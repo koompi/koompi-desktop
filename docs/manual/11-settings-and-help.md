@@ -14,6 +14,19 @@ koompi settings bluetooth
 koompi settings power
 ```
 
+## Bigger or smaller on one screen
+
+Settings, then Displays, then Scale under the screen you want to change.
+125% makes text and windows a quarter bigger; the size shown with each choice is how much room that leaves, as if the screen had that many pixels.
+Recommended is what the screen's own size suggests.
+
+The change happens at once and asks whether to keep it.
+Keep saves it; Revert, or 15 seconds without an answer, puts it back.
+A screen beside it moves along so the two still meet.
+
+The scale belongs to that screen, not to the socket it is plugged into.
+Two monitors that take turns on the same HDMI socket each keep their own.
+
 ## Less movement
 
 Settings, then Quick, then Reduce motion.

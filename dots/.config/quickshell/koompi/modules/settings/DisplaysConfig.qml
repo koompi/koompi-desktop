@@ -52,6 +52,10 @@ ContentPage {
         return Translation.tr("%1 Hz").arg(root.rateText(rate, rates));
     }
 
+    function scaleText(scale) {
+        return Translation.tr("%1%").arg(Math.round(scale * 100));
+    }
+
     function run(row, args) {
         root.busy++;
         root.failure = null;
@@ -60,7 +64,7 @@ ContentPage {
 
     function answer(verb) {
         if (!root.pending || root.busy > 0) return;
-        root.run(`${root.pending.monitor}/rate`, [verb]);
+        root.run(`${root.pending.monitor}/${root.pending.kind ?? "rate"}`, [verb]);
     }
 
     function messageOf(text) {
@@ -80,7 +84,7 @@ ContentPage {
         root.busy--;
         if (code !== 0)
             root.failure = { row: row, message: root.messageOf(err || out) };
-        if (verb === "rate" && code === 0) {
+        if ((verb === "rate" || verb === "scale") && code === 0) {
             root.clock = Date.now() / 1000;
             root.pending = JSON.parse(out);
         } else if (verb === "keep" || verb === "revert") {
@@ -173,7 +177,7 @@ ContentPage {
                 readonly property var brightnessMonitor: Brightness.getMonitorForScreen(monitorBlock.screenInfo)
                 readonly property var refreshRates: root.ratesAtCurrentSize(monitorBlock.hyprInfo)
                 readonly property var currentRate: root.currentRateOf(monitorBlock.refreshRates, monitorBlock.hyprInfo)
-                readonly property bool waiting: root.pending?.monitor === monitorBlock.monitorName
+                readonly property bool waiting: root.pending?.monitor === monitorBlock.monitorName && (root.pending?.kind ?? "rate") === "rate"
                 readonly property string relativePosition: {
                     const a = root.hyprMonitors[root.anchorName];
                     const m = monitorBlock.hyprInfo;
@@ -222,7 +226,7 @@ ContentPage {
                                 details.push(refreshRate !== undefined ? `${width}x${height}@${rate}Hz` : `${width}x${height}`);
                                 const scale = monitorBlock.hyprInfo?.scale;
                                 if (scale !== undefined)
-                                    details.push(Translation.tr("Scale %1").arg(scale));
+                                    details.push(Translation.tr("Scale %1").arg(root.scaleText(scale)));
                                 const x = monitorBlock.hyprInfo?.x;
                                 const y = monitorBlock.hyprInfo?.y;
                                 if (x !== undefined && y !== undefined)
@@ -248,6 +252,11 @@ ContentPage {
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     color: Appearance.colors.colSubtext
                     text: Translation.tr("External monitor controlled via DDC/CI")
+                }
+                DisplaysScaleRow {
+                    page: root
+                    monitorName: monitorBlock.monitorName
+                    hyprInfo: monitorBlock.hyprInfo
                 }
                 ContentSubsection {
                     visible: monitorBlock.refreshRates.length > 1
