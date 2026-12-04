@@ -192,6 +192,8 @@ hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, no_anim = true})
 -- The island hangs from the bar and is cut from the same glass, from the same cutoff.
 hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})
+-- The right panel is cut from the bar's glass too.
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2})
 -- Kiri's dictation pill is cut from the bar's glass too (koompi-bar-surface.json), once Kiri names its layer so.
 hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
 hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
