@@ -197,5 +197,16 @@ if command -v Hyprland > /dev/null 2>&1; then
 fi
 end_case "a scale between steps is sent and saved as its 1/120 step"
 
+# hyprctl reports 160/120 as 1.3333334, a hair over 4/3, so a floored width comes out a pixel short
+fresh
+monitors '.[0].scale = 1.3333334'
+run_displays place HDMI-A-1 right eDP-1
+grep -qF 'position = "1440x0"' "$tmp/eval.log" || fail "placing beside a display at 4/3 did not start at its 1440 px edge: $(cat "$tmp/eval.log")"
+fresh
+monitors '.[0].transform = 1'
+run_displays place HDMI-A-1 right eDP-1
+grep -qF 'position = "1200x0"' "$tmp/eval.log" || fail "placing beside a turned display did not start at its 1200 px edge: $(cat "$tmp/eval.log")"
+end_case "place measures its anchor as the scale and turn the compositor shows it"
+
 (( failed )) && exit 1
 echo "ok   displays scale: one display scaled, its neighbours kept touching, kept, reverted, expired and refused as above"
