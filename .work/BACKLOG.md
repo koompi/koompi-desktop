@@ -107,6 +107,8 @@ When the campaign ends: write this campaign's paragraphs into `docs/navigation.m
 - Wave 1 landed: G and D on 2026-12-03 (lead commit `65446ab1f` keeps a transient notice out of the saved list), A with a lead fix to `test_bar_tone_fade.sh` (`8577b8aa5`: the tone flip's own config write was a 20-60 ms frame inside the fade; TODO has the Config write itself).
 - E landed with the lead's nine translation keys and `ExtraModels` refusing the id "auto" (`ca61171ad`). Suite on `ca61171ad`: 242 passed, 2 skipped, 2 failed (the baseline's audiod pair); no QML errors in the log.
 - B and I dispatched on `8577b8aa5`.
-- F dispatched on `4855c651c`, beside B, with `aiChat/ThinkingIndicator.qml` left to B.
+- F dispatched on `7751c1963`, beside B, with `aiChat/ThinkingIndicator.qml` left to B.
+- 2026-12-03 17:13 the machine powered off (a `poweroff` from the session, battery near empty); 23:08 to 08:32 it slept on idle; twice the Wi-Fi dropped and the workers stopped (EAI_AGAIN). Workers resumed each time; nothing committed was lost. `heavy.sh` now holds a sleep inhibitor while a run holds the lock (idle sleep only: the screen still locks, a lid still sleeps), and new runs pause on battery at 30%.
+- I landed (`8c7657fab`..`be98cf0a7`) with three lead commits: I's linked-leaf merge rule, its jq program moved whole to `update-lib.sh` so `update` shrinks 688 to 664 (`7f82d5ede`); the two strings in 14 languages and the manual's tray line (`a0996bb6b`); and a lead-requested fix from I, the chevron as wide as the bell and the attention dot clear of the arm, which read as a check mark (`be98cf0a7`). Suite on land: 242 passed, 2 skipped, 3 failed (the audiod pair, and `test_lock_pam` once: its probe's `completed` line missing; 1 of 3 reruns, 0 of 12 bare probes, unrelated to I; in TODO). Deferred: the BarConfig label ("Pin new apps to the bar", the founder's WIP file) and I's `navigation.md` paragraph.
 
 _The rest to be written._
