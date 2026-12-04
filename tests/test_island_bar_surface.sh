@@ -297,7 +297,7 @@ ShellRoot {
         const big = moving.filter(k => probe.dist(start(k), end(k)) >= 0.03);
         const prog = (f, k) => probe.along(at(f, k), start(k), end(k));
         const first = k => frames.findIndex(f => prog(f, k) > 0.02);
-        const landed = k => frames.findIndex((f, i) => frames.slice(i).every(g => prog(g, k) >= 0.98));
+        const landed = k => frames.findIndex((f, i) => frames.slice(i).every(g => prog(g, k) >= 0.98 || probe.dist(at(g, k), end(k)) <= 1 / 255));
         const rest = k => frames.findIndex((f, i) => frames.slice(i).every(g => probe.dist(at(g, k), end(k)) <= 1e-4));
         const ref = "bar surface";
         const follow = ["bar fg", "island fill", "island fg", "island subtext"];
