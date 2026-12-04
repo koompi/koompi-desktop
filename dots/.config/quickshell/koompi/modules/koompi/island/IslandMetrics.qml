@@ -21,10 +21,10 @@ Singleton {
     readonly property real fillet: Appearance.rounding.small
     readonly property real padding: Appearance.spacing.normal
 
-    // the dot is drawn small; its button is a pointer-sized target
-    readonly property real dot: 6
-    readonly property real dotBar: 16
-    readonly property real dotTarget: 20
+    // a page's mark in the page row: its glyph on a pill as wide as a pointer target
+    readonly property real markIcon: Appearance.font.pixelSize.normal
+    readonly property real markHeight: root.markIcon + 2 * Appearance.spacing.small
+    readonly property real markWidth: root.markIcon + 2 * Appearance.spacing.normal
 
     // the timer's two faces share one shape, a ring and a column beside it, so switching faces moves nothing
     readonly property real timerRing: Appearance.font.pixelSize.normal * 8
