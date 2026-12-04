@@ -18,6 +18,8 @@ RippleButton {
     visible: Lyrics.shown(root.player) !== ""
     toggled: root.on
     focusPolicy: Qt.TabFocus
+    // its tip and plate follow the pointer whatever the platform theme says about hover
+    hoverEnabled: true
     implicitWidth: implicitHeight
     implicitHeight: Appearance.font.pixelSize.larger + 2 * Appearance.spacing.small
     buttonRadius: Appearance.rounding.full
@@ -41,7 +43,7 @@ RippleButton {
         text: "lyrics"
     }
 
-    StyledToolTip {
+    IslandTip {
         text: root.on ? Translation.tr("Hide lyrics") : Translation.tr("Show lyrics")
     }
 }

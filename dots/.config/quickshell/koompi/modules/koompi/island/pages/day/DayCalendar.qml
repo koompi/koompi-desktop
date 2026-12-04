@@ -53,13 +53,13 @@ ColumnLayout {
             id: prev
             visible: !root.connecting
             symbol: "chevron_left"
-            tip: Translation.tr("Previous month")
+            name: Translation.tr("Previous month")
             onClicked: root.shift(-1)
         }
         IslandIconButton {
             visible: !root.connecting
             symbol: "chevron_right"
-            tip: Translation.tr("Next month")
+            name: Translation.tr("Next month")
             onClicked: root.shift(1)
         }
     }

@@ -38,6 +38,8 @@ PanelWindow {
     readonly property real maxBodyWidth: (win.screen?.width ?? 0) - 2 * win.gap - 2 * win.side
     readonly property real maxBodyHeight: (win.screen?.height ?? 0) - Appearance.sizes.barHeight - 2 * win.gap - Appearance.sizes.elevationMargin
     readonly property real dotsHeight: dots.visible ? dots.implicitHeight : 0
+    // what a tip points out of
+    readonly property Item tipSurface: card
 
     readonly property var bar: BarSurface.bars[win.screen?.name ?? ""] ?? null
     // 0 attached, 1 detached: the shape, its fill and the colours go between on the reveal's role
@@ -220,13 +222,16 @@ PanelWindow {
             x: Math.round((win.width - card.width) / 2)
             y: Math.round(win.bottomBar ? win.height - win.offset - card.height + (1 - win.reveal) * card.travel : win.offset - (1 - win.reveal) * card.travel)
 
+            // on the card, not on the layer over it: a hover watcher on top takes the hover from every control under
+            // it, so no button lit and no tip came up; on the card it is hovered whenever anything in it is
+            HoverHandler {
+                onHoveredChanged: win.island.windowHovered = hovered
+            }
+
             // on top, so it sees every press; PointHandler only watches, so the press still lands on the page
             Item {
                 anchors.fill: parent
                 z: 100
-                HoverHandler {
-                    onHoveredChanged: win.island.windowHovered = hovered
-                }
                 PointHandler {
                     onActiveChanged: {
                         if (active)

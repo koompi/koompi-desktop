@@ -21,7 +21,7 @@ Row {
         objectName: "media-previous"
         anchors.verticalCenter: parent.verticalCenter
         symbol: "skip_previous"
-        tip: Translation.tr("Previous")
+        name: Translation.tr("Previous")
         focusPolicy: Qt.TabFocus
         enabled: root.player?.canGoPrevious ?? false
         onClicked: root.player.previous()
@@ -66,7 +66,7 @@ Row {
         objectName: "media-next"
         anchors.verticalCenter: parent.verticalCenter
         symbol: "skip_next"
-        tip: Translation.tr("Next")
+        name: Translation.tr("Next")
         focusPolicy: Qt.TabFocus
         enabled: root.player?.canGoNext ?? false
         onClicked: root.player.next()

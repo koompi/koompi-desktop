@@ -11,6 +11,10 @@ Item {
     property real horizontalPadding: 10
     property real verticalPadding: 5
     property alias font: tooltipTextObject.font
+    // the theme's inverse plate unless a surface passes its own
+    property color fillColor: Appearance?.colors.colTooltip ?? "#3C4043"
+    property color textColor: Appearance?.colors.colOnTooltip ?? "#FFFFFF"
+    property color borderColor: "transparent"
     implicitWidth: tooltipTextObject.implicitWidth + 2 * root.horizontalPadding
     implicitHeight: tooltipTextObject.implicitHeight + 2 * root.verticalPadding
 
@@ -22,7 +26,9 @@ Item {
             bottom: root.bottom
             horizontalCenter: root.horizontalCenter
         }
-        color: Appearance?.colors.colTooltip ?? "#3C4043"
+        color: root.fillColor
+        border.width: root.borderColor.a > 0 ? 1 : 0
+        border.color: root.borderColor
         radius: Appearance?.rounding.verysmall ?? 7
         opacity: shown ? 1 : 0
         implicitWidth: shown ? (tooltipTextObject.implicitWidth + 2 * root.horizontalPadding) : 0
@@ -45,7 +51,7 @@ Item {
             text: root.text
             font.pixelSize: Appearance?.font.pixelSize.smaller ?? 14
             font.hintingPreference: Font.PreferNoHinting // Prevent shaky text
-            color: Appearance?.colors.colOnTooltip ?? "#FFFFFF"
+            color: root.textColor
             wrapMode: Text.Wrap
         }
     }   

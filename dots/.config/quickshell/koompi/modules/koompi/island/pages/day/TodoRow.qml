@@ -76,7 +76,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         opacity: tick.hovered || remove.hovered || tick.activeFocus || remove.activeFocus ? 1 : 0
         symbol: "delete"
-        tip: Translation.tr("Delete")
+        name: Translation.tr("Delete")
         colIcon: root.scheme.subtext
         onClicked: root.deleteRequested()
     }

@@ -25,6 +25,7 @@ QtObject {
     readonly property color pressed: scheme.at(scheme.bar?.pressed, scheme.theme.pressed)
     readonly property color group: scheme.at(scheme.bar?.group, scheme.theme.group)
     readonly property color separator: scheme.at(scheme.bar?.separator, scheme.theme.separator)
+    readonly property color worstCase: scheme.at(scheme.bar?.worstCase, scheme.theme.worstCase)
     readonly property color accent: scheme.at(scheme.bar?.accent, scheme.theme.accent)
     readonly property alias onAccent: drawn.textOnAccent
     readonly property color accentHover: scheme.at(scheme.bar?.accentHover, scheme.theme.accentHover)

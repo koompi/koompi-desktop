@@ -58,10 +58,9 @@ Item {
         }
     }
 
-    PopupToolTip {
+    IslandTip {
         objectName: "islandTabTip"
         extraVisibleCondition: root.hovered
-        anchorEdges: root.flipped ? Edges.Top : Edges.Bottom
         // read on hover, so the binds are asked for only when someone looks
         text: {
             if (!root.hovered)
