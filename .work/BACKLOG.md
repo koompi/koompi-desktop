@@ -123,3 +123,11 @@ _The rest to be written._
 - Crash on `focusedmon` to a monitor with a fullscreen window: quickshell 0.3.2 `completeWindow()` dereferences a window our QML hid mid-build. Not the Qt upgrade. Fixed in `IslandWindow.qml` (visibility reads `island.screen`); nested proof: dev crashed twice, the fix survived 75 focus pairs. No test in the suite yet; worker P's report is at `/home/userx/.tmp/P-handoff/P-report.md`.
 - Live carries the founder's desk-walk WIP (it matched the main checkout before this deploy), so the deploy ran from the main checkout as is.
 - Open: O not dispatched; `docs/navigation.md` paragraphs wait on the founder's WIP; dev not pushed.
+
+## Results, 2026-12-05 later (dev at 1577ce173, deployed 04:28, pushed)
+
+- O (one notice) landed and deployed 01:58: suite 253/2/3 (audiod pair + settings_knobs_read, fixed by dropping the toast's monitor control).
+- R (cuts 1, 2, 3, 8, 9) landed and deployed 03:24: suite 254/2/4; displays_rate passed alone; cheatsheet_layout's scroll assertion relaxed for tall screens.
+- S (cuts 4, 5, 6, 7: fixed palette, desktop widgets, overlay, dock) landed and deployed 04:28, `koompi-migrate run` applied the palette live. Suite 253/2/6: audiod pair; displays_scale and overview_tiling passed alone; session_autostart was a real fault (the palette migration failed in a home with no shell; fixed); right_panel_bar_surface retargeted (Text colour is 8-bit). The six reran green alone; the full suite was not rerun after those fixes.
+- Lead changed RippleButton/GroupButton toggled defaults to the neutral selected tokens.
+- Open: island worker P (half logo in the bar, island below, no seam; founder's direction 2026-12-05); cut 10 (waffle) waits on the founder's WIP; founder-file edits from R and S reports; navigation.md paragraphs; orphaned strings (R 17, S 98, O 3); Plasma edition still wallpaper-coloured; unidentified sliders-style icon on the live bar.
