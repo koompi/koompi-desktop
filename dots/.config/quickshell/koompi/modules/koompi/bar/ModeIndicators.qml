@@ -105,7 +105,7 @@ GridLayout {
         objectName: "modeRecording"
         reveal: ScreenRecording.active
         icon: "screen_record"
-        iconColor: Appearance.m3colors.m3error
+        iconColor: root.barScheme.error
         pulse: true
         tooltip: Translation.tr("Screen recording is on. Click to stop")
         // record.sh stops a running recording itself
@@ -156,9 +156,9 @@ GridLayout {
     ModeIndicator {
         objectName: "modeDictation"
         reveal: root.dictating
-        icon: "mic"
-        // A live microphone is a recording; same colour as the recording light.
-        iconColor: Appearance.m3colors.m3error
+        // a live microphone is a recording, in the recording light's colour; its own glyph tells it from an app's mic
+        icon: "speech_to_text"
+        iconColor: root.barScheme.error
         tooltip: Translation.tr("Kiri is listening. Click to stop and paste")
         // What the hotkey does when pressed again: stop, transcribe, paste.
         toggle: () => Quickshell.execDetached(["kiri", "voice"])

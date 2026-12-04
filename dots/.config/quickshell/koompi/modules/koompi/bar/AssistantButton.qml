@@ -2,6 +2,7 @@ import QtQuick
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 import Quickshell
 
@@ -26,12 +27,14 @@ RippleButton {
     // glyph, not the box, lines up with the clock at the other end.
     readonly property real iconInset: (implicitWidth - distroIcon.width) / 2
     buttonRadius: Appearance.rounding.full
-    // RippleButton eases its background itself: it takes where the scheme goes, not its fade
+    // RippleButton eases its background itself: it takes where the scheme goes, not its fade;
+    // opening fades the plate in from a clear one of its own ink, not from the theme's clear hover
+    colBackground: ColorUtils.transparentize(root.barScheme.target.elementActive, 1)
     colBackgroundHover: root.barScheme.target.hover
     colRipple: root.barScheme.pressed
-    colBackgroundToggled: Appearance.colors.colSecondaryContainer
-    colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-    colRippleToggled: Appearance.colors.colSecondaryContainerActive
+    colBackgroundToggled: root.barScheme.target.elementActive
+    colBackgroundToggledHover: root.barScheme.target.pressed
+    colRippleToggled: root.barScheme.pressed
     toggled: GlobalStates.intelligenceOpen
 
     onPressed: {
@@ -77,7 +80,10 @@ RippleButton {
             implicitWidth: 8
             implicitHeight: 8
             radius: Appearance.rounding.full
-            color: Appearance.colors.colTertiary
+            // news is on: the accent, ringed off the glyph it sits on as the bell's dot is
+            color: root.barScheme.accent
+            border.width: 1
+            border.color: root.barScheme.worstCase
 
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)

@@ -355,7 +355,7 @@ Item { // Bar content region
                         pluginId: "koompi.clock"
                         builtin: ClockWidget {
                             showDate: false
-                            color: GlobalStates.sidebarRightOpen ? Appearance.m3colors.m3onSecondaryContainer : root.scheme.fg
+                            color: root.scheme.fg
                         }
                     }
                 }

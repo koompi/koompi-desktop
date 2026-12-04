@@ -2,9 +2,16 @@ import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
 import QtQuick
+import Quickshell
+import qs.modules.koompi.bar as Bar
 
 Item {
     id: root
+    // the bar's colours; with no scheme on this bar's window, the theme's under the same names
+    readonly property Bar.BarScheme barScheme: root.QsWindow.window?.barScheme ?? ownBarScheme
+    Bar.BarScheme {
+        id: ownBarScheme
+    }
     required property string iconName
     required property double percentage
     property int warningThreshold: 100
@@ -14,11 +21,12 @@ Item {
     property bool warning: percentage * 100 >= warningThreshold
 
     ClippedFilledCircularProgress {
+        objectName: "resourceRing"
         id: resourceProgress
         anchors.centerIn: parent
         value: percentage
         enableAnimation: false
-        colPrimary: root.warning ? Appearance.colors.colError : Appearance.colors.colOnSecondaryContainer
+        colPrimary: root.warning ? root.barScheme.error : root.barScheme.fg
         accountForLightBleeding: !root.warning
 
         MaterialSymbol {
@@ -26,7 +34,7 @@ Item {
             fill: 1
             text: root.iconName
             iconSize: 13
-            color: Appearance.colors.colOnSecondaryContainer
+            color: root.barScheme.fg
         }
     }
 

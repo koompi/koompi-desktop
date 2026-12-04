@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // its own item beside the status cluster: a click meant for a panel glyph must not reach updates
@@ -31,13 +32,14 @@ Revealer {
         implicitHeight: implicitWidth
         padding: 0
         buttonRadius: Appearance.rounding.full
-        colBackground: "transparent"
-        // RippleButton eases its background itself: it takes where the scheme goes, not its fade
+        // RippleButton eases its background itself: it takes where the scheme goes, not its fade;
+        // opening fades the plate in from a clear one of its own ink, not from clear black
+        colBackground: ColorUtils.transparentize(root.barScheme.target.elementActive, 1)
         colBackgroundHover: root.barScheme.target.hover
         colRipple: root.barScheme.pressed
-        colBackgroundToggled: Appearance.colors.colSecondaryContainer
-        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-        colRippleToggled: Appearance.colors.colSecondaryContainerActive
+        colBackgroundToggled: root.barScheme.target.elementActive
+        colBackgroundToggledHover: root.barScheme.target.pressed
+        colRippleToggled: root.barScheme.pressed
         toggled: popup.active
         middleClickAction: () => Updates.refresh()
 
@@ -46,7 +48,7 @@ Revealer {
             verticalAlignment: Text.AlignVCenter
             text: "system_update"
             iconSize: Appearance.font.pixelSize.larger
-            color: button.toggled ? Appearance.m3colors.m3onSecondaryContainer : root.barScheme.fg
+            color: root.barScheme.fg
         }
 
         PopupToolTip {

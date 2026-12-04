@@ -23,9 +23,13 @@ MouseArea {
     /// bar shows it.
     readonly property bool inSession: running || TimerService.pomodoroSecondsLeft !== TimerService.pomodoroLapDuration
     readonly property bool isBreak: TimerService.pomodoroBreak
-    readonly property color phaseColor: running
-        ? (isBreak ? Appearance.colors.colTertiary : Appearance.colors.colPrimary)
-        : root.barScheme.inactive
+    // running is eased here, as one number for the ring, its glyph and the time; the scheme's colours already fade
+    property real lit: root.running ? 1 : 0
+    Behavior on lit {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+    // on in the accent; focus and break are told apart by the glyph
+    readonly property color phaseColor: ColorUtils.mix(root.barScheme.accent, root.barScheme.inactive, root.lit)
     readonly property string phaseIcon: !running ? "play_arrow" : (isBreak ? "local_cafe" : "local_fire_department")
     readonly property string timeText: {
         let m = Math.floor(TimerService.pomodoroSecondsLeft / 60).toString().padStart(2, '0');
@@ -62,14 +66,17 @@ MouseArea {
         anchors.rightMargin: 4
 
         CircularProgress {
+            objectName: "pomodoroRing"
             Layout.alignment: Qt.AlignVCenter
             implicitSize: Math.round(Appearance.sizes.barHeight * 0.62)
             lineWidth: 2
             enableAnimation: false // value ticks several times a second; an 800ms ease would only lag
             value: TimerService.pomodoroLapDuration > 0 ? (TimerService.pomodoroSecondsLeft / TimerService.pomodoroLapDuration) : 0
             colPrimary: root.phaseColor
+            colSecondary: root.barScheme.elementActive
 
             MaterialSymbol {
+                objectName: "pomodoroGlyph"
                 anchors.centerIn: parent
                 text: root.phaseIcon
                 iconSize: Appearance.font.pixelSize.small
@@ -78,17 +85,12 @@ MouseArea {
         }
 
         StyledText {
-            // running is eased here, as a number; the scheme's colours already fade
-            property real lit: root.running ? 1 : 0
+            objectName: "pomodoroTime"
             Layout.alignment: Qt.AlignVCenter
             font.pixelSize: Appearance.font.pixelSize.normal
             font.family: Appearance.font.family.monospace // tabular -> width stays constant as it ticks
-            color: ColorUtils.mix(root.barScheme.fg, root.barScheme.inactive, lit)
+            color: ColorUtils.mix(root.barScheme.fg, root.barScheme.inactive, root.lit)
             text: root.timeText
-
-            Behavior on lit {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
         }
     }
 

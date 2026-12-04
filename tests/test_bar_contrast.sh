@@ -2,13 +2,15 @@
 # J22 (audit B3): every text and glyph colour the bar draws reaches 4.5:1 (WCAG AA)
 # against the bar composited over the worst wallpaper pixel: white under the dark
 # bar, black under the light one. The colours are read out of the bar's own QML
-# (every colOn*, colSubtext and colBar* a `color:` line names, plus m3error), then
+# (every colOn*, colSubtext and colBar* a `color:` line names), then
 # the real Appearance singleton is loaded in dark and in light and each one is
 # measured. The light palette is the Material baseline tones the matugen scheme
 # produces: the bar's tokens must hold on it, not on one wallpaper's scheme.
 # The glass bar (BarScheme.tintOver) is measured too: over a dark, a bright and a busy
 # wallpaper, in both tones, at whatever tint it settles on. So are the accent and error
 # pairs, on the glass in both tones (the light primary is matugen's scheme-neutral tone 40).
+# On the solid bar, its graphics in the scheme's error and accent reach 3:1 (WCAG 1.4.11), and
+# the text on an open panel's button, the bar's veil (elementActive), 4.5:1.
 # bar.showBackground false is the user's explicit choice and is exempt.
 # Headless qs in a virtual KWin, on a private bus with its own HOME and runtime dir.
 set -uo pipefail
@@ -68,12 +70,20 @@ ShellRoot {
         const r = probe.ratio(fg, bg);
         console.log((r >= 4.5 ? "PASS " : "FAIL ") + mode + " " + name + " " + r.toFixed(2) + ":1 on " + bg.toString());
     }
+    function graphic(mode, name, fg, bg) {
+        const r = probe.ratio(fg, bg);
+        console.log((r >= 3 ? "PASS " : "FAIL ") + mode + " " + name + " " + r.toFixed(2) + ":1 (a graphic, 3:1) on " + bg.toString());
+    }
+    function layer(c, under) {
+        return Qt.rgba(c.a * c.r + (1 - c.a) * under.r, c.a * c.g + (1 - c.a) * under.g, c.a * c.b + (1 - c.a) * under.b, 1);
+    }
     function measure(mode) {
         const c = Appearance.colors;
         const bg = probe.over(c.colBarBackground, Appearance.m3colors.darkmode ? 1 : 0);
         for (const name of probe.tokens) probe.report(mode, name, c[name], bg);
-        probe.report(mode, "m3error", Appearance.m3colors.m3error, bg);
-        probe.report(mode, "m3onSecondaryContainer on colSecondaryContainer", Appearance.m3colors.m3onSecondaryContainer, c.colSecondaryContainer);
+        probe.graphic(mode, "error (a resource's warning, low battery, recording)", ownScheme.error, bg);
+        probe.graphic(mode, "accent (a running pomodoro, the assistant's news)", ownScheme.accent, bg);
+        probe.report(mode, "fg on elementActive (an open panel's button)", ownScheme.fg, probe.layer(ownScheme.elementActive, bg));
     }
     BarScheme { id: ownScheme }
     BarScheme { id: otherScheme; flipped: true }

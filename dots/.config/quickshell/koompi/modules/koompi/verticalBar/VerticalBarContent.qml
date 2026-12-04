@@ -137,6 +137,7 @@ Item { // Bar content region
             padding: 8
             
             Bar.BarPanelButton { // clock: opens the same panel
+                id: clockButton
                 objectName: "clockButton"
                 vertical: true
                 Layout.fillWidth: true
@@ -144,7 +145,7 @@ Item { // Bar content region
                 onClicked: GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
 
                 contentItem: VerticalClockWidget {
-                    color: GlobalStates.sidebarRightOpen ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
+                    color: clockButton.colText
                 }
             }
 

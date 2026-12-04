@@ -16,6 +16,8 @@ MouseArea {
     readonly property bool isCharging: Battery.isCharging
     readonly property real percentage: Battery.percentage
     readonly property bool isLow: percentage <= Config.options.battery.low / 100
+    // low is said by the glyph's shape as well as its colour; the percent stays text in the bar's colour
+    readonly property bool warns: root.isLow && !root.isCharging
     property color color: root.barScheme.fg
 
     implicitWidth: row.implicitWidth
@@ -32,15 +34,16 @@ MouseArea {
         spacing: 2
 
         MaterialSymbol {
-            text: root.isCharging ? "battery_charging_full" : Icons.getBatteryIcon(root.percentage * 100)
+            objectName: "batteryGlyph"
+            text: root.isCharging ? "battery_charging_full" : root.warns ? "battery_android_alert" : Icons.getBatteryIcon(root.percentage * 100)
             fill: 1
             iconSize: Appearance.font.pixelSize.larger
-            color: (root.isLow && !root.isCharging) ? Appearance.m3colors.m3error : root.color
+            color: root.warns ? root.barScheme.error : root.color
         }
         StyledText {
             objectName: "batteryPercent"
             font.pixelSize: Appearance.font.pixelSize.small
-            color: (root.isLow && !root.isCharging) ? Appearance.m3colors.m3error : root.color
+            color: root.color
             text: Math.round(root.percentage * 100) + "%"
         }
     }
