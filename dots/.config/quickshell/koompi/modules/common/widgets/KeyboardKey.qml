@@ -29,6 +29,7 @@ Rectangle {
     property real borderRadius: 5
     property real pixelSize: Appearance.font.pixelSize.smaller
     property color keyColor: Appearance.m3colors.m3surfaceContainerLow
+    property color textColor: Appearance.m3colors.m3onBackground
     // plane-16 codepoints exist only in KOOMPI Star
     readonly property bool koompiGlyph: key.codePointAt(0) >= 0x100000
     // The mark's cap is always the square. Its ink overhangs its cell, so Qt
@@ -58,6 +59,7 @@ Rectangle {
         // a deliberate icon size. Neither corrects the font.
         StyledText {
             id: keyText
+            color: root.textColor
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: root.koompiGlyph ? root.glyphNudgeX : 0
             anchors.verticalCenterOffset: root.koompiGlyph ? root.glyphNudgeY : 0

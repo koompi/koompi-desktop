@@ -76,6 +76,9 @@ StyledPopup {
             }
             KeyboardKey {
                 key: root.superKey
+                borderColor: root.scheme.element
+                keyColor: "transparent"
+                textColor: root.scheme.fg
             }
             StyledText {
                 color: root.scheme.subtext
@@ -84,6 +87,9 @@ StyledPopup {
             }
             KeyboardKey {
                 key: Translation.tr("Page Down")
+                borderColor: root.scheme.element
+                keyColor: "transparent"
+                textColor: root.scheme.fg
             }
             StyledText {
                 Layout.fillWidth: true
