@@ -145,6 +145,8 @@ Item {
         z: 0
         anchors.fill: parent
         anchors.topMargin: (statusBg.implicitHeight + statusBg.anchors.topMargin * 2) * statusBg.shown
+        // a row scrolled past the top stops there, not beside or under the pill
+        clip: true
         spacing: 10
         popin: false
         scrollAnimation: false
@@ -156,6 +158,7 @@ Item {
         property int lastResponseLength: 0
         property bool holding: false
         property int filledCount: 0
+        property real lastHeight: 0
         // A new message (user or AI) always jumps the view to the newest one,
         // so the user never has to scroll down to see the latest chat. The first
         // fill of a rebuilt transcript is not a new message, and the model repeats
@@ -181,6 +184,14 @@ Item {
                     messageListView.holding = false;
                     root.resumeY = -1;
                 }
+            }
+            // The pill coming or going moves the list's top; a reader who was at the
+            // newest message stays there.
+            function onHeightChanged() {
+                const gap = messageListView.originY + messageListView.contentHeight - messageListView.contentY - messageListView.lastHeight;
+                messageListView.lastHeight = messageListView.height;
+                if (gap <= 1)
+                    root.settle();
             }
         }
 

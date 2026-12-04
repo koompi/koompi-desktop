@@ -354,13 +354,14 @@ ShellRoot {
             return "unreached";
         }
         function settle(): string { return String(root.lines().every(l => Math.abs(l.progress - (l.open ? 1 : 0)) < 0.001)); }
-        // is a drawn message under the drawn pill
+        // is a drawn message under the drawn pill; a row scrolled past the list's top is drawn
+        // there too unless the list clips it
         function overlap(): string {
             const pill = root.pill();
             if (!pill || !root.drawn(pill)) return "nopill";
             const p = root.rect(pill);
-            const list = root.items().find(i => root.typeOf(i) === "StyledListView" && root.within(i, "ChatTranscript"));
-            const l = root.rect(list);
+            const list = root.list();
+            const l = list.clip ? root.rect(list) : { y: -1e6, h: 2e6 };
             const hit = root.items().filter(i => root.typeOf(i) === "AiMessage" && root.drawn(i)).some(m => {
                 const r = root.rect(m);
                 const top = Math.max(r.y, l.y), bottom = Math.min(r.y + r.h, l.y + l.h);
@@ -369,6 +370,14 @@ ShellRoot {
             return hit ? "overlap" : "clear";
         }
         function trouble(kind: string): string { return root.setTrouble(kind); }
+        // the newest message, as a reader following the thread has it
+        function toEnd(): string {
+            const t = root.items().find(i => root.typeOf(i) === "ChatTranscript");
+            t.resumeY = -1;
+            t.positionAtEnd();
+            return String(root.list().atYEnd);
+        }
+        function atEnd(): string { return String(root.list().atYEnd); }
         function pillState(): string {
             const pill = root.pill();
             if (!pill || !root.drawn(pill)) return "hidden";
@@ -487,6 +496,16 @@ note pill_signin "$(call probe pillState)"
 note trouble_none "$(call probe trouble none)"
 sleep 0.6
 note pill_back "$(call probe pillState)"
+# at the newest message, the pill coming and going leaves it in view
+note at_end "$(call probe toEnd)"
+sleep 0.6
+call probe trouble unreachable > /dev/null
+sleep 0.8
+note pinned_in "$(call probe atEnd)"
+note overlap_end "$(call probe overlap)"
+call probe trouble none > /dev/null
+sleep 0.8
+note pinned_out "$(call probe atEnd)"
 
 call probe hold > /dev/null
 note loaded_lookup "$(call probe load lookup)"
@@ -560,12 +579,16 @@ expect_match motion_pill_reduced '^together together ([0-9]|[0-9][0-9]) [0-1] ' 
 expect_match motion_pill '^together together ([0-9]|[0-9][0-9]|1[0-9][0-9]|2[0-3][0-9]) ([2-9]|[1-9][0-9]) ' \
     "the pill's fade and the list's top share one progress and land inside 200 ms"
 expect_match pill_unreachable '^Nothing is listening on 127\.0\.0\.1:[0-9]+ \| Restart it$' "unreachable: the pill says so, with its action"
-expect overlap_unreachable "clear" "the list starts under the pill, so it covers no message"
+expect overlap_unreachable "clear" "the list starts under the pill and clips there, so it covers no message"
 expect trouble_nokey "nokey" "setup: the model needs a key"
 expect pill_nokey "Keyed Fixture needs an API key | Set key" "no key: the pill says so by the model's readable name, with its action"
 expect trouble_signin "signin" "setup: the plan model needs a sign-in"
 expect pill_signin "Sign in to ChatGPT to use Plan Fixture | Continue with ChatGPT" "signed out: the pill says so, with its action"
 expect pill_back "hidden" "once nothing needs doing the pill goes"
+expect at_end "true" "setup: the thread is at its newest message"
+expect pinned_in "true" "the pill coming in keeps the newest message in view"
+expect overlap_end "clear" "and the rows it pushes up are cut at the list's top, not drawn beside the pill"
+expect pinned_out "true" "the pill going keeps the newest message in view"
 expect loaded_lookup "6" "setup: the lookup thread is open"
 expect made_lookup "5/5 0,1,2,3,4" "setup: every row of the lookup thread is made"
 expect lookup_backed "1" "an answer whose web lookup came back empty still carries \"Nothing backed this answer\""
