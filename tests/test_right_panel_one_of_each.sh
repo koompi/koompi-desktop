@@ -59,8 +59,12 @@ grep -q 'Translation.tr("Quick settings")' "$SR/SidebarRightContent.qml" || fail
 
 grep -n 'CcSwitch' "$CC/CcWifiPage.qml" "$CC/CcBluetoothPage.qml" \
     && fail "a Wi-Fi or Bluetooth list has its own switch; the tile's disc is the switch (D4)"
-sliders="$(grep -c 'WindowDialogSlider {' "$CC/CcDisplayPage.qml")"
+# the page's sliders are CcScale, a slider in the panel's colours; WindowDialogSlider before it
+sliders="$(grep -cE '(WindowDialogSlider|CcScale) \{' "$CC/CcDisplayPage.qml")"
 (( sliders == 2 )) || fail "the Display page has $sliders sliders; warmth and gamma, without Brightness, make 2 (D4)"
+for name in "Night Light warmth" "Gamma"; do
+    grep -q "Translation.tr(\"$name\")" "$CC/CcDisplayPage.qml" || fail "the Display page has no $name slider (D4)"
+done
 grep -n 'Translation.tr("Brightness")' "$CC/CcDisplayPage.qml" && fail "the Display page still has a Brightness slider; the panel has one (D4)"
 (( failed )) || echo "ok   no second Wi-Fi or Bluetooth switch, no second Brightness slider (D4)"
 
