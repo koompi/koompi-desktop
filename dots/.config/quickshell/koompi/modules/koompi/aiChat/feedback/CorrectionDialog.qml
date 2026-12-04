@@ -178,7 +178,7 @@ Rectangle {
                     implicitWidth: destLabel.implicitWidth + Appearance.spacing.small
                     implicitHeight: destLabel.implicitHeight + Appearance.spacing.hairline * 2
                     radius: Appearance.rounding.verysmall
-                    color: Appearance.colors.colPrimary
+                    color: Appearance.colors.colSecondaryContainer
 
                     StyledText {
                         id: destLabel
@@ -186,7 +186,7 @@ Rectangle {
                         text: Translation.tr("→ MEMORY")
                         font.pixelSize: Appearance.font.pixelSize.smallest
                         font.weight: Font.DemiBold
-                        color: Appearance.colors.colOnPrimary
+                        color: Appearance.colors.colOnSecondaryContainer
                     }
                 }
 

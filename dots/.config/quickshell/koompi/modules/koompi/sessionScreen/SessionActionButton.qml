@@ -14,13 +14,14 @@ RippleButton {
     readonly property bool labelVisible: label.visible && label.text.length > 0 && label.width > 0
 
     buttonRadius: (button.focus || button.down) ? size / 2 : Appearance.rounding.verylarge
-    colBackground: button.keyboardDown ? Appearance.colors.colSecondaryContainerActive : 
-        button.focus ? Appearance.colors.colPrimary : 
-        Appearance.colors.colSecondaryContainer
-    colBackgroundHover: Appearance.colors.colPrimary
-    colRipple: Appearance.colors.colPrimaryActive
-    property color colText: (button.down || button.keyboardDown || button.focus || button.hovered) ?
-        Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer0
+    // the focused action is raised one step, its icon green and its shape round; never a green plate
+    readonly property bool picked: button.down || button.keyboardDown || button.focus || button.hovered
+    colBackground: button.keyboardDown ? Appearance.colors.colSelectedActive : 
+        button.focus ? Appearance.colors.colSelected : 
+        Appearance.colors.colLayer2
+    colBackgroundHover: Appearance.colors.colSelectedHover
+    colRipple: Appearance.colors.colSelectedActive
+    property color colText: button.picked ? Appearance.colors.colOnSelected : Appearance.colors.colOnLayer0
 
     Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
     background.implicitHeight: compact ? 56 : size
@@ -54,7 +55,7 @@ RippleButton {
 
             MaterialSymbol {
                 Layout.alignment: Qt.AlignHCenter
-                color: button.colText
+                color: button.picked ? Appearance.colors.colSelectedAccent : button.colText
                 iconSize: button.compact ? 26 : 40
                 text: button.buttonIcon
             }

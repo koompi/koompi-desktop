@@ -15,6 +15,9 @@ Scope { // Scope
     property bool pinned: Config.options?.osk.pinnedOnStartup ?? false
 
     component OskControlButton: GroupButton { // Pin button
+        colBackgroundToggled: Appearance.colors.colSelected
+        colBackgroundToggledHover: Appearance.colors.colSelectedHover
+        colBackgroundToggledActive: Appearance.colors.colSelectedActive
         baseWidth: 40
         baseHeight: 40
         clickedWidth: baseWidth
@@ -96,7 +99,7 @@ Scope { // Scope
                                 text: "keep"
                                 horizontalAlignment: Text.AlignHCenter
                                 iconSize: Appearance.font.pixelSize.larger
-                                color: root.pinned ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer0
+                                color: root.pinned ? Appearance.colors.colSelectedAccent : Appearance.colors.colOnLayer0
                             }
                         }
                         OskControlButton {

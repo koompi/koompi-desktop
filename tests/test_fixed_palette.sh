@@ -71,6 +71,24 @@ done)"
 [[ -z "$drift" ]] && ok "the shell's built-in colours are the palette's dark set" \
     || fail "Appearance.qml's defaults differ from palette.json for: $drift"
 
+# The selected state is a raised neutral step with a green icon, never a green plate with text on it.
+plates=()
+grep -qF 'property color colSelected: m3colors.darkmode ? m3colors.m3surfaceContainerHighest : m3colors.m3surfaceContainerLowest' "$appearance" \
+    && grep -qF 'property color colSelectionTrack: m3colors.darkmode ? m3colors.m3surfaceContainerLowest : m3colors.m3surfaceContainerHigh' "$appearance" \
+    || plates+=("Appearance.qml's selection tokens")
+for site in modules/common/widgets/SelectionGroupButton.qml modules/common/widgets/LightDarkPreferenceButton.qml modules/common/widgets/AddressBar.qml \
+    modules/settings/QuickConfig.qml modules/settings/DisplaysScaleRow.qml modules/koompi/aiChat/ChatComposer.qml \
+    modules/koompi/aiChat/feedback/CorrectionDialog.qml modules/koompi/lock/LockSurface.qml modules/koompi/sessionScreen/SessionActionButton.qml \
+    modules/koompi/onScreenKeyboard/OskKey.qml modules/koompi/onScreenKeyboard/OnScreenKeyboard.qml modules/koompi/overview/OverviewWindow.qml \
+    modules/koompi/overview/OverviewDeskFrame.qml modules/koompi/overview/SearchBar.qml modules/koompi/regionSelector/CursorGuide.qml \
+    modules/koompi/wallpaperSelector/WallpaperSelectorContent.qml; do
+    grep -qE 'colOnPrimary|m3onPrimary' "$SHELL_ROOT/$site" && [[ "$site" != *LightDarkPreferenceButton.qml ]] && plates+=("$site")
+done
+# the welcome's preview draws a green check mark in a dot, a graphic; its label is not on green
+grep -q 'm3onPrimary : Appearance.colors.colOnLayer2' "$SHELL_ROOT/modules/common/widgets/LightDarkPreferenceButton.qml" && plates+=("the welcome's mode label")
+(( ${#plates[@]} == 0 )) && ok "a selected chip, segment or button is a raised neutral step with a green icon, not a green plate" \
+    || fail "text still sits on a green plate in: ${plates[*]}"
+
 # ---- contrast ----
 
 if python3 -I - "$PALETTE" << 'PY'
@@ -97,12 +115,20 @@ TEXT += [("on_primary", "primary"), ("on_primary_container", "primary_container"
          ("inverse_on_surface", "inverse_surface"), ("inverse_primary", "inverse_surface"),
          ("on_primary_fixed", "primary_fixed")]
 GRAPHIC = [("primary", bg) for bg in SURFACES + ["secondary_container", "primary_container"]]
+# a selected segment (Appearance.colors.colSelected) is raised one step on a quiet track
+# (colSelectionTrack): its label is on_surface, its icon or check the green, the unselected
+# label on_surface_variant
+SELECTION = {"dark": ("surface_container_highest", "surface_container_lowest"),
+             "light": ("surface_container_lowest", "surface_container_high")}
 
 palette = json.load(open(sys.argv[1]))
 fails = []
 for mode in ("dark", "light"):
     c = palette[mode]
-    for kind, pairs, floor in (("text", TEXT, 4.5), ("graphic", GRAPHIC, 3.0)):
+    selected, track = SELECTION[mode]
+    text = TEXT + [("on_surface", selected), ("on_surface_variant", track)]
+    graphic = GRAPHIC + [("primary", selected)]
+    for kind, pairs, floor in (("text", text, 4.5), ("graphic", graphic, 3.0)):
         for fg, bg in pairs:
             r = ratio(c[fg], c[bg])
             if r < floor:
@@ -111,7 +137,7 @@ for line in fails:
     print("FAIL: " + line, file=sys.stderr)
 sys.exit(1 if fails else 0)
 PY
-then ok "contrast: text 4.5:1 and the green 3:1 on every surface, dark and light"
+then ok "contrast: text 4.5:1 and the green 3:1 on every surface and on a selected segment, dark and light"
 else fail "a palette pair is under its contrast floor"
 fi
 

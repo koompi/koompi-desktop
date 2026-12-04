@@ -62,7 +62,7 @@ ContentSubsection {
                 id: pill
                 required property var modelData
                 required property int index
-                readonly property color ink: pill.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
+                readonly property color ink: pill.toggled ? Appearance.colors.colOnSelected : Appearance.colors.colOnSelectionTrack
                 readonly property real naturalHeight: twoLines.implicitHeight + pill.verticalPadding * 2
                 onNaturalHeightChanged: row.measure()
                 leftmost: pill.index === 0
@@ -77,6 +77,17 @@ ContentSubsection {
                 enableImplicitWidthAnimation: false
                 enableImplicitHeightAnimation: false
                 contentItem: Item {
+                    // the green check says "selected" beside the heavier label; it sits in the
+                    // padding, so picking a scale moves no pill
+                    MaterialSymbol {
+                        visible: pill.toggled
+                        anchors.right: parent.left
+                        anchors.rightMargin: 1
+                        anchors.verticalCenter: twoLines.verticalCenter
+                        text: "check"
+                        iconSize: Appearance.font.pixelSize.smallest
+                        color: Appearance.colors.colSelectedAccent
+                    }
                     Column {
                         id: twoLines
                         anchors.centerIn: parent
@@ -84,6 +95,7 @@ ContentSubsection {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: pill.buttonText
                             color: pill.ink
+                            font.variableAxes: pill.toggled ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                         }
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter

@@ -517,7 +517,10 @@ MouseArea {
                     implicitWidth: height
                     toggled: true
                     enabled: !root.context.unlockInProgress
-                    colBackgroundToggled: Appearance.colors.colPrimary
+                    // a raised plate with a green glyph, never a green plate
+                    colBackgroundToggled: Appearance.colors.colSelected
+                    colBackgroundToggledHover: Appearance.colors.colSelectedHover
+                    colRippleToggled: Appearance.colors.colSelectedActive
                     Accessible.name: Translation.tr("Unlock")
 
                     onClicked: root.context.tryUnlock()
@@ -535,7 +538,7 @@ MouseArea {
                             }
                             return root.ctrlHeld ? "coffee" : "arrow_right_alt";
                         }
-                        color: confirmButton.enabled ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
+                        color: confirmButton.enabled ? Appearance.colors.colSelectedAccent : Appearance.colors.colSubtext
                     }
                 }
             }

@@ -1,28 +1,28 @@
 hl.config({
     general = {
         col = {
-            active_border   = "rgba(44464f77)",
-            inactive_border = "rgba(1a1b2033)",
+            active_border   = "rgba(45474977)",
+            inactive_border = "rgba(1b1c1d33)",
         },
     },
     group = {
         col = {
-            border_active          = "rgba(afc6ffCC)",
-            border_inactive        = "rgba(44464f77)",
-            border_locked_active   = "rgba(e0bbddCC)",
-            border_locked_inactive = "rgba(44464f77)",
+            border_active          = "rgba(00a859CC)",
+            border_inactive        = "rgba(45474977)",
+            border_locked_active   = "rgba(c5c7c9CC)",
+            border_locked_inactive = "rgba(45474977)",
         },
         groupbar = {
             col = {
-                active          = "rgba(afc6ffFF)",
-                inactive        = "rgba(292a2fFF)",
-                locked_active   = "rgba(e0bbddFF)",
-                locked_inactive = "rgba(292a2fFF)",
+                active          = "rgba(38393bFF)",
+                inactive        = "rgba(292a2cFF)",
+                locked_active   = "rgba(c5c7c9FF)",
+                locked_inactive = "rgba(292a2cFF)",
             },
-            text_color               = "rgba(002f66FF)",
-            text_color_inactive      = "rgba(e3e2e9FF)",
-            text_color_locked_active = "rgba(412742FF)",
-            text_color_locked_inactive = "rgba(e3e2e9FF)",
+            text_color               = "rgba(e1e3e5FF)",
+            text_color_inactive      = "rgba(e1e3e5FF)",
+            text_color_locked_active = "rgba(2f3033FF)",
+            text_color_locked_inactive = "rgba(e1e3e5FF)",
         },
     },
     misc = {
@@ -30,7 +30,7 @@ hl.config({
     },
 })
 
-hl.window_rule({ -- not sure how to syntax "pin 1"
+hl.window_rule({
     match        = { pin = 1 },
-    border_color = "rgba(afc6ffAA) rgba(afc6ff77)",
+    border_color = "rgba(00a859AA) rgba(00a85977)",
 })

@@ -25,13 +25,14 @@ Rectangle {
         width: Math.max(height, label.implicitWidth + 14)
         height: label.implicitHeight + 6
         radius: height / 2
-        color: root.selected ? Appearance.colors.colPrimary : Appearance.colors.colBackgroundSurfaceContainer
+        // the green frame says "selected"; its label is raised one step, never a green plate
+        color: root.selected ? Appearance.colors.colSelected : Appearance.colors.colBackgroundSurfaceContainer
         StyledText {
             id: label
             anchors.centerIn: parent
             text: root.deskId
             font.weight: Font.DemiBold
-            color: root.selected ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer1
+            color: root.selected ? Appearance.colors.colOnSelected : Appearance.colors.colOnLayer1
         }
     }
 }

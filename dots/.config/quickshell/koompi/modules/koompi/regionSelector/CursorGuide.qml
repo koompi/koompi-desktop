@@ -70,7 +70,8 @@ Item {
         bottomRightRadius: bottomLeftRadius
         topRightRadius: bottomLeftRadius
 
-        color: Appearance.colors.colPrimary
+        // a raised neutral pill with a green glyph; it floats over anything, so never a green plate
+        color: Appearance.colors.colSelected
 
         Behavior on topLeftRadius {
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
@@ -91,7 +92,7 @@ Item {
             MaterialSymbol {
                 anchors.verticalCenter: parent.verticalCenter
                 iconSize: 22
-                color: Appearance.colors.colOnPrimary
+                color: Appearance.colors.colSelectedAccent
                 animateChange: true
                 text: root.materialSymbol
             }
@@ -101,7 +102,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 shown: root.showDescription
                 sourceComponent: StyledText {
-                    color: Appearance.colors.colOnPrimary
+                    color: Appearance.colors.colOnSelected
                     text: root.description
                     anchors.right: parent.right
                     anchors.rightMargin: 6

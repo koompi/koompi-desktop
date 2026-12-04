@@ -27,11 +27,16 @@ ContentPage {
     component SmallLightDarkPreferenceButton: RippleButton {
         id: smallLightDarkPreferenceButton
         required property string mode
-        property color colText: toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+        property color colText: toggled ? Appearance.colors.colOnSelected : Appearance.colors.colOnSelectionTrack
         padding: 5
         Layout.fillWidth: true
         toggled: DarkMode.mode === mode
-        colBackground: Appearance.colors.colLayer2
+        colBackground: Appearance.colors.colSelectionTrack
+        colBackgroundHover: Appearance.colors.colSelectionTrackHover
+        colRipple: Appearance.colors.colSelectionTrackActive
+        colBackgroundToggled: Appearance.colors.colSelected
+        colBackgroundToggledHover: Appearance.colors.colSelectedHover
+        colRippleToggled: Appearance.colors.colSelectedActive
         onClicked: {
             if (mode === "auto")
                 DarkMode.setAutomatic(true);
@@ -40,19 +45,24 @@ ContentPage {
         }
         contentItem: Item {
             anchors.centerIn: parent
+            // sized by its column, so the row is tall enough for the icon and the label
+            implicitWidth: lightDarkColumn.implicitWidth
+            implicitHeight: lightDarkColumn.implicitHeight
             ColumnLayout {
+                id: lightDarkColumn
                 anchors.centerIn: parent
                 spacing: 0
                 MaterialSymbol {
                     Layout.alignment: Qt.AlignHCenter
                     iconSize: 30
                     text: smallLightDarkPreferenceButton.mode === "auto" ? "brightness_auto" : (smallLightDarkPreferenceButton.mode === "dark" ? "dark_mode" : "light_mode")
-                    color: smallLightDarkPreferenceButton.colText
+                    color: smallLightDarkPreferenceButton.toggled ? Appearance.colors.colSelectedAccent : smallLightDarkPreferenceButton.colText
                 }
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: smallLightDarkPreferenceButton.mode === "auto" ? Translation.tr("Auto") : (smallLightDarkPreferenceButton.mode === "dark" ? Translation.tr("Dark") : Translation.tr("Light"))
                     font.pixelSize: Appearance.font.pixelSize.smaller
+                    font.variableAxes: smallLightDarkPreferenceButton.toggled ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                     color: smallLightDarkPreferenceButton.colText
                 }
             }
@@ -62,7 +72,7 @@ ContentPage {
     // Wallpaper selection
     ContentSection {
         icon: "format_paint"
-        title: Translation.tr("Wallpaper & Colors")
+        title: Translation.tr("Wallpaper")
         Layout.fillWidth: true
 
         RowLayout {

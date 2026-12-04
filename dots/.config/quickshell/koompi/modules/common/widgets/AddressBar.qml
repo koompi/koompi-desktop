@@ -105,11 +105,14 @@ Rectangle {
         RippleButton {
             id: dirEditButton
             toggled: !root.showBreadcrumb
+            colBackgroundToggled: Appearance.colors.colSelected
+            colBackgroundToggledHover: Appearance.colors.colSelectedHover
+            colRippleToggled: Appearance.colors.colSelectedActive
             downAction: () => root.showBreadcrumb = !root.showBreadcrumb
             contentItem: MaterialSymbol {
                 text: "edit"
                 iconSize: Appearance.font.pixelSize.larger
-                color: dirEditButton.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                color: dirEditButton.toggled ? Appearance.colors.colSelectedAccent : Appearance.colors.colOnLayer2
             }
 
             StyledToolTip {

@@ -100,13 +100,13 @@ ShellRoot {
             }
             if (!probe.win || !Config.ready) return;
             const snap = probe.snapshot();
-            const loaded = snap.texts.includes(Translation.tr("Wallpaper & Colors"));
+            const loaded = snap.texts.includes(Translation.tr("Wallpaper"));
             if (!loaded && probe.ticks < 60) return;
             if (probe.ticks < 12) return;
 
             if (!probe.clicked) {
                 probe.clicked = true;
-                probe.verdict(loaded, "the Quick page rendered (its Wallpaper & Colors heading is in the tree)");
+                probe.verdict(loaded, "the Quick page rendered (its Wallpaper heading is in the tree)");
                 probe.verdict(!snap.texts.some(t => t.includes("Not all options are available")), "no banner text anywhere in the tree");
                 probe.verdict(!snap.texts.includes(Translation.tr("Copy path")), "no Copy path button");
                 probe.verdict(snap.fabs === 0, "no FloatingActionButton in the window (found " + snap.fabs + ")");

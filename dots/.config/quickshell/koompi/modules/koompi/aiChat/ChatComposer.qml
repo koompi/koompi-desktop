@@ -321,12 +321,13 @@ ColumnLayout {
                 BoxButton {
                     id: sendButton
                     enabled: Ai.requestActive || messageInputField.text.length > 0
-                    // the accent is for one thing in the window: sending what you typed
+                    // the accent is for one thing in the window: sending what you typed. It is the
+                    // glyph that turns green, on a plate raised one step, never a green plate
                     toggled: !Ai.requestActive && sendButton.enabled
                     colBackground: Appearance.colors.colLayer2
-                    colBackgroundToggled: Appearance.colors.colPrimary
-                    colBackgroundToggledHover: Appearance.colors.colPrimaryHover
-                    colRippleToggled: Appearance.colors.colPrimaryActive
+                    colBackgroundToggled: Appearance.colors.colSelected
+                    colBackgroundToggledHover: Appearance.colors.colSelectedHover
+                    colRippleToggled: Appearance.colors.colSelectedActive
                     Accessible.name: Ai.requestActive ? Translation.tr("Stop response") : Translation.tr("Send message")
 
                     MouseArea {
@@ -347,7 +348,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         horizontalAlignment: Text.AlignHCenter
                         iconSize: Appearance.font.pixelSize.larger
-                        color: sendButton.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        color: sendButton.toggled ? Appearance.colors.colSelectedAccent : Appearance.colors.colOnLayer2
                         text: Ai.requestActive ? "stop" : "arrow_upward"
                     }
                 }

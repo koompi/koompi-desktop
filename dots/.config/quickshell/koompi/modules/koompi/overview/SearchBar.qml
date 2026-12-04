@@ -145,7 +145,8 @@ RowLayout {
             text: Translation.tr("Recognize music")
         }
 
-        colText: toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurfaceVariant
+        // recognising: the burst turns and the glyph is green, on a raised plate rather than a green one
+        colText: toggled ? Appearance.colors.colSelectedAccent : Appearance.colors.colOnSurfaceVariant
         background: MaterialShape {
             RotationAnimation on rotation {
                 running: songRecButton.toggled
@@ -164,7 +165,7 @@ RowLayout {
             }
             color: {
                 if (songRecButton.toggled) {
-                    return songRecButton.hovered ? Appearance.colors.colPrimaryHover : Appearance.colors.colPrimary
+                    return songRecButton.hovered ? Appearance.colors.colSelectedHover : Appearance.colors.colSelected
                 } else {
                     return songRecButton.hovered ? Appearance.colors.colSurfaceContainerHigh : ColorUtils.transparentize(Appearance.colors.colSurfaceContainerHigh)
                 }

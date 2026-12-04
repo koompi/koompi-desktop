@@ -184,6 +184,18 @@ Singleton {
         property color colSecondaryContainerHover: ColorUtils.mix(m3colors.m3secondaryContainer, m3colors.m3onSecondaryContainer, 0.90)
         property color colSecondaryContainerActive: ColorUtils.mix(m3colors.m3secondaryContainer, m3colors.m3onSecondaryContainer, 0.54)
         property color colOnSecondaryContainer: m3colors.m3onSecondaryContainer
+        // Selected: the segment, chip or option picked out of a few. A calm raised step on a
+        // quiet track, never a green plate. The green icon (or a check), the heavier label and
+        // the pill shape say "selected"; the step only supports them.
+        property color colSelectionTrack: m3colors.darkmode ? m3colors.m3surfaceContainerLowest : m3colors.m3surfaceContainerHigh
+        property color colSelectionTrackHover: ColorUtils.mix(colSelectionTrack, m3colors.m3onSurface, 0.92)
+        property color colSelectionTrackActive: ColorUtils.mix(colSelectionTrack, m3colors.m3onSurface, 0.84)
+        property color colOnSelectionTrack: m3colors.m3onSurfaceVariant
+        property color colSelected: m3colors.darkmode ? m3colors.m3surfaceContainerHighest : m3colors.m3surfaceContainerLowest
+        property color colSelectedHover: ColorUtils.mix(colSelected, m3colors.m3onSurface, 0.92)
+        property color colSelectedActive: ColorUtils.mix(colSelected, m3colors.m3onSurface, 0.84)
+        property color colOnSelected: m3colors.m3onSurface
+        property color colSelectedAccent: m3colors.m3primary
         // Tertiary
         property color colTertiary: m3colors.m3tertiary
         property color colTertiaryHover: ColorUtils.mix(m3colors.m3tertiary, colLayer1Hover, 0.85)

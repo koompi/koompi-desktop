@@ -14,7 +14,13 @@ RippleButton {
     property color previewFg: dark ? Qt.lighter(previewBg, 2.2) : ColorUtils.mix(previewBg, "#292929", 0.85)
     padding: 5
     Layout.fillWidth: true
-    colBackground: Appearance.colors.colLayer2
+    colBackground: Appearance.colors.colSelectionTrack
+    colBackgroundHover: Appearance.colors.colSelectionTrackHover
+    colRipple: Appearance.colors.colSelectionTrackActive
+    // the chosen mode is raised one step; the preview's green check and the heavier label say so
+    colBackgroundToggled: Appearance.colors.colSelected
+    colBackgroundToggledHover: Appearance.colors.colSelectedHover
+    colRippleToggled: Appearance.colors.colSelectedActive
     toggled: Appearance.m3colors.darkmode === dark
     onClicked: {
         DarkMode.setMode(dark)
@@ -114,7 +120,8 @@ RippleButton {
             StyledText {
                 Layout.fillWidth: true
                 text: dark ? Translation.tr("Dark") : Translation.tr("Light")
-                color: lightDarkButtonRoot.toggled ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer2
+                color: lightDarkButtonRoot.toggled ? Appearance.colors.colOnSelected : Appearance.colors.colOnSelectionTrack
+                font.variableAxes: lightDarkButtonRoot.toggled ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main
                 horizontalAlignment: Text.AlignHCenter
             }
         }

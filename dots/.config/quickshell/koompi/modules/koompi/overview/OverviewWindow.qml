@@ -79,7 +79,8 @@ Item {
             height: 22
             width: Math.max(height, badgeRow.implicitWidth + 12)
             radius: height / 2
-            color: Appearance.colors.colPrimary
+            // a count, not a state: a raised neutral badge with a green glyph, never a green plate
+            color: Appearance.colors.colSelected
 
             Row {
                 id: badgeRow
@@ -90,14 +91,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "tab"
                     iconSize: 14
-                    color: Appearance.colors.colOnPrimary
+                    color: Appearance.colors.colSelectedAccent
                 }
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.tabs
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     font.weight: Font.Bold
-                    color: Appearance.colors.colOnPrimary
+                    color: Appearance.colors.colOnSelected
                 }
             }
         }

@@ -37,6 +37,10 @@ RippleButton {
 
     enabled: shape != "empty"
     colBackground: shape == "empty" ? ColorUtils.transparentize(Appearance.colors.colLayer1) : Appearance.colors.colLayer1
+    // shift held: the key is raised one step and its label heavier, never a green plate
+    colBackgroundToggled: Appearance.colors.colSelected
+    colBackgroundToggledHover: Appearance.colors.colSelectedHover
+    colRippleToggled: Appearance.colors.colSelectedActive
     buttonRadius: Appearance.rounding.small
     implicitWidth: baseWidth * widthMultiplier[shape] || baseWidth
     implicitHeight: baseHeight * heightMultiplier[shape] || baseHeight
@@ -112,7 +116,8 @@ RippleButton {
             (isBackspace || isEnter) ? Appearance.font.pixelSize.huge :
             Appearance.font.pixelSize.large
         horizontalAlignment: Text.AlignHCenter
-        color: root.toggled ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer1
+        color: root.toggled ? Appearance.colors.colOnSelected : Appearance.colors.colOnLayer1
+        font.variableAxes: root.toggled ? Appearance.font.variableAxes.title : (keyText.shouldUseNumberFont ? ({}) : Appearance.font.variableAxes.main)
         text: root.isBackspace ? "backspace" : root.isEnter ? "subdirectory_arrow_left" :
             Ydotool.shiftMode == 2 ? (root.keyData.labelCaps || root.keyData.labelShift || root.keyData.label) :
             Ydotool.shiftMode == 1 ? (root.keyData.labelShift || root.keyData.label) : 
