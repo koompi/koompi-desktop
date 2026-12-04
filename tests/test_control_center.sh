@@ -102,6 +102,13 @@ ShellRoot {
     function named(name) {
         return all().find(i => i.objectName === name) ?? null;
     }
+    // the brightness row's slider and percent; the slider eases to a new device value over a frame or more, so each
+    // change is read in a later call
+    function slider() {
+        const inner = [];
+        walk(named("cc-brightness"), inner, new Set());
+        return { bar: inner.find(i => i.highlightColor !== undefined && typeof i.increase === "function"), percent: inner.find(i => i.objectName === "percent") };
+    }
     function rows() {
         return all().filter(i => /^cc-(extra-)?[A-Za-z]+$/.test(i.objectName ?? "") && !/^cc-(output|input)$/.test(i.objectName) && i.visible)
             .sort((a, b) => {
@@ -189,19 +196,18 @@ ShellRoot {
         function extras(): string {
             return Config.options.controlCenter.extraModules.join(",");
         }
-        // the fill and the percent, as "fill/text": the device's value, a step the device has not answered, the device again
-        function agree(): string {
-            const row = named("cc-brightness"), inner = [];
-            walk(row, inner, new Set());
-            const bar = inner.find(i => i.highlightColor !== undefined && typeof i.increase === "function");
-            const percent = inner.find(i => i.objectName === "percent");
-            const read = () => `${Math.round(bar.value * 100)}%/${percent.text}`;
-            row.value = 0.3;
-            const device = read();
-            bar.increase();
-            const unanswered = read();
-            row.value = 0.25;
-            return `${device} ${unanswered} ${read()}`;
+        // the device's value, as the page's binding would give it
+        function sliderDevice(value: real): void {
+            named("cc-brightness").value = value;
+        }
+        // a step the slider takes by itself, as a drag does, with no answer from the device
+        function sliderStep(): void {
+            slider().bar.increase();
+        }
+        // "fill/text"
+        function sliderRead(): string {
+            const s = slider();
+            return `${Math.round(s.bar.value * 100)}%/${s.percent.text}`;
         }
     }
 }
@@ -308,7 +314,15 @@ note more_after_edit "$(call probe more)"
 call probe click cc-more
 sleep 0.8
 note modules_after_more "$(call probe modules)"
-note sliders_agree "$(call probe agree)"
+call probe sliderDevice 0.3
+sleep 0.5
+agree="$(call probe sliderRead)"
+call probe sliderStep
+sleep 0.5
+agree="$agree $(call probe sliderRead)"
+call probe sliderDevice 0.25
+sleep 0.5
+note sliders_agree "$agree $(call probe sliderRead)"
 call controlCenter close
 
 cp "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" "$WORK/hyprland-run.log" 2> /dev/null
