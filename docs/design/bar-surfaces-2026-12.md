@@ -1,6 +1,6 @@
 # Bar surfaces: the island, the dictation pill and Ask follow the bar
 
-Status: plan, 2026-12-03. Base `dev` at `a47974515`. Nothing built yet.
+Status: building, 2026-12-04. Landed on `dev`: G, A, D, E, I, B, F (`dd7c8b72f`). H building; C waits on the founder's Kiri commit. Not deployed.
 Jobs and their reports are in `.work/` while the campaign runs; the job table is in section 9.
 
 The founder asked for four things on 2026-12-03:
