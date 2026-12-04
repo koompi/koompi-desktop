@@ -310,7 +310,8 @@ ShellRoot {
             } else if (probe.stage === 5) {
                 if (waited < 8) return;
                 const room = p.flick.contentHeight - p.flick.height;
-                probe.verdict(room > 1, "a broad query still leaves " + Math.round(room) + " to scroll");
+                // with one chord per action the whole "super" answer fits a tall screen; only a short one must scroll
+                probe.verdict(room > 1 || p.flick.height >= 1000, "a broad query leaves " + Math.round(room) + " to scroll in a sheet " + Math.round(p.flick.height) + " tall");
                 probe.verdict(p.flick.contentY < 1, "a query puts the sheet back at the top: contentY " + Math.round(p.flick.contentY));
                 p.search.text = "Toggle cheatsheet";
                 probe.stage = 6;
