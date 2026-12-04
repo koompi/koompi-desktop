@@ -1,31 +1,32 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
+import Quickshell
 
 RippleButton {
     id: root
 
     property string glyph
     property string label
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
 
     implicitWidth: 34
     implicitHeight: 34
     buttonRadius: width / 2
     Accessible.name: root.label
+    colBackgroundHover: root.scheme.target.element
+    colRipple: root.scheme.target.elementActive
 
-    Rectangle {
-        anchors.fill: parent
+    CcFocusRing {
+        scheme: root.scheme
         radius: root.buttonRadius
-        color: "transparent"
-        border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
     }
 
     contentItem: MaterialSymbol {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         iconSize: 22
-        color: Appearance.colors.colOnLayer1
+        color: root.scheme.fg
         text: root.glyph
     }
 }

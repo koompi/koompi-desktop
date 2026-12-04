@@ -5,6 +5,7 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import qs.modules.koompi.controlCenter
 
 // Notices from the machine itself, folded by summary: six identical rows are one row reading ×6.
 Rectangle {
@@ -12,6 +13,7 @@ Rectangle {
     objectName: "nc-system"
     property bool expanded: false
     readonly property var rows: Notifications.systemRows
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
 
     function clearAll() {
         root.rows.forEach(row => row.ids.forEach(id => Notifications.discardNotification(id)));
@@ -21,9 +23,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight + Appearance.spacing.normal * 2
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer2
-    border.width: activeFocus ? 2 : 0
-    border.color: Appearance.colors.colPrimary
+    color: root.scheme.element
     activeFocusOnTab: true
 
     Keys.onPressed: event => {
@@ -34,6 +34,11 @@ Rectangle {
             root.clearAll();
             event.accepted = true;
         }
+    }
+
+    CcFocusRing {
+        scheme: root.scheme
+        radius: root.radius
     }
 
     ColumnLayout {
@@ -47,13 +52,13 @@ Rectangle {
             spacing: Appearance.spacing.small
             MaterialSymbol {
                 iconSize: 18
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: "settings_suggest"
             }
             StyledText {
                 Layout.fillWidth: true
                 font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colOnLayer2
+                color: root.scheme.fg
                 text: Translation.tr("System")
             }
             SmallButton {
@@ -87,7 +92,7 @@ Rectangle {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colOnLayer2
+                        color: root.scheme.fg
                         text: sysRow.label
                     }
                     StyledText {
@@ -97,7 +102,7 @@ Rectangle {
                         maximumLineCount: root.expanded ? 3 : 1
                         wrapMode: root.expanded ? Text.Wrap : Text.NoWrap
                         font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        color: root.scheme.subtext
                         text: sysRow.modelData.body
                     }
                 }
@@ -140,18 +145,24 @@ Rectangle {
     }
 
     component SmallButton: RippleButton {
+        id: small
         property string glyph
         property string tip
+        readonly property var scheme: small.QsWindow.window?.scheme ?? CcMetrics.theme
         implicitWidth: 30
         implicitHeight: 24
         buttonRadius: Appearance.rounding.full
-        colBackground: Appearance.colors.colLayer2
-        colBackgroundHover: Appearance.colors.colLayer2Hover
+        colBackgroundHover: small.scheme.target.element
+        colRipple: small.scheme.target.elementActive
         contentItem: MaterialSymbol {
             horizontalAlignment: Text.AlignHCenter
             iconSize: Appearance.font.pixelSize.normal
-            color: Appearance.colors.colOnLayer2
-            text: parent.glyph
+            color: small.scheme.fg
+            text: small.glyph
+        }
+        CcFocusRing {
+            scheme: small.scheme
+            radius: small.buttonRadius
         }
         StyledToolTip {
             text: parent.tip

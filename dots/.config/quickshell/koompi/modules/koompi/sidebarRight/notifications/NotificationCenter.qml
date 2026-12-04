@@ -3,6 +3,8 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import qs.modules.koompi.controlCenter
 
 // Notifications grouped by app, each group with its own clear, then Clear all, then the System group.
 Item {
@@ -10,6 +12,7 @@ Item {
     // NotificationGroup reads its swipe-to-dismiss state from the item two levels up
     property int dragIndex: -1
     property real dragDistance: 0
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     function resetDrag() {
         dragIndex = -1;
         dragDistance = 0;
@@ -30,7 +33,7 @@ Item {
             Layout.bottomMargin: Appearance.spacing.normal
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colSubtext
+            color: root.scheme.subtext
             text: Translation.tr("No notifications")
         }
 
@@ -42,20 +45,34 @@ Item {
                 objectName: "nc-group-" + modelData
                 Layout.fillWidth: true
                 clearable: true
+                scheme: root.scheme
                 notificationGroup: Notifications.panelGroupsByAppName[modelData]
             }
         }
 
         RippleButton {
+            id: clearAll
             objectName: "nc-clear-all"
             visible: Notifications.list.length > 0
             Layout.alignment: Qt.AlignRight
             implicitHeight: 32
             horizontalPadding: Appearance.spacing.normal
             buttonRadius: Appearance.rounding.full
-            colBackground: Appearance.colors.colLayer1
-            buttonText: Translation.tr("Clear all")
+            colBackground: root.scheme.target.element
+            colBackgroundHover: root.scheme.target.elementActive
+            colRipple: root.scheme.target.elementActive
             onClicked: Notifications.discardAllNotifications()
+            contentItem: StyledText {
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: root.scheme.fg
+                text: Translation.tr("Clear all")
+            }
+
+            CcFocusRing {
+                scheme: root.scheme
+                radius: clearAll.buttonRadius
+            }
         }
 
         SystemGroup {}

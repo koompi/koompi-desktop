@@ -2,12 +2,18 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 Item {
     id: root
 
     property string title
     property bool current: false
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
+    property real hot: area.containsMouse || root.activeFocus ? 1 : 0
+    Behavior on hot {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
 
     signal picked
 
@@ -28,9 +34,12 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Appearance.rounding.small
-        color: area.containsMouse || root.activeFocus ? Appearance.colors.colLayer1Hover : "transparent"
-        border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
+        color: root.scheme.element
+        opacity: root.hot
+    }
+    CcFocusRing {
+        scheme: root.scheme
+        radius: Appearance.rounding.small
     }
 
     MouseArea {
@@ -51,7 +60,7 @@ Item {
 
         MaterialSymbol {
             iconSize: 20
-            color: Appearance.colors.colPrimary
+            color: root.current ? root.scheme.accent : root.scheme.subtext
             text: root.current ? "radio_button_checked" : "radio_button_unchecked"
         }
         StyledText {
@@ -59,7 +68,7 @@ Item {
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.small
             font.weight: root.current ? Font.DemiBold : Font.Normal
-            color: Appearance.colors.colOnLayer1
+            color: root.scheme.fg
             text: root.title
         }
     }

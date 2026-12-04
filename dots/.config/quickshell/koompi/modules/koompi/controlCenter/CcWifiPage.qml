@@ -10,6 +10,7 @@ import Quickshell
 
 ColumnLayout {
     id: root
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     spacing: Appearance.spacing.small
 
     Component.onCompleted: Network.rescanWifi()
@@ -20,13 +21,14 @@ ColumnLayout {
         Layout.rightMargin: Appearance.spacing.normal
         font.pixelSize: Appearance.font.pixelSize.smaller
         font.weight: Font.DemiBold
-        color: Appearance.colors.colSubtext
+        color: root.scheme.subtext
         text: Network.wifiEnabled ? Translation.tr("Available networks") : Translation.tr("Wi-Fi is off")
     }
 
     StyledIndeterminateProgressBar {
         visible: Network.wifiScanning
         Layout.fillWidth: true
+        barColor: root.scheme.accent
     }
 
     ListView {

@@ -2,23 +2,28 @@ import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.services
+import qs.modules.koompi.controlCenter
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 DialogListItem {
     id: root
     required property var device
+    scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     property bool expanded: false
     pointingHandCursor: !expanded
 
     onClicked: expanded = !expanded
     altAction: () => expanded = !expanded
     
+    // a plate in the panel's text colour, not the accent: the accent marks only what is on
     component ActionButton: DialogButton {
-        colBackground: Appearance.colors.colPrimary
-        colBackgroundHover: Appearance.colors.colPrimaryHover
-        colRipple: Appearance.colors.colPrimaryActive
-        colText: Appearance.colors.colOnPrimary
+        id: action
+        scheme: action.QsWindow.window?.scheme ?? CcMetrics.theme
+        colBackground: action.scheme.target.element
+        colBackgroundHover: action.scheme.target.elementActive
+        colRipple: action.scheme.target.pressed
     }
 
     contentItem: ColumnLayout {
@@ -37,7 +42,7 @@ DialogListItem {
             MaterialSymbol {
                 iconSize: Appearance.font.pixelSize.larger
                 text: Icons.getBluetoothDeviceMaterialSymbol(root.device?.icon || "")
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.device?.connected ? root.scheme.accent : root.scheme.subtext
             }
 
             ColumnLayout {
@@ -45,7 +50,7 @@ DialogListItem {
                 Layout.fillWidth: true
                 StyledText {
                     Layout.fillWidth: true
-                    color: Appearance.colors.colOnSurfaceVariant
+                    color: root.scheme.subtext
                     elide: Text.ElideRight
                     text: root.device?.alias || Translation.tr("Unknown device")
                     textFormat: Text.PlainText
@@ -54,7 +59,7 @@ DialogListItem {
                     visible: (root.device?.connected || root.device?.paired) ?? false
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: root.scheme.subtext
                     elide: Text.ElideRight
                     text: {
                         if (!root.device?.paired) return "";
@@ -69,7 +74,7 @@ DialogListItem {
             MaterialSymbol {
                 text: "keyboard_arrow_down"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer3
+                color: root.scheme.fg
                 rotation: root.expanded ? 180 : 0
                 Behavior on rotation {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -84,11 +89,13 @@ DialogListItem {
                 Layout.fillWidth: true
             }
             ActionButton {
+                id: pairing
                 readonly property bool p: root.device?.paired ?? false
-                colBackground: p ? Appearance.colors.colError : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
-                colBackgroundHover: p ? Appearance.colors.colErrorHover : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
-                colRipple: p ? Appearance.colors.colErrorActive : Appearance.colors.colLayer3Hover
-                colText: p ? Appearance.colors.colOnError : Appearance.colors.colPrimary
+                // forgetting is the error pair; pairing is a plain word
+                colBackground: pairing.p ? pairing.scheme.target.error : "transparent"
+                colBackgroundHover: pairing.p ? pairing.scheme.target.error : pairing.scheme.target.element
+                colRipple: pairing.p ? pairing.scheme.target.pressed : pairing.scheme.target.elementActive
+                colText: pairing.p ? pairing.scheme.target.textOnError : pairing.scheme.target.fg
 
                 buttonText: p ? Translation.tr("Forget") : Translation.tr("Always connect")
                 onClicked: {

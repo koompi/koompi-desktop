@@ -11,5 +11,6 @@ DialogButton {
     property string page
 
     Layout.alignment: Qt.AlignRight
+    scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/koompi-settings", root.page])
 }

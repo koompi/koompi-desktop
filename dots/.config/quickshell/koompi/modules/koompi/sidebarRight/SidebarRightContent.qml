@@ -21,6 +21,8 @@ Item {
     property bool drawerWasOpen: false
     property alias head: headPage
     property alias body: bodyScroll
+    property alias notes: notesScroll
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     property var brightnessMonitor: Brightness.getMonitorForScreen(root.QsWindow.window?.screen)
     readonly property var lists: ["wifi", "bluetooth", "sound", "power"]
     readonly property var titles: ({
@@ -69,15 +71,30 @@ Item {
         }
     }
 
+    function clampScroll(view): void {
+        const end = Math.max(0, view.contentHeight - view.height);
+        if (view.contentY > end)
+            view.contentY = end;
+    }
+
+    // brings a focused item into view, in the notifications' own scroll first, then the panel's
     function reveal(item): void {
-        if (!item || !bodyColumn.contains(bodyColumn.mapFromItem(item, 0, 0)))
-            return;
-        const top = item.mapToItem(bodyColumn, 0, 0).y;
-        const bottom = top + item.height;
-        if (top < bodyScroll.contentY)
-            bodyScroll.contentY = Math.max(0, top - Appearance.spacing.normal);
-        else if (bottom > bodyScroll.contentY + bodyScroll.height)
-            bodyScroll.contentY = Math.min(bodyScroll.contentHeight - bodyScroll.height, bottom - bodyScroll.height + Appearance.spacing.normal);
+        for (const view of [notesScroll, bodyScroll]) {
+            // before the first layout a view has no height, and a scroll worked out then outlives it
+            if (view.height <= 0)
+                continue;
+            let inside = false;
+            for (let p = item?.parent; p && !inside; p = p.parent)
+                inside = p === view.contentItem;
+            if (!inside)
+                continue;
+            const top = item.mapToItem(view.contentItem, 0, 0).y;
+            const bottom = top + item.height;
+            if (top < view.contentY)
+                view.contentY = Math.max(0, top - Appearance.spacing.normal);
+            else if (bottom > view.contentY + view.height)
+                view.contentY = Math.min(view.contentHeight - view.height, bottom - view.height + Appearance.spacing.normal);
+        }
     }
 
     Binding {
@@ -99,6 +116,7 @@ Item {
             if (!GlobalStates.sidebarRightOpen) {
                 root.drawer = "";
                 headPage.expanded = "";
+                headPage.more = false;
             } else {
                 Qt.callLater(root.restoreFocus);
             }
@@ -118,109 +136,148 @@ Item {
 
     Component.onCompleted: Qt.callLater(root.restoreFocus)
 
-    implicitHeight: sidebarRightBackground.implicitHeight
-    implicitWidth: sidebarRightBackground.implicitWidth
+    implicitHeight: card.implicitHeight
+    implicitWidth: card.implicitWidth
 
-    StyledRectangularShadow {
-        target: sidebarRightBackground
-    }
     Rectangle {
-        id: sidebarRightBackground
+        id: card
+        objectName: "panel-card"
 
         anchors.fill: parent
         implicitHeight: parent.height - Appearance.sizes.hyprlandGapsOut * 2
         implicitWidth: sidebarWidth - Appearance.sizes.hyprlandGapsOut * 2
-        color: Appearance.colors.colLayer0
+        // cut from the bar's glass; the window draws nothing else
+        color: root.QsWindow.window?.fill ?? root.scheme.surface
         border.width: 1
-        // The outline carries the keyboard. `Window.active` is this surface's own
-        // focus, not `sidebarRightOpen`: the panel stays on screen when Search
-        // opens over it and takes the keys.
-        border.color: Window.active ? Appearance.colors.colPrimary : Appearance.colors.colLayer0Border
+        border.color: root.scheme.separator
         radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
+        clip: true
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: sidebarPadding
-            spacing: sidebarPadding
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: Appearance.spacing.small
-                spacing: Appearance.spacing.small
-
-                StyledText {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Appearance.spacing.small
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    font.weight: Font.DemiBold
-                    color: Appearance.colors.colSubtext
-                    text: Translation.tr("Quick settings")
-                }
-                CcIconButton {
-                    objectName: "cc-edit"
-                    glyph: "edit"
-                    label: Translation.tr("Edit the optional modules")
-                    onClicked: root.showModule("edit")
-                }
-                ButtonGroup {
-                    color: Appearance.colors.colLayer1
-                    padding: Appearance.spacing.small
-
-                    QuickToggleButton {
-                        toggled: Persistent.states.sidebar.pinned
-                        buttonIcon: Persistent.states.sidebar.pinned ? "keep" : "keep_off"
-                        onClicked: Persistent.states.sidebar.pinned = !Persistent.states.sidebar.pinned
-                        StyledToolTip {
-                            text: Translation.tr("Pin the panel open and tile windows beside it")
-                        }
-                    }
-                    QuickToggleButton {
-                        toggled: false
-                        buttonIcon: "settings"
-                        onClicked: {
-                            GlobalStates.sidebarRightOpen = false;
-                            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/koompi-settings"]);
-                        }
-                        StyledToolTip {
-                            text: Translation.tr("Settings")
-                        }
-                    }
-                    QuickToggleButton {
-                        toggled: false
-                        buttonIcon: "power_settings_new"
-                        onClicked: {
-                            GlobalStates.sessionOpen = true;
-                        }
-                        StyledToolTip {
-                            text: Translation.tr("Session")
-                        }
-                    }
-                }
+        // the drawer has no fill of its own: the page under it shows only left of its edge
+        Item {
+            anchors {
+                left: parent.left
+                top: parent.top
+                bottom: parent.bottom
             }
+            width: drawerView.visible ? Math.max(0, drawerView.x) : card.width
+            clip: drawerView.visible
 
-            StyledFlickable {
-                id: bodyScroll
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                contentWidth: width
-                contentHeight: bodyColumn.implicitHeight
+            ColumnLayout {
+                x: sidebarPadding
+                y: sidebarPadding
+                width: card.width - sidebarPadding * 2
+                height: card.height - sidebarPadding * 2
+                spacing: sidebarPadding
 
-                ColumnLayout {
-                    id: bodyColumn
-                    width: bodyScroll.width - (bodyScroll.ScrollBar.vertical?.visible ? 10 : 0)
-                    spacing: sidebarPadding
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Appearance.spacing.small
+                    spacing: Appearance.spacing.small
 
-                    CcMainPage {
-                        id: headPage
+                    StyledText {
                         Layout.fillWidth: true
-                        brightnessMonitor: root.brightnessMonitor
-                        onOpenPage: name => root.showModule(name)
+                        Layout.leftMargin: Appearance.spacing.small
+                        elide: Text.ElideRight
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        font.weight: Font.DemiBold
+                        color: root.scheme.subtext
+                        text: Translation.tr("Quick settings")
                     }
-                    NotificationCenter {
-                        Layout.fillWidth: true
+                    CcIconButton {
+                        objectName: "cc-edit"
+                        glyph: "edit"
+                        label: Translation.tr("Edit the optional modules")
+                        onClicked: root.showModule("edit")
                     }
+                    ButtonGroup {
+                        color: root.scheme.group
+                        padding: Appearance.spacing.small
+
+                        QuickToggleButton {
+                            toggled: Persistent.states.sidebar.pinned
+                            buttonIcon: Persistent.states.sidebar.pinned ? "keep" : "keep_off"
+                            onClicked: Persistent.states.sidebar.pinned = !Persistent.states.sidebar.pinned
+                            StyledToolTip {
+                                text: Translation.tr("Pin the panel open and tile windows beside it")
+                            }
+                        }
+                        QuickToggleButton {
+                            toggled: false
+                            buttonIcon: "settings"
+                            onClicked: {
+                                GlobalStates.sidebarRightOpen = false;
+                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/koompi-settings"]);
+                            }
+                            StyledToolTip {
+                                text: Translation.tr("Settings")
+                            }
+                        }
+                        QuickToggleButton {
+                            toggled: false
+                            buttonIcon: "power_settings_new"
+                            onClicked: {
+                                GlobalStates.sessionOpen = true;
+                            }
+                            StyledToolTip {
+                                text: Translation.tr("Session")
+                            }
+                        }
+                    }
+                }
+
+                StyledFlickable {
+                    id: bodyScroll
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    contentWidth: width
+                    contentHeight: bodyColumn.implicitHeight
+                    // a scroll set while the column was taller stays past its end; bring it back in
+                    onContentHeightChanged: root.clampScroll(bodyScroll)
+                    onHeightChanged: root.clampScroll(bodyScroll)
+
+                    ColumnLayout {
+                        id: bodyColumn
+                        width: bodyScroll.width - (bodyScroll.ScrollBar.vertical?.visible ? 10 : 0)
+                        spacing: sidebarPadding
+
+                        CcMainPage {
+                            id: headPage
+                            Layout.fillWidth: true
+                            brightnessMonitor: root.brightnessMonitor
+                            onOpenPage: name => root.showModule(name)
+                        }
+                        // what the tiles leave, never under a third of the card: past that the whole column scrolls
+                        Item {
+                            objectName: "nc-room"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.max(bodyScroll.height - headPage.height - bodyColumn.spacing, Math.min(notesScroll.contentHeight, card.height / 3))
+
+                            StyledFlickable {
+                                id: notesScroll
+                                anchors.fill: parent
+                                clip: true
+                                contentWidth: width
+                                contentHeight: notifications.implicitHeight
+                                onContentHeightChanged: root.clampScroll(notesScroll)
+                                onHeightChanged: root.clampScroll(notesScroll)
+
+                                NotificationCenter {
+                                    id: notifications
+                                    width: notesScroll.width - (notesScroll.ScrollBar.vertical?.visible ? 10 : 0)
+                                }
+                            }
+                            CcScrollTint {
+                                view: notesScroll
+                                value: root.scheme.subtext
+                            }
+                        }
+                    }
+                }
+                CcScrollTint {
+                    view: bodyScroll
+                    value: root.scheme.subtext
                 }
             }
         }

@@ -1,15 +1,19 @@
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.koompi.controlCenter
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
-Rectangle {
+// no fill of its own: it slides over the card's glass, and the page under it is cut at its left edge
+Item {
     id: root
     property string title
     property alias sourceComponent: body.sourceComponent
     property bool shown: false
     property alias backButton: backButton
     signal dismissed
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
 
     property real dragX: 0
 
@@ -17,8 +21,6 @@ Rectangle {
     height: parent?.height ?? 0
     x: (shown ? 0 : width) + dragX
     visible: x < width
-    color: Appearance.colors.colLayer0
-    radius: parent?.radius ?? 0
 
     Behavior on x {
         enabled: !dragHandler.active
@@ -62,28 +64,33 @@ Rectangle {
                 implicitWidth: 32
                 implicitHeight: 32
                 buttonRadius: 16
+                colBackgroundHover: root.scheme.target.element
+                colRipple: root.scheme.target.elementActive
                 onClicked: root.dismissed()
                 contentItem: MaterialSymbol {
                     anchors.centerIn: parent
                     iconSize: 20
-                    color: Appearance.colors.colOnLayer0
+                    color: root.scheme.fg
                     text: "arrow_back"
+                }
+
+                CcFocusRing {
+                    scheme: root.scheme
+                    radius: backButton.buttonRadius
                 }
             }
             StyledText {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer0
+                color: root.scheme.fg
                 text: root.title
             }
         }
 
-        Rectangle {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Appearance.rounding.normal
-            color: Appearance.colors.colLayer1
             clip: true
 
             Loader {

@@ -1,5 +1,7 @@
 import qs.modules.common
+import qs.modules.common.functions
 import QtQuick
+import Quickshell
 
 Item {
     id: root
@@ -8,6 +10,12 @@ Item {
     property string label
     // arrows walk the rows; the switch is reached by Tab
     readonly property bool tabOnly: true
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
+    // the track's colour and the knob's go with one eased number
+    property real level: root.checked ? 1 : 0
+    Behavior on level {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
 
     signal flipped
 
@@ -26,11 +34,10 @@ Item {
     }
 
     Rectangle {
+        id: track
         anchors.fill: parent
         radius: height / 2
-        color: root.checked ? Appearance.colors.colPrimary : Appearance.colors.colLayer3
-        border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colOnLayer1
+        color: root.scheme.blend(root.scheme.elementActive, root.scheme.accent, root.level)
 
         Rectangle {
             width: parent.height - 8
@@ -38,13 +45,17 @@ Item {
             radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? parent.width - width - 4 : 4
-            color: root.checked ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
+            color: ColorUtils.mix(root.scheme.onAccent, root.scheme.fg, root.level)
 
             Behavior on x {
                 enabled: !Appearance.reduceMotion
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
         }
+    }
+    CcFocusRing {
+        scheme: root.scheme
+        radius: track.radius
     }
 
     MouseArea {

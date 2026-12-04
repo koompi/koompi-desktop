@@ -3,15 +3,18 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 ColumnLayout {
+    id: root
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     spacing: Appearance.spacing.small
 
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: charge.implicitHeight + Appearance.spacing.large * 2
         radius: Appearance.rounding.normal
-        color: Appearance.colors.colLayer1
+        color: root.scheme.element
 
         ColumnLayout {
             id: charge
@@ -23,16 +26,18 @@ ColumnLayout {
             StyledText {
                 font.pixelSize: Appearance.font.pixelSize.huge
                 font.weight: Font.DemiBold
-                color: Appearance.colors.colOnLayer1
+                color: root.scheme.fg
                 text: `${Math.round(Battery.percentage * 100)}%`
             }
             StyledText {
-                color: Appearance.colors.colSubtext
+                color: root.scheme.subtext
                 text: Battery.isCharging ? Translation.tr("Charging") : Battery.isPluggedIn ? Translation.tr("Plugged in") : Translation.tr("On battery")
             }
             StyledProgressBar {
                 Layout.fillWidth: true
                 value: Battery.percentage
+                highlightColor: root.scheme.accent
+                trackColor: root.scheme.element
             }
         }
     }

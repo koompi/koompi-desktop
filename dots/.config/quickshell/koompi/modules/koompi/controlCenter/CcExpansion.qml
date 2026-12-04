@@ -1,6 +1,7 @@
 import qs.modules.common
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 // the drop-down under a row: folded it takes no room, and its page is not built
 Rectangle {
@@ -18,7 +19,7 @@ Rectangle {
     visible: Layout.preferredHeight > 0
     clip: true
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: (root.QsWindow.window?.scheme ?? CcMetrics.theme).element
 
     Behavior on Layout.preferredHeight {
         enabled: !Appearance.reduceMotion

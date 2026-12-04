@@ -13,6 +13,9 @@ Item {
     property var brightnessMonitor: null
     // the row whose list is open: "wifi", "bluetooth", "sound", "power" or ""
     property string expanded: ""
+    property bool more: false
+    readonly property int rows: CcMetrics.rows
+    readonly property var spare: grid.children.filter(t => t.tile && t.available && t.cell >= root.rows * 2)
     signal openPage(string name)
 
     readonly property var owners: ({
@@ -21,6 +24,24 @@ Item {
             "sound": soundRow,
             "power": powerRow
         })
+
+    function folds(cell: int): bool {
+        return !root.more && cell >= root.rows * 2;
+    }
+
+    // folding with the keys on a tile that folds hands them to More
+    function setMore(on: bool): void {
+        const item = root.Window.window?.activeFocusItem;
+        const inside = !on && root.spare.some(t => {
+            for (let i = item; i; i = i.parent)
+                if (i === t)
+                    return true;
+            return false;
+        });
+        root.more = on;
+        if (inside)
+            moreRow.forceActiveFocus(Qt.TabFocusReason);
+    }
 
     function toggleExpanded(name: string): void {
         root.expanded = root.expanded === name ? "" : name;
@@ -110,6 +131,7 @@ Item {
         spacing: Appearance.spacing.small
 
         GridLayout {
+            id: grid
             Layout.fillWidth: true
             columns: 2
             columnSpacing: Appearance.spacing.small
@@ -120,6 +142,8 @@ Item {
                 id: wifiRow
                 objectName: "cc-wifi"
                 tile: true
+                cell: 0
+                folded: root.folds(cell)
                 Layout.columnSpan: bluetoothRow.visible ? 1 : 2
                 icon: Network.materialSymbol
                 title: Translation.tr("Wi-Fi")
@@ -135,7 +159,9 @@ Item {
                 id: bluetoothRow
                 objectName: "cc-bluetooth"
                 tile: true
-                visible: BluetoothStatus.available
+                cell: 1
+                folded: root.folds(cell)
+                available: BluetoothStatus.available
                 icon: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
                 title: Translation.tr("Bluetooth")
                 detail: BluetoothStatus.enabled ? (BluetoothStatus.firstActiveDevice?.alias ?? Translation.tr("Not connected")) : Translation.tr("Off")
@@ -165,10 +191,12 @@ Item {
                 id: soundRow
                 objectName: "cc-sound"
                 tile: true
+                cell: 2
+                folded: root.folds(cell)
                 Layout.columnSpan: powerRow.visible ? 1 : 2
                 icon: Audio.sink?.audio?.muted ? "volume_off" : "volume_up"
                 title: Translation.tr("Sound")
-                detail: Audio.sink ? Audio.friendlyDeviceName(Audio.sink) : Translation.tr("No output device")
+                detail: Audio.sink ? Audio.friendlyDeviceName(Audio.sink) : Translation.tr("No output")
                 toggled: !(Audio.sink?.audio?.muted ?? true)
                 expandable: true
                 hasSwitch: true
@@ -183,6 +211,8 @@ Item {
                 id: powerRow
                 type: "powerProfile"
                 tile: !editing
+                cell: 3
+                folded: root.folds(cell)
                 expandable: true
                 expanded: root.expanded === "power"
                 onOpened: root.toggleExpanded("power")
@@ -203,6 +233,8 @@ Item {
             CcRow {
                 objectName: "cc-dnd"
                 tile: true
+                cell: 4
+                folded: root.folds(cell)
                 icon: "do_not_disturb_on"
                 title: Translation.tr("Do Not Disturb")
                 toggled: Notifications.silent
@@ -211,6 +243,8 @@ Item {
             CcRow {
                 objectName: "cc-keepAwake"
                 tile: true
+                cell: 5
+                folded: root.folds(cell)
                 icon: "coffee"
                 title: Translation.tr("Keep awake")
                 toggled: Idle.inhibit
@@ -219,6 +253,8 @@ Item {
             CcRow {
                 objectName: "cc-nightLight"
                 tile: true
+                cell: 6
+                folded: root.folds(cell)
                 icon: Config.options.light.night.automatic ? "night_sight_auto" : "bedtime"
                 title: Translation.tr("Night Light")
                 toggled: Hyprsunset.temperatureActive
@@ -227,6 +263,8 @@ Item {
             CcRow {
                 objectName: "cc-darkMode"
                 tile: true
+                cell: 7
+                folded: root.folds(cell)
                 icon: DarkMode.automatic ? "brightness_auto" : "contrast"
                 title: Translation.tr("Dark mode")
                 toggled: DarkMode.dark
@@ -236,11 +274,24 @@ Item {
             Repeater {
                 model: Config.options.controlCenter.extraModules.filter(t => t !== "powerProfile")
                 delegate: CcExtraRow {
+                    required property int index
                     required property string modelData
                     type: modelData
                     tile: true
+                    // after the eight fixed cells, in the stored order
+                    cell: 8 + index
+                    folded: root.folds(cell)
                 }
             }
+        }
+
+        CcMoreRow {
+            id: moreRow
+            objectName: "cc-more"
+            visible: root.spare.length > 0
+            spare: root.spare
+            open: root.more
+            onToggled: root.setMore(!root.more)
         }
 
         CcSliderRow {

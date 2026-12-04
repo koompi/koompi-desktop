@@ -3,6 +3,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Pipewire
 
 ColumnLayout {
@@ -10,12 +11,13 @@ ColumnLayout {
     spacing: 0
 
     component Heading: StyledText {
+        id: heading
         Layout.fillWidth: true
         Layout.leftMargin: Appearance.spacing.normal
         Layout.topMargin: Appearance.spacing.small
         font.pixelSize: Appearance.font.pixelSize.smaller
         font.weight: Font.DemiBold
-        color: Appearance.colors.colSubtext
+        color: (heading.QsWindow.window?.scheme ?? CcMetrics.theme).subtext
     }
 
     Heading {

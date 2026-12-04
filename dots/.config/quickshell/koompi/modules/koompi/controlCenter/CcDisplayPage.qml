@@ -26,7 +26,7 @@ ColumnLayout {
         onActivated: Config.options.light.night.automatic = !Config.options.light.night.automatic
     }
 
-    WindowDialogSlider {
+    CcScale {
         Layout.fillWidth: true
         Layout.leftMargin: Appearance.spacing.small
         Layout.rightMargin: Appearance.spacing.small
@@ -39,7 +39,7 @@ ColumnLayout {
         tooltipContent: `${Math.round(value)}K`
     }
 
-    WindowDialogSlider {
+    CcScale {
         Layout.fillWidth: true
         Layout.leftMargin: Appearance.spacing.small
         Layout.rightMargin: Appearance.spacing.small

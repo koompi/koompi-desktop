@@ -2,17 +2,17 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
+// one line: the icon names the slider, the number says where it is
 Item {
     id: root
 
     property string icon
     property string title
-    property string detail
     property real value: 0
     property bool hasDetail: false
-    property bool expandable: false
-    property bool expanded: false
+    readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
 
     signal moved(real value)
     signal opened
@@ -22,8 +22,10 @@ Item {
     }
 
     Layout.fillWidth: true
-    implicitHeight: CcMetrics.sliderHeight
+    implicitHeight: CcMetrics.rowHeight
     activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: root.title
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
@@ -38,79 +40,31 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Appearance.rounding.normal
-        color: Appearance.colors.colLayer1
-        border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
+        color: root.scheme.element
+    }
+    CcFocusRing {
+        scheme: root.scheme
+        radius: Appearance.rounding.normal
     }
 
-    ColumnLayout {
+    RowLayout {
         anchors {
             fill: parent
             leftMargin: Appearance.spacing.normal
             rightMargin: Appearance.spacing.normal
-            topMargin: Appearance.spacing.small
-            bottomMargin: Appearance.spacing.small
         }
-        spacing: 0
+        spacing: Appearance.spacing.small
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.normal
-
-            Rectangle {
-                Layout.preferredWidth: CcMetrics.plate
-                Layout.preferredHeight: CcMetrics.plate
-                radius: width / 2
-                color: Appearance.colors.colLayer3
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    iconSize: 22
-                    color: Appearance.colors.colOnLayer1
-                    text: root.icon
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                StyledText {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    font.weight: Font.DemiBold
-                    color: Appearance.colors.colOnLayer1
-                    text: root.title
-                }
-                StyledText {
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
-                    text: root.detail
-                }
-            }
-
-            StyledText {
-                font.pixelSize: Appearance.font.pixelSize.small
-                font.weight: Font.DemiBold
-                color: Appearance.colors.colOnLayer1
-                text: `${Math.round(root.value * 100)}%`
-            }
-
+        Rectangle {
+            Layout.preferredWidth: CcMetrics.plate
+            Layout.preferredHeight: CcMetrics.plate
+            radius: width / 2
+            color: root.scheme.element
             MaterialSymbol {
-                visible: root.hasDetail
-                iconSize: 20
-                color: Appearance.colors.colSubtext
-                text: root.expandable ? (root.expanded ? "expand_less" : "expand_more") : "chevron_right"
-                MouseArea {
-                    anchors {
-                        fill: parent
-                        margins: -8
-                    }
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.opened()
-                }
+                anchors.centerIn: parent
+                iconSize: 22
+                color: root.scheme.fg
+                text: root.icon
             }
         }
 
@@ -119,8 +73,48 @@ Item {
             configuration: StyledSlider.Configuration.S
             stopIndicatorValues: []
             focusPolicy: Qt.NoFocus
+            highlightColor: root.scheme.accent
+            handleColor: root.scheme.accent
+            // a groove of the panel's own fill: an element track on the row's plate left the flipped accents under 3:1
+            trackColor: root.QsWindow.window?.fill ?? root.scheme.surface
             value: root.value
             onMoved: root.moved(value)
+        }
+
+        StyledText {
+            id: percent
+            objectName: "percent"
+            // the widest number, so the slider does not jump as it changes
+            Layout.preferredWidth: Math.ceil(wide.advanceWidth)
+            horizontalAlignment: Text.AlignRight
+            font.pixelSize: Appearance.font.pixelSize.small
+            font.weight: Font.DemiBold
+            font.features: {
+                "tnum": 1
+            }
+            color: root.scheme.fg
+            text: `${Math.round(root.value * 100)}%`
+
+            TextMetrics {
+                id: wide
+                font: percent.font
+                text: "100%"
+            }
+        }
+
+        MaterialSymbol {
+            visible: root.hasDetail
+            iconSize: 20
+            color: root.scheme.subtext
+            text: "chevron_right"
+            MouseArea {
+                anchors {
+                    fill: parent
+                    margins: -8
+                }
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.opened()
+            }
         }
     }
 }

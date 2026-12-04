@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import qs.modules.koompi.bar
 
 Scope {
     id: root
@@ -80,6 +81,18 @@ Scope {
             readonly property bool wanted: GlobalStates.sidebarRightOpen || root.pinned
             visible: wanted || reveal > 0
             property alias content: sidebarContentLoader.item
+            // the panel is cut from the bar's glass over its own band, and reads the bar's colours
+            readonly property BarScheme scheme: cut.scheme
+            readonly property color fill: cut.color
+
+            BarCutFill {
+                id: cut
+                // the window keeps clear of the bar's zone; the card sits one gap inside it
+                readonly property real edge: Config.options.bar.bottom && !Config.options.bar.vertical ? 0 : (panelWindow.screen?.height ?? 0) - panelWindow.height
+                screen: panelWindow.screen
+                top: cut.edge + Appearance.sizes.hyprlandGapsOut
+                bottom: cut.edge + panelWindow.height - Appearance.sizes.hyprlandGapsOut
+            }
 
             // Reserve up to the panel's visible edge, not the whole window: the left
             // elevationMargin is shadow room, and reserving it too doubles the gap.
