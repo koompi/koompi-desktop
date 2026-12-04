@@ -191,6 +191,17 @@ ContentPage {
                 Config.options.battery.automaticSuspend = checked;
             }
         }
+        ConfigSpinBox {
+            icon: "charger"
+            text: Translation.tr("Full warning")
+            value: Config.options.battery.full
+            from: 0
+            to: 101
+            stepSize: 5
+            onValueChanged: {
+                Config.options.battery.full = value;
+            }
+        }
     }
 
     ContentSection {

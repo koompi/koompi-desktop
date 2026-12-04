@@ -279,7 +279,7 @@ Singleton {
                 property JsonObject widgets: JsonObject {
                     property JsonObject clock: JsonObject {
                         property bool enable: true
-                        property bool showOnlyWhenLocked: false
+                        property bool showOnlyWhenLocked: false // read by nothing; kept so the file holds it until sdata/migrations/1796409799-desktop-clock-one-switch.sh moves it to enable
                         property string placementStrategy: "leastBusy" // "free", "leastBusy", "mostBusy"
                         property real x: 100
                         property real y: 100

@@ -74,19 +74,36 @@ ContentPage {
         icon: "policy"
         title: Translation.tr("Content policies")
 
-        ColumnLayout {
-            spacing: 0
-            ConfigSwitch {
-                buttonIcon: "neurology"
-                text: Translation.tr("AI features")
-                checked: (Config.options?.policies?.ai ?? 0) !== 0
-                onCheckedChanged: {
-                    Config.options.policies.ai = checked ? 1 : 0;
+        ContentSubsection {
+            title: Translation.tr("AI features")
+
+            // three answers, not a switch: a switch writes 1 or 0, and turned "Local only" into "Yes"
+            ConfigSelectionArray {
+                objectName: "aiPolicy"
+                currentValue: Config.options.policies.ai
+                onSelected: newValue => {
+                    Config.options.policies.ai = newValue;
                 }
+                options: [
+                    {
+                        displayName: Translation.tr("No"),
+                        icon: "close",
+                        value: 0
+                    },
+                    {
+                        displayName: Translation.tr("Yes"),
+                        icon: "check",
+                        value: 1
+                    },
+                    {
+                        displayName: Translation.tr("Local only"),
+                        icon: "sync_saved_locally",
+                        value: 2
+                    }
+                ]
             }
             StyledText {
                 Layout.fillWidth: true
-                Layout.leftMargin: 40
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colSubtext
                 text: Translation.tr("Allows AI assistant features in the shell")

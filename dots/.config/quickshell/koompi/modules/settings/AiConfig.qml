@@ -16,14 +16,17 @@ ContentPage {
     id: root
     forceWidth: true
 
-    // Only "local" and "remote" are slots. Anything else in the state file is a
+    // "auto", "local" and "remote" are slots. Anything else in the state file is a
     // stale model id that the engine migrates to "remote" on its next start, so
     // show what the engine will show rather than the raw string. Policy 2 is
     // local-only and leaves no remote slot at all.
     readonly property bool remoteAllowed: Config.options.policies.ai !== 2
+    readonly property string storedModel: Persistent.states.ai.model
     readonly property string modelSlot: !root.remoteAllowed ? "local"
-        : (Persistent.states.ai.model === "local" ? "local" : "remote")
-    readonly property bool localModel: root.modelSlot === "local"
+        : root.storedModel === "local" || root.storedModel === "auto" ? root.storedModel : "remote"
+    // Automatic falls back to this machine, so its fields are the ones it can use
+    readonly property bool localModel: root.modelSlot !== "remote"
+    readonly property bool autoOffered: root.modelSlot === "auto" || (Ai.autoRoute?.available ?? false)
 
     ContentSection {
         icon: "neurology"
@@ -35,18 +38,24 @@ ContentPage {
             onSelected: newValue => {
                 Persistent.states.ai.model = newValue;
             }
-            options: [
-                {
-                    displayName: Translation.tr("On this machine"),
-                    icon: "sync_saved_locally",
-                    value: "local"
-                },
-                {
-                    displayName: Translation.tr("Remote"),
-                    icon: "cloud",
-                    value: "remote"
-                }
-            ]
+            options: (root.autoOffered ? [
+                    {
+                        displayName: Translation.tr("Automatic"),
+                        icon: "alt_route",
+                        value: "auto"
+                    }
+                ] : []).concat([
+                    {
+                        displayName: Translation.tr("On this machine"),
+                        icon: "sync_saved_locally",
+                        value: "local"
+                    },
+                    {
+                        displayName: Translation.tr("Remote"),
+                        icon: "cloud",
+                        value: "remote"
+                    }
+                ])
         }
 
         ContentSubsection {

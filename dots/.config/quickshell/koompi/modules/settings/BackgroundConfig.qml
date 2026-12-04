@@ -59,7 +59,7 @@ ContentPage {
         title: Translation.tr("Widget: Clock")
 
         function stylePresent(styleName) {
-            if (!Config.options.background.widgets.clock.showOnlyWhenLocked && Config.options.background.widgets.clock.style === styleName) {
+            if (Config.options.background.widgets.clock.enable && Config.options.background.widgets.clock.style === styleName) {
                 return true;
             }
             if (Config.options.background.widgets.clock.styleLocked === styleName) {
@@ -112,18 +112,9 @@ ContentPage {
             }
         }
 
-        ConfigSwitch {
-            buttonIcon: "lock_clock"
-            text: Translation.tr("Show only when locked")
-            checked: Config.options.background.widgets.clock.showOnlyWhenLocked
-            onCheckedChanged: {
-                Config.options.background.widgets.clock.showOnlyWhenLocked = checked;
-            }
-        }
-
         ConfigRow {
             ContentSubsection {
-                visible: !Config.options.background.widgets.clock.showOnlyWhenLocked
+                visible: Config.options.background.widgets.clock.enable
                 title: Translation.tr("Clock style")
                 Layout.fillWidth: true
                 ConfigSelectionArray {

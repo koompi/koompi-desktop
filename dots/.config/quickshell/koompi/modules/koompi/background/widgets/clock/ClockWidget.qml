@@ -19,7 +19,6 @@ AbstractBackgroundWidget {
     // The lock screen draws its own clock on its own surface. This one is only
     // ever the desktop clock, so it has no locked variant to switch to.
     readonly property string clockStyle: Config.options.background.widgets.clock.style
-    readonly property bool shouldShow: !Config.options.background.widgets.clock.showOnlyWhenLocked
     property bool wallpaperSafetyTriggered: false
     needsColText: clockStyle === "digital"
 
@@ -41,7 +40,7 @@ AbstractBackgroundWidget {
         FadeLoader {
             id: cookieClockLoader
             anchors.horizontalCenter: parent.horizontalCenter
-            shown: root.clockStyle === "cookie" && (root.shouldShow)
+            shown: root.clockStyle === "cookie"
             fade: false
             sourceComponent: Column {
                 spacing: 10
@@ -59,7 +58,7 @@ AbstractBackgroundWidget {
         FadeLoader {
             id: digitalClockLoader
             anchors.horizontalCenter: parent.horizontalCenter
-            shown: root.clockStyle === "digital" && (root.shouldShow)
+            shown: root.clockStyle === "digital"
             fade: false
             sourceComponent: DigitalClock {
                 colText: root.colText
