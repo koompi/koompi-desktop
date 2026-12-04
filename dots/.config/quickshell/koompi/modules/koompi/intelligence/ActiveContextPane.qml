@@ -37,7 +37,7 @@ FocusScope {
                     text: Translation.tr("Going into the next turn")
                     font.pixelSize: Appearance.font.pixelSize.large
                     font.weight: Font.DemiBold
-                    color: Appearance.colors.colOnLayer1
+                    color: Appearance.colors.colOnLayer0
                 }
 
                 StyledText {
@@ -47,11 +47,11 @@ FocusScope {
                             .arg(root.items.length).arg(IntelligenceContext.contextTokens).arg(IntelligenceContext.contextWindow)
                         : Translation.tr("%1 items · the model has not reported a window").arg(root.items.length)
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                 }
             }
 
-            DialogButton {
+            PlateButton {
                 visible: root.droppedCount > 0
                 buttonText: Translation.tr("Put back %1").arg(root.droppedCount)
                 onClicked: IntelligenceContext.restoreAll()
@@ -86,7 +86,7 @@ FocusScope {
             font.pixelSize: Appearance.font.pixelSize.smallest
             font.weight: Font.DemiBold
             font.letterSpacing: 1
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
 
         ColumnLayout {
@@ -116,14 +116,14 @@ FocusScope {
             MaterialSymbol {
                 text: "lock"
                 iconSize: Appearance.font.pixelSize.normal
-                color: Appearance.colors.colPrimary
+                color: Appearance.colors.colOnSurfaceVariant
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: Translation.tr("Nothing here is uploaded. Dropping a source keeps it out of the request the next message builds.")
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 wrapMode: Text.Wrap
             }
         }

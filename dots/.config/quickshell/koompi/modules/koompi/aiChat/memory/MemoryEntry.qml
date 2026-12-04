@@ -59,7 +59,7 @@ Rectangle {
                 implicitWidth: typeLabel.implicitWidth + Appearance.spacing.normal
                 implicitHeight: typeLabel.implicitHeight + Appearance.spacing.hairline * 2
                 radius: Appearance.rounding.full
-                color: root.group === "USER" ? Appearance.colors.colPrimaryContainer : root.group === "PROJECT" ? Appearance.colors.colTertiaryContainer : root.group === "FEEDBACK" ? Appearance.colors.colSecondaryContainer : Appearance.colors.colSurfaceContainerHighest
+                color: Appearance.colors.colLayer3
 
                 StyledText {
                     id: typeLabel
@@ -67,7 +67,7 @@ Rectangle {
                     text: (root.entry.mtype ?? "fact").toUpperCase()
                     font.pixelSize: Appearance.font.pixelSize.smallest
                     font.weight: Font.DemiBold
-                    color: root.group === "USER" ? Appearance.colors.colOnPrimaryContainer : root.group === "PROJECT" ? Appearance.colors.colOnTertiaryContainer : root.group === "FEEDBACK" ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+                    color: Appearance.colors.colOnLayer3
                 }
             }
 
@@ -75,7 +75,7 @@ Rectangle {
                 visible: !isNaN(root.score)
                 text: Translation.tr("score %1").arg(isNaN(root.score) ? "" : root.score.toFixed(3))
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colPrimary
+                color: Appearance.colors.colOnSurfaceVariant
             }
 
             Item { Layout.fillWidth: true }
@@ -164,7 +164,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: Translation.tr("Saving rewrites the entry: memd has no update op, so it gets a new id and a fresh strength.")
                     font.pixelSize: Appearance.font.pixelSize.smallest
-                    color: Appearance.colors.colSubtext
+                    color: Appearance.colors.colOnSurfaceVariant
                     wrapMode: Text.Wrap
                 }
 
@@ -193,7 +193,7 @@ Rectangle {
                 Translation.tr("from %1").arg(root.entry.source && root.entry.source.length > 0 ? root.entry.source : Translation.tr("unknown"))
             ].join("  ·  ")
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
             wrapMode: Text.Wrap
         }
 

@@ -63,15 +63,6 @@ FocusScope {
             Layout.fillWidth: true
         }
 
-        StyledText {
-            Layout.fillWidth: true
-            text: Translation.tr("TOOL ACTIVITY")
-            font.pixelSize: Appearance.font.pixelSize.smallest
-            font.weight: Font.DemiBold
-            font.letterSpacing: 1
-            color: Appearance.colors.colSubtext
-        }
-
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -94,11 +85,9 @@ FocusScope {
                 }
             }
 
-            PagePlaceholder {
-                shown: root.calls.length === 0
-                icon: "bolt"
-                title: Translation.tr("Nothing has run yet")
-                description: Translation.tr("Shell commands, web searches and agent runs land here with what they returned and how long they took.")
+            PaneNote {
+                visible: root.calls.length === 0
+                text: Translation.tr("Shell commands, web searches and agent runs land here with what they returned and how long they took.")
             }
         }
     }

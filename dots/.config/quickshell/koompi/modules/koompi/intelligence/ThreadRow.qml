@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.services
 import QtQuick
@@ -53,8 +54,9 @@ RippleButton {
     Layout.fillWidth: true
     implicitHeight: rowLayout.implicitHeight + Appearance.spacing.normal * 2
     buttonRadius: Appearance.rounding.small
-    colBackground: root.current ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2
-    colBackgroundHover: root.current ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer2Hover
+    // the open conversation is a plate; the rest sit on the card until the pointer is on one
+    colBackground: root.current ? Appearance.colors.colLayer2 : ColorUtils.transparentize(Appearance.colors.colLayer2, 1)
+    colBackgroundHover: Appearance.colors.colLayer2Hover
     colRipple: Appearance.colors.colLayer2Active
     focusPolicy: Qt.StrongFocus
     activeFocusOnTab: true
@@ -83,7 +85,7 @@ RippleButton {
             Layout.leftMargin: Appearance.spacing.normal
             text: root.protectedThread ? "shield_lock" : (root.current ? "forum" : "chat_bubble")
             iconSize: Appearance.font.pixelSize.huge
-            color: root.current ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer2
+            color: Appearance.colors.colOnLayer2
         }
 
         ColumnLayout {
@@ -96,7 +98,7 @@ RippleButton {
                 text: root.title
                 font.pixelSize: Appearance.font.pixelSize.small
                 font.weight: Font.DemiBold
-                color: root.current ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer2
+                color: Appearance.colors.colOnLayer2
                 elide: Text.ElideRight
             }
 
@@ -126,7 +128,7 @@ RippleButton {
                     ? Translation.tr("%1 · %2 messages · read-only").arg(root.relativeWhen(root.thread?.updatedAt)).arg(root.messageCount)
                     : Translation.tr("%1 · %2 messages · session %3").arg(root.relativeWhen(root.thread?.updatedAt)).arg(root.messageCount).arg(root.thread?.sessionId ?? "—")
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: root.current ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 elide: Text.ElideRight
             }
         }

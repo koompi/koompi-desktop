@@ -23,34 +23,9 @@ Rectangle {
     readonly property int tokens: IntelligenceContext.tokensFor(root.item?.chars ?? 0)
     readonly property string scoreLabel: isFinite(root.item?.score ?? NaN) ? Number(root.item.score).toFixed(2) : ""
 
-    readonly property color badgeColor: {
-        switch (root.item?.type) {
-        case "web":
-            return Appearance.colors.colPrimaryContainer;
-        case "file":
-            return Appearance.colors.colSecondaryContainer;
-        case "memory":
-            return Appearance.colors.colTertiaryContainer;
-        case "agent":
-            return Appearance.colors.colErrorContainer;
-        default:
-            return Appearance.colors.colSurfaceContainerHighest;
-        }
-    }
-    readonly property color onBadgeColor: {
-        switch (root.item?.type) {
-        case "web":
-            return Appearance.colors.colOnPrimaryContainer;
-        case "file":
-            return Appearance.colors.colOnSecondaryContainer;
-        case "memory":
-            return Appearance.colors.colOnTertiaryContainer;
-        case "agent":
-            return Appearance.colors.colOnErrorContainer;
-        default:
-            return Appearance.colors.colOnSurface;
-        }
-    }
+    // the badge's word names the kind; only the agent, which runs off this machine, keeps a colour
+    readonly property color badgeColor: root.item?.type === "agent" ? Appearance.colors.colErrorContainer : Appearance.colors.colLayer3
+    readonly property color badgeTextColor: root.item?.type === "agent" ? Appearance.colors.colOnErrorContainer : Appearance.colors.colOnLayer3
 
     implicitHeight: rowLayout.implicitHeight + Appearance.spacing.normal * 2
     radius: Appearance.rounding.small
@@ -86,7 +61,7 @@ Rectangle {
                 font.pixelSize: Appearance.font.pixelSize.smallest
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1
-                color: root.onBadgeColor
+                color: root.badgeTextColor
             }
         }
 
@@ -110,7 +85,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.item?.detail ?? ""
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
                 elide: Text.ElideRight
             }
 
@@ -143,7 +118,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignRight
                 text: Translation.tr("match %1").arg(root.scoreLabel)
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
+                color: Appearance.colors.colOnSurfaceVariant
             }
         }
 

@@ -33,7 +33,7 @@ Item {
             font.pixelSize: Appearance.font.pixelSize.smallest
             font.weight: Font.DemiBold
             font.letterSpacing: 1
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
 
         Rectangle {
@@ -48,7 +48,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: parent.width * root.fraction
                 radius: Appearance.rounding.full
-                color: root.overThreshold ? Appearance.colors.colError : Appearance.colors.colPrimary
+                color: root.overThreshold ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
 
                 Behavior on width {
                     animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
@@ -61,7 +61,7 @@ Item {
             Layout.fillWidth: true
             text: Translation.tr("%1 / %2 tokens").arg(root.tokens).arg(root.window)
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: root.overThreshold ? Appearance.colors.colError : Appearance.colors.colSubtext
+            color: root.overThreshold ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
             elide: Text.ElideRight
         }
     }

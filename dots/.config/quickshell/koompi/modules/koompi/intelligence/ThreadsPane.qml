@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.koompi.intelligence
+import qs.modules.koompi.aiChat
 import qs.services
 import QtQuick
 import QtQuick.Controls
@@ -96,17 +97,6 @@ FocusScope {
                     text: Translation.tr("Rebuild the list from the files on disk")
                 }
             }
-
-            DialogButton {
-                buttonText: Translation.tr("New conversation")
-                onClicked: {
-                    Ai.newThread();
-                    IntelligenceContext.currentPane = 0;
-                }
-                StyledToolTip {
-                    text: Translation.tr("Start a new thread (Ctrl+N)")
-                }
-            }
         }
 
         Item {
@@ -177,11 +167,9 @@ FocusScope {
                 }
             }
 
-            PagePlaceholder {
-                shown: root.threads.length === 0
-                icon: root.query.length > 0 ? "search_off" : "history"
-                title: root.query.length > 0 ? Translation.tr("Nothing matched") : Translation.tr("No conversations yet")
-                description: root.query.length > 0
+            PaneNote {
+                visible: root.threads.length === 0
+                text: root.query.length > 0
                     ? Translation.tr("No thread title carries those words.")
                     : Translation.tr("Ask the assistant something and the thread lands here with a title of its own.")
             }
@@ -191,7 +179,7 @@ FocusScope {
             Layout.fillWidth: true
             text: Translation.tr("%1 of %2 conversations · stored on this machine").arg(root.threads.length).arg((Ai.threads ?? []).length)
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
+            color: Appearance.colors.colOnSurfaceVariant
         }
     }
 }

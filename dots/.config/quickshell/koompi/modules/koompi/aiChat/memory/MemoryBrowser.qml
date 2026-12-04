@@ -1,4 +1,5 @@
 import qs.modules.common
+import qs.modules.koompi.aiChat
 import qs.modules.koompi.aiChat.memory
 import qs.modules.common.widgets
 import qs.services
@@ -17,6 +18,7 @@ Item {
     id: root
 
     property bool active: true
+    property bool framed: true // false where a surface around it is already the card
 
     property var entries: []
     property var pruneCandidates: []
@@ -141,8 +143,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Appearance.rounding.normal
-        color: Appearance.colors.colLayer1
-        border.width: 1
+        color: root.framed ? Appearance.colors.colLayer1 : "transparent"
+        border.width: root.framed ? 1 : 0
         border.color: Appearance.colors.colOutlineVariant
 
         ColumnLayout {
@@ -152,7 +154,7 @@ Item {
             Rectangle { // header
                 Layout.fillWidth: true
                 implicitHeight: headerLayout.implicitHeight + Appearance.spacing.normal * 2
-                color: Appearance.colors.colLayer2
+                color: root.framed ? Appearance.colors.colLayer2 : "transparent"
                 topLeftRadius: Appearance.rounding.normal
                 topRightRadius: Appearance.rounding.normal
 
@@ -264,7 +266,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.status
                         font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.colors.colOnSurfaceVariant
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
@@ -300,7 +302,7 @@ Item {
                             font.pixelSize: Appearance.font.pixelSize.smallest
                             font.weight: Font.DemiBold
                             font.letterSpacing: 1
-                            color: Appearance.colors.colSubtext
+                            color: Appearance.colors.colOnSurfaceVariant
                         }
 
                         MemoryEntry {
@@ -326,18 +328,16 @@ Item {
                     }
                 }
 
-                PagePlaceholder {
-                    shown: root.rows.length === 0
-                    icon: root.searchResults !== null ? "search_off" : "neurology"
-                    title: root.searchResults !== null ? Translation.tr("Nothing matched") : Translation.tr("Nothing remembered yet")
-                    description: root.searchResults !== null ? Translation.tr("No memory scored high enough for that query.") : Translation.tr("Tell the assistant something durable about yourself and it will land here.")
+                PaneNote {
+                    visible: root.rows.length === 0
+                    text: root.searchResults !== null ? Translation.tr("No memory scored high enough for that query.") : Translation.tr("Tell the assistant something durable about yourself and it will land here.")
                 }
             }
 
             Rectangle { // footer
                 Layout.fillWidth: true
                 implicitHeight: footerLayout.implicitHeight + Appearance.spacing.normal * 2
-                color: Appearance.colors.colLayer2
+                color: root.framed ? Appearance.colors.colLayer2 : "transparent"
                 bottomLeftRadius: Appearance.rounding.normal
                 bottomRightRadius: Appearance.rounding.normal
 
@@ -352,14 +352,14 @@ Item {
                     MaterialSymbol {
                         text: "lock"
                         iconSize: Appearance.font.pixelSize.normal
-                        color: Appearance.colors.colPrimary
+                        color: Appearance.colors.colOnSurfaceVariant
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: Translation.tr("Memory is stored locally · never sent to the cloud")
                         font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.colors.colOnSurfaceVariant
                     }
 
                     StyledText {

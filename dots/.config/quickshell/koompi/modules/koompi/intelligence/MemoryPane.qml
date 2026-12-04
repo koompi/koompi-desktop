@@ -10,5 +10,6 @@ FocusScope {
     MemoryBrowser {
         anchors.fill: parent
         active: true
+        framed: false
     }
 }
