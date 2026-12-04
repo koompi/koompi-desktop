@@ -9,10 +9,10 @@ import qs.modules.common.widgets
 
 /**
  * Everything that is on and may be forgotten, each light only while it is on, in
- * one fixed order: recording, microphone in use, mic muted, volume muted, keep
- * awake, night light, Do Not Disturb, dictation. Each is its own hit area; a
- * click turns the mode off or the mute undone, and the lights that only report
- * (recording, mic in use) do nothing.
+ * one fixed order: recording, microphone in use, mic muted, keep awake, Do Not
+ * Disturb, dictation. Each is its own hit area; a click turns the mode off or the
+ * mute undone, and the lights that only report (recording, mic in use) do nothing.
+ * Night light and a muted speaker have no light: the screen and the silence say so.
  */
 GridLayout {
     id: root
@@ -130,25 +130,11 @@ GridLayout {
         toggle: () => Audio.toggleMicMute()
     }
     ModeIndicator {
-        objectName: "modeVolumeMuted"
-        reveal: Audio.sink?.audio?.muted ?? false
-        icon: "volume_off"
-        tooltip: Translation.tr("Sound is muted. Click to unmute")
-        toggle: () => Audio.toggleMute()
-    }
-    ModeIndicator {
         objectName: "modeKeepAwake"
         reveal: Idle.inhibit
         icon: "coffee"
         tooltip: Translation.tr("Keep awake is on. Click to turn it off")
         toggle: () => Idle.toggleInhibit()
-    }
-    ModeIndicator {
-        objectName: "modeNightLight"
-        reveal: Hyprsunset.temperatureActive
-        icon: "bedtime"
-        tooltip: Translation.tr("Night light is on. Click to turn it off")
-        toggle: () => Hyprsunset.toggleTemperature()
     }
     ModeIndicator {
         objectName: "modeDoNotDisturb"

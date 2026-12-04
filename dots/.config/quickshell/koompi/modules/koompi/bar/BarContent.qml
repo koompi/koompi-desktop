@@ -289,15 +289,6 @@ Item { // Bar content region
                 invertSide: Config?.options.bar.bottom
             }
 
-            BarGroup { // AI-agent token usage
-                Layout.alignment: Qt.AlignVCenter
-                visible: root.useShortenedForm === 0 && AgentUsage.available
-
-                AgentUsageIndicator {
-                    Layout.fillHeight: true
-                }
-            }
-
             ModeIndicators { // each only while on, each its own hit area
                 Layout.alignment: Qt.AlignVCenter
             }

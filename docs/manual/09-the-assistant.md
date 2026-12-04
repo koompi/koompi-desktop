@@ -92,5 +92,3 @@ koompi workbench
 
 opens a persistent workspace for the coding agents, in a terminal, in your projects folder.
 It needs Herdr installed; `./setup install --only-apps` puts it there.
-
-While an agent is running, what it has used shows in the top strip, and `Super+Ctrl+1` opens the detail.
