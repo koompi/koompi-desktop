@@ -10,8 +10,9 @@ import "grounding.js" as Grounding
 // Who answered, from where, and how much of the answer is held up by something
 // other than the model's own weights. The composer names the model answering now,
 // so a header names one only when another wrote this answer. The number is the
-// grounding computed in grounding.js; when a lookup ran and nothing it found came
-// back as a source it says exactly that, and when none ran it says nothing.
+// grounding computed in grounding.js over the sources that carry a score; when a
+// lookup ran and none came back scored it says exactly that, and when none ran it
+// says nothing. A chip only: no meter.
 ColumnLayout {
     id: root
     property var messageData: null
@@ -24,7 +25,9 @@ ColumnLayout {
     readonly property var lookups: root.toolsRunBefore().filter(name => Grounding.isLookup(name))
     readonly property bool usedAgent: root.sourceList.some(s => s?.type === "agent")
         || root.toolCalls.some(c => c?.name === "ask_agent")
-    readonly property var grounding: Grounding.computeGrounding(root.sourceList, root.messageData?.content ?? "")
+    // an unscored source is listed under the answer, but the sum does not count it
+    readonly property var grounding: Grounding.computeGrounding(root.sourceList.filter(s => Grounding.isScored(s?.score)),
+        root.messageData?.content ?? "")
     readonly property bool backedNothing: root.grounding === null && root.lookups.length > 0
 
     readonly property var modelInfo: Ai.models?.[root.modelId] ?? null
@@ -44,7 +47,6 @@ ColumnLayout {
             : Translation.tr("KOOMPI AI · %1").arg(root.modelName);
     }
 
-    // the tools whose results sit between this answer and the turn that called them
     // The tools whose results came back in this turn: walk back to the person's message.
     function toolsRunBefore() {
         const ids = Ai.messageIDs;
@@ -62,14 +64,6 @@ ColumnLayout {
 
     readonly property real value: root.grounding?.value ?? -1
     readonly property string band: root.grounding?.band ?? "none"
-    readonly property color bandColor: {
-        switch (root.band) {
-        case "grounded": return Appearance.colors.colPrimary;
-        case "partial": return Appearance.colors.colSecondary;
-        case "guessing": return Appearance.colors.colError;
-        default: return Appearance.colors.colOutline;
-        }
-    }
     readonly property color chipColor: {
         switch (root.band) {
         case "grounded": return Appearance.colors.colPrimaryContainer;
@@ -145,50 +139,6 @@ ColumnLayout {
                 text: root.grounding
                     ? Translation.tr("Computed from what the turn used: %1").arg(root.grounding.basis)
                     : Translation.tr("A lookup ran for this answer and found nothing to back it.")
-            }
-        }
-    }
-
-    Item { // Calibration band. A meter, not a vibe - and absent when unmeasurable.
-        Layout.fillWidth: true
-        visible: root.grounding !== null
-        implicitHeight: visible ? 12 : 0
-
-        Rectangle {
-            id: track
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            implicitHeight: 4
-            radius: height / 2
-            color: Appearance.colors.colSurfaceContainerHighest
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width * Math.max(0, Math.min(1, root.value))
-                height: parent.height
-                radius: height / 2
-                color: root.bandColor
-
-                Behavior on width {
-                    animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
-                }
-            }
-        }
-
-        Rectangle {
-            anchors.verticalCenter: track.verticalCenter
-            x: track.width * Math.max(0, Math.min(1, root.value)) - width / 2
-            implicitWidth: 10
-            implicitHeight: 10
-            radius: width / 2
-            color: Appearance.colors.colLayer1
-            border.width: 2
-            border.color: root.bandColor
-
-            Behavior on x {
-                animation: Appearance.animation.elementResize.numberAnimation.createObject(this)
             }
         }
     }

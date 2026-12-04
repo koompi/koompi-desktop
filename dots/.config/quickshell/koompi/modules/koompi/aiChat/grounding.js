@@ -153,6 +153,14 @@ function isLookup(name) {
     return ["search_web", "fetch_url", "ask_agent", "browser"].indexOf(name) >= 0;
 }
 
+// A score that is absent, not a number, or 0.00 once rounded is the tool saying it
+// did not score this source, not a match of nothing. The source row hides it, and
+// the answer's grounding does not count the source.
+function isScored(score) {
+    const value = Number(score);
+    return isFinite(value) && value.toFixed(2) !== "0.00";
+}
+
 // Sources found, retrieval match, freshness, and how much of the reply they
 // cover. A term with no data is dropped and the rest are renormalised rather
 // than filled with a default, so the number never rests on something invented.

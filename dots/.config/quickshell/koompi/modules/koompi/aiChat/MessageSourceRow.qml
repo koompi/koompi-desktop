@@ -7,6 +7,7 @@ import qs.modules.koompi.aiChat.feedback
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import "grounding.js" as Grounding
 
 // One source a turn actually used: what kind it is, how well it matched, what it
 // is, and one line saying where in it the claim came from.
@@ -21,8 +22,8 @@ RippleButton {
 
     readonly property bool openable: root.url.length > 0
     readonly property string typeLabel: root.sourceType.toUpperCase()
-    // a zero is the tool saying it did not score this one, not a match of nothing
-    readonly property string scoreLabel: isFinite(root.score) && root.score.toFixed(2) !== "0.00" ? root.score.toFixed(2) : ""
+    // the same test the answer's grounding uses: an unscored source shows its kind alone
+    readonly property string scoreLabel: Grounding.isScored(root.score) ? root.score.toFixed(2) : ""
 
     readonly property color badgeColor: {
         switch (root.sourceType) {

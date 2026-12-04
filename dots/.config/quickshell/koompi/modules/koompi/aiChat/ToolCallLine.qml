@@ -51,14 +51,13 @@ ColumnLayout {
         const fenced = String({ "ask_agent": a.task, "run_shell_command": a.command,
             "set_shell_config": a.key === undefined ? "" : `${a.key} = ${a.value}` }[name] ?? "").trim();
         const shown = fenced.length > 0 && root.shownText.includes(fenced);
+        // the message above already says what was done and shows the value: the line only opens the call
+        if (shown) return Translation.tr("Details");
         const value = String({ "set_owner_name": a.name, "remember": a.text, "recall": a.query, "search_web": a.query,
             "fetch_url": a.url, "get_shell_config": a.section }[name] ?? fenced).replace(/\s+/g, " ").trim();
         switch (name) {
         case "switch_to_search_mode": return Translation.tr("Switched to web search");
         case "get_shell_config": return value ? Translation.tr("Read the %1 settings").arg(value) : Translation.tr("Read the settings");
-        case "ask_agent": if (shown) return Translation.tr("Asked the agent"); break;
-        case "run_shell_command": if (shown) return Translation.tr("Ran a command"); break;
-        case "set_shell_config": if (shown) return Translation.tr("Changed a setting"); break;
         }
         if (value.length === 0) return Translation.tr("Used %1").arg(root.readable(name));
         switch (name) {

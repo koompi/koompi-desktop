@@ -5,10 +5,12 @@
 # fixture that answers the reachability probe, and a curl stand-in refuses every other address. It checks:
 #   - the thread's drawn text: no "called ", no raw JSON, no code block headed "None", no "0.00"; the model's name
 #     drawn once, on the composer's button; no pill at rest, so none over a message
-#   - each tool call is one sentence; the raw call opens under it on a click, and on Space and Return from the
-#     keyboard, closed by default; the agent's one-line task is a quoted line, not a code block
-#   - "Nothing backed this answer": not on a greeting or on any answer no lookup ran for; still on an answer whose
-#     web lookup came back empty; an answer from another model still names it
+#   - each tool call is one sentence, or "Details" where the message already says it; the raw call opens under it
+#     on a click, and on Space and Return from the keyboard, closed by default; the agent's one-line task is a
+#     quoted line, not a code block
+#   - "Nothing backed this answer": not on a greeting or on any answer no lookup ran for; on an answer whose lookup
+#     came back empty or with nothing scored; an answer with a scored source has the chip and no meter; an answer
+#     from another model still names it
 #   - the pill comes back with its action when the model is unreachable, needs a key or needs a sign-in, and the
 #     list starts under it
 #   - motion: the detail's height, fade and chevron move on one progress, start and land on the same frame, inside
@@ -149,7 +151,8 @@ jq -n '{ version: 2, id: "lookup", title: "when was koompi founded?", messages: 
     { role: "assistant", model: "gemma4-e4b", timestamp: 1764838903000, sources: [],
       rawContent: "I could not find when KOOMPI was founded." },
     { role: "user", rawContent: "and the other model?", timestamp: 1764838920000 },
-    { role: "assistant", model: "other-fixture", timestamp: 1764838921000, rawContent: "Another model wrote this answer." } ] }' \
+    { role: "assistant", model: "other-fixture", timestamp: 1764838921000, rawContent: "Another model wrote this answer.",
+      sources: [{ type: "web", name: "koompi.com", detail: "About KOOMPI", score: 0.82, url: "https://koompi.com" }] } ] }' \
     > "$CHATS/lookup.json"
 
 cat > "$WORK/shell/plain_lines_probe.qml" <<'QML'
@@ -292,6 +295,18 @@ ShellRoot {
         // how many rows are made, of how many the list holds, and which
         function made(): string { return root.madeRows(); }
         function count(needle: string): string { return String(root.count(needle)); }
+        // the made answers that carry "Nothing backed this answer", by their first sentence
+        function marked(): string {
+            const texts = root.texts();
+            return root.items().filter(i => root.typeOf(i) === "AiMessage" && root.drawn(i))
+                .filter(row => texts.some(t => root.under(t, row) && t.text === "Nothing backed this answer"))
+                .map(row => (row.messageData?.content ?? "").split(".")[0]).join(" | ");
+        }
+        // answer headers that draw anything under their one row, such as a meter
+        function meters(): string {
+            return String(root.items().filter(i => root.typeOf(i) === "MessageGroundingHeader" && root.drawn(i))
+                .filter(h => h.children.filter(c => root.drawn(c)).length > 1).length);
+        }
         // how a stored source list reads back on its message
         function sourcesShape(): string {
             const m = Ai.messageIDs.map(id => Ai.messageByID[id]).find(m => (m?.sources?.length ?? 0) > 0);
@@ -432,7 +447,7 @@ block founder "$(call probe rows)"
 note sources_shape "$(call probe sourcesShape)"
 note noise_end "$(call probe noise)"
 note names "$(call probe names)"
-note nothing_backed_end "$(call probe count 'Nothing backed this answer')"
+note nothing_backed_end "$(call probe marked)"
 note pill_rest "$(call probe pillState)"
 note overlap_rest "$(call probe overlap)"
 # scrolled up to the agent's turn: it, the name's line and the answers between are in view
@@ -440,7 +455,8 @@ note shown "$(call probe scrollTo 1)"
 sleep 1
 block founder_up "$(call probe rows)"
 note noise "$(call probe noise)"
-note nothing_backed "$(call probe count 'Nothing backed this answer')"
+note nothing_backed "$(call probe marked)"
+note grounding_up "$(call probe count 'Grounding')"
 note quotes "$(call probe quotes)"
 note lines "$(call probe lines)"
 note detail_closed "$(call probe detail 1)"
@@ -513,6 +529,8 @@ sleep 2.5
 note made_lookup "$(call probe made)"
 block lookup "$(call probe rows)"
 note lookup_backed "$(call probe count 'Nothing backed this answer')"
+note lookup_grounding "$(call probe count 'Grounding')"
+note lookup_meters "$(call probe meters)"
 note lookup_other "$(call probe count 'Other Fixture')"
 note lookup_names "$(call probe names)"
 note lookup_lines "$(call probe lines)"
@@ -557,9 +575,14 @@ expect names "1 composer" "the model's name is drawn once, on the composer's but
 expect pill_rest "hidden" "at rest there is no status pill"
 expect overlap_rest "nopill" "so no pill is drawn over a message"
 expect quotes "quoted:$task" "the agent's one-line task is a quoted line, not a code block"
-expect lines "Asked the agent | Saved your name: Rithy" "each tool call is one sentence, its value said once"
-expect nothing_backed_end "0" "no answer carries \"Nothing backed this answer\" when no lookup ran for it, the greeting included"
-expect nothing_backed "0" "scrolled up, the agent's turn and the answer after it carry none either"
+expect lines "Details | Saved your name: Rithy" \
+    "each tool call is one sentence, its value said once; where the message above already says it, the line says Details"
+# at the end the agent's answer may be made just above the view, so it may or may not be among the rows
+expect_match nothing_backed_end '^(I do not know who this PC is for)?$' \
+    "no answer carries \"Nothing backed this answer\" when no lookup ran for it, the greeting included"
+expect nothing_backed "I do not know who this PC is for" \
+    "scrolled up, the agent's answer, whose one source carries no score, has the grey mark, and no other row has it"
+expect grounding_up "0" "and no grounding chip is drawn for an unscored source"
 expect detail_closed "false hidden" "the raw call is closed by default"
 expect tabbable "reached" "Tab reaches the line from its message"
 expect detail_click "true set_owner_name {\"name\": \"Rithy\"}" "a click opens the raw call: its name and arguments"
@@ -592,6 +615,8 @@ expect pinned_out "true" "the pill going keeps the newest message in view"
 expect loaded_lookup "6" "setup: the lookup thread is open"
 expect made_lookup "5/5 0,1,2,3,4" "setup: every row of the lookup thread is made"
 expect lookup_backed "1" "an answer whose web lookup came back empty still carries \"Nothing backed this answer\""
+expect lookup_grounding "1" "an answer with a scored source keeps its grounding chip"
+expect lookup_meters "0" "and no answer's header draws a meter under its row"
 expect lookup_other "1" "an answer from another model still names it"
 expect lookup_names "1 composer" "the current model's name stays on the composer alone"
 expect lookup_lines "Searched the web for: KOOMPI founded year" "the web lookup is one sentence with its query"
