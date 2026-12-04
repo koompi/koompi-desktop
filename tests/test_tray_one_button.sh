@@ -14,7 +14,9 @@
 #   icon, and writes tray.pinnedItems; Unpin moves it back; Reduce Motion: no move.
 #   The list opens as the bar's menus do: glass at once (alpha never under 0.2), rows fading
 #   and the piece settling on one value within the snap step; Reduce Motion: no scale.
-#   Attention: an app asking for it puts a dot on the button. Every app pinned: no button.
+#   Attention: an app asking for it puts a dot on the button, on the plate and off the line of
+#   the chevron's arm, so the two never read as a check. Every app pinned: no button.
+#   The chevron is drawn as wide as the bell beside it, measured on the four bars' screenshots.
 #   Contrast: every name 4.5:1 on the list's glass, dark and light, flipped and not.
 #   Quit: an app that quits leaves the bar or the open list, and nothing reads it once gone.
 # TRAY_SHOTS=<dir> keeps the screenshots, the grabbed icons and the shell's log.
@@ -531,7 +533,14 @@ ShellRoot {
     // 7: an app asks for attention: a dot on the button
     function attention() {
         probe.run(["sh", "-c", "kill -USR1 \"$(cat \"$WORK/kdeconnect.pid\")\""], () => probe.later(800, () => {
-            probe.verdict(probe.find(host.contentItem, "trayAttentionDot")?.visible === true, "attention: a dot on the button");
+            const dot = probe.find(host.contentItem, "trayAttentionDot"), chevron = probe.find(host.contentItem, "trayChevron");
+            probe.verdict(dot?.visible === true, "attention: a dot on the button");
+            // off the line the right arm draws, or arm and dot read as a check
+            const c = chevron.mapToItem(host.contentItem, chevron.width / 2, chevron.height / 2);
+            const d = dot.mapToItem(host.contentItem, dot.width / 2, dot.height / 2);
+            const off = Math.abs(d.x - c.x - probe.button.reach + d.y - c.y + probe.button.reach / 2) / Math.SQRT2;
+            const inside = probe.button.mapToItem(host.contentItem, 0, 0).y <= d.y - dot.height / 2 + 0.5;
+            probe.verdict(off >= 3 && inside, "attention: the dot sits on the plate, " + off.toFixed(1) + " px off the line of the chevron's arm");
             probe.nothingToList();
         }));
     }
@@ -561,7 +570,13 @@ ShellRoot {
         probe.glass = { "flipped": flipped, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
         const tag = mode + (flipped ? " flipped" : "");
         tray.closeAll();
-        probe.later(500, () => probe.run(["grim", probe.work + "/bar-" + tag.replace(" ", "-") + ".png"], () => probe.listContrast(mode, flipped, tag)));
+        probe.later(500, () => {
+            const chevron = probe.find(host.contentItem, "trayChevron"), bell = probe.find(host.contentItem, "probeBell");
+            const c = chevron.mapToItem(host.contentItem, 0, 0), b = bell.mapToItem(host.contentItem, 0, 0);
+            console.log("GEOM bar-" + tag.replace(" ", "-") + ".png " + (host.barScheme.lightText ? "light" : "dark") + " "
+                + [c.x, c.y, chevron.width, chevron.height, b.x, b.y, bell.width, bell.height].map(Math.round).join(" "));
+            probe.run(["grim", probe.work + "/bar-" + tag.replace(" ", "-") + ".png"], () => probe.listContrast(mode, flipped, tag));
+        });
     }
     function listContrast(mode, flipped, tag) {
         probe.open(() => {
@@ -663,6 +678,7 @@ ShellRoot {
                     Layout.fillHeight: true
                 }
                 MaterialSymbol {
+                    objectName: "probeBell"
                     text: "notifications"
                     iconSize: Appearance.font.pixelSize.larger
                     color: host.barScheme.fg
@@ -792,5 +808,19 @@ else
     fail "rows: no grab of a row's icon"
 fi
 
+# the chevron is drawn as wide as the bell beside it, in each of the four bars; its band leaves out the dot above it
+geoms="$(sed -n 's/^ DEBUG qml: GEOM //p' <<< "$out")"
+[[ "$(grep -c . <<< "$geoms")" -eq 4 ]] || fail "chevron: the probe placed $(grep -c . <<< "$geoms") bars, not four"
+while read -r file ink cx cy cw ch bx by bw bh; do
+    [[ -n "$file" ]] || continue
+    polarity=()
+    [[ "$ink" == dark ]] && polarity=(-negate)
+    chevron="$(magick "$WORK/$file" -crop "${cw}x$(( ch - 6 ))+$cx+$(( cy + 3 ))" +repage -colorspace gray "${polarity[@]}" -threshold 55% -format '%@' info: 2> /dev/null)" || true
+    bell="$(magick "$WORK/$file" -crop "${bw}x$bh+$bx+$by" +repage -colorspace gray "${polarity[@]}" -threshold 55% -format '%@' info: 2> /dev/null)" || true
+    printf 'ok   %s: chevron drawn %s, bell %s\n' "$file" "${chevron%%+*}" "${bell%%+*}"
+    (( ${chevron%%x*} >= ${bell%%x*} - 1 && ${chevron%%x*} <= ${bell%%x*} + 1 )) 2> /dev/null \
+        || fail "chevron: drawn ${chevron%%+*} beside a bell drawn ${bell%%+*} in $file"
+done <<< "$geoms"
+
 (( failed )) && exit 1
-echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases; an app that quits just leaves"
+echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot clear of the chevron, which is the bell's width; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases; an app that quits just leaves"
