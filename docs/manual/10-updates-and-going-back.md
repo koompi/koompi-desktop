@@ -38,7 +38,7 @@ That means a better default shipped later would never reach you, so each update 
 
 Your own choices win every time there is a disagreement.
 
-What you wrote in the old widget overlay's notes (`Super+G`, now gone) is still in `~/.local/state/quickshell/user/notes.txt`.
+What you wrote in the notes of the old widget overlay, now gone, is still in `~/.local/state/quickshell/user/notes.txt`.
 Any text editor opens it.
 
 ## One-time fixes
