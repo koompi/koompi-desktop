@@ -1698,5 +1698,7 @@
   "Switched to web search": "עבר לחיפוש באינטרנט",
   "Used %1": "נעשה שימוש: %1",
   "the browser": "הדפדפן",
-  "the desktop": "שולחן העבודה"
+  "the desktop": "שולחן העבודה",
+  "%1 more": "עוד %1",
+  "No output": "אין פלט"
 }

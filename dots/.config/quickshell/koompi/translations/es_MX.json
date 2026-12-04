@@ -1691,5 +1691,7 @@
   "Switched to web search": "Se cambió a búsqueda web",
   "Used %1": "Se usó %1",
   "the browser": "el navegador",
-  "the desktop": "el escritorio"
+  "the desktop": "el escritorio",
+  "%1 more": "%1 más",
+  "No output": "Sin salida"
 }

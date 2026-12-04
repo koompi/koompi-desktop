@@ -1698,5 +1698,7 @@
   "Switched to web search": "Переключено на веб-поиск",
   "Used %1": "Использовано: %1",
   "the browser": "браузер",
-  "the desktop": "рабочий стол"
+  "the desktop": "рабочий стол",
+  "%1 more": "ещё %1",
+  "No output": "Нет вывода"
 }

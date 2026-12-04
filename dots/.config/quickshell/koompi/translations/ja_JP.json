@@ -1698,5 +1698,7 @@
   "Switched to web search": "ウェブ検索に切り替え",
   "Used %1": "%1 を使用",
   "the browser": "ブラウザー",
-  "the desktop": "デスクトップ"
+  "the desktop": "デスクトップ",
+  "%1 more": "他 %1 個",
+  "No output": "出力なし"
 }

@@ -1691,5 +1691,7 @@
   "Switched to web search": "Web aramasına geçildi",
   "Used %1": "%1 kullanıldı",
   "the browser": "tarayıcı",
-  "the desktop": "masaüstü"
+  "the desktop": "masaüstü",
+  "%1 more": "%1 daha",
+  "No output": "Çıkış yok"
 }

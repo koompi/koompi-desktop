@@ -1698,5 +1698,7 @@
   "Switched to web search": "Перемкнено на вебпошук",
   "Used %1": "Використано: %1",
   "the browser": "браузер",
-  "the desktop": "робочий стіл"
+  "the desktop": "робочий стіл",
+  "%1 more": "ще %1",
+  "No output": "Немає виходу"
 }

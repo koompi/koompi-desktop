@@ -1698,5 +1698,7 @@
   "Switched to web search": "已切换到网页搜索",
   "Used %1": "已使用%1",
   "the browser": "浏览器",
-  "the desktop": "桌面"
+  "the desktop": "桌面",
+  "%1 more": "还有 %1 个",
+  "No output": "无输出"
 }

@@ -1698,5 +1698,7 @@
   "Switched to web search": "Đã chuyển sang tìm kiếm web",
   "Used %1": "Đã dùng %1",
   "the browser": "trình duyệt",
-  "the desktop": "màn hình nền"
+  "the desktop": "màn hình nền",
+  "%1 more": "thêm %1",
+  "No output": "Không có đầu ra"
 }
