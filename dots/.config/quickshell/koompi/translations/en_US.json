@@ -1698,5 +1698,6 @@
   "Keep this scale?": "Keep this scale?",
   "Looks like %1": "Looks like %1",
   "Recommended": "Recommended",
-  "%1%": "%1%"
+  "%1%": "%1%",
+  "%1 min, then a %2 min break": "%1 min, then a %2 min break"
 }

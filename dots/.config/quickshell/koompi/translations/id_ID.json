@@ -1698,5 +1698,6 @@
   "Keep this scale?": "Pertahankan skala ini?",
   "Looks like %1": "Tampak seperti %1",
   "Recommended": "Disarankan",
-  "%1%": "%1%"
+  "%1%": "%1%",
+  "%1 min, then a %2 min break": "%1 mnt, lalu istirahat %2 mnt"
 }
