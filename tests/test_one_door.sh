@@ -79,13 +79,12 @@ policies\.ai PrivacyConfig.qml
 KEYS
 prompt="$(grep -rlE 'ai\.systemPrompt|composedSystemPrompt' "$SETTINGS" --include='*.qml' | sed "s|$SETTINGS/||" | sort | tr '\n' ' ')"
 [[ "$prompt" == "AiConfig.qml " ]] || fail "the system prompt is edited from: $prompt, wanted AiConfig.qml only"
-grep -rn 'showOnlyWhenLocked' "$SHELL_ROOT" --include='*.qml' | grep -v '/modules/common/Config.qml:' >&2 \
+# the desktop clock is gone, both its switches with it; the lock draws its one clock
+grep -rn 'showOnlyWhenLocked' "$SHELL_ROOT" --include='*.qml' >&2 \
     && fail "something still reads the desktop clock's second switch"
-grep -q 'showOnlyWhenLocked: false' "$SHELL_ROOT/modules/common/Config.qml" \
-    || fail "Config.qml dropped showOnlyWhenLocked before its migration can read a user's value"
 grep -nE 'policies\.ai = .*\? *1 *: *0' "$SETTINGS"/*.qml >&2 && fail "a switch still writes the AI policy as 1 or 0"
 grep -q 'value: "auto"' "$SETTINGS/AiConfig.qml" || fail "the AI page offers no Automatic, so it reads Remote while Automatic is on"
-ok "Settings: battery, volume protection, bar position, AI policy and the system prompt each written from one page; one desktop clock switch"
+ok "Settings: battery, volume protection, bar position, AI policy and the system prompt each written from one page; no desktop clock switch left"
 
 # --- 8. one chord per action -------------------------------------------------
 # modmask, key, and what it was; modmask is Shift 1, Ctrl 4, Alt 8, Super 64

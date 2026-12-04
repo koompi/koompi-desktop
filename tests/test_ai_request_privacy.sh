@@ -64,8 +64,7 @@ done
 # race to make the shared parent set a umask instead.
 for file in modules/common/utils/TempScreenshotProcess.qml \
             modules/common/models/gCloud/GCloudVision.qml \
-            modules/common/Directories.qml \
-            scripts/ai/gemini-categorize-wallpaper.sh; do
+            modules/common/Directories.qml; do
     grep -q 'umask 077' "$SHELL_ROOT/$file" \
         || fail "$file creates a media directory without narrowing the umask first"
 done

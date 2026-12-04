@@ -4,16 +4,12 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.koompi.background.widgets.clock
 import QtQuick
 import QtQuick.Layouts
 
 /**
- * Clock, date and lock indicator for the lock surface.
- *
- * The desktop clock lives in a WlrLayer.Bottom panel the compositor hides while
- * the session is locked, so the lock screen draws its own. Face and indicator
- * still follow the same configuration keys, so the two read as one clock.
+ * The lock screen's clock: the time, the date under it, and the lock indicator.
+ * One face, no options; the bar has the clock the rest of the time.
  */
 Item {
     id: root
@@ -21,89 +17,64 @@ Item {
     // Contrast colour for anything drawn straight onto the scrimmed wallpaper.
     required property color colText
 
-    readonly property string clockStyle: Config.options.background.widgets.clock.styleLocked
-    readonly property bool showQuote: Config.options.background.widgets.clock.quote.enable
-        && Config.options.background.widgets.clock.quote.text.length > 0
-
     implicitWidth: contentColumn.implicitWidth
     implicitHeight: contentColumn.implicitHeight
 
-    Column {
+    ColumnLayout {
         id: contentColumn
         anchors.centerIn: parent
-        spacing: 12
+        spacing: 0
 
-        Loader {
-            id: cookieLoader
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.clockStyle === "cookie"
-            visible: active
-            sourceComponent: Column {
-                spacing: 10
-                CookieClock {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
-                Loader {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    active: root.showQuote
-                    visible: active
-                    sourceComponent: CookieQuote {}
-                }
+        StyledText {
+            id: timeText
+            Layout.alignment: Qt.AlignHCenter
+            text: DateTime.time
+            animateChange: true
+            color: root.colText
+            horizontalAlignment: Text.AlignHCenter
+            style: Text.Raised
+            styleColor: Appearance.colors.colShadow
+            font {
+                family: Appearance.font.family.main
+                // the size and weight the lock's digital face shipped with
+                pixelSize: 90
+                weight: 350
             }
         }
 
-        Loader {
-            id: digitalLoader
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.clockStyle !== "cookie"
-            visible: active
-            sourceComponent: DigitalClock {
-                colText: root.colText
-                textHorizontalAlignment: Text.AlignHCenter
-            }
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: -Appearance.spacing.large
+            text: DateTime.longDate
+            color: root.colText
+            horizontalAlignment: Text.AlignHCenter
+            style: Text.Raised
+            styleColor: Appearance.colors.colShadow
+            font.pixelSize: Appearance.font.pixelSize.larger
         }
 
-        // Lock indicator. Carries its own container on the cookie face because
-        // that face is a solid shape the text would otherwise float beside.
-        Loader {
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: Config.options.lock.showLockedText
-            visible: active
-            sourceComponent: Rectangle {
-                implicitWidth: indicatorRow.implicitWidth + 12 * 2
-                implicitHeight: indicatorRow.implicitHeight + 6 * 2
-                radius: Appearance.rounding.small
-                color: root.clockStyle === "cookie"
-                    ? Appearance.colors.colSecondaryContainer
-                    : "transparent"
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Appearance.spacing.normal
+            visible: Config.options.lock.showLockedText
+            spacing: Appearance.spacing.small
 
-                RowLayout {
-                    id: indicatorRow
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    readonly property color colContent: root.clockStyle === "cookie"
-                        ? Appearance.colors.colOnSecondaryContainer
-                        : root.colText
-
-                    MaterialSymbol {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: "lock"
-                        fill: 1
-                        iconSize: Appearance.font.pixelSize.huge
-                        color: indicatorRow.colContent
-                        style: Text.Raised
-                        styleColor: Appearance.colors.colShadow
-                    }
-                    StyledText {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: Translation.tr("Locked")
-                        color: indicatorRow.colContent
-                        font.pixelSize: Appearance.font.pixelSize.large
-                        style: Text.Raised
-                        styleColor: Appearance.colors.colShadow
-                    }
-                }
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: "lock"
+                fill: 1
+                iconSize: Appearance.font.pixelSize.huge
+                color: root.colText
+                style: Text.Raised
+                styleColor: Appearance.colors.colShadow
+            }
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: Translation.tr("Locked")
+                color: root.colText
+                font.pixelSize: Appearance.font.pixelSize.large
+                style: Text.Raised
+                styleColor: Appearance.colors.colShadow
             }
         }
     }

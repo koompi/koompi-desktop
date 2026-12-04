@@ -91,9 +91,7 @@ pre_process() {
         gsettings set org.gnome.desktop.interface icon-theme "$(icon_theme_for light)"
     fi
 
-    if [ ! -d "$CACHE_DIR"/user/generated ]; then
-        mkdir -p "$CACHE_DIR"/user/generated
-    fi
+    mkdir -p "$CACHE_DIR"/user/generated "$STATE_DIR"/user/generated
 }
 
 post_process() {
@@ -208,26 +206,12 @@ set_thumbnail_path() {
     fi
 }
 
-categorize_wallpaper() {
-    img_cat=$("$SCRIPT_DIR/../ai/gemini-categorize-wallpaper.sh" "$1")
-    # notify-send "Wallpaper category" "$img_cat"
-    # runs in the background before matugen, which is what creates this dir
-    mkdir -p "$STATE_DIR/user/generated/wallpaper"
-    echo "$img_cat" > "$STATE_DIR/user/generated/wallpaper/category.txt"
-}
-
 switch() {
     imgpath="$1"
     mode_flag="$2"
     type_flag="$3"
     color_flag="$4"
     color="$5"
-
-    # Start Gemini auto-categorization if enabled
-    aiStylingEnabled=$(jq -r '.background.widgets.clock.cookie.aiStyling' "$SHELL_CONFIG_FILE")
-    if [[ "$aiStylingEnabled" == "true" ]]; then
-        categorize_wallpaper "$imgpath" &
-    fi
 
     matugen_args=(--source-color-index 0)
 
