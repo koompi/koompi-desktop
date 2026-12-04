@@ -283,11 +283,15 @@ ShellRoot {
         const end = after.find(f => Math.abs(f.o - target) < 0.001);
         const took = end ? end.t - probe.t0 : -1;
         const between = after.filter(f => f.o > 0.001 && f.o < 0.999).length;
+        // animations step once a frame, so a stalled frame stretches the clock time but not the frames;
+        // a fade that is really too long also takes too many frames (200 ms is 11, 100 ms is 5)
+        const fits = Math.floor(budget / gap);
         let steady = true;
         for (let i = 1; i < after.length; i++)
             if ((target > 0.5 && after[i].o < after[i - 1].o - 0.001) || (target < 0.5 && after[i].o > after[i - 1].o + 0.001)) steady = false;
-        probe.verdict(end !== undefined && took <= budget + 2 * gap,
-            label + ": opacity reaches " + target + " in " + took + " ms, budget " + budget + " ms and two frames of " + gap + " ms");
+        probe.verdict(end !== undefined && (took <= budget + 2 * gap || between <= fits),
+            label + ": opacity reaches " + target + " in " + took + " ms over " + between + " frames, budget " + budget
+            + " ms (two frames of " + gap + " ms over it, or " + fits + " frames)");
         probe.verdict(between >= 2 && steady, label + ": fades through " + between + " frames, one way, not a jump");
     }
 
@@ -371,16 +375,22 @@ ShellRoot {
                         probe.fadeVerdict("Do Not Disturb hides the dot", 200, 0);
                         probe.verdict(!probe.dot.visible, "with Do Not Disturb on there is no dot");
                         Config.options.appearance.reduceMotion = true;
-                        probe.fade(() => { Notifications.silent = false; }, () => {
-                            probe.fadeVerdict("Reduce Motion: unread arrives", 100, 1);
-                            Notifications.unread = 0;
-                            Config.options.appearance.reduceMotion = false;
-                            Config.options.policies.ai = 2;
-                            privacy.active = true;
-                            probe.stage = 3;
-                            probe.mark = probe.ticks;
-                        });
+                        probe.stage = 6;
+                        probe.mark = probe.ticks;
                     });
+                });
+            } else if (probe.stage === 6) {
+                // the switch rewrites the config file on a short delay; a fade measured across that write stalls
+                if (probe.ticks - probe.mark < 8) return;
+                probe.stage = 99;
+                probe.fade(() => { Notifications.silent = false; }, () => {
+                    probe.fadeVerdict("Reduce Motion: unread arrives", 100, 1);
+                    Notifications.unread = 0;
+                    Config.options.appearance.reduceMotion = false;
+                    Config.options.policies.ai = 2;
+                    privacy.active = true;
+                    probe.stage = 3;
+                    probe.mark = probe.ticks;
                 });
             } else if (probe.stage === 3) {
                 if (!probe.option("Local only")) return;
