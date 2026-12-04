@@ -12,7 +12,6 @@ import qs.modules.koompi.intelligence
 import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
 import qs.modules.koompi.lock
-import qs.modules.koompi.notificationPopup
 import qs.modules.koompi.onScreenKeyboard
 import qs.modules.koompi.overview
 import qs.modules.koompi.polkit
@@ -45,7 +44,6 @@ Scope {
     PanelLoader { extraCondition: MemoryService.browserOpen; component: MemoryBrowserWindow {} }
     PanelLoader { component: Launchpad {} }
     PanelLoader { component: Lock {} }
-    PanelLoader { component: NotificationPopup {} }
     PanelLoader { component: OnScreenKeyboard {} }
     PanelLoader { component: Overlay {} }
     PanelLoader { component: Overview {} }
