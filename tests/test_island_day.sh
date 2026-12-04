@@ -6,7 +6,7 @@
 # and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, weather that is
 # off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
 # passing over an unknown name, the event days dotted, Space
-# starting the pomodoro on the Timer page, and a phase end raising one peek and the notification. curl is shimmed:
+# starting the pomodoro on the Timer page, and a phase end raising one peek and no notification. curl is shimmed:
 # a file:// link goes through, anything else is logged and refused, and the log must stay empty.
 set -uo pipefail
 
@@ -266,5 +266,5 @@ grep -q '^FAIL ' "$WORK/kwin.log" && { grep -E 'WARN|ERROR' <<< "$plain" | grep 
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|island: page|nope|day/|timer/' <<< "$plain")"
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" >&2; fail "the pages logged errors"; }
 [[ ! -s "$WORK/net.log" ]] || { cat "$WORK/net.log" >&2; fail "something reached for the network"; }
-grep -q 'notify-send Pomodoro' "$WORK/notify.log" 2> /dev/null || fail "the phase end sent no notification; the peek is beside it, not instead"
-echo "ok   island day: tasks in order, tick and add, focus by argument, weather off, tiles by key, event days, Space starts the timer, one peek and the notification, nothing fetched"
+grep -q "notify-send Pomodoro" "$WORK/notify.log" 2> /dev/null && fail "the phase end still sent a notification; the peek is its one voice"
+echo "ok   island day: tasks in order, tick and add, focus by argument, weather off, tiles by key, event days, Space starts the timer, one peek and no notification, nothing fetched"
