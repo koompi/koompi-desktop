@@ -7,7 +7,8 @@ import qs.modules.koompi.island.pages.day
 import Quickshell
 import qs.modules.koompi.island
 
-// play or pause is the one filled control so it reads first; previous and next sit either side, quieter
+// play or pause is the one filled control so it reads first, a dense plate and never the accent; previous and next
+// sit either side, quieter
 Row {
     id: root
 
@@ -35,9 +36,9 @@ Row {
         implicitWidth: implicitHeight
         implicitHeight: Appearance.font.pixelSize.huge + 2 * Appearance.spacing.normal
         buttonRadius: Appearance.rounding.full
-        colBackground: root.scheme.target.accent
-        colBackgroundHover: root.scheme.target.accentHover
-        colRipple: root.scheme.target.accentActive
+        colBackground: root.scheme.target.elementActive
+        colBackgroundHover: root.scheme.target.pressed
+        colRipple: root.scheme.target.pressed
         enabled: root.player?.canTogglePlaying ?? false
         Accessible.name: play.playing ? Translation.tr("Pause") : Translation.tr("Play")
         onClicked: root.player.togglePlaying()
@@ -47,7 +48,7 @@ Row {
             verticalAlignment: Text.AlignVCenter
             fill: 1
             iconSize: Appearance.font.pixelSize.huge
-            color: root.scheme.onAccent
+            color: root.scheme.fg
             text: play.playing ? "pause" : "play_arrow"
         }
 
