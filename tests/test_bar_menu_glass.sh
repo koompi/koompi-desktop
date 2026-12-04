@@ -4,6 +4,7 @@
 # (private bus, own HOME and runtime dir) with the repo's Hyprland config, below a fixture bar
 # window that carries what Bar.qml's window does (barScheme, barGlass, barSurface, barWallpaper).
 #   Glass: the menu is the bar's tone at the bar's tint, its text the bar's scheme, flipped too.
+#   Selection: the tray list's, the bar's veil (elementActive) with the text unchanged, 4.5:1.
 #   On screen: a white window sits under the menu, and the menu still shows the same pixels as the
 #   bar, because a layer is blurred from the wallpaper as the bar is. A popup would show the window.
 #   A brighter band under the menu than under the bar: the tint rises until its text keeps 4.5:1.
@@ -26,7 +27,7 @@ for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq magick grim wty
 done
 
 # the fixture bar stands in for Bar.qml's window: it has to carry the same names
-for name in barScheme barGlass barSurface barWallpaper; do
+for name in barScheme barGlass barSurface barSurfaceTarget barWallpaper; do
     grep -q "readonly property [a-zA-Z]* $name: barContent\." "$SHELL_ROOT/modules/koompi/bar/Bar.qml" \
         || fail "Bar.qml's window no longer carries $name, which the bar's menus read"
 done
@@ -49,7 +50,12 @@ reap_session() {
     done
     kill -KILL "${pids[@]}" 2> /dev/null
 }
-trap 'reap_session; if (( failed )); then echo "kept $WORK" >&2; else rm -rf "$WORK" "$RUN"; fi' EXIT
+# MENU_SHOTS=<dir> keeps the screenshots and the shell's log
+keep_shots() {
+    [[ -n ${MENU_SHOTS:-} ]] || return 0
+    mkdir -p "$MENU_SHOTS" && cp -- "$WORK"/*.png "$WORK/qs.log" "$MENU_SHOTS/" 2> /dev/null || true
+}
+trap 'reap_session; keep_shots; if (( failed )); then echo "kept $WORK" >&2; else rm -rf "$WORK" "$RUN"; fi' EXIT
 
 mkdir -p "$WORK/shell" "$WORK/bin" "$HOME_DIR/.config/hypr/hyprland" "$HOME_DIR/.config/koompi" \
     "$HOME_DIR/.local/state/quickshell/user" "$HOME_DIR/.local/bin" "$HOME_DIR/.cache"
@@ -125,6 +131,39 @@ ShellRoot {
     function same(a, b) {
         return Math.abs(a.r - b.r) < 0.002 && Math.abs(a.g - b.g) < 0.002 && Math.abs(a.b - b.b) < 0.002 && Math.abs(a.a - b.a) < 0.002;
     }
+    function find(obj, name) {
+        if (!obj)
+            return null;
+        if (obj.objectName === name)
+            return obj;
+        for (const kid of obj.children ?? []) {
+            const hit = probe.find(kid, name);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+    function over(c, under) {
+        return Qt.rgba(c.a * c.r + (1 - c.a) * under.r, c.a * c.g + (1 - c.a) * under.g, c.a * c.b + (1 - c.a) * under.b, 1);
+    }
+    // the first entry selected: the bar's veil under it, its text kept, over the band's worst wallpaper
+    function selection(tag, top, then) {
+        top.highlight = 0;
+        probe.later(150, () => {
+            const s = host.barScheme, entry = top.entryItemAt(0), plate = probe.find(entry, "globalMenuSelection");
+            const tiles = BarTone.under(probe.wall, top.placedY / 800, (top.placedY + top.implicitHeight) / 800);
+            const w = s.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+            const back = plate ? probe.over(plate.color, probe.over(top.surface, Qt.rgba(w, w, w, 1))) : Qt.rgba(0, 0, 0, 1);
+            probe.verdict(!!plate && plate.visible && probe.same(plate.color, s.elementActive),
+                tag + ": a selected entry sits on the bar's veil, as the tray list's rows: " + (plate ? plate.color : "no plate"));
+            const ratio = s.contrast(entry.foregroundColor, back);
+            probe.verdict(probe.same(entry.foregroundColor, s.fg) && ratio >= 4.5, tag + ": its text stays the bar's, " + ratio.toFixed(2) + ":1 on the selection");
+            probe.run(["grim", probe.work + "/select-" + tag + ".png"], () => {
+                top.highlight = -1;
+                then();
+            });
+        });
+    }
     function open(index, then) {
         globalMenu.closeMenu();
         probe.later(200, () => {
@@ -157,7 +196,7 @@ ShellRoot {
             const mx = top.placedX + 110, my = top.placedY + 42;
             probe.run(["sh", "-c", "hyprctl -j layers > \"$WORK/layers.json\"; hyprctl -j clients > \"$WORK/clients.json\"; grim \"$WORK/own.png\""], () => {
                 console.log("PATCH own " + mx + " " + my);
-                probe.flippedGlass();
+                probe.selection("glass", top, probe.flippedGlass);
             });
         });
     }
@@ -172,8 +211,10 @@ ShellRoot {
             probe.verdict(probe.same(top.entryItemAt(0).foregroundColor, host.barScheme.ink), "flipped: an entry's text is the bar's dark ink");
             probe.run(["grim", probe.work + "/flipped.png"], () => {
                 console.log("PATCH flipped " + (top.placedX + 110) + " " + (top.placedY + 42));
-                probe.flipped = false;
-                probe.brighterBand();
+                probe.selection("flipped", top, () => {
+                    probe.flipped = false;
+                    probe.brighterBand();
+                });
             });
         });
     }
@@ -313,6 +354,7 @@ ShellRoot {
         readonly property var barGlass: probe.glass
         readonly property color barSurface: !probe.showBackground ? "transparent"
             : probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
+        readonly property color barSurfaceTarget: host.barSurface
         readonly property string barWallpaper: probe.wall
 
         Rectangle {
@@ -358,6 +400,8 @@ ShellRoot {
             if (!Config.ready || BarTone.tones[probe.work + "/flat.png"] === undefined || BarTone.tones[probe.work + "/split.png"] === undefined || ramp === undefined)
                 return;
             running = false;
+            // the menus find the bar here, as they find Bar.qml's window
+            BarSurface.register((host.screen ?? Quickshell.screens[0]).name, host);
             const rows = BarTone.bands[probe.work + "/ramp.png"];
             probe.verdict(!!ramp && ramp.every(t => t.mean < 0.05), "BarTone: the strip is the top of a black-to-white ramp: " + (ramp ? ramp[0].mean.toFixed(3) : "unread"));
             probe.verdict(!!rows && rows.length === 10 && rows[0][0].mean < rows[9][0].mean && rows[9][0].mean > 0.9, "BarTone: ten bands, top down");

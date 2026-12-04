@@ -17,6 +17,8 @@ Item {
     required property BarScheme scheme
     property bool keyHighlighted: false
     property bool menuColumn: true
+    // the side of the list away from the bar, where a tip covers no row
+    property int tipEdges: Edges.Right
 
     readonly property bool selected: hover.hovered || row.keyHighlighted
     // an app that quits leaves its row for a turn with no item
@@ -111,6 +113,7 @@ Item {
         }
 
         RowButton {
+            id: pinButton
             objectName: "rowPin"
             glyph: "push_pin"
             tip: Translation.tr("Pin")
@@ -156,10 +159,13 @@ Item {
             iconSize: Appearance.font.pixelSize.larger
             color: row.selected ? row.scheme.fg : row.scheme.subtext
         }
+    }
 
-        PopupToolTip {
-            extraVisibleCondition: button.hovered
-            text: button.tip
-        }
+    // beside the row, outside the list: above its button it lay on the next row's buttons
+    PopupToolTip {
+        objectName: "rowTip"
+        text: pinButton.hovered ? pinButton.tip : menuButton.hovered ? menuButton.tip : ""
+        extraVisibleCondition: text.length > 0
+        anchorEdges: row.tipEdges
     }
 }

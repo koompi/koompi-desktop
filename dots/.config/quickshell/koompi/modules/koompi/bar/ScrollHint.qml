@@ -36,7 +36,11 @@ Revealer { // Scroll hint
         }
 
         PopupToolTip {
+            objectName: "scrollHintTip"
             extraVisibleCondition: (tooltipText.length > 0 && mouseArea.showHintTimedOut)
+            // away from the bar: above a top bar there is no room, and it was pushed back over the bar
+            anchorEdges: Config.options.bar.vertical ? (Config.options.bar.bottom ? Edges.Left : Edges.Right)
+                : (Config.options.bar.bottom ? Edges.Top : Edges.Bottom)
             text: tooltipText
         }
 

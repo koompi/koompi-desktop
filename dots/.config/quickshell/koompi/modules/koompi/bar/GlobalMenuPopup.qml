@@ -5,9 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs
-import qs.services
 import qs.modules.common
-import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // One level of the global menu. A submenu loads this same file again through a
@@ -34,27 +32,15 @@ PanelWindow {
 
     signal dismissed // an entry was activated: tear the whole chain down
 
-    BarScheme {
-        id: ownScheme
+    // the bar's glass at the tint the wallpaper under the menu needs, or its solid surface, in its colours
+    BarCutFill {
+        id: cut
+        screen: popup.screen
+        top: popup.placedY
+        bottom: popup.placedY + popup.implicitHeight
     }
-    // the bar's tone: over glass of the other tone, dark text on light glass (BarScheme)
-    readonly property BarScheme scheme: popup.bar?.barScheme ?? ownScheme
-
-    // A piece of the bar's glass, tone and tint. Its text needs that tint over the
-    // wallpaper under the menu as well, which can be brighter or darker than the strip
-    // under the bar, so the tint rises from the bar's to what that band asks, up to
-    // solid. A solid bar gives its own colour; a bar drawn with no background still
-    // gives its menus one.
-    readonly property color surface: {
-        const glass = popup.bar?.barGlass ?? null;
-        if (!glass) {
-            const solid = popup.bar ? popup.bar.barSurface : Appearance.colors.colBarBackground;
-            return solid.a > 0 ? solid : Appearance.colors.colBarBackground;
-        }
-        const height = popup.screen?.height || 1;
-        const tiles = BarTone.under(popup.bar.barWallpaper, popup.placedY / height, (popup.placedY + popup.implicitHeight) / height);
-        return ColorUtils.applyAlpha(popup.scheme.glass, tiles ? popup.scheme.tintOver(tiles, glass.tint) : 1);
-    }
+    readonly property BarScheme scheme: cut.scheme
+    readonly property color surface: cut.color
 
     readonly property real visibleGap: 5
     /// Attached: no gap, and no rounding on the edge shared with the bar. The other bar

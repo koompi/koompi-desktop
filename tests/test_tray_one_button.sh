@@ -18,6 +18,11 @@
 #   the chevron's arm, so the two never read as a check. Every app pinned: no button.
 #   The chevron is drawn as wide as the bell beside it, measured on the four bars' screenshots.
 #   Contrast: every name 4.5:1 on the list's glass, dark and light, flipped and not.
+#   An app's menu beside the list is the list's glass, dense enough for its faintest text over
+#   any window (a popup is blurred through the window under it), in the bar's colours, the bar
+#   menus' corner, no shadow; the row's tips open beside the row, outside the list.
+#   The bar turns tone with the list and the menu open: the list's glass, its names and the
+#   menu's glass move on the bar's fade and land together; Reduce Motion: within its step.
 #   Quit: an app that quits leaves the bar or the open list, and nothing reads it once gone.
 # TRAY_SHOTS=<dir> keeps the screenshots, the grabbed icons and the shell's log.
 set -euo pipefail
@@ -421,6 +426,10 @@ ShellRoot {
         probe.verdict(rows.every(r => probe.find(r, "rowGlyph").visible === glyphs.includes(r.item.id) && probe.find(r, "rowIcon").visible === !glyphs.includes(r.item.id)),
             "list: a picture in its own colours, a glyph in the list's ink: " + rows.map(r => r.item.id + "=" + (probe.find(r, "rowGlyph").visible ? "ink" : "own")).join(" "));
         probe.verdict(probe.same(probe.find(probe.row("kdeconnect"), "rowGlyph").color, host.barScheme.fg), "list: the glyph's ink is the names' colour");
+        // edge and gravity both away from the bar: the tip's near side is the row's far end, past every row
+        const tip = probe.find(probe.row("easyeffects"), "rowTip");
+        probe.verdict(!!tip && tip.parent === probe.row("easyeffects") && tip.anchorEdges === Edges.Right && tip.anchorGravity === Edges.Right,
+            "list: the pin and menu tips open beside their row, off its far end, not over the next row: " + (tip ? tip.anchorEdges + "/" + tip.anchorGravity : "no tip"));
         const edge = Math.round(probe.button.mapToItem(null, probe.button.width, 0).x);
         probe.verdict(Math.abs(list.placedX + list.implicitWidth - edge) <= 1 && list.placedY === 40,
             "list: under the button, flush with the bar, at " + list.placedX + "," + list.placedY);
@@ -591,7 +600,9 @@ ShellRoot {
             probe.verdict(names.every(n => probe.same(n.color, s.fg)), tag + ": the names are the bar's text colour");
             probe.verdict(probe.same(list.surface, host.barSurface), tag + ": the list is the bar's glass, " + list.surface + " and the bar " + host.barSurface);
             probe.row("khmer-app").keyHighlighted = true;
-            probe.later(200, () => probe.run(["grim", probe.work + "/list-" + tag.replace(" ", "-") + ".png"], () => {
+            probe.later(200, () => probe.run(["grim", probe.work + "/list-" + tag.replace(" ", "-") + ".png"], () => probe.menuGlass(tag, () => {
+                if (!flipped && mode === "dark")
+                    return probe.toneFade(false, () => probe.toneFade(true, () => probe.contrast(mode, true)));
                 if (!flipped)
                     return probe.contrast(mode, true);
                 if (mode === "dark") {
@@ -599,8 +610,90 @@ ShellRoot {
                     return probe.later(300, () => probe.contrast("light", false));
                 }
                 probe.quits();
-            }));
+            })));
         });
+    }
+
+    // every text and glyph drawn in an item, with its colour
+    function inks(obj, out) {
+        out = out ?? [];
+        if (!obj || !obj.visible)
+            return out;
+        if (typeof obj.text === "string" && obj.text.length > 0 && obj.color !== undefined)
+            out.push(obj);
+        const kids = obj.children;
+        for (let i = 0; kids && i < kids.length; i++)
+            probe.inks(kids[i], out);
+        return out;
+    }
+    function typeOf(obj) {
+        return String(obj).split(/_QML|\(/)[0];
+    }
+    function under(c, wall) {
+        return Qt.rgba(c.a * c.r + (1 - c.a) * wall, c.a * c.g + (1 - c.a) * wall, c.a * c.b + (1 - c.a) * wall, 1);
+    }
+
+    // 9b: an app's menu beside the list is a piece of the list's glass, in the bar's colours
+    function menuGlass(tag, then) {
+        probe.row("easyeffects").menuRequested();
+        probe.later(700, () => {
+            const menu = tray.activeMenu, list = probe.list(), s = host.barScheme;
+            const glass = probe.find(menu?.contentItem, "trayMenuGlass");
+            probe.verdict(!!glass, tag + ": the app's menu opens beside the list, the bar's glass");
+            if (!glass)
+                return then();
+            const c = glass.color, l = list.surface;
+            probe.verdict(probe.same(Qt.rgba(c.r, c.g, c.b, 1), Qt.rgba(l.r, l.g, l.b, 1)) && c.a >= l.a - 0.002,
+                tag + ": the menu is the list's glass, as dense or denser: " + c + " beside " + l);
+            // a popup is blurred through whatever window is under it: white under light text, black under dark
+            const back = probe.under(c, s.lightText ? 1 : 0);
+            const inks = probe.inks(menu.contentItem);
+            const worst = Math.min(...inks.map(i => s.contrast(i.color, back)));
+            probe.verdict(inks.length >= 3 && worst >= 4.5, tag + ": its text and glyphs 4.5:1 over a white or black window under it, the worst " + worst.toFixed(2) + ":1 at alpha " + c.a.toFixed(2));
+            probe.verdict(inks.every(i => probe.same(i.color, s.fg) || probe.same(i.color, s.subtext)),
+                tag + ": its text and glyphs are the bar's: " + inks.map(i => i.text + "=" + i.color).join(" "));
+            const rule = probe.find(menu.contentItem, "trayMenuRule"), entry = probe.find(menu.contentItem, "trayMenuEntry");
+            probe.verdict(!!rule && probe.same(rule.color, s.separator), tag + ": the rule under Pin is the bar's separator");
+            probe.verdict(!!entry && probe.same(entry.colBackgroundHover, s.target.hover) && probe.same(entry.colRipple, s.pressed),
+                tag + ": an entry's hover and press are the bar's");
+            const shadows = [];
+            const walk = o => { if (!o) return; if (/Shadow/.test(probe.typeOf(o))) shadows.push(probe.typeOf(o)); for (const k of o.children ?? []) walk(k); };
+            walk(menu.contentItem);
+            probe.verdict(glass.radius === Appearance.rounding.small && shadows.length === 0,
+                tag + ": the bar menus' corner, " + glass.radius + ", and no shadow: " + JSON.stringify(shadows));
+            probe.run(["grim", probe.work + "/menu-" + tag.replace(" ", "-") + ".png"], then);
+        });
+    }
+
+    // 9c: the bar turns tone under the open list and menu: one fade for the glass and its text
+    function toneFade(reduce, then) {
+        Config.options.appearance.reduceMotion = reduce;
+        const flip = !probe.flipped;
+        probe.later(300, () => probe.capture(() => {
+            const list = tray.listWindow, menu = tray.activeMenu;
+            const glass = probe.find(menu?.contentItem, "trayMenuGlass"), name = probe.find(list?.contentItem, "rowName");
+            const l = list?.surface ?? Qt.rgba(0, 0, 0, 0), g = glass?.color ?? Qt.rgba(0, 0, 0, 0);
+            return { "list": l.toString(), "name": name ? name.color.toString() : "", "menu": g.toString(), "lr": l.r, "mr": g.r, "ma": g.a };
+        }, () => {
+            probe.flipped = flip;
+            probe.glass = { "flipped": flip, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
+        }, 500, frames => {
+            const tag = "tone " + (flip ? "flipped" : "back") + (reduce ? ", Reduce Motion: " : ": ");
+            const limit = reduce ? 100 : Appearance.animation.elementMoveFast.duration;
+            const list = probe.motion(frames, "list", frames[0].list, frames[frames.length - 1].list);
+            const name = probe.motion(frames, "name", frames[0].name, frames[frames.length - 1].name);
+            probe.verdict(list.count >= 2 && list.ms <= limit + list.frame, tag + "the list's glass fades on the bar's role, " + probe.took(list));
+            probe.verdict(Math.abs(probe.landing(frames, "list", frames[frames.length - 1].list).index - probe.landing(frames, "name", frames[frames.length - 1].name).index) <= 1,
+                tag + "its glass and its names land together, " + list.count + " and " + name.count + " frames");
+            probe.verdict(frames.every(f => Math.abs(f.lr - f.mr) < 0.002), tag + "the menu's glass is the list's on every frame: " + frames.map(f => f.lr.toFixed(3) + "/" + f.mr.toFixed(3) + "@" + f.ma.toFixed(3)).join(" "));
+            // each tone needs its own tint over the worst window: it moves on the turn's progress, never in one frame
+            const ma0 = frames[0].ma, ma1 = frames[frames.length - 1].ma;
+            const step = Math.max(...frames.slice(1).map((f, i) => Math.abs(f.ma - frames[i].ma)));
+            probe.verdict(step <= Math.abs(ma1 - ma0) * 0.6 + 0.001, tag + "the menu's tint goes from " + ma0.toFixed(3) + " to " + ma1.toFixed(3)
+                + " with the turn, its largest step in a frame " + step.toFixed(3));
+            Config.options.appearance.reduceMotion = false;
+            then();
+        }));
     }
 
     // 10: an app quits while shown, one on the bar and one in the open list: each just leaves
@@ -657,9 +750,11 @@ ShellRoot {
         color: "transparent"
         readonly property BarScheme barScheme: BarScheme {
             flipped: probe.flipped
+            animated: true
         }
         readonly property var barGlass: probe.glass
         readonly property color barSurface: probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
+        readonly property color barSurfaceTarget: host.barSurface
         readonly property string barWallpaper: probe.wall
 
         Rectangle {
@@ -702,6 +797,8 @@ ShellRoot {
             if (!Config.ready || BarTone.tones[probe.wall] === undefined || probe.fixtures.length < 6)
                 return;
             running = false;
+            // what is cut from the bar finds it here, as it finds Bar.qml's window
+            BarSurface.register((host.screen ?? Quickshell.screens[0]).name, host);
             probe.later(1500, probe.defaults);
         }
     }

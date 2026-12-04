@@ -11,7 +11,9 @@ import Quickshell.Widgets
 
 RippleButton {
     id: root
+    objectName: "trayMenuEntry"
     required property QsMenuEntry menuEntry
+    required property BarScheme scheme // the menu's: the bar's, or the list's it hangs beside
     property bool forceIconColumn: false
     property bool forceSpecialInteractionColumn: false
     readonly property bool hasIcon: menuEntry.icon.length > 0
@@ -20,7 +22,10 @@ RippleButton {
     signal dismiss()
     signal openSubmenu(handle: QsMenuHandle)
 
-    colBackground: menuEntry.isSeparator ? Appearance.m3colors.m3outlineVariant : ColorUtils.transparentize(Appearance.colors.colLayer0)
+    // ripplebutton eases its own background: it takes where the scheme goes, not its fade
+    colBackground: menuEntry.isSeparator ? root.scheme.target.separator : ColorUtils.transparentize(root.scheme.target.hover, 1)
+    colBackgroundHover: root.scheme.target.hover
+    colRipple: root.scheme.pressed
     enabled: !menuEntry.isSeparator
     opacity: 1
 
@@ -31,9 +36,10 @@ RippleButton {
     Layout.bottomMargin: menuEntry.isSeparator ? 4 : 0
     Layout.fillWidth: true
 
+    // a separator is disabled, which would draw it clear
     Component.onCompleted: {
         if (menuEntry.isSeparator) {
-            root.buttonColor = root.colBackground;
+            root.buttonColor = Qt.binding(() => root.colBackground);
         }
     }
 
@@ -71,10 +77,10 @@ RippleButton {
                 anchors.fill: parent
                 active: root.menuEntry.buttonType === QsMenuButtonType.RadioButton
 
-                sourceComponent: StyledRadioButton {
-                    enabled: false
-                    padding: 0
-                    checked: root.menuEntry.checkState === Qt.Checked
+                sourceComponent: MaterialSymbol {
+                    text: root.menuEntry.checkState === Qt.Checked ? "radio_button_checked" : "radio_button_unchecked"
+                    iconSize: 20
+                    color: root.scheme.fg
                 }
             }
 
@@ -85,6 +91,7 @@ RippleButton {
                 sourceComponent: MaterialSymbol {
                     text: root.menuEntry.checkState === Qt.PartiallyChecked ? "check_indeterminate_small" : "check"
                     iconSize: 20
+                    color: root.scheme.fg
                 }
             }
         }
@@ -111,6 +118,7 @@ RippleButton {
             id: label
             text: root.menuEntry.text
             font.pixelSize: Appearance.font.pixelSize.smallie
+            color: root.scheme.fg
             Layout.fillWidth: true
         }
 
@@ -120,6 +128,7 @@ RippleButton {
             sourceComponent: MaterialSymbol {
                 text: "chevron_right"
                 iconSize: 20
+                color: root.scheme.subtext
             }
         }
     }

@@ -7,7 +7,6 @@ import Quickshell.Wayland
 import qs
 import qs.services
 import qs.modules.common
-import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // a layer, not a popup: hyprland blurs a layer from the wallpaper, as it blurs the bar
@@ -30,22 +29,15 @@ PanelWindow {
     signal menuOpened(var window)
     signal menuClosed(bool acted)
 
-    BarScheme {
-        id: ownScheme
+    // the bar's glass at the tint the wallpaper under the list needs, or its solid surface, in its colours
+    BarCutFill {
+        id: cut
+        screen: list.screen
+        top: list.placedY
+        bottom: list.placedY + list.implicitHeight
     }
-    readonly property BarScheme scheme: list.bar?.barScheme ?? ownScheme
-
-    // the bar's glass, its tint raised for the band under the list (GlobalMenuPopup)
-    readonly property color surface: {
-        const glass = list.bar?.barGlass ?? null;
-        if (!glass) {
-            const solid = list.bar?.barSurface ?? Appearance.colors.colBarBackground;
-            return solid.a > 0 ? solid : Appearance.colors.colBarBackground;
-        }
-        const height = list.screen?.height || 1;
-        const tiles = BarTone.under(list.bar.barWallpaper, list.placedY / height, (list.placedY + list.implicitHeight) / height);
-        return ColorUtils.applyAlpha(list.scheme.glass, tiles ? list.scheme.tintOver(tiles, glass.tint) : 1);
-    }
+    readonly property BarScheme scheme: cut.scheme
+    readonly property color surface: cut.color
 
     readonly property bool atEnd: Config.options.bar.bottom
     // read once at open: nothing under an open list moves
@@ -201,6 +193,8 @@ PanelWindow {
         sourceComponent: SysTrayMenu {
             trayItemMenuHandle: appMenu.trayItem?.menu ?? null
             trayItemId: appMenu.trayItem?.id ?? ""
+            scheme: list.scheme
+            fill: list.surface
             anchor {
                 window: list
                 item: appMenu.row
@@ -274,6 +268,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     keyHighlighted: list.highlight === index
                     menuColumn: list.rows.some(i => i?.hasMenu)
+                    tipEdges: list.vertical && list.atEnd ? Edges.Left : Edges.Right
 
                     onEntered: list.highlight = index
                     onTriggered: list.trigger(index)

@@ -79,6 +79,8 @@ MouseArea {
             Component.onCompleted: this.open();
             trayItemMenuHandle: root.item?.menu ?? null
             trayItemId: root.item?.id ?? ""
+            scheme: root.barScheme
+            fill: root.QsWindow.window?.barSurface ?? "transparent"
             anchor {
                 window: root.QsWindow.window
                 item: root

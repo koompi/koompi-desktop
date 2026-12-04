@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.modules.common
-import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // A desktop command row dedicated to the global menu. This intentionally does
@@ -21,11 +20,10 @@ Item {
     readonly property bool hasChildren: menu.hasChildrenFor(entry)
     readonly property bool showsToggle: entry.toggle ?? false
     readonly property bool selected: !isSeparator && enabled && (hoverHandler.hovered || keyHighlighted)
-    // 1 under light text, 0 under dark, on the scheme's fade, so the selection and the rules go with it
-    readonly property real light: Appearance.m3colors.darkmode ? 1 - scheme.tone : scheme.tone
-    readonly property color selectionColor: ColorUtils.mix("#34775e", "#277858", light)
-    readonly property color foregroundColor: selected ? "#ffffff" : scheme.fg
-    readonly property color secondaryColor: selected ? Qt.rgba(1, 1, 1, 0.78) : scheme.subtext
+    // the tray list's selection: a veil of the bar's ink, its text unchanged
+    readonly property color selectionColor: scheme.elementActive
+    readonly property color foregroundColor: scheme.fg
+    readonly property color secondaryColor: scheme.subtext
 
     signal triggered
     signal openChildren
@@ -37,6 +35,7 @@ Item {
     implicitWidth: contentRow.implicitWidth + 16
 
     Rectangle {
+        objectName: "globalMenuSelection"
         anchors {
             fill: parent
             leftMargin: 4
@@ -59,7 +58,7 @@ Item {
             rightMargin: 8
         }
         height: 1
-        color: ColorUtils.mix(Qt.rgba(1, 1, 1, 0.13), Qt.rgba(0, 0, 0, 0.12), root.light)
+        color: root.scheme.separator
     }
 
     HoverHandler {
