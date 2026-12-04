@@ -20,7 +20,7 @@
 #
 # kitty is NOT listed here even though it is the KOOMPI terminal in several
 # places. It is a koompi-fonts-themes dependency because the shell hardcodes it
-# rather than dispatching: the Super+grave scratchpad, launch_sysmon.sh, and
+# rather than dispatching: the Super+grave scratchpad, the taskManager fallback, and
 # the Config.qml terminal actions all name it directly, and applycolor.sh
 # writes it a generated theme. wezterm is what you get when you press the
 # terminal keybind; kitty is what the shell uses internally.
@@ -89,7 +89,7 @@ depends=(
   libreoffice-fresh
 
   # --- system ----------------------------------------------------------------
-  btop                      # the sysmon scratchpad (Super+Shift+Escape) runs this
+  btop                      # variables.lua taskManager, where gnome-system-monitor is missing
   gnome-system-monitor      # variables.lua taskManager
   nm-connection-editor      # the network widget's "advanced settings" opens this
 

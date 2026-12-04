@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every app widget (Super+`, Super+\, Super+Shift+D, Super+H, Super+T) goes through one script. All but
+# Every app widget (Super+`, Super+Shift+D, Super+H, Super+T) goes through one script. All but
 # Telegram share one rule block: floating, centred, 70% x 70%, on its own special workspace; Telegram is a
 # left-side panel placed by rules_telegram.lua. A press shows it, the next hides it and
 # gives focus back, a press from another desk shows it there. Ctrl+Super+S did the same as Super+S.
@@ -11,21 +11,21 @@ set -uo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 RULES="$REPO_ROOT/dots/.config/hypr/hyprland/rules.lua"
 BINDS="$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua"
-NAMES="discord whatsapp term sysmon"
+NAMES="discord whatsapp term"
 TELEGRAM="$REPO_ROOT/dots/.config/hypr/hyprland/rules_telegram.lua"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 widget_binds="$(grep -c 'appScratch \.\.' "$BINDS")"
-[[ $widget_binds == 5 ]] || fail "keybinds.lua has $widget_binds app widget binds through appScratch, want 5"
-if grep -E 'special:(telegram|discord|whatsapp|term|sysmon)' "$BINDS"; then fail "a bind reaches a widget's special workspace without the one script"; fi
-echo "ok   source: all 5 widget binds go through toggle_app_scratchpad.sh"
+[[ $widget_binds == 4 ]] || fail "keybinds.lua has $widget_binds app widget binds through appScratch, want 4"
+if grep -E 'special:(telegram|discord|whatsapp|term)' "$BINDS"; then fail "a bind reaches a widget's special workspace without the one script"; fi
+echo "ok   source: all 4 widget binds go through toggle_app_scratchpad.sh"
 
 grep -qF 'size = {"(monitor_w*0.7)", "(monitor_h*0.7)"}' "$RULES" || fail "rules.lua has no shared 70% x 70% widget size"
 for name in $NAMES; do
     grep -qF "special = \"$name\"" "$RULES" || fail "rules.lua widget table lacks $name"
 done
-if grep -E 'special:(telegram|discord|whatsapp|term|sysmon) silent' "$RULES"; then fail "a widget has its own workspace rule outside the shared block"; fi
+if grep -E 'special:(telegram|discord|whatsapp|term) silent' "$RULES"; then fail "a widget has its own workspace rule outside the shared block"; fi
 echo "ok   source: one rule block gives every widget the same size"
 
 grep -qF 'workspace = "special:telegram silent"' "$TELEGRAM" || fail "rules_telegram.lua does not send Telegram to special:telegram"
@@ -81,7 +81,6 @@ widgets=(
     "discord discord"
     "whatsapp web.whatsapp.com"
     "term term-scratch"
-    "sysmon TUI.sysmon-scratch"
 )
 for entry in "${widgets[@]}"; do
     read -r name class extra <<< "$entry"

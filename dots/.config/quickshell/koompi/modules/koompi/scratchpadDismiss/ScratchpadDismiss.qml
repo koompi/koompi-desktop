@@ -16,7 +16,7 @@ Scope {
 
     readonly property var managedSpecials: [
         "special:telegram", "special:discord", "special:whatsapp",
-        "special:term", "special:sysmon"
+        "special:term"
     ]
 
     // monitorName -> wsName (e.g. "eDP-1" -> "special:telegram")

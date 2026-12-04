@@ -77,7 +77,6 @@ They all work the same way, on whichever desk you are.
 | Keys | Panel |
 | --- | --- |
 | `Super` with `` ` `` | a terminal |
-| `Super+\` | the system monitor |
 | `Super+Shift+D` | Discord |
 | `Super+H` | WhatsApp |
 | `Super+T` | Telegram, down the left side; what it opens shows on the right |

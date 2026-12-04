@@ -53,7 +53,6 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(appScratch .. " discord 'discord' k
 hl.bind("SUPER + H", hl.dsp.exec_cmd(appScratch .. " whatsapp 'web.whatsapp.com' koompi-launch --id whatsapp " .. hyprScripts .. "/launch_whatsapp_web.sh"), { description = "Scratchpad: WhatsApp" })
 hl.bind("SUPER + T", hl.dsp.exec_cmd(appScratch .. " telegram 'org\\.telegram\\.desktop|TelegramDesktop' koompi-launch --id telegram " .. hyprScripts .. "/launch_telegram.sh"), { description = "Scratchpad: Telegram" })
 hl.bind("SUPER + grave", hl.dsp.exec_cmd(appScratch .. " term 'term-scratch' 'koompi-launch --id term-scratch wezterm start --class term-scratch'"), { description = "Scratchpad: Terminal" })
-hl.bind("SUPER + backslash", hl.dsp.exec_cmd(appScratch .. " sysmon 'sysmon-scratch' koompi-launch --id sysmon " .. hyprScripts .. "/launch_sysmon.sh"), { description = "Scratchpad: System monitor" })
 hl.bind("SUPER + N", hl.dsp.global("quickshell:sidebarRightToggle"), { description = "Shell: Quick settings and notifications" })
 -- SUPER + ALT + C, D and T open the island on the calendar, the to-do field or the timer; the same chord again closes it.
 hl.bind("SUPER + ALT + C", hl.dsp.global("quickshell:islandCalendar"), { description = "Shell: Island - calendar" })
@@ -129,9 +128,6 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"),
 hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:regionRecord"),
     { locked = true, description = "Utilities: Record region (no sound)" })
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(qsIsAlive .. " || " .. qsScripts .. "/videos/record.sh"), { locked = true }) -- # [hidden] fallback
-hl.bind("SUPER + ALT + R", hl.dsp.global("quickshell:regionRecord"),
-    { locked = true, description = "Utilities: Record region (no sound)" })
-hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd(qsIsAlive .. " || " .. qsScripts .. "/videos/record.sh"), { locked = true }) -- # [hidden] fallback
 hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd(qsScripts .. "/videos/record.sh --fullscreen"),
     { locked = true, description = "Utilities: Record screen (no sound)" })
 hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd(qsScripts .. "/videos/record.sh --fullscreen --sound"),
@@ -157,10 +153,6 @@ hl.bind("CTRL + Print", hl.dsp.exec_cmd(
     grimhyprctl .. " \"$d\"/Screenshot_\"$(date '+%Y-%m-%d_%H.%M.%S')\".png"
 ), { locked = true, non_consuming = true, description = "Utilities: Screenshot the whole screen, save and copy it, silently" })
 hl.bind("CTRL + Print", hl.dsp.exec_cmd(grimhyprctl .. " - | wl-copy"), { locked = true, non_consuming = true }) -- # [hidden] clipboard half of the bind above
---# AI
-hl.bind("SUPER + SHIFT + ALT + mouse:273", hl.dsp.exec_cmd(hyprScripts .. "/ai/primary-buffer-query.sh"),
-    { description = "Utilities: Generate AI summary for selected text" })
--- (requires a running ollama model)
 
 --##! Screen
 --# Zoom
@@ -344,30 +336,28 @@ for i = 1, 2 do
     hl.bind("CTRL + SUPER + ALT + " .. keys[i], hl.dsp.focus({ workspace = prefix[i] .. "1" })) -- # [hidden]
 end
 --#/# bind = SUPER, Page_↑/↓,, -- Focus left/right
-for i = 1, 4 do
+for i = 1, 2 do
     local key = { "SUPER + Page_Down", "SUPER + Page_Up" }
-    local keycombos = { key[1], key[2], "CTRL + " .. key[1], "CTRL + " .. key[2] }
-    local prefix = { 1, -1, 1, -1 }
-    local descdir = { "right", "left", "right", "left" }
-    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i])) end,
+    local prefix = { 1, -1 }
+    local descdir = { "right", "left" }
+    hl.bind(key[i], function() hl.dispatch(desk_walk(prefix[i])) end,
         { description = "Workspace: Focus " .. descdir[i] })
 end
 --#/# bind = SUPER, Scroll ↑/↓,, -- Focus left/right
-for i = 1, 4 do
+for i = 1, 2 do
     local key = { "SUPER + mouse_down", "SUPER + mouse_up" }
-    local keycombos = { key[1], key[2], "CTRL + " .. key[1], "CTRL + " .. key[2] }
-    local prefix = { 1, -1, 1, -1 }
-    local descdir = { "right", "left", "right", "left" }
-    hl.bind(keycombos[i], function() hl.dispatch(desk_walk(prefix[i])) end,
+    local prefix = { 1, -1 }
+    local descdir = { "right", "left" }
+    hl.bind(key[i], function() hl.dispatch(desk_walk(prefix[i])) end,
         { description = "Workspace: Focus " .. descdir[i] })
 end
 --## Special
 hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("special"), { description = "Scratchpad: Toggle" })
 hl.bind("SUPER + mouse:275", hl.dsp.workspace.toggle_special("special"), { description = "Scratchpad: Toggle" })
-for i = 1, 4 do
-    local key = { "BracketLeft", "BracketRight", "Up", "Down" }
-    local prefix = { -1, 1, -5, 5 }
-    local desc = { "Focus left", "Focus right", "Jump 5 left", "Jump 5 right" }
+for i = 1, 2 do
+    local key = { "Up", "Down" }
+    local prefix = { -5, 5 }
+    local desc = { "Jump 5 left", "Jump 5 right" }
     hl.bind("CTRL + SUPER + " .. key[i], function() hl.dispatch(desk_walk(prefix[i])) end, { description = "Workspace: " .. desc[i] })
 end
 
@@ -417,7 +407,6 @@ hl.bind("CTRL + SHIFT + ALT + SUPER + Delete", hl.dsp.exec_cmd("systemctl powero
 
 --##! Apps
 hl.bind("SUPER + Return", app("terminal", terminal), { description = "App: Terminal" })
-hl.bind("CTRL + ALT + T", app("terminal", terminal), { description = "App: Terminal" })
 hl.bind("SUPER + E", app("fileManager", fileManager), { description = "App: File manager" })
 hl.bind("SUPER + W", app("browser", browser), { description = "App: Browser" })
 hl.bind("SUPER + C", app("codeEditor", codeEditor), { description = "App: Code editor" })

@@ -4,7 +4,7 @@
 # koompi-launch and the terminals are PATH shims that log their argv, so every
 # row of both tables and every exit code is driven without touching the session.
 # The rest pins the pieces to each other: the osd IpcHandler and the peek's row in
-# the island, the TUI. rules and launch_sysmon.sh, the battery hook events in
+# the island, the TUI. float rule, the battery hook events in
 # Battery.qml, koompi-hook's usage and docs/agents/hooks.md, the cli's osd row.
 set -uo pipefail
 
@@ -110,12 +110,7 @@ grep -q 'PeekSpecs.message(icon, message, progress, duration)' "$OSD_DIR/PeekHos
 [[ -f "$OSD_DIR/PeekRow.qml" ]] || fail "island/peek/PeekRow.qml missing"
 grep -q 'PanelWindow' "$OSD_DIR"/*.qml && fail "the peek grew a window of its own; it draws in the island's"
 
-grep -q 'exec koompi-launch-tui sysmon-scratch ' "$HYPR/scripts/launch_sysmon.sh" || fail "launch_sysmon.sh does not go through koompi-launch-tui"
 grep -q 'class = "^TUI\\\\." }, *float = true' "$HYPR/rules.lua" || fail "rules.lua has no float rule for ^TUI\\. classes"
-grep -qF 'special = "sysmon",   match = { class = "^(TUI\\.sysmon-scratch)$" }' "$HYPR/rules.lua" \
-    || fail "rules.lua no longer pins TUI.sysmon-scratch to special:sysmon"
-grep -q '"sysmon-scratch)$"' "$HYPR/rules.lua" && fail "rules.lua still matches the bare sysmon-scratch class, which koompi-launch-tui never sets"
-grep -q "sysmon 'sysmon-scratch' koompi-launch" "$HYPR/keybinds.lua" || fail "keybinds.lua's sysmon bind no longer greps for sysmon-scratch"
 if command -v luac >/dev/null 2>&1; then
     luac -p "$HYPR/rules.lua" || fail "luac -p rejects hyprland/rules.lua"
 else
@@ -129,7 +124,7 @@ for event in battery-low battery-critical; do
 done
 grep -q '"koompi-hook", event, "--"' "$SHELL_ROOT/services/Battery.qml" || fail "Battery.qml's fireHook does not call koompi-hook <event> --"
 grep -q '.name = "osd", .helper = "koompi-osd"' "$REPO_ROOT/cli/src/main.zig" || fail "cli/src/main.zig has no osd row"
-echo "ok   wiring: IPC target, TUI rules, sysmon scratch, battery hook events, cli row"
+echo "ok   wiring: IPC target, TUI float rule, battery hook events, cli row"
 
 # /usr/bin/qmllint is Qt 5 and rejects list<var> and pragma ComponentBehavior
 QMLLINT=/usr/lib/qt6/bin/qmllint

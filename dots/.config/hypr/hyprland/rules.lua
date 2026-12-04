@@ -78,7 +78,6 @@ local widgets = {
     { special = "discord",  match = { class = "^(discord)$" } },
     { special = "whatsapp", match = { class = ".*web\\.whatsapp\\.com.*" } },
     { special = "term",     match = { class = "^(term-scratch)$" } },
-    { special = "sysmon",   match = { class = "^(TUI\\.sysmon-scratch)$" } },
 }
 for _, w in ipairs(widgets) do
     hl.window_rule({match = w.match, workspace = "special:" .. w.special .. " silent"})
@@ -125,7 +124,6 @@ hl.workspace_rule({ workspace = "special:telegram", gaps_out = 30 })
 hl.workspace_rule({ workspace = "special:discord", gaps_out = 30 })
 hl.workspace_rule({ workspace = "special:whatsapp", gaps_out = 30 })
 hl.workspace_rule({ workspace = "special:term", gaps_out = 30 })
-hl.workspace_rule({ workspace = "special:sysmon", gaps_out = 30 })
 -- No single-window rule: a lone window keeps the gap on every edge and its rounded corners,
 -- the same as two (test_window_gaps.sh). Filling the screen read as a different style.
 
