@@ -55,8 +55,8 @@ That searches your files and nothing else.
 `Super+I` opens KOOMPI Settings, and `Super+I` again closes it.
 Sound, network, Bluetooth, displays, power, the bar, the right-hand panel and the assistant are all in there.
 
-The desktop takes its colours from your wallpaper.
-`Ctrl+Super+T` picks a new one.
+The colours are KOOMPI's own: calm greys and one green.
+`Ctrl+Super+T` picks a new wallpaper, and the colours stay as they are.
 `Ctrl+Super+Shift+D` swaps light for dark.
 
 ## Installing software

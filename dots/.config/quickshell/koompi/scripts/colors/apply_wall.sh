@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# With workspace wallpapers on the theme is left alone: matugen colors are global,
-# so regenerating them leaks one workspace's wallpaper into every other's UI.
+# With workspace wallpapers on, the image goes to the workspace's own wallpaper
+# helper; off, to switchwall.sh. Neither touches the colours: they are one fixed
+# palette, the same on every workspace.
 
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -41,12 +41,6 @@ Scope {
 
     property var searchActions: [
         {
-            action: "accentcolor",
-            execute: args => {
-                Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--noswitch", "--color", ...(args != '' ? [`${args}`] : [])]);
-            }
-        },
-        {
             action: "dark",
             execute: () => {
                 DarkMode.setMode(true);

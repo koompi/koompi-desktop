@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # koompi-theme - apply/regenerate the KOOMPI desktop theme.
 #
-# Thin, KOOMPI-owned front end over the shell's existing color pipeline
-# (switchwall.sh -> matugen + compatibility outputs), plus the one text-size
-# knob that moves the shell, GTK apps and the terminal together. This is
-# theme only; use koompi-wallpaper to change the wallpaper image.
+# Thin, KOOMPI-owned front end over the shell's color pipeline (switchwall.sh
+# renders the one fixed palette, scripts/colors/palette.json, through matugen),
+# plus the one text-size knob that moves the shell, GTK apps and the terminal
+# together. This is theme only; use koompi-wallpaper to change the wallpaper image.
 set -euo pipefail
 
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -33,16 +33,15 @@ usage() {
 Usage: koompi-theme [command]
 
 Commands:
-  regenerate            Re-apply the theme from the current wallpaper (default).
-  mode <dark|light>     Switch light/dark mode, keeping the current wallpaper.
-  scheme <name>         Switch Material scheme (e.g. scheme-tonal-spot, auto).
-  color <hex|clear>     Set the accent color (e.g. 00A859) or clear it.
+  regenerate            Re-apply the KOOMPI palette (default).
+  mode <dark|light>     Switch light/dark mode.
   text-size <N|reset|show>
                         Text size in px (9-24) for the shell, GTK apps and the
                         terminal together; `reset` is 16 px, `show` prints all three.
 
-The color commands regenerate colors for the shell, GTK, Qt, and terminal via
-the existing pipeline. They do not change the wallpaper image.
+The colours are one fixed palette, dark and light, with KOOMPI green as the
+accent; the wallpaper does not change them. regenerate and mode write them out
+for the shell, GTK, Qt and the terminal.
 USAGE
 }
 
@@ -172,19 +171,8 @@ case "$cmd" in
         "$SWITCHWALL" --noswitch --mode "$m" || exit $?
         fire_hook "KOOMPI_HOOK_MODE=$m"
         ;;
-    scheme)
-        s="${2:-}"
-        [[ -n "$s" ]] || fail "scheme name required"
-        need_engine
-        "$SWITCHWALL" --noswitch --type "$s" || exit $?
-        fire_hook "KOOMPI_HOOK_SCHEME=$s"
-        ;;
-    color)
-        c="${2:-}"
-        [[ -n "$c" ]] || fail "color hex or 'clear' required"
-        need_engine
-        "$SWITCHWALL" --color "$c" || exit $?
-        fire_hook "KOOMPI_HOOK_COLOR=$c"
+    scheme|color)
+        fail "'$cmd' is gone: the palette is fixed, KOOMPI green on calm greys. 'koompi theme mode dark|light' picks the mode"
         ;;
     text-size)
         case "${2-show}" in

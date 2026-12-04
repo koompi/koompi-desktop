@@ -11,8 +11,8 @@ are four, and each has exactly one call site.
 
 - `theme-set` — from `dots/.local/bin/koompi-theme:51-69`, after `switchwall.sh`
   returned 0. What changed rides along as environment: `KOOMPI_HOOK_MODE` (`dark` or
-  `light`), `KOOMPI_HOOK_SCHEME`, or `KOOMPI_HOOK_COLOR`, one per subcommand;
-  `regenerate` sets none of them.
+  `light`) from `mode`, `KOOMPI_HOOK_TEXT_SIZE` from `text-size`; `regenerate` sets
+  neither. The palette is fixed, so there is no scheme or colour to report.
 - `post-update` — from `main` in `dots/.local/share/koompi/libexec/update`, once per run,
   after either route completed and the migrations ran, whether or not one failed.
   Carries `KOOMPI_HOOK_UPDATE_METHOD=packaged` or `=from-git`.

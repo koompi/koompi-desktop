@@ -93,11 +93,6 @@ Singleton {
             component: "modules/settings/ServicesConfig.qml"
         },
         {
-            name: Translation.tr("Advanced"),
-            icon: "construction",
-            component: "modules/settings/AdvancedConfig.qml"
-        },
-        {
             name: Translation.tr("About"),
             icon: "info",
             component: "modules/settings/About.qml"

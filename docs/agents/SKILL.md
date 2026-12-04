@@ -24,7 +24,7 @@ gets resynced on every install/update, so an edit there is silently overwritten.
 `docs/agents/hyprland.md`.
 
 **Is it a color/theme change?**
-Use `koompi theme {regenerate,mode,scheme,color}` — don't hand-edit generated color
+Use `koompi theme {regenerate,mode}` — don't hand-edit generated color
 files or call `matugen`/`switchwall.sh` directly from a new script. See
 `docs/agents/theming.md`.
 

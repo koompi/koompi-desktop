@@ -5,7 +5,7 @@
 `Super+I` opens KOOMPI Settings.
 `Super+I` again closes it.
 
-The pages are Quick, General, Bar, Background, Interface, Displays, Input, Shortcuts, Network, Bluetooth, Sound, Power, Privacy, Account, AI, Services, Advanced and About.
+The pages are Quick, General, Bar, Background, Interface, Displays, Input, Shortcuts, Network, Bluetooth, Sound, Power, Privacy, Account, AI, Services and About.
 
 Go straight to one from a terminal:
 

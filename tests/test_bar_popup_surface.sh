@@ -108,7 +108,7 @@ grep -qF 'match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2' "$RE
     || fail "rules.lua no longer blurs quickshell:barMenu from 0.2 alpha; the popups' glass is clear there"
 (( failed )) || echo "ok   static: the popups are barMenu layers with no shadow, BarCutFill's fill and the scheme's edge; no theme colour, every text and glyph coloured, no eased colour, every button on the scheme (the scans find what they should on a fixture first)"
 
-for tool in qs kwin_wayland dbus-run-session magick; do
+for tool in qs kwin_wayland dbus-run-session magick jq; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit $failed; }
 done
 
@@ -175,15 +175,15 @@ ShellRoot {
         probe.wall = name;
         Config.options.background.wallpaperPath = probe.work + "/" + name + ".png";
     }
-    // the light baseline tones, as test_bar_contrast.sh sets them
+    // palette.json's light set, onto the theme as MaterialThemeLoader puts colors.json there
     function light() {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE")).light;
         const m = Appearance.m3colors;
         m.darkmode = false;
-        m.m3background = "#fcf8f8"; m.m3onBackground = "#1c1b1c";
-        m.m3surfaceContainerLow = "#f6f3f3"; m.m3onSurfaceVariant = "#4a454a";
-        m.m3outline = "#7b757a"; m.m3outlineVariant = "#cbc5ca";
-        m.m3error = "#ba1a1a"; m.m3onError = "#ffffff";
-        m.m3primary = "#645b6a"; m.m3onPrimary = "#ffffff";
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
     }
     function walk(item, out) {
         if (!item || !item.visible || item.opacity === 0)
@@ -519,6 +519,7 @@ chmod +x "$WORK/inner.sh"
 
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
     PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" KOOMPI_UPDATES_FORCE=12 PROBE_WORK="$WORK" \
+    PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" \
     QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" \
     timeout 140 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 500 --no-lockscreen --no-global-shortcuts \

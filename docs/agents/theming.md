@@ -1,22 +1,30 @@
 # Theming
 
-Entry point for a user or agent: `koompi theme {regenerate,mode,scheme,color}`
+Entry point for a user or agent: `koompi theme {regenerate,mode}`
 (`dots/.local/bin/koompi-theme`). Don't call `matugen` or `switchwall.sh` directly —
 `koompi-theme` is the stable interface; the pipeline underneath is not.
 
+## One palette
+
+The colours are fixed: `dots/.config/quickshell/koompi/scripts/colors/palette.json` holds
+the dark and the light set, neutral greys with KOOMPI green (`#00A859`) as the one accent,
+and the terminal's ANSI colours. No colour comes from the wallpaper, and there is no scheme
+or accent to choose. A wallpaper change touches no colour file; only the mode does.
+
 ## Pipeline
 
-`koompi-theme` → `switchwall.sh --noswitch [...]` → `matugen` → `switchwall.sh`'s
-`post_process()` (`applycolor.sh`'s sibling steps: `handle_qt_app_colors`,
-`code/material-code-set-color.sh`, run in parallel).
+`koompi-theme` → `switchwall.sh --noswitch [--mode m]` → `render_palette` (`palette.json`
+in the chosen mode, imported into `matugen json`, which fills every template; then
+`material_colors.scss` for the terminals) → `applycolor.sh` → `post_process()`
+(`handle_qt_app_colors`, `code/material-code-set-color.sh`, Zed, the agent theme sync, run
+in parallel).
 
-- `koompi theme regenerate` — re-derive colors from the current wallpaper.
-- `koompi theme mode <dark|light>` — switch light/dark, same wallpaper.
-- `koompi theme scheme <name>` — switch Material scheme (`scheme-tonal-spot`, `auto`, …).
-- `koompi theme color <hex|clear>` — set or clear the accent color.
+- `koompi theme regenerate` — write the palette out again in the current mode.
+- `koompi theme mode <dark|light>` — switch light/dark.
 
-`matugen` is optional: `koompi-theme` checks for it and exits 0 with a warning if
-absent, leaving whatever colors are already applied.
+A plain wallpaper switch renders nothing unless no colours exist yet (a first run) or it
+asks for the other mode. `matugen` is optional: `koompi-theme` checks for it and exits 0
+with a warning if absent, leaving whatever colors are already applied.
 
 ## Templates
 
@@ -34,8 +42,7 @@ Some targets aren't matugen templates and are separate steps in
 `switchwall.sh`'s `post_process()`:
 
 - `handle_qt_app_colors` — merges the generated KDE scheme into `kdeglobals` (no KDE
-  tool is on PATH to do it for us) and writes `qt6ct.conf`. Gated on
-  `.appearance.wallpaperTheming.enableQtApps` in the shell config.
+  tool is on PATH to do it for us) and writes `qt6ct.conf`.
 - `code/material-code-set-color.sh` — VSCode-family editors (not Zed — KOOMPI's
   chosen editor has no theme sync yet).
 
@@ -89,7 +96,7 @@ and a theme colour is unreadable there.
   ```json
   {"version": 1, "pid": 1234, "solid": false, "flipped": true,
    "surface": "#f6f8fb", "alpha": 0.45,
-   "ink": "#141816", "subtext": "#40444a", "accent": "#5b4a8a", "on_accent": "#f6f8fb",
+   "ink": "#131314", "subtext": "#404142", "accent": "#058348", "on_accent": "#f6f8fb",
    "error": "#b3261e", "bar_height": 40, "fade_ms": 200}
   ```
 

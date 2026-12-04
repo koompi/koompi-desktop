@@ -65,7 +65,7 @@ ContentPage {
                 Config.options.background.workspaceWallpapers.enabled = checked;
             }
             StyledToolTip {
-                text: Translation.tr("Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.\nTheme colours stay tied to the global wallpaper, since they apply to every workspace at once.")
+                text: Translation.tr("Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.")
             }
         }
 

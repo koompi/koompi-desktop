@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# switchwall.sh --noswitch is what koompi-theme runs. Two ways it went wrong
-# outside the happy path: a config with no wallpaper yet made jq print `null`,
-# which was then stored as the wallpaper path; and outside a Hyprland session the
-# venv variable is unset and "/bin/activate" was sourced without a word.
+# switchwall.sh --noswitch is what koompi-theme runs. A config with no wallpaper
+# yet once made jq print `null`, which was then stored as the wallpaper path. The
+# palette is fixed now, so --noswitch renders it whether or not a wallpaper is set,
+# and needs no Python venv (the image-derived generator that did is gone).
 #
 # Runs a copy of the colors/ tree with every side-effecting helper stubbed, on a
 # throwaway config. Nothing here touches the real session or ~/.config.
@@ -28,7 +28,7 @@ switchwall="$tmp/colors/switchwall.sh"
 
 # PATH is the stub dir alone, so the real pkill, matugen and gsettings are
 # unreachable. Coreutils and jq come in by symlink.
-for cmd in bash jq dirname basename mkdir cat date mv rm tr xargs mktemp head chmod touch; do
+for cmd in bash jq dirname basename mkdir cat date mv rm tr xargs mktemp head chmod touch sed; do
     path="$(command -v "$cmd")" || fail "test host has no $cmd"
     ln -s "$path" "$stub/$cmd"
 done
@@ -57,32 +57,24 @@ run_switchwall() {
         bash "$switchwall" "$@" > "$tmp/out" 2> "$tmp/err"
 }
 
-# 1. No wallpaper chosen yet: must abort, and must not store "null".
-jq -n '{background: {}, appearance: {palette: {type: "scheme-tonal-spot"}}}' > "$config"
+# matugen's config, which switchwall.sh checks for before it renders anything
+mkdir -p "$tmp/config/matugen" && : > "$tmp/config/matugen/config.toml"
+
+# 1. No wallpaper chosen yet: the palette is still written out, and "null" is not stored.
+jq -n '{background: {}}' > "$config"
 run_switchwall --noswitch
 status=$?
 (( status == 0 )) || fail "--noswitch with no wallpaper exited $status: $(cat "$tmp/err")"
-grep -q '^Aborted$' "$tmp/out" || fail "expected 'Aborted' with no wallpaper, got: $(cat "$tmp/out")"
 stored="$(jq -r '.background.wallpaperPath // "unset"' "$config")"
 [[ "$stored" == unset ]] || fail "wallpaperPath was written as '$stored' on a config that never had one"
-[[ ! -e "$mark/matugen" ]] || fail "matugen ran against a wallpaper that does not exist"
+[[ -e "$mark/matugen" ]] || fail "matugen did not render the palette with no wallpaper set"
 
-# 2. Wallpaper set, no venv anywhere: must say so and stop before matugen.
-jq -n --arg img "$img" '{background: {wallpaperPath: $img}, appearance: {palette: {type: "scheme-tonal-spot"}}}' > "$config"
+# 2. Wallpaper set, no venv anywhere (as from a plain terminal): the run completes.
+jq -n --arg img "$img" '{background: {wallpaperPath: $img}}' > "$config"
 run_switchwall --noswitch
 status=$?
-(( status != 0 )) || fail "a missing venv exited 0"
-grep -q 'no Python venv' "$tmp/err" || fail "a missing venv was not reported: $(cat "$tmp/err")"
-[[ ! -e "$mark/matugen" ]] || fail "matugen ran with no venv; the theme would be half-applied"
-
-# 3. Venv at the default path (no env var, as from a plain terminal): the run
-#    completes.
-mkdir -p "$tmp/state/quickshell/.venv/bin"
-printf 'deactivate() { :; }\n' > "$tmp/state/quickshell/.venv/bin/activate"
-run_switchwall --noswitch
-status=$?
-(( status == 0 )) || fail "run with a venv exited $status: $(cat "$tmp/err")"
-[[ -e "$mark/matugen" ]] || fail "matugen did not run although the venv was found"
+(( status == 0 )) || fail "run with no venv exited $status: $(cat "$tmp/err")"
+[[ -e "$mark/matugen" ]] || fail "matugen did not run"
 [[ -f "$tmp/state/quickshell/user/generated/material_colors.scss" ]] || fail "material_colors.scss was not written"
 [[ "$(jq -r '.background.wallpaperPath' "$config")" == "$img" ]] || fail "wallpaperPath changed on --noswitch"
 

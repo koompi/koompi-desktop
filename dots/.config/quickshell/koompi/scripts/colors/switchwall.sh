@@ -8,29 +8,12 @@ STATE_DIR="$XDG_STATE_HOME/quickshell"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/icon_theme.sh"
 SHELL_CONFIG_FILE="$XDG_CONFIG_HOME/koompi/config.json"
-terminalscheme="$SCRIPT_DIR/terminal/scheme-base.json"
-# set by hyprland/env.lua inside a session only; same default as env.lua
-VENV_DIR="${ILLOGICAL_IMPULSE_VIRTUAL_ENV:-$XDG_STATE_HOME/quickshell/.venv}"
-
-activate_venv() {
-    local activate="$VENV_DIR/bin/activate"
-    if [[ ! -f "$activate" ]]; then
-        echo "switchwall: no Python venv at $VENV_DIR; run './setup install --only-setups' to create it" >&2
-        return 1
-    fi
-    # shellcheck source=/dev/null # venv activate script lives outside the repo
-    source "$activate"
-}
+# The one palette, dark and light, and the terminal's ANSI colours. No colour
+# comes from the wallpaper: an image only ever changes the wallpaper.
+PALETTE="$SCRIPT_DIR/palette.json"
+GENERATED_DIR="$STATE_DIR/user/generated"
 
 handle_qt_app_colors() {
-    # Check if Qt app theming is enabled in config
-    if [ -f "$SHELL_CONFIG_FILE" ]; then
-        enable_qt_apps=$(jq -r '.appearance.wallpaperTheming.enableQtApps' "$SHELL_CONFIG_FILE")
-        if [ "$enable_qt_apps" == "false" ]; then
-            return
-        fi
-    fi
-
     local mode_flag="$1"
     if [[ "$mode_flag" != "dark" && "$mode_flag" != "light" ]]; then
         [[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" == *dark* ]] \
@@ -99,6 +82,56 @@ post_process() {
     "$SCRIPT_DIR/code/material-code-set-color.sh" &
     "$SCRIPT_DIR/zed/zed-set-theme.sh" &
     "$SCRIPT_DIR/agents/agent-theme-sync.sh" "$1" &
+}
+
+# The palette in one mode. matugen fills every template it has (the shell's
+# colors.json, Hyprland, GTK, KDE and qt6ct, Konsole, Zed, fuzzel) from
+# palette.json instead of from an image; material_colors.scss carries the
+# terminal colours for applycolor.sh.
+render_palette() {
+    local mode="$1" config="$XDG_CONFIG_HOME/matugen/config.toml" image import status
+    # the templates are what reach the apps; without them nothing would be themed but the terminals
+    if [[ ! -f "$config" ]]; then
+        echo "switchwall: no matugen config at $config; './setup install' puts it back" >&2
+        return 1
+    fi
+    image="$(jq -r '.background.wallpaperPath // empty' "$SHELL_CONFIG_FILE" 2>/dev/null)"
+    import="$(mktemp "$GENERATED_DIR/.palette-import.XXXXXX")" || return 1
+    jq --arg mode "$mode" --arg image "$image" '. as $p | {
+        image: $image, mode: $mode, is_dark_mode: ($mode == "dark"),
+        colors: (reduce ($p.dark | keys[]) as $n ({}; .[$n] = {
+            dark: {color: $p.dark[$n]}, light: {color: $p.light[$n]}, default: {color: $p[$mode][$n]}}))
+    }' "$PALETTE" > "$import" && matugen -c "$config" json "$import"
+    status=$?
+    rm -f "$import"
+    (( status == 0 )) || return "$status"
+    # Terminals are black in both modes (terminal/kitty-theme.conf), so they take the dark set.
+    jq -r --arg mode "$mode" '
+        "$darkmode: \(if $mode == "dark" then "True" else "False" end);",
+        "$transparent: False;",
+        (.dark | to_entries[] | "$\(.key | gsub("_(?<c>[a-z])"; .c | ascii_upcase)): \(.value);"),
+        (.terminal | to_entries[] | "$\(.key): \(.value);")
+    ' "$PALETTE" > "$GENERATED_DIR/material_colors.scss.tmp" \
+        && mv "$GENERATED_DIR/material_colors.scss.tmp" "$GENERATED_DIR/material_colors.scss"
+}
+
+# The mode the colours were last rendered in; nothing before the first render.
+rendered_mode() {
+    [[ -s "$GENERATED_DIR/colors.json" ]] || return 0
+    case "$(sed -n 's/^\$darkmode: \(.*\);$/\1/p' "$GENERATED_DIR/material_colors.scss" 2>/dev/null)" in
+        True) echo dark ;;
+        False) echo light ;;
+    esac
+}
+
+apply_palette() {
+    local mode_flag="$1"
+    if ! render_palette "$mode_flag"; then
+        echo "switchwall: matugen could not render the palette; the colours are unchanged" >&2
+        exit 1
+    fi
+    "$SCRIPT_DIR"/applycolor.sh
+    post_process "$mode_flag"
 }
 
 check_and_prompt_upscale() {
@@ -209,21 +242,15 @@ set_thumbnail_path() {
 switch() {
     imgpath="$1"
     mode_flag="$2"
-    type_flag="$3"
-    color_flag="$4"
-    color="$5"
+    noswitch_flag="$3"
 
-    matugen_args=(--source-color-index 0)
+    if [[ -z "$imgpath" && -z "$noswitch_flag" ]]; then
+        echo 'Aborted'
+        exit 0
+    fi
 
-    if [[ "$color_flag" == "1" ]]; then
-        matugen_args+=(color hex "$color")
-        generate_colors_material_args=(--color "$color")
-    else
-        if [[ -z "$imgpath" ]]; then
-            echo 'Aborted'
-            exit 0
-        fi
-
+    # --noswitch re-applies the configured wallpaper, or its -dark/-light twin, when there is one
+    if [[ -n "$imgpath" ]]; then
         check_and_prompt_upscale "$imgpath" &
         kill_existing_mpvpaper
 
@@ -266,7 +293,7 @@ switch() {
                 sleep 0.1
             done
 
-            # Extract first frame for color generation
+            # The first frame stands in for the video wherever a still is needed
             thumbnail="$THUMBNAIL_DIR/$(basename "$imgpath").jpg"
             ffmpeg -y -i "$imgpath" -vframes 1 "$thumbnail" 2>/dev/null
 
@@ -274,17 +301,13 @@ switch() {
             set_thumbnail_path "$thumbnail"
 
             if [ -f "$thumbnail" ]; then
-                matugen_args+=(image "$thumbnail")
-                generate_colors_material_args=(--path "$thumbnail")
                 create_restore_script "$video_path"
             else
-                echo "Cannot create image to colorgen"
+                echo "Cannot extract a still from the video"
                 remove_restore
                 exit 1
             fi
         else
-            matugen_args+=(image "$imgpath")
-            generate_colors_material_args=(--path "$imgpath")
             # Update wallpaper path in config
             set_wallpaper_path "$imgpath"
             remove_restore
@@ -301,80 +324,21 @@ switch() {
         fi
     fi
 
-    # enforce dark mode for terminal
-    if [[ -n "$mode_flag" ]]; then
-        matugen_args+=(--mode "$mode_flag")
-        if [[ $(jq -r '.appearance.wallpaperTheming.terminalGenerationProps.forceDarkMode' "$SHELL_CONFIG_FILE") == "true" ]]; then
-            generate_colors_material_args+=(--mode "dark")
-        else
-            generate_colors_material_args+=(--mode "$mode_flag")
-        fi
-    fi
-    [[ -n "$type_flag" ]] && matugen_args+=(--type "$type_flag") && generate_colors_material_args+=(--scheme "$type_flag")
-    generate_colors_material_args+=(--termscheme "$terminalscheme" --blend_bg_fg)
-    generate_colors_material_args+=(--cache "$STATE_DIR/user/generated/color.txt")
-
     pre_process "$mode_flag"
 
-    # Check if app and shell theming is enabled in config
-    if [ -f "$SHELL_CONFIG_FILE" ]; then
-        enable_apps_shell=$(jq -r '.appearance.wallpaperTheming.enableAppsAndShell' "$SHELL_CONFIG_FILE")
-        if [ "$enable_apps_shell" == "false" ]; then
-            echo "App and shell theming disabled, skipping matugen and color generation"
-            return
-        fi
+    # A new wallpaper leaves the colours as they are. They are rendered when
+    # asked for (--noswitch, which koompi-theme runs), when the mode changes, and
+    # when there are none yet (the first run).
+    if [[ -z "$noswitch_flag" && "$(rendered_mode)" == "$mode_flag" ]]; then
+        return
     fi
-
-    # Set harmony and related properties
-    if [ -f "$SHELL_CONFIG_FILE" ]; then
-        harmony=$(jq -r '.appearance.wallpaperTheming.terminalGenerationProps.harmony' "$SHELL_CONFIG_FILE")
-        harmonize_threshold=$(jq -r '.appearance.wallpaperTheming.terminalGenerationProps.harmonizeThreshold' "$SHELL_CONFIG_FILE")
-        term_fg_boost=$(jq -r '.appearance.wallpaperTheming.terminalGenerationProps.termFgBoost' "$SHELL_CONFIG_FILE")
-        [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
-        [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
-        [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
-    fi
-
-    # before matugen: a missing venv must not leave a half-applied theme
-    activate_venv || exit 1
-    matugen "${matugen_args[@]}"
-    python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \
-        > "$STATE_DIR"/user/generated/material_colors.scss
-    deactivate
-    "$SCRIPT_DIR"/applycolor.sh
-
-    post_process "$mode_flag"
+    apply_palette "$mode_flag"
 }
 
 main() {
     imgpath=""
     mode_flag=""
-    type_flag=""
-    color_flag=""
-    color=""
     noswitch_flag=""
-
-    get_type_from_config() {
-        jq -r '.appearance.palette.type' "$SHELL_CONFIG_FILE" 2>/dev/null || echo "auto"
-    }
-    get_accent_color_from_config() {
-        jq -r '.appearance.palette.accentColor' "$SHELL_CONFIG_FILE" 2>/dev/null || echo ""
-    }
-    set_accent_color() {
-        local color="$1"
-        if jq --arg color "$color" '.appearance.palette.accentColor = $color' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && jq -e 'type == "object"' "$SHELL_CONFIG_FILE.tmp" >/dev/null; then
-            mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
-        else
-            rm -f "$SHELL_CONFIG_FILE.tmp"
-        fi
-    }
-
-    detect_scheme_type_from_image() {
-        local img="$1"
-        activate_venv || return 1
-        "$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n'
-        deactivate
-    }
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -382,19 +346,17 @@ main() {
                 mode_flag="$2"
                 shift 2
                 ;;
+            # The scheme and the accent were choices once; the palette is fixed.
+            # An old custom bind that still passes them gets its wallpaper anyway.
             --type)
-                type_flag="$2"
+                echo "switchwall: the palette is fixed; ignoring --type" >&2
                 shift 2
                 ;;
             --color)
-                if [[ "$2" =~ ^#?[A-Fa-f0-9]{6}$ ]]; then
-                    set_accent_color "$2"
-                    shift 2
-                elif [[ "$2" == "clear" ]]; then
-                    set_accent_color ""
+                echo "switchwall: the palette is fixed; ignoring --color" >&2
+                if [[ "${2:-}" =~ ^#?[A-Fa-f0-9]{6}$ || "${2:-}" == "clear" ]]; then
                     shift 2
                 else
-                    set_accent_color "$(hyprpicker --no-fancy)"
                     shift
                 fi
                 ;;
@@ -417,66 +379,10 @@ main() {
         esac
     done
 
-    # If accentColor is set in config, use it
-    config_color="$(get_accent_color_from_config)"
-    if [[ "$config_color" =~ ^#?[A-Fa-f0-9]{6}$ ]]; then
-        color_flag="1"
-        color="$config_color"
-    fi
-
-    # If type_flag is not set, get it from config
-    if [[ -z "$type_flag" ]]; then
-        type_flag="$(get_type_from_config)"
-    fi
-
-    # Validate type_flag (allow 'auto' as well)
-    allowed_types=(scheme-content scheme-expressive scheme-fidelity scheme-fruit-salad scheme-monochrome scheme-neutral scheme-rainbow scheme-tonal-spot auto)
-    valid_type=0
-    for t in "${allowed_types[@]}"; do
-        if [[ "$type_flag" == "$t" ]]; then
-            valid_type=1
-            break
-        fi
-    done
-    if [[ $valid_type -eq 0 ]]; then
-        echo "[switchwall.sh] Warning: Invalid type '$type_flag', defaulting to 'auto'" >&2
-        type_flag="auto"
-    fi
-
-    # Only prompt for wallpaper if not using --color and not using --noswitch and no imgpath set
-    if [[ -z "$imgpath" && -z "$color_flag" && -z "$noswitch_flag" ]]; then
+    # Prompt for a wallpaper only when none was named and this is not --noswitch
+    if [[ -z "$imgpath" && -z "$noswitch_flag" ]]; then
         cd "$(xdg-user-dir PICTURES)/Wallpapers/showcase" 2>/dev/null || cd "$(xdg-user-dir PICTURES)/Wallpapers" 2>/dev/null || cd "$(xdg-user-dir PICTURES)" || return 1
         imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
-    fi
-
-    if [[ -n "$imgpath" && -z "$noswitch_flag" ]]; then
-        set_accent_color ""
-        color_flag=""
-        color=""
-    fi
-
-    # If type_flag is 'auto', detect scheme type from image (after imgpath is set)
-    if [[ "$type_flag" == "auto" ]]; then
-        if [[ -n "$imgpath" && -f "$imgpath" ]]; then
-            detected_type="$(detect_scheme_type_from_image "$imgpath")"
-            # Only use detected_type if it's valid
-            valid_detected=0
-            for t in "${allowed_types[@]}"; do
-                if [[ "$detected_type" == "$t" && "$detected_type" != "auto" ]]; then
-                    valid_detected=1
-                    break
-                fi
-            done
-            if [[ $valid_detected -eq 1 ]]; then
-                type_flag="$detected_type"
-            else
-                echo "[switchwall] Warning: Could not auto-detect a valid scheme, defaulting to 'scheme-tonal-spot'" >&2
-                type_flag="scheme-tonal-spot"
-            fi
-        else
-            echo "[switchwall] Warning: No image to auto-detect scheme from, defaulting to 'scheme-tonal-spot'" >&2
-            type_flag="scheme-tonal-spot"
-        fi
     fi
 
     # If mode_flag is dark or light, try to find a variant with that mode suffix
@@ -504,7 +410,7 @@ main() {
         fi
     fi
 
-    switch "$imgpath" "$mode_flag" "$type_flag" "$color_flag" "$color"
+    switch "$imgpath" "$mode_flag" "$noswitch_flag"
 }
 
 main "$@"

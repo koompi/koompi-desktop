@@ -14,7 +14,7 @@ This governs `dots/.config/quickshell/koompi`, the Quickshell shell.
 | QML singleton | PascalCase, same rule | `modules/common/Appearance.qml`, `services/HyprlandXkb.qml` |
 | Directory | lowerCamelCase | `modules/koompi/sidebarRight`, `modules/koompi/wallpaperSelector` |
 | Shell script | kebab-case | `recognize-music.sh`, `manage-translations.sh` |
-| Python module | snake_case, because it has to be importable | `scheme_for_image.py`, `token_from_key.py` |
+| Python module | snake_case, because it has to be importable | `find_regions.py`, `token_from_key.py` |
 | JavaScript helper | kebab-case, chosen for new files to match scripts and assets; only one existing file follows it | `window-layout.js` |
 | SVG asset | kebab-case, `-symbolic` suffix if it is recoloured by the theme | `cloudflare-dns-symbolic.svg`, `add-filled.svg` |
 | Translation file | the locale code exactly as `Qt.locale().name` produces it | `km_KH.json`, `zh_CN.json` |

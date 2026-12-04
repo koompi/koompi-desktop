@@ -139,10 +139,10 @@ QtObject {
         return Qt.rgba(at(start.r, end.r), at(start.g, end.g), at(start.b, end.b), at(start.a, end.a));
     }
     function glassFor(light: bool): color {
-        return light ? Qt.rgba(8 / 255, 20 / 255, 14 / 255, 1) : Qt.rgba(246 / 255, 248 / 255, 251 / 255, 1);
+        return light ? Qt.rgba(14 / 255, 14 / 255, 15 / 255, 1) : Qt.rgba(246 / 255, 248 / 255, 251 / 255, 1);
     }
     function inkFor(light: bool): color {
-        return light ? "#f2f5f3" : "#141816";
+        return light ? "#f2f3f5" : "#131314";
     }
     // the least step from a colour toward ink, in twentieths, at which it keeps 4.5:1 on glass
     function legible(c: color, towards: color, ground: color): color {

@@ -4,11 +4,11 @@
 # bar, black under the light one. The colours are read out of the bar's own QML
 # (every colOn*, colSubtext and colBar* a `color:` line names), then
 # the real Appearance singleton is loaded in dark and in light and each one is
-# measured. The light palette is the Material baseline tones the matugen scheme
-# produces: the bar's tokens must hold on it, not on one wallpaper's scheme.
+# measured. Both palettes are the shipped one, scripts/colors/palette.json, set
+# key by key onto the theme: the colours are fixed, so that is every scheme a user can have.
 # The glass bar (BarScheme.tintOver) is measured too: over a dark, a bright and a busy
 # wallpaper, in both tones, at whatever tint it settles on. So are the accent and error
-# pairs, on the glass in both tones (the light primary is matugen's scheme-neutral tone 40).
+# pairs, on the glass in both tones (the light primary is the palette's darker KOOMPI green).
 # On the solid bar, its graphics in the scheme's error and accent reach 3:1 (WCAG 1.4.11), and
 # the text on an open panel's button, the bar's veil (elementActive), 4.5:1.
 # bar.showBackground false is the user's explicit choice and is exempt.
@@ -21,7 +21,7 @@ SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
 failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
-for tool in qs kwin_wayland dbus-run-session; do
+for tool in qs kwin_wayland dbus-run-session jq; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit 0; }
 done
 
@@ -119,23 +119,24 @@ ShellRoot {
             probe.report(tag, "onError on error", scheme.onError, scheme.error);
         }
     }
-    function light() {
+    // palette.json's set for a mode, onto the theme as MaterialThemeLoader puts colors.json there
+    function palette(mode) {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE"))[mode];
         const m = Appearance.m3colors;
-        m.darkmode = false;
-        m.m3background = "#fcf8f8"; m.m3onBackground = "#1c1b1c";
-        m.m3surfaceContainerLow = "#f6f3f3"; m.m3onSurfaceVariant = "#4a454a";
-        m.m3outline = "#7b757a"; m.m3outlineVariant = "#cbc5ca";
-        m.m3secondaryContainer = "#e8dee8"; m.m3onSecondaryContainer = "#211a22";
-        m.m3error = "#ba1a1a"; m.m3onError = "#ffffff";
-        m.m3primary = "#645b6a"; m.m3onPrimary = "#ffffff";
+        m.darkmode = mode === "dark";
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
     }
 
     Timer {
         interval: 400; running: true; repeat: true
         onTriggered: {
             probe.ticks++;
+            if (probe.ticks === 1) probe.palette("dark");
             if (probe.ticks === 3) { probe.measure("dark"); probe.glass("dark"); probe.pairs("dark"); }
-            if (probe.ticks === 4) probe.light();
+            if (probe.ticks === 4) probe.palette("light");
             if (probe.ticks === 6) { probe.measure("light"); probe.glass("light"); probe.pairs("light"); console.log("PROBE DONE"); Qt.quit(); }
         }
     }
@@ -153,7 +154,7 @@ SH
 chmod +x "$WORK/inner.sh"
 
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
-    PROBE_TOKENS="$tokens" KOOMPI_SHELLD="$WORK/koompi-shelld" QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
+    PROBE_TOKENS="$tokens" PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" KOOMPI_SHELLD="$WORK/koompi-shelld" QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" \
     timeout 90 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 800 --height 600 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1

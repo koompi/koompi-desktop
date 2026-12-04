@@ -709,15 +709,15 @@ ShellRoot {
             }));
         }));
     }
+    // palette.json's light set, onto the theme as MaterialThemeLoader puts colors.json there
     function light() {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE")).light;
         const m = Appearance.m3colors;
         m.darkmode = false;
-        m.m3background = "#fcf8f8"; m.m3onBackground = "#1c1b1c";
-        m.m3surfaceContainerLow = "#f6f3f3"; m.m3onSurfaceVariant = "#4a454a";
-        m.m3outline = "#7b757a"; m.m3outlineVariant = "#cbc5ca";
-        m.m3secondaryContainer = "#e8dee8"; m.m3onSecondaryContainer = "#211a22";
-        m.m3error = "#ba1a1a"; m.m3onError = "#ffffff";
-        m.m3primary = "#645b6a"; m.m3onPrimary = "#ffffff";
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
     }
 
     function finish() {
@@ -851,6 +851,7 @@ run_session() {
     chmod 700 "$RUN"
     rm -f "$WORK/monitor" "$WORK/qs.log" "$WORK/sni.log"
     env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY -u QT_QPA_PLATFORM WORK="$WORK" REPO_ROOT="$REPO_ROOT" \
+        PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" \
         HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$HOME_DIR/.config" \
         XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" \
         PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \

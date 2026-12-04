@@ -14,7 +14,7 @@ const commands = [_]Command{
     .{ .name = "doctor", .helper = "koompi-health", .usage = "koompi doctor", .summary = "Check the desktop session and its services" },
     .{ .name = "health", .helper = "koompi-health", .usage = "koompi health", .summary = "Alias for doctor" },
     .{ .name = "settings", .helper = "koompi-settings", .usage = "koompi settings [page]", .summary = "Open KOOMPI Settings" },
-    .{ .name = "theme", .helper = "koompi-theme", .usage = "koompi theme [regenerate|mode|scheme|color] ...", .summary = "Apply or change the desktop theme" },
+    .{ .name = "theme", .helper = "koompi-theme", .usage = "koompi theme [regenerate|mode|text-size] ...", .summary = "Apply or change the desktop theme" },
     .{ .name = "wallpaper", .helper = "koompi-wallpaper", .usage = "koompi wallpaper <command> ...", .summary = "Manage workspace wallpapers" },
     .{ .name = "display", .helper = "koompi-displays", .usage = "koompi display place <monitor> <direction> [anchor]\nkoompi display rate <monitor> <hz>\nkoompi display keep\nkoompi display revert", .summary = "Arrange displays" },
     .{ .name = "windows", .helper = "koompi-stacking", .usage = "koompi windows [toggle|on|off|status|clamp|cascade|maximize]", .summary = "Control tiling and stacking mode" },

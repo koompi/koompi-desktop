@@ -58,7 +58,7 @@ grep -qE 'BarCutFill \{' "$BAR/SysTrayList.qml" && grep -qE 'BarCutFill \{' "$BA
 (( failed )) || echo "ok   static: no theme colour on the bar's buttons, graphics and menus; every tip names its edge; no menu card"
 
 # --- headless --------------------------------------------------------------------
-for tool in qs kwin_wayland dbus-run-session; do
+for tool in qs kwin_wayland dbus-run-session jq; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, the widgets not drawn"; exit "$failed"; }
 done
 
@@ -376,15 +376,15 @@ ShellRoot {
         }));
     }
 
+    // palette.json's light set, onto the theme as MaterialThemeLoader puts colors.json there
     function light() {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE")).light;
         const m = Appearance.m3colors;
         m.darkmode = false;
-        m.m3background = "#fcf8f8"; m.m3onBackground = "#1c1b1c";
-        m.m3surfaceContainerLow = "#f6f3f3"; m.m3onSurfaceVariant = "#4a454a";
-        m.m3outline = "#7b757a"; m.m3outlineVariant = "#cbc5ca";
-        m.m3secondaryContainer = "#e8dee8"; m.m3onSecondaryContainer = "#211a22";
-        m.m3error = "#ba1a1a"; m.m3onError = "#ffffff";
-        m.m3primary = "#645b6a"; m.m3onPrimary = "#ffffff";
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
     }
     function finish() {
         if (pomodoro.running)
@@ -487,7 +487,7 @@ SH
 chmod +x "$WORK/inner.sh"
 
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
-    WORK="$WORK" PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/koompi-shelld" QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
+    WORK="$WORK" PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/koompi-shelld" QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
     XDG_CONFIG_HOME="$WORK/home/.config" XDG_STATE_HOME="$WORK/home/.local/state" XDG_CACHE_HOME="$WORK/home/.cache" XDG_DATA_HOME="$WORK/home/.local/share" \
     timeout 120 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 400 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
