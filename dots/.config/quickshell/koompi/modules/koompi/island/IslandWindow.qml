@@ -22,10 +22,10 @@ PanelWindow {
     readonly property bool takesInput: inputRegion.item !== null
 
     readonly property bool bottomBar: Config.options.bar.bottom && !Config.options.bar.vertical
-    readonly property bool fullscreen: Hyprland.monitorFor(win.screen)?.activeWorkspace?.toplevels.values.some(w => w.wayland?.fullscreen) ?? false
+    readonly property bool fullscreen: Hyprland.monitorFor(win.island.screen)?.activeWorkspace?.toplevels.values.some(w => w.wayland?.fullscreen) ?? false
     readonly property bool barHere: {
         const list = Config.options.bar.screenList;
-        return !list || list.length === 0 || list.includes(win.screen?.name);
+        return !list || list.length === 0 || list.includes(win.island.screen?.name);
     }
     readonly property bool attached: GlobalStates.barOpen && win.barHere && !Config.options.bar.vertical && Config.options.bar.cornerStyle !== 1
         && !Config.options.bar.autoHide.enable && Config.options.bar.showBackground && !win.fullscreen
@@ -42,7 +42,7 @@ PanelWindow {
     // what a tip points out of
     readonly property Item tipSurface: card
 
-    readonly property var bar: BarSurface.bars[win.screen?.name ?? ""] ?? null
+    readonly property var bar: BarSurface.bars[win.island.screen?.name ?? ""] ?? null
     // 0 attached, 1 detached: the shape, its fill and the colours go between on the reveal's role
     property real morph: win.attached ? 0 : 1
     Behavior on morph {
