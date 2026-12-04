@@ -12,6 +12,9 @@
 #   Each graphic 3:1 and each text 4.5:1 on the faintest ground the bar may sit on: the solid bar
 #   over the worst pixel, or glass at the least tint BarScheme.tintOver allows, where the inactive
 #   text is just 4.5:1. Dark and light, own tone and flipped.
+#   The recording light pulses, and at the pulse's trough it still keeps 3:1 on the solid bar, dark and
+#   light (on glass and flipped its trough is measured and logged as a NOTE); Reduce Motion, turned on
+#   mid-pulse, stops it lit in full.
 #   The scroll hint's tip opens away from the bar on all four edges.
 # The real widgets run in a fixture bar window in headless KWin (private bus, own HOME and runtime
 # dir). WIDGETS_SHOTS=<dir> keeps a grab of the fixture bar in each case.
@@ -113,12 +116,15 @@ ShellRoot {
         return !!a && !!b && Math.abs(a.r - b.r) < 0.004 && Math.abs(a.g - b.g) < 0.004 && Math.abs(a.b - b.b) < 0.004 && Math.abs(a.a - b.a) < 0.004;
     }
     function find(obj, name) {
+        return probe.seek(obj, o => o.objectName === name);
+    }
+    function seek(obj, test) {
         if (!obj)
             return null;
-        if (obj.objectName === name)
+        if (test(obj))
             return obj;
         for (const kid of obj.children ?? []) {
-            const hit = probe.find(kid, name);
+            const hit = probe.seek(kid, test);
             if (hit)
                 return hit;
         }
@@ -239,6 +245,12 @@ ShellRoot {
             probe.verdict(probe.same(recording.iconColor, s.error) && probe.same(dictation.iconColor, s.error) && dictation.icon === "speech_to_text",
                 tag + ": recording and dictation are lit in the error colour, dictation by its own glyph (" + dictation.icon + ")");
             probe.graphic(tag, "recording and dictation", recording.iconColor, bg);
+            // the pulse's trough, sampled once in pulse(): what the light is at its dimmest over this ground
+            const dim = ColorUtils.mix(recording.iconColor, bg, probe.trough), what = "the recording light at its pulse's trough, " + probe.trough.toFixed(2);
+            if (probe.solid)
+                probe.graphic(tag, what, dim, bg);
+            else
+                console.log("NOTE " + tag + ": " + what + " " + probe.s.contrast(dim, bg).toFixed(2) + ":1, measured, held to 3:1 on the solid bar only");
         });
 
         probe.attempt(tag, "pomodoro", () => {
@@ -246,6 +258,33 @@ ShellRoot {
             probe.verdict(pomodoro.running && probe.same(pRing.colPrimary, s.accent) && probe.same(probe.find(pomodoro, "pomodoroGlyph").color, s.accent)
                 && probe.same(pRing.colSecondary, s.elementActive), tag + ": a running pomodoro rings in the accent on the bar's veil");
             probe.graphic(tag, "a running pomodoro", pRing.colPrimary, bg);
+        });
+    }
+
+    // 1a: the recording light's pulse over a whole cycle; then Reduce Motion, turned on while it is dim
+    property real trough: 1
+    function pulse() {
+        // its glyph by what it draws, so old code is measured too
+        const glyph = probe.seek(probe.find(modes, "modeRecording"), o => o.text === "screen_record" && o.iconSize !== undefined);
+        if (!glyph) {
+            probe.verdict(false, "pulse: the recording light has no screen_record glyph");
+            return probe.walk("dark", 0);
+        }
+        probe.capture(() => ({ "a": glyph.opacity }), () => {}, 1500, frames => {
+            probe.trough = Math.min(...frames.map(f => f.a));
+            probe.verdict(probe.trough < 0.95, "pulse: the recording light pulses, from 1 down to " + probe.trough.toFixed(2) + " over 1.5 s");
+            probe.dimmed(glyph, 0);
+        });
+    }
+    function dimmed(glyph, tries) {
+        if (glyph.opacity > 0.9 && tries < 100)
+            return probe.later(20, () => probe.dimmed(glyph, tries + 1));
+        const before = glyph.opacity;
+        Config.options.appearance.reduceMotion = true;
+        probe.later(100, () => {
+            probe.verdict(before <= 0.9 && glyph.opacity === 1, "pulse: Reduce Motion turned on at " + before.toFixed(2) + " stops it lit in full: " + glyph.opacity.toFixed(2));
+            Config.options.appearance.reduceMotion = false;
+            probe.walk("dark", 0);
         });
     }
 
@@ -427,7 +466,7 @@ ShellRoot {
             running = false;
             if (!pomodoro.running)
                 TimerService.togglePomodoro();
-            probe.later(800, () => probe.walk("dark", 0));
+            probe.later(800, () => probe.pulse());
         }
     }
 }
@@ -453,7 +492,7 @@ env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
     timeout 120 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 400 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
-grep -E '^ DEBUG qml: (PASS|FAIL|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
+grep -E '^ DEBUG qml: (PASS|FAIL|NOTE|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
 if ! grep -q '^ DEBUG qml: PROBE DONE' <<< "$out" || grep -q '^ DEBUG qml: FAIL' <<< "$out"; then
     echo "--- probe output ---" >&2
     grep -vE "qmlscanner|GlobalShortcut|global_shortcuts|MESA|^\s*$" <<< "$out" | tail -30 >&2

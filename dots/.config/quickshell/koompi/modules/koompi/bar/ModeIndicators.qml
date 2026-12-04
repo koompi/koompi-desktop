@@ -74,6 +74,7 @@ GridLayout {
         }
 
         MaterialSymbol {
+            id: glyph
             text: indicator.icon
             iconSize: Appearance.font.pixelSize.larger
             color: indicator.iconColor
@@ -82,7 +83,10 @@ GridLayout {
             SequentialAnimation on opacity {
                 running: indicator.pulse && indicator.reveal && !Appearance.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutQuad }
+                // stopped mid-pulse, by Reduce Motion or the light going out, it is lit in full again
+                onRunningChanged: if (!running) glyph.opacity = 1
+                // the dimmest it pulses to: the error light keeps 3:1 there on the solid bar, dark and light
+                NumberAnimation { to: 0.65; duration: 700; easing.type: Easing.InOutQuad }
                 NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutQuad }
             }
 
