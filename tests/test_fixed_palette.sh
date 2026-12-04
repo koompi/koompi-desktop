@@ -11,7 +11,8 @@
 #   a first run ends in KOOMPI green; a new wallpaper, by any route and with any old
 #   flag, leaves every generated file byte-identical; the mode still switches.
 # - The migration turns a scheme-fruit-salad user (purple files) into the palette in the
-#   same mode, deletes nothing, leaves their notes and config alone, and is quiet when rerun.
+#   same mode, deletes nothing, leaves their notes and config alone, keeps a copy of
+#   config.json (the shell drops the keys it no longer declares), and is quiet when rerun.
 #
 # PATH inside each run is a stub dir alone, so the real gsettings, pkill, hyprctl and
 # terminals are unreachable; applycolor.sh (which writes to every pty) is stubbed.
@@ -353,6 +354,11 @@ else
         && [[ "$(jq -S . "$home/.config/koompi/config.json")" == "$config_before" ]] \
         && ok "notes, to-dos, custom binds and config.json's values are untouched" \
         || fail "the migration changed a user file"
+    # the shell drops keys it no longer declares when it next writes config.json: a copy keeps them
+    saved=("$home"/.local/state/koompi/backups/migrate-*-fixed-palette-config_koompi_config.json)
+    [[ ${#saved[@]} == 1 && -f "${saved[0]}" && "$(jq -S . "${saved[0]}")" == "$config_before" ]] \
+        && ok "config.json as it was, old colour choices included, is kept under backups" \
+        || fail "no single copy of config.json under ~/.local/state/koompi/backups: ${saved[*]}"
     before="$(snapshot "$home")"
     in_home "$home" bash -euo pipefail "$MIGRATION" > "$tmp/out" 2>&1
     status=$?
