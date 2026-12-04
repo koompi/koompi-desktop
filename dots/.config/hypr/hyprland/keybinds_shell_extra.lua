@@ -20,30 +20,8 @@ hl.bind("SUPER + SHIFT + Comma", hl.dsp.exec_cmd(notifications .. " dismissAll")
 hl.bind("SUPER + ALT + Comma", hl.dsp.exec_cmd(notifications .. " invokeLast"),
     { description = "Shell: Notifications - open the newest toast (its default action)" })
 
--- Bar popups by keyboard (OMARCHY-AUDIT O34, omarchy's utilities.lua:109-115).
--- Super+Ctrl+N opens the Nth right-section popup counted left to right as the
--- bar renders them, pressing it again closes it, and Escape closes whichever
--- is open. The order is Bar.qml's (IpcHandler "bar") and docs/navigation.md
--- repeats it; 4-9 are bound so the range is one shape everywhere, and do
--- nothing until the bar grows a fourth popup.
-local bar = "qs -c $qsConfig ipc --any-display call bar"
-local popups = { "agent usage", "battery", "clock" }
--- every chord carries the whole list, so the cheatsheet shows them as one row
-local order = {}
-for i, name in ipairs(popups) do order[i] = i .. " " .. name end
-local popupList = " (" .. table.concat(order, ", ") .. ")"
-for n = 1, 9 do
-    hl.bind("SUPER + CTRL + " .. n, hl.dsp.exec_cmd(bar .. " popup " .. n),
-        { description = "Shell: Bar popup " .. n .. popupList })
-    -- keycode twin for layouts whose number row types other characters, as keybinds.lua does
-    hl.bind("SUPER + CTRL + code:" .. (n + 9), hl.dsp.exec_cmd(bar .. " popup " .. n)) -- # [hidden]
-end
-
--- Wallpaper re-rolls without opening anything. Ctrl+Super+Alt+T in keybinds.lua
--- does the first too; W is the one a hand finds. Both pin the workspace the key
--- was pressed on (modules/koompi/wallpaperSelector/WallpaperSelector.qml).
-hl.bind("SUPER + ALT + W", hl.dsp.global("quickshell:wallpaperSelectorRandom"),
-    { description = "Shell: Next random wallpaper" })
+-- Wallpaper re-rolls from one source, without opening anything. A re-roll from
+-- any source is Ctrl+Super+Alt+T in keybinds.lua.
 hl.bind("SUPER + ALT + SHIFT + W", hl.dsp.global("quickshell:wallpaperRandomCambodia"),
     { description = "Shell: Random Cambodian art wallpaper (downloads)" })
 hl.bind("CTRL + SUPER + ALT + W", hl.dsp.global("quickshell:wallpaperRandomAbstract"),

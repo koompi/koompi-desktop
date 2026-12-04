@@ -6,11 +6,11 @@
 # of their own and hand every DialogButton the scheme's target colours; WorkspaceHelp is a StyledPopup. The scans
 # run on a fixture first, so a scan that finds nothing has been seen to find something.
 # Runtime: the real Bar in a headless KWin, on a private bus and runtime dir, Hyprland's state faked, over a bright
-# and a dark flat wallpaper it measures itself. The clock popup (by keyboard) and the updates popup (pinned, with
-# KOOMPI_UPDATES_FORCE) open. In dark and in light mode, over the bar's own glass, its flipped glass and solid: the
+# and a dark flat wallpaper it measures itself. The updates popup (pinned, with KOOMPI_UPDATES_FORCE) opens; the
+# clock and the battery have no popups now. In dark and in light mode, over the bar's own glass, its flipped glass and solid: the
 # card is the bar's fill, every coloured thing in it is the fill or a token of the bar's scheme, and every text and
 # glyph holds 4.5:1 on the card over the wallpaper (solid: over white and over black). Every frame of the bar going
-# glass to solid, back, and both tone flips, with both open: the cards, their edges, text and buttons start and land
+# glass to solid, back, and both tone flips, with it open: the card, its edge, text and buttons start and land
 # on the bar background's frames, on its one progress, at rest in 200 ms (100 with Reduce Motion), the cards at 0.2
 # alpha or more. Opening a card: its glass is there from its first frame and the rows are in 200 ms after their fade
 # starts (100 and no scale with Reduce Motion).
@@ -85,7 +85,7 @@ SCRATCH="$(mktemp -d)" || { fail "mktemp -d failed"; exit 1; }
 trap 'rm -rf "$SCRATCH"' EXIT
 awk '/Bar\.StyledPopup \{/ { on = 1 } on' "$SHELL_ROOT/modules/koompi/verticalBar/VerticalMedia.qml" > "$SCRATCH/VerticalMediaPopup.qml"
 [[ -s "$SCRATCH/VerticalMediaPopup.qml" ]] || fail "VerticalMedia.qml has no Bar.StyledPopup block to read"
-files=("$BAR"/{StyledPopup,StyledPopupHeaderRow,StyledPopupValueRow,ClockWidgetPopup,UpdatesPopup,BatteryPopup,ResourcesPopup,AgentUsagePopup,WorkspaceHelp}.qml "$SCRATCH/VerticalMediaPopup.qml")
+files=("$BAR"/{StyledPopup,StyledPopupHeaderRow,StyledPopupValueRow,UpdatesPopup,ResourcesPopup,WorkspaceHelp}.qml "$SCRATCH/VerticalMediaPopup.qml")
 left="$(tokens "${files[@]}" | sed "s#^$SHELL_ROOT/##; s#^$SCRATCH/##")"
 [[ -z "$left" ]] || fail "theme colours on a bar popup: $(tr '\n' ' ' <<< "$left")"
 bare="$(uncoloured "${files[@]}" | sed "s#^$SHELL_ROOT/##; s#^$SCRATCH/##")"
@@ -141,7 +141,6 @@ ShellRoot {
     property var win: null
     property var content: null
     property var background: null
-    property var clock: null
     property var updates: null
     property string wall: "bright"
     property var still: []
@@ -216,7 +215,7 @@ ShellRoot {
         return children.length ? children[children.length - 1] : null;
     }
     function opened() {
-        return [["clock", probe.clock?.item], ["updates", probe.updates?.item]].filter(p => p[1]);
+        return [["updates", probe.updates?.item]].filter(p => p[1]);
     }
     function vec(c) { return c === undefined || c === null ? null : [c.r, c.g, c.b, c.a]; }
     function dist(a, b) { return Math.max(...a.map((x, i) => Math.abs(x - b[i]))); }
@@ -382,14 +381,14 @@ ShellRoot {
         });
     }
 
-    // opening the clock's card: the glass from its first frame, the rows in on the effects role
+    // opening the updates card: the glass from its first frame, the rows in on the effects role
     function entrance(label, budget, then) {
-        probe.win.keyboardPopup = 0;
+        probe.updates.pinned = false;
         probe.later(700, () => probe.capture(() => {
-            const w = probe.clock.item, c = probe.card(w);
+            const w = probe.updates.item, c = probe.card(w);
             const rows = c ? probe.find(c, it => it.objectName === "popupRows") : null;
             return c && rows ? { alpha: c.color.a, opacity: rows.opacity, scale: c.scale, mapped: w.backingWindowVisible } : null;
-        }, () => { probe.win.keyboardPopup = 3; }, () => {
+        }, () => { probe.updates.pinned = true; }, () => {
             const seen = probe.frames.filter(f => f.v);
             probe.verdict(seen.length > 3, label + ": the card appeared, " + seen.length + " frames sampled");
             if (seen.length <= 3)
@@ -424,17 +423,15 @@ ShellRoot {
     function run() {
         probe.content = probe.find(probe.win.contentItem, it => it.toString().startsWith("BarContent_QMLTYPE"));
         probe.background = probe.content ? Array.from(probe.content.children).find(c => c.toString().startsWith("QQuickRectangle")) ?? null : null;
-        probe.clock = probe.find(probe.win.contentItem, it => it.keyIndex === 3);
         probe.updates = probe.find(probe.win.contentItem, it => it.objectName === "updatesPopup");
         // the badge, and the popup in it, come with the forced update count
-        if ((!probe.background || !probe.clock || !probe.updates) && ++probe.looks < 20)
+        if ((!probe.background || !probe.updates) && ++probe.looks < 20)
             return probe.later(500, probe.run);
-        probe.verdict(probe.background && probe.clock && probe.updates, "the bar, its clock popup and its updates popup are there");
-        if (!probe.background || !probe.clock || !probe.updates)
+        probe.verdict(probe.background && probe.updates, "the bar and its updates popup are there");
+        if (!probe.background || !probe.updates)
             return probe.done();
         probe.verdict(probe.content.glassChoice?.flipped === true, "a bright wallpaper in dark mode: flipped glass at " + (probe.content.glassChoice?.tint ?? -1));
-        probe.entrance("open the clock's card", 200, () => {
-            probe.updates.pinned = true;
+        probe.entrance("open the updates card", 200, () => {
             probe.later(900, () => {
                 probe.atRest("dark, flipped glass");
                 probe.track();
@@ -458,7 +455,7 @@ ShellRoot {
             Config.options.appearance.reduceMotion = true;
             probe.step("Reduce Motion, flipped glass to solid", 100, () => probe.show(true), () =>
             probe.step("Reduce Motion, solid to flipped glass", 100, () => probe.show(false), () =>
-            probe.entrance("Reduce Motion, open the clock's card", 100, () => {
+            probe.entrance("Reduce Motion, open the updates card", 100, () => {
                 Config.options.appearance.reduceMotion = false;
                 probe.lightCases();
             })));
@@ -536,5 +533,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|is not
     echo "$errors" >&2
     fail "the bar or a popup logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   runtime: the clock and updates cards are the bar's fill in its colours, 4.5:1, in dark and light over own glass, flipped glass and solid; they switch with the bar on one progress inside 200 ms (100 with Reduce Motion) above 0.2 alpha, and open glass-first"
+(( failed )) || echo "ok   runtime: the updates card is the bar's fill in its colours, 4.5:1, in dark and light over own glass, flipped glass and solid; it switches with the bar on one progress inside 200 ms (100 with Reduce Motion) above 0.2 alpha, and opens glass-first"
 exit $failed

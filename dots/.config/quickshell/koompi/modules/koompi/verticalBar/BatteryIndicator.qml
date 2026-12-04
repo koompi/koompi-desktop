@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
@@ -21,7 +22,8 @@ MouseArea {
     property color color: root.barScheme.fg
 
     implicitHeight: column.implicitHeight
-    hoverEnabled: !Config.options.bar.tooltips.clickToShow
+    cursorShape: Qt.PointingHandCursor
+    onClicked: GlobalStates.toggleSidebarRightOn("battery")
 
     ColumnLayout {
         id: column
@@ -43,10 +45,5 @@ MouseArea {
             color: root.color
             text: Math.round(root.percentage * 100)
         }
-    }
-
-    Bar.BatteryPopup {
-        id: batteryPopup
-        hoverTarget: root
     }
 }

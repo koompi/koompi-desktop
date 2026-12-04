@@ -18,13 +18,7 @@ LazyLoader {
     property bool clickToShow: Config.options.bar.tooltips.clickToShow
     property bool pinned: false
 
-    // Keyboard: `qs ipc call bar popup N` (Bar.qml) sets keyboardPopup on the
-    // bar window of the focused monitor; the popup whose keyIndex matches opens.
-    // A widget that is not on the bar right now has no place to hang from.
-    property int keyIndex: 0
     readonly property var barWindow: root.QsWindow?.window ?? null
-    readonly property bool keyboardOpen: root.keyIndex > 0 && (root.barWindow?.keyboardPopup ?? 0) === root.keyIndex
-        && (root.hoverTarget?.visible ?? false)
 
     // the bar's on this screen, or the theme's under the same names where the screen has none (a vertical bar)
     readonly property BarScheme scheme: BarSurface.bars[root.barWindow?.screen?.name ?? ""]?.barScheme ?? ownScheme
@@ -34,13 +28,10 @@ LazyLoader {
     // a card's action is an elementActive plate; under the pointer one step denser, as elementActive is past element
     readonly property color actionHover: ColorUtils.transparentize(root.scheme.target.fg, 0.76)
 
-    active: keyboardOpen || (clickToShow ? pinned : (hoverTarget && hoverTarget.containsMouse))
+    active: clickToShow ? pinned : (hoverTarget && hoverTarget.containsMouse)
 
     function toggle() { root.pinned = !root.pinned; }
-    function close() {
-        root.pinned = false;
-        if (root.keyboardOpen) root.barWindow.keyboardPopup = 0;
-    }
+    function close() { root.pinned = false; }
 
     // Named property so it isn't captured by the `contentItem` default property.
     property Connections clickWatcher: Connections {
@@ -110,14 +101,11 @@ LazyLoader {
         // the bar's menus' layer: blurred from the wallpaper from 0.2 alpha, as the bar is, and no layer animation
         WlrLayershell.namespace: "quickshell:barMenu"
         WlrLayershell.layer: WlrLayer.Overlay
-        // Only a keyboard-opened popup takes the keyboard, and only OnDemand:
-        // Exclusive breaks click-outside-to-close (docs/navigation.md).
-        WlrLayershell.keyboardFocus: root.keyboardOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        // Click and keyboard modes: register with the shared focus grab so a
-        // click anywhere outside the popup dismisses it. A hover popup that is
-        // then keyboard-opened joins the grab late, through the Connections.
-        readonly property bool dismissable: root.clickToShow || root.keyboardOpen
+        // Click mode: register with the shared focus grab so a click anywhere
+        // outside the popup dismisses it.
+        readonly property bool dismissable: root.clickToShow
         Component.onCompleted: {
             if (popupWindow.dismissable) GlobalFocusGrab.addDismissable(popupWindow);
         }
@@ -171,9 +159,6 @@ LazyLoader {
             scale: Appearance.reduceMotion ? 1 : 0.975 + 0.025 * popupWindow.shown
             transformOrigin: Config.options.bar.vertical ? (Config.options.bar.bottom ? Item.Right : Item.Left)
                 : (Config.options.bar.bottom ? Item.Bottom : Item.Top)
-
-            focus: root.keyboardOpen
-            Keys.onEscapePressed: root.close()
 
             Item {
                 id: rows

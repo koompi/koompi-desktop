@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # energy_full is the embedded controller's learned guess, not a measurement, and it
 # wanders - so a decimal place reads as a healthy cell losing capacity every day.
-# Whole percent only, with the cycle count beside it.
+# Whole percent only, with the cycle count beside it. They are in Settings, Power;
+# the bar's battery hover popup that also showed them is gone.
 #
 # The readings come off koompi-power through koompi-shelld now. Health and cycles are
 # per-pack, so they have to be read from `primary` and not from the aggregate
@@ -10,17 +11,17 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE="$ROOT/dots/.config/quickshell/koompi/services/Battery.qml"
-POPUP="$ROOT/dots/.config/quickshell/koompi/modules/koompi/bar/BatteryPopup.qml"
+POWER="$ROOT/dots/.config/quickshell/koompi/modules/settings/PowerConfig.qml"
 CRATE="$ROOT/shell-services/power/src/battery.rs"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-grep -q 'Math.round(Battery.health)' "$POPUP" \
+grep -qE 'Math\.round\(Battery\.health( \?\? 0)?\)' "$POWER" \
     || fail "battery health is no longer rendered as a whole percent"
-grep -q 'Battery.health).toFixed' "$POPUP" \
+grep -qE 'Battery\.health( \?\? 0)?\)?\.toFixed' "$POWER" \
     && fail "battery health is showing decimals again"
 
-grep -q 'visible: Battery.cycleCount > 0' "$POPUP" \
+grep -q 'visible: Battery.available && Battery.cycleCount > 0' "$POWER" \
     || fail "cycle count row is not gated on having a cycle count"
 
 # The aggregate device has no Capacity and no cycle count, so reading either off

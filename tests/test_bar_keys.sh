@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# J34: the update badge on the KOOMPI bar (O09) and bar popups by keyboard (O34).
-# J01: the badge is its own item beside the status cluster and opens an updates
-# popup; the clock popup stays on a narrow screen. Headless: KWin's virtual
-# backend hosts a nested shell with KOOMPI_UPDATES_FORCE=12 and the probe
+# J34: the update badge on the KOOMPI bar (O09). J01: the badge is its own item
+# beside the status cluster and opens an updates popup that stays on a narrow
+# screen. The bar's keyboard popups (O34) went with the popups they opened: the
+# clock and the battery open the right panel, which has Super+N. Headless: KWin's
+# virtual backend hosts a nested shell with KOOMPI_UPDATES_FORCE=12 and the probe
 # measures real geometry. BAR_SHOT=<path> keeps the bar image, with
-# BAR_SHOT-popup.png (clock) and BAR_SHOT-updates.png beside it.
+# BAR_SHOT-updates.png beside it.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,42 +30,11 @@ grep -A2 'require("hyprland.keybinds")' "$HYPR/hyprland.lua" | grep -q 'require(
     || fail "hyprland.lua does not require hyprland.keybinds_shell_extra right after hyprland.keybinds"
 [[ -e "$HYPR/hyprland/keybinds_notifications.lua" ]] && fail "keybinds_notifications.lua still exists beside its rename"
 
-# Nine described chords, Super+Ctrl+1..9, each calling `bar popup N`; the
-# keycode twins are hidden. The loop is what makes them nine, so run it.
-described="$(lua - "$BINDS" <<'LUA' 2>&1
-local binds = {}
-hl = { bind = function(keys, _, opts) binds[#binds + 1] = { keys = keys, desc = opts and opts.description } end,
-       dsp = { exec_cmd = function(cmd) return cmd end, global = function(name) return name end } }
-dofile(arg[1])
-local n = 0
-for _, b in ipairs(binds) do
-    if b.desc and b.desc:find("Bar popup", 1, true) then
-        n = n + 1
-        assert(b.keys == "SUPER + CTRL + " .. n, "chord " .. n .. " is " .. b.keys)
-    end
-end
-print(n)
-LUA
-)" || fail "keybinds_shell_extra.lua did not run under a stub hl: $described"
-[[ "$described" == "9" ]] || fail "expected 9 described 'Bar popup' chords, got: $described"
-for fn in 'popup(n: int): void' 'popupClose(): void'; do
-    grep -qF "function $fn" "$BAR/Bar.qml" || fail "Bar.qml IpcHandler bar has no $fn"
-done
-grep -q '^        function popup(n: int)' "$BAR/Bar.qml" && grep -q 'target: "bar"' "$BAR/Bar.qml" \
-    || fail "popup() is not inside the IpcHandler for target bar"
-echo "ok   chords: 9 described Super+Ctrl+N binds, Bar.qml implements popup(n) and popupClose()"
-
-# The popup order is one list in three places: Bar.qml's comment, the popups'
-# keyIndex, and the lua descriptions. The pomodoro's popup went to the island's Timer page.
-indices="$(grep -ho '^    keyIndex: [0-9]*' "$BAR"/*Popup.qml | awk '{print $2}' | sort -n | tr '\n' ' ')"
-[[ "$indices" == "1 2 3 " ]] || fail "popup keyIndex values are not exactly 1..3: $indices"
-for pair in "1:AgentUsagePopup" "2:BatteryPopup" "3:ClockWidgetPopup"; do
-    grep -q "keyIndex: ${pair%%:*}\b" "$BAR/${pair#*:}.qml" || fail "${pair#*:} is not popup ${pair%%:*}"
-done
-grep -q '//   1 agent usage   2 battery   3 clock$' "$BAR/Bar.qml" || fail "Bar.qml's popup comment is not 1 agent usage, 2 battery, 3 clock"
-grep -qF 'local popups = { "agent usage", "battery", "clock" }' "$BINDS" || fail "keybinds_shell_extra.lua's popup list is not agent usage, battery, clock"
-grep -q 'Keys.onEscapePressed: root.close()' "$BAR/StyledPopup.qml" || fail "StyledPopup does not close on Escape"
-echo "ok   popups: keyIndex 1 agent usage, 2 battery, 3 clock, the same in Bar.qml and the lua; Escape closes"
+# no bar popup chords and no IPC for them: the popups they opened are gone
+grep -q 'Bar popup' "$BINDS" && fail "keybinds_shell_extra.lua still binds bar popup chords"
+grep -qE 'function popup\(|function popupClose\(' "$BAR/Bar.qml" && fail "Bar.qml still has popup(n) or popupClose() with nothing to open"
+grep -q 'keyIndex' "$BAR"/*.qml && fail "a bar popup still has a keyIndex"
+echo "ok   chords: no Super+Ctrl+N bar popups, no popup IPC"
 
 # --- bar files ---------------------------------------------------------------
 lines="$(wc -l < "$BAR/BarContent.qml")"
@@ -80,7 +50,7 @@ QMLLINT=/usr/lib/qt6/bin/qmllint
 if [[ -x "$QMLLINT" ]]; then
     LINT="$(mktemp -d)"
     ln -s "$SHELL_ROOT" "$LINT/qs"
-    for f in "$BAR"/{Bar,BarContent,UpdateBadge,UpdatesPopup,StyledPopup,AgentUsagePopup,BatteryPopup,Pomodoro,ClockWidgetPopup}.qml "$SHELL_ROOT/services/Updates.qml"; do
+    for f in "$BAR"/{Bar,BarContent,UpdateBadge,UpdatesPopup,StyledPopup,Pomodoro,ClockWidget,NotificationUnreadCount,BatteryIndicator}.qml "$SHELL_ROOT/services/Updates.qml"; do
         out="$("$QMLLINT" -I "$LINT" -I /usr/lib/qt6/qml "$f" 2>&1)" \
             || { echo "$out" | head -20 >&2; fail "qmllint rejects ${f#"$SHELL_ROOT"/}"; }
         grep -qE '^Error' <<< "$out" && { echo "$out" | grep -A3 '^Error' >&2; fail "qmllint error in ${f#"$SHELL_ROOT"/}"; }
@@ -89,17 +59,6 @@ if [[ -x "$QMLLINT" ]]; then
     echo "ok   qmllint: 10 bar files parse without errors"
 else
     echo "skip: no Qt 6 qmllint at $QMLLINT"
-fi
-
-# --- binds in the repo's own config, nested -------------------------------
-live="$("$REPO_ROOT/tests/with-nested-hyprland.sh" bash -c "hyprctl binds | grep -ci 'description: Shell: bar popup'")"
-status=$?
-if [[ $status == 77 ]]; then
-    echo "skip: no Hyprland or kwin_wayland, hyprctl binds not checked"
-elif [[ $status == 0 && $live == 9 ]]; then
-    echo "ok   hyprctl binds: the repo's own config, nested, describes 9 bar popup chords"
-else
-    fail "the repo's config nested lists '$live' bar popup chords in hyprctl binds (status $status), expected 9"
 fi
 
 # --- headless bar with a forced update count --------------------------------
@@ -130,18 +89,6 @@ ShellRoot {
     property int mark: -1
 
     Bar { id: bar }
-
-    // The StyledPopup for keyIndex n is a LazyLoader somewhere under the bar
-    // window; its item is the popup PanelWindow while open, null otherwise.
-    function findPopup(obj, index) {
-        if (obj.keyIndex !== undefined && obj.keyIndex === index) return obj;
-        const list = obj.data;
-        for (let i = 0; list && i < list.length; i++) {
-            const found = probe.findPopup(list[i], index);
-            if (found) return found;
-        }
-        return null;
-    }
 
     function findNamed(obj, name) {
         if (obj.objectName === name) return obj;
@@ -186,20 +133,22 @@ ShellRoot {
 
     function checkBadge(win) {
         const badge = probe.findNamed(win.contentItem, "updateBadge");
-        const panel = probe.findNamed(win.contentItem, "controlCenterButton");
-        if (!badge || !panel) {
-            probe.verdict(false, "badge and Control Center glyph found: badge=" + !!badge + " glyph=" + !!panel);
+        const net = probe.findNamed(win.contentItem, "networkIndicator");
+        const clock = probe.findNamed(win.contentItem, "clockButton");
+        if (!badge || !net || !clock) {
+            probe.verdict(false, "badge, Wi-Fi glyph and clock found: badge=" + !!badge + " wifi=" + !!net + " clock=" + !!clock);
             return;
         }
         const b = badge.mapToItem(null, 0, 0);
-        const p = panel.mapToItem(null, 0, 0);
-        const gap = p.x - (b.x + badge.width);
+        const n = net.mapToItem(null, 0, 0);
+        const c = clock.mapToItem(null, 0, 0);
+        const gap = n.x - (b.x + badge.width);
         probe.verdict(badge.visible && badge.width >= 24 && badge.height >= 24, "badge lit with a hit area of " + badge.width + "x" + badge.height);
-        probe.verdict(gap >= 0 && gap <= 160, "badge sits left of the status cluster and the Control Center glyph, outside both: gap " + gap + "px (badge x " + b.x + ".." + (b.x + badge.width) + ", glyph x " + p.x + ".." + (p.x + panel.width) + ")");
+        probe.verdict(gap >= 0 && gap <= 160 && c.x >= n.x + net.width, "badge sits left of the status cluster and the clock, outside both: gap " + gap + "px (badge x " + b.x + ".." + (b.x + badge.width) + ", Wi-Fi x " + n.x + ", clock x " + c.x + ")");
         probe.verdict(typeof badge.middleClickAction === "function", "middle-click on the badge still checks again");
     }
 
-    // state-driven: inner.sh sends `bar popup 3` twice, the probe clicks the badge twice
+    // state-driven: the probe clicks the badge twice
     Timer {
         interval: 500; running: true; repeat: true
         onTriggered: {
@@ -211,35 +160,23 @@ ShellRoot {
             }
             const win = bar.focusedBarWindow();
             if (!win) return;
-            const clock = probe.findPopup(win.contentItem, 3);
             const updates = probe.findNamed(win.contentItem, "updatesPopup");
             const badge = probe.findNamed(win.contentItem, "updateBadge");
 
             if (probe.stage === 0) {
-                if (clock?.keyboardOpen && clock.item) {
-                    probe.verdict(true, "popup 3 keyboardOpen after ipc, window mapped");
-                    probe.stage = 1;
-                    probe.mark = probe.ticks;
-                }
+                if (!badge?.visible) return;
+                probe.stage = 1;
+                probe.mark = probe.ticks;
             } else if (probe.stage === 1) {
                 if (probe.ticks - probe.mark < 2) return;
                 probe.stage = 99;
                 probe.checkBadge(win);
-                probe.checkInside("clock popup", clock.item, win.screen.width);
-                probe.grab(clock.item, "popup.png", true, () => probe.grab(win, "bar.png", false, () => { probe.stage = 2; }));
-            } else if (probe.stage === 2) {
-                if (!clock.keyboardOpen && !clock.item) {
-                    probe.verdict(true, "popup 3 closed by the second call");
-                    if (!badge) {
-                        probe.verdict(false, "no badge to click");
-                        Qt.quit();
-                        return;
-                    }
+                probe.grab(win, "bar.png", false, () => {
                     badge.click();
-                    probe.stage = 3;
+                    probe.stage = 2;
                     probe.mark = -1;
-                }
-            } else if (probe.stage === 3) {
+                });
+            } else if (probe.stage === 2) {
                 if (updates?.item && probe.mark < 0) probe.mark = probe.ticks;
                 if (probe.mark < 0 || probe.ticks - probe.mark < 2) return;
                 probe.stage = 99;
@@ -247,9 +184,9 @@ ShellRoot {
                 probe.checkInside("updates popup", updates.item, win.screen.width);
                 probe.grab(updates.item, "updates.png", true, () => {
                     badge.click();
-                    probe.stage = 4;
+                    probe.stage = 3;
                 });
-            } else if (probe.stage === 4) {
+            } else if (probe.stage === 3) {
                 if (!updates.active && !updates.item) {
                     probe.verdict(true, "second badge click closed the updates popup");
                     console.log("PROBE DONE");
@@ -265,14 +202,7 @@ cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash
 cd "$WORK/shell"
 unset HYPRLAND_INSTANCE_SIGNATURE
-probe="$WORK/shell/bar_probe.qml"
-qs -p "\$probe" > "$WORK/qs.log" 2>&1 &
-for _ in \$(seq 1 60); do qs -p "\$probe" ipc show > /dev/null 2>&1 && break; sleep 0.5; done
-sleep 3
-qs -p "\$probe" ipc call bar popup 3 > "$WORK/ipc.log" 2>&1
-sleep 8
-qs -p "\$probe" ipc call bar popup 3 >> "$WORK/ipc.log" 2>&1
-wait
+qs -p "$WORK/shell/bar_probe.qml" > "$WORK/qs.log" 2>&1
 SH
 chmod +x "$WORK/inner.sh"
 
@@ -289,7 +219,6 @@ grep -E '^ DEBUG qml: (PASS|FAIL|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
 if ! grep -q "PROBE DONE" <<< "$out" || grep -q '^ DEBUG qml: FAIL' <<< "$out"; then
     echo "--- probe output ---" >&2
     grep -vE "qmlscanner|GlobalShortcut|global_shortcuts|MESA|^\s*$" <<< "$out" | tail -40 >&2
-    cat "$WORK/ipc.log" >&2
     fail "headless bar probe did not pass"
 fi
 if loops="$(grep -E 'Binding loop' <<< "$out")"; then
@@ -297,13 +226,11 @@ if loops="$(grep -E 'Binding loop' <<< "$out")"; then
     fail "the bar has a QML binding loop"
 fi
 [[ -s "$WORK/out/bar.png" ]] || fail "no bar.png from the headless bar"
-[[ -s "$WORK/out/popup.png" ]] || fail "no popup.png from the keyboard-opened clock popup"
 [[ -s "$WORK/out/updates.png" ]] || fail "no updates.png from the badge-opened updates popup"
 if [[ -n "${BAR_SHOT:-}" ]]; then
     cp "$WORK/out/bar.png" "$BAR_SHOT"
-    cp "$WORK/out/popup.png" "${BAR_SHOT%.png}-popup.png"
     cp "$WORK/out/updates.png" "${BAR_SHOT%.png}-updates.png"
-    echo "     bar image at $BAR_SHOT, popups at ${BAR_SHOT%.png}-popup.png and ${BAR_SHOT%.png}-updates.png"
+    echo "     bar image at $BAR_SHOT, the updates popup at ${BAR_SHOT%.png}-updates.png"
 fi
-(( failed )) || echo "ok   headless: 12 forced updates, badge beside the status cluster, popups inside the screen, clock popup over IPC, updates popup over clicks"
+(( failed )) || echo "ok   headless: 12 forced updates, badge beside the status cluster, the updates popup inside the screen, opened and closed by clicks"
 exit $failed

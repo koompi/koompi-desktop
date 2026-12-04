@@ -10,6 +10,13 @@ ColumnLayout {
     readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     spacing: Appearance.spacing.small
 
+    // the island's battery tile says it in the same words
+    function duration(seconds: real): string {
+        const minutes = Math.round(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        return hours > 0 ? Translation.tr("%1 h %2 min").arg(hours).arg(minutes % 60) : Translation.tr("%1 min").arg(minutes);
+    }
+
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: charge.implicitHeight + Appearance.spacing.large * 2
@@ -30,8 +37,15 @@ ColumnLayout {
                 text: `${Math.round(Battery.percentage * 100)}%`
             }
             StyledText {
+                objectName: "cc-batteryState"
                 color: root.scheme.subtext
-                text: Battery.isCharging ? Translation.tr("Charging") : Battery.isPluggedIn ? Translation.tr("Plugged in") : Translation.tr("On battery")
+                text: {
+                    if (Battery.isCharging)
+                        return Battery.timeToFull > 0 ? Translation.tr("Charging, full in %1").arg(root.duration(Battery.timeToFull)) : Translation.tr("Charging");
+                    if (Battery.isPluggedIn)
+                        return Translation.tr("Plugged in");
+                    return Battery.timeToEmpty > 0 ? Translation.tr("%1 left").arg(root.duration(Battery.timeToEmpty)) : Translation.tr("On battery");
+                }
             }
             StyledProgressBar {
                 Layout.fillWidth: true

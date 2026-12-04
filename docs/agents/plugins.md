@@ -29,9 +29,8 @@ next update (see `docs/agents/SKILL.md`'s ownership table).
 `cli/src/main.zig:28`) manages the plugins directory:
 
 - `list` — one line per plugin: id, `enabled`/`disabled`, manifest `name`.
-- `clone <builtin-id>` — only `koompi.clock` (`koompi-plugin:88-98`). Copies
-  `ClockWidget.qml` to `Widget.qml` and `ClockWidgetPopup.qml` under its own name (QML
-  resolves the popup by same-directory type name, so the filename must not change),
+- `clone <builtin-id>` — only `koompi.clock` (`koompi-plugin:88-97`). Copies
+  `ClockWidget.qml` (the date, the time and the unread dot) to `Widget.qml`,
   from `~/.config/quickshell/koompi` or, failing that, `/etc/xdg/quickshell/koompi`,
   then writes `manifest.json`. Refuses if the id already exists enabled or disabled.
 - `enable <id>` / `disable <id>` — rename `<id>` ⇄ `<id>.disabled`.
@@ -47,7 +46,6 @@ Layout after `koompi plugin clone koompi.clock`:
     manifest.json               {"schemaVersion":1,"id":"koompi.clock","name":"Clock",
                                  "kinds":["bar-widget"],"entryPoints":{"bar-widget":"Widget.qml"}}
     Widget.qml                  your copy of ClockWidget.qml — edit this
-    ClockWidgetPopup.qml        unchanged copy, referenced by Widget.qml
 ```
 
 `KOOMPI_PLUGINS_DIR` and `KOOMPI_SHELL_DIR` override the two directories for tests.

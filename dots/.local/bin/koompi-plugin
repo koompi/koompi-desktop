@@ -84,12 +84,11 @@ cmd_clone() {
     local builtin_id="${1:-}"
     [[ -n "$builtin_id" ]] || die "clone requires a <builtin-id> argument"
 
-    local src_dir widget_src popup_src display_name
+    local src_dir widget_src display_name
     case "$builtin_id" in
         koompi.clock)
             src_dir="$SHELL_DIR/modules/koompi/bar"
             widget_src="$src_dir/ClockWidget.qml"
-            popup_src="$src_dir/ClockWidgetPopup.qml"
             display_name="Clock"
             ;;
         *)
@@ -108,11 +107,6 @@ cmd_clone() {
 
     mkdir -p "$target"
     cp -- "$widget_src" "$target/Widget.qml"
-    if [[ -f "$popup_src" ]]; then
-        # Widget.qml refers to the popup by bare type name, resolved by QML's
-        # same-directory implicit import - the filename must match the type.
-        cp -- "$popup_src" "$target/$(basename "$popup_src")"
-    fi
 
     local manifest="$target/manifest.json"
     if command -v jq >/dev/null 2>&1; then

@@ -116,7 +116,7 @@ for (const category of categories) {
     }
 }
 check("Workspace: Focus left keeps the arrow beside page and scroll keys", chordsOf("Workspace", "Focus left").includes("Super + Ctrl + ←") && chordsOf("Workspace", "Focus left").includes("Super + PgUp"));
-check("Shell: the nine bar popups are one row", same(chordsOf("Shell", "Bar popup 1–9 (1 agent usage, 2 battery, 3 clock)"), ["Super + Ctrl + 1–9"]));
+check("Shell: no bar popup chords; the bar keeps no popups to open", rowsOf("Shell").every(r => !/bar popup/i.test(r.text)), rowsOf("Shell").map(r => r.text).join("; "));
 check("Shell: Toggle search is Super alone", same(chordsOf("Shell", "Toggle search"), ["Super"]));
 check("Kiri: the AI key alone", same(chordsOf("Kiri", "Voice transcription"), ["AI"]), JSON.stringify(chordsOf("Kiri", "Voice transcription")));
 check("Kiri: the two Khmer dictation binds are one row, the AI key with Alt first", same(chordsOf("Kiri", "Khmer dictation"), ["Alt + AI", "Super + Shift + K"]), JSON.stringify(chordsOf("Kiri", "Khmer dictation")));

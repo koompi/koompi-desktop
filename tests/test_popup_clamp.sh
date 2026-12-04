@@ -5,7 +5,7 @@
 # popup's x is measured on a horizontal bar, its y on a vertical one). On each the
 # card clears the bar by what a tiled window does, Hyprland's gaps_out and its 1px
 # border: the left vertical bar's card once sat 4 px further out than the rest.
-# The clock popup on the real bar is measured in test_bar_keys.sh; no widget on a
+# The updates popup on the real bar is measured in test_bar_keys.sh; no widget on a
 # headless seat opens a vertical popup.
 set -uo pipefail
 

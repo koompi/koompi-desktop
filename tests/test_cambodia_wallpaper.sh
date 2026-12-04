@@ -183,11 +183,12 @@ echo "ok   pixabay: wide art saved and credited, key off argv, searches cached, 
 # random_wall.sh only offers sources named random_<name>_wall.sh beside it.
 [[ "$(basename "$SCRIPT")" == random_cambodia_wall.sh ]] || fail "renamed out of random_wall.sh's source pattern"
 
-# The keybinds call shortcuts the shell actually declares.
-KEYBINDS="$REPO_ROOT/dots/.config/hypr/hyprland/keybinds_shell_extra.lua"
+# The keybinds call shortcuts the shell actually declares. A re-roll from any source is
+# Ctrl+Super+Alt+T in keybinds.lua; the Cambodia one is in keybinds_shell_extra.lua.
+KEYBINDS=("$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds_shell_extra.lua")
 SELECTOR="$SHELL_ROOT/modules/koompi/wallpaperSelector/WallpaperSelector.qml"
 for name in wallpaperSelectorRandom wallpaperRandomCambodia; do
-    grep -q "quickshell:$name\"" "$KEYBINDS" || fail "no keybind for quickshell:$name"
+    grep -q "quickshell:$name\"" "${KEYBINDS[@]}" || fail "no keybind for quickshell:$name"
     grep -q "name: \"$name\"" "$SELECTOR" || fail "keybinds.lua calls $name but the shell does not declare it"
 done
 awk '/name: "wallpaperRandomCambodia"/,/^    }/' "$SELECTOR" | grep -q 'random_cambodia_wall.sh' ||

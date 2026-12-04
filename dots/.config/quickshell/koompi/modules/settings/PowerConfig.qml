@@ -55,6 +55,16 @@ ContentPage {
             text: Translation.tr("Health: %1%").arg(Math.round(Battery.health ?? 0))
             color: Appearance.colors.colSubtext
         }
+        StyledText {
+            visible: Battery.available && Battery.cycleCount > 0
+            text: `${Translation.tr("Charge cycles:")} ${Battery.cycleCount}`
+            color: Appearance.colors.colSubtext
+        }
+        StyledText {
+            visible: Battery.available && Battery.chargeState !== "fully-charged" && Battery.energyRate > 0.01
+            text: `${Battery.isCharging ? Translation.tr("Charging:") : Translation.tr("Discharging:")} ${Battery.energyRate.toFixed(2)}W`
+            color: Appearance.colors.colSubtext
+        }
     }
 
     ContentSection {
