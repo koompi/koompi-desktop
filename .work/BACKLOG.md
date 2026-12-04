@@ -116,3 +116,10 @@ When the campaign ends: write this campaign's paragraphs into `docs/navigation.m
 - H's "Security Test Removal" flag (2026-12-04 18:37) checked: it was H making its own scratch `run-no-e2e.sh` a no-op after the lead dropped its full-suite step. No repo test is deleted; `test_control_center.sh`'s assertions are rewritten for More, not removed. One check narrowed (the words line no longer reads Night Light and Dark mode), and H was asked to read them again once More is open. H's two strings ("%1 more", "No output"; "No output device" orphaned) are keyed in `$S/h-translations.json`.
 
 _The rest to be written._
+
+## Results, 2026-12-05 (landed on dev at 42a9d1053, deployed live 00:12)
+
+- H, K, L, M, N, J landed with the lead's keycap edit and the translations. Suite on land (`land-all-suite.log`): 252 passed, 2 skipped, 3 failed: the audiod pair (baseline) and `test_overview_tiling.sh`, which passed alone.
+- Crash on `focusedmon` to a monitor with a fullscreen window: quickshell 0.3.2 `completeWindow()` dereferences a window our QML hid mid-build. Not the Qt upgrade. Fixed in `IslandWindow.qml` (visibility reads `island.screen`); nested proof: dev crashed twice, the fix survived 75 focus pairs. No test in the suite yet; worker P's report is at `/home/userx/.tmp/P-handoff/P-report.md`.
+- Live carries the founder's desk-walk WIP (it matched the main checkout before this deploy), so the deploy ran from the main checkout as is.
+- Open: O not dispatched; `docs/navigation.md` paragraphs wait on the founder's WIP; dev not pushed.
