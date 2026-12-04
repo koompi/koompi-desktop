@@ -83,7 +83,7 @@ LazyLoader {
                         root.hoverTarget.width / 2 - Appearance.sizes.elevationMargin - popupBackground.implicitWidth / 2, 0
                     ).x,
                     popupWindow.implicitWidth, root.barWindow?.screen?.width);
-                return Appearance.sizes.verticalBarWidth
+                return popupWindow.barEdgeOffset(Appearance.sizes.verticalBarWidth);
             }
             top: {
                 if (!Config.options.bar.vertical) return popupWindow.barEdgeOffset(Appearance.sizes.barHeight);
