@@ -10,17 +10,19 @@ import QtQuick.Controls
  */
 TextField {
     id: root
+    // a BarScheme to paint with (the right panel); null keeps the theme's colours
+    property var scheme: null
     Material.theme: Material.System
-    Material.accent: Appearance.m3colors.m3primary
-    Material.primary: Appearance.m3colors.m3primary
+    Material.accent: root.scheme ? root.scheme.accent : Appearance.m3colors.m3primary
+    Material.primary: root.scheme ? root.scheme.accent : Appearance.m3colors.m3primary
     Material.background: Appearance.m3colors.m3surface
-    Material.foreground: Appearance.m3colors.m3onSurface
+    Material.foreground: root.scheme ? root.scheme.fg : Appearance.m3colors.m3onSurface
     Material.containerStyle: Material.Outlined
     renderType: Text.QtRendering
 
-    selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
-    selectionColor: Appearance.colors.colSecondaryContainer
-    placeholderTextColor: Appearance.m3colors.m3outline
+    selectedTextColor: root.scheme ? root.scheme.onAccent : Appearance.m3colors.m3onSecondaryContainer
+    selectionColor: root.scheme ? root.scheme.accent : Appearance.colors.colSecondaryContainer
+    placeholderTextColor: root.scheme ? root.scheme.subtext : Appearance.m3colors.m3outline
     clip: true
 
     font {

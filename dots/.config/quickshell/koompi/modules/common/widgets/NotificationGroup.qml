@@ -20,6 +20,8 @@ MouseArea { // Notification group area
     property bool popup: false
     // the Notification Center turns this on: a clear button on the title row, and the keys
     property bool clearable: false
+    // a BarScheme to paint with (the right panel); null keeps the theme's colours, as the popups do
+    property var scheme: null
     property real padding: 10
     implicitHeight: background.implicitHeight
 
@@ -150,7 +152,7 @@ MouseArea { // Notification group area
         id: background
         anchors.left: parent.left
         width: parent.width
-        color: popup ? Appearance.colors.colBackgroundSurfaceContainer : Appearance.colors.colLayer2
+        color: popup ? Appearance.colors.colBackgroundSurfaceContainer : root.scheme ? root.scheme.element : Appearance.colors.colLayer2
         radius: Appearance.rounding.normal
         anchors.leftMargin: root.xOffset
 
@@ -164,8 +166,8 @@ MouseArea { // Notification group area
         }
         
         clip: true
-        border.width: root.clearable && root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
+        border.width: root.clearable && root.activeFocus && (!root.scheme || root.Window.active) ? 2 : 0
+        border.color: root.scheme ? root.scheme.fg : Appearance.colors.colPrimary
         implicitHeight: root.expanded ? 
             row.implicitHeight + padding * 2 :
             Math.min(80, row.implicitHeight + padding * 2)
@@ -188,6 +190,7 @@ MouseArea { // Notification group area
                 Layout.fillWidth: false
                 image: root?.multipleNotifications ? "" : notificationGroup?.notifications[0]?.image ?? ""
                 appIcon: root.notificationGroup?.appIcon
+                scheme: root.scheme
                 summary: root.notificationGroup?.notifications[root.notificationCount - 1]?.summary
                 urgency: root.notifications.some(n => n.urgency === NotificationUrgency.Critical.toString()) ? 
                     NotificationUrgency.Critical : NotificationUrgency.Normal
@@ -227,9 +230,8 @@ MouseArea { // Notification group area
                             font.pixelSize: topRow.showAppName ?
                                 topRow.fontSize :
                                 Appearance.font.pixelSize.small
-                            color: topRow.showAppName ?
-                                Appearance.colors.colSubtext :
-                                Appearance.colors.colOnLayer2
+                            color: root.scheme ? (topRow.showAppName ? root.scheme.subtext : root.scheme.fg)
+                                : topRow.showAppName ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer2
                         }
                         StyledText {
                             id: timeText
@@ -238,7 +240,7 @@ MouseArea { // Notification group area
                             horizontalAlignment: Text.AlignLeft
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
                             font.pixelSize: topRow.fontSize
-                            color: Appearance.colors.colSubtext
+                            color: root.scheme ? root.scheme.subtext : Appearance.colors.colSubtext
                         }
                     }
                     RippleButton {
@@ -256,8 +258,16 @@ MouseArea { // Notification group area
                         contentItem: MaterialSymbol {
                             horizontalAlignment: Text.AlignHCenter
                             iconSize: Appearance.font.pixelSize.normal
-                            color: Appearance.colors.colOnLayer2
+                            color: root.scheme ? root.scheme.fg : Appearance.colors.colOnLayer2
                             text: "close"
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: !!root.scheme && clearButton.activeFocus && clearButton.Window.active
+                            radius: height / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: root.scheme?.fg ?? "transparent"
                         }
                         StyledToolTip {
                             text: Translation.tr("Clear these")
@@ -271,6 +281,7 @@ MouseArea { // Notification group area
                         count: root.notificationCount
                         expanded: root.expanded
                         fontSize: topRow.fontSize
+                        scheme: root.scheme
                         onClicked: { root.toggleExpanded() }
                         altAction: () => { root.toggleExpanded() }
 
@@ -298,6 +309,7 @@ MouseArea { // Notification group area
                         required property int index
                         required property var modelData
                         notificationObject: modelData
+                        scheme: root.scheme
                         expanded: root.expanded
                         onlyNotification: (root.notificationCount === 1)
                         opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1

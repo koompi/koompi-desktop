@@ -14,6 +14,8 @@ Item { // Notification item area
     property var notificationObject
     property bool expanded: false
     property bool onlyNotification: false
+    // a BarScheme to paint with (the right panel); null keeps the theme's colours, as the popups do
+    property var scheme: null
     property real fontSize: Appearance.font.pixelSize.small
     property real padding: onlyNotification ? 0 : 8
     property real summaryElideRatio: 0.85
@@ -118,6 +120,7 @@ Item { // Notification item area
         }
 
         image: notificationObject.image
+        scheme: root.scheme
         anchors.right: background.left
         anchors.top: background.top
         anchors.rightMargin: 10
@@ -139,7 +142,9 @@ Item { // Notification item area
             }
         }
 
-        color: (expanded && !onlyNotification) ? 
+        color: root.scheme ? ((expanded && !onlyNotification) ? (notificationObject.urgency == NotificationUrgency.Critical
+                ? root.scheme.elementActive : root.scheme.element) : "transparent")
+            : (expanded && !onlyNotification) ? 
             (notificationObject.urgency == NotificationUrgency.Critical) ? 
                 ColorUtils.mix(Appearance.colors.colSecondaryContainer, Appearance.colors.colLayer2, 0.35) :
                 (Appearance.colors.colLayer3) :
@@ -170,7 +175,7 @@ Item { // Notification item area
                     Layout.fillWidth: summaryTextMetrics.width >= root.width * root.summaryElideRatio
                     visible: !root.onlyNotification
                     font.pixelSize: root.fontSize
-                    color: Appearance.colors.colOnLayer3
+                    color: root.scheme ? root.scheme.fg : Appearance.colors.colOnLayer3
                     elide: Text.ElideRight
                     text: root.notificationObject.summary || ""
                 }
@@ -182,7 +187,8 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     font.pixelSize: root.fontSize
-                    color: Appearance.colors.colSubtext
+                    color: root.scheme ? root.scheme.subtext : Appearance.colors.colSubtext
+                    linkColor: root.scheme ? root.scheme.fg : Appearance.m3colors.m3primary
                     elide: Text.ElideRight
                     wrapMode: Text.Wrap // Needed for proper eliding????
                     maximumLineCount: 1
@@ -206,7 +212,8 @@ Item { // Notification item area
                     }
                     Layout.fillWidth: true
                     font.pixelSize: root.fontSize
-                    color: Appearance.colors.colSubtext
+                    color: root.scheme ? root.scheme.subtext : Appearance.colors.colSubtext
+                    linkColor: root.scheme ? root.scheme.fg : Appearance.m3colors.m3primary
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
                     textFormat: Text.RichText
@@ -266,6 +273,7 @@ Item { // Notification item area
                                 Layout.fillWidth: true
                                 buttonText: Translation.tr("Close")
                                 urgency: notificationObject.urgency
+                                scheme: root.scheme
                                 implicitWidth: (notificationObject.actions.length == 0 && root.filePath === "") ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
@@ -276,8 +284,7 @@ Item { // Notification item area
                                 contentItem: MaterialSymbol {
                                     iconSize: Appearance.font.pixelSize.larger
                                     horizontalAlignment: Text.AlignHCenter
-                                    color: (notificationObject.urgency == NotificationUrgency.Critical) ? 
-                                        Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3onSurface
+                                    color: parent.colContent
                                     text: "close"
                                 }
                             }
@@ -291,6 +298,7 @@ Item { // Notification item area
                                     Layout.fillWidth: true
                                     buttonText: modelData.text
                                     urgency: notificationObject.urgency
+                                scheme: root.scheme
                                     onClicked: {
                                         Notifications.attemptInvokeAction(notificationObject.notificationId, modelData.identifier);
                                     }
@@ -304,6 +312,7 @@ Item { // Notification item area
                                 visible: root.filePath !== ""
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
+                                scheme: root.scheme
                                 buttonText: copied ? Translation.tr("Copied") : Translation.tr("Copy path")
                                 onClicked: {
                                     Quickshell.clipboardText = root.filePath;
@@ -322,6 +331,7 @@ Item { // Notification item area
                                 visible: root.filePath !== ""
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
+                                scheme: root.scheme
                                 buttonText: Translation.tr("Show in folder")
                                 onClicked: {
                                     FileReveal.show(root.filePath);
@@ -333,6 +343,7 @@ Item { // Notification item area
                                 visible: root.filePath === "" // a file's path has its own button
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
+                                scheme: root.scheme
                                 implicitWidth: (notificationObject.actions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
@@ -355,8 +366,7 @@ Item { // Notification item area
                                     id: copyIcon
                                     iconSize: Appearance.font.pixelSize.larger
                                     horizontalAlignment: Text.AlignHCenter
-                                    color: (notificationObject.urgency == NotificationUrgency.Critical) ? 
-                                        Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3onSurface
+                                    color: parent.colContent
                                     text: "content_copy"
                                 }
                             }

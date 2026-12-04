@@ -6,6 +6,8 @@ import QtQuick
 RippleButton {
     id: root
     property bool active: false
+    // a BarScheme to paint with; null keeps the theme's colours
+    property var scheme: null
 
     horizontalPadding: Appearance.rounding.large
     verticalPadding: 12
@@ -18,8 +20,16 @@ RippleButton {
         animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
     }
 
-    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer3)
-    colBackgroundHover: active ? colBackground : Appearance.colors.colLayer3Hover
-    colRipple: Appearance.colors.colLayer3Active
+    colBackground: root.scheme ? "transparent" : ColorUtils.transparentize(Appearance.colors.colLayer3)
+    colBackgroundHover: active ? colBackground : root.scheme ? root.scheme.target.element : Appearance.colors.colLayer3Hover
+    colRipple: root.scheme ? root.scheme.target.elementActive : Appearance.colors.colLayer3Active
     buttonRadius: 0
+
+    Rectangle {
+        anchors.fill: parent
+        visible: !!root.scheme && root.activeFocus && root.Window.active
+        color: "transparent"
+        border.width: 2
+        border.color: root.scheme?.fg ?? "transparent"
+    }
 }

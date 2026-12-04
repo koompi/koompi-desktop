@@ -4,6 +4,8 @@ import QtQuick.Controls.Material
 import QtQuick.Controls
 
 ProgressBar {
+    id: root
+    property color barColor: Appearance.colors.colPrimary
     indeterminate: true
-    Material.accent: Appearance.colors.colPrimary
+    Material.accent: root.barColor
 }
