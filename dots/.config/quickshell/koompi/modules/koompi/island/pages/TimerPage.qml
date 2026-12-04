@@ -19,8 +19,8 @@ FocusScope {
     property bool stopwatch: false
     readonly property var views: [Translation.tr("Pomodoro"), Translation.tr("Stopwatch")]
 
-    // wide enough for either view, so switching does not resize the island
-    implicitWidth: Math.max(column.implicitWidth, Appearance.font.pixelSize.normal * 24)
+    // both faces are one shape, so switching them does not resize the island
+    implicitWidth: column.implicitWidth
     implicitHeight: column.implicitHeight
 
     function opened(arg: var): void {
@@ -55,7 +55,9 @@ FocusScope {
         anchors.fill: parent
         spacing: Appearance.spacing.normal
 
+        // the tabs, the face and the page row under them share one centre line
         RowLayout {
+            Layout.alignment: Qt.AlignHCenter
             spacing: Appearance.spacing.hairline
 
             Repeater {
@@ -93,13 +95,11 @@ FocusScope {
 
         PomodoroView {
             visible: !root.stopwatch
-            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
         }
         StopwatchView {
             visible: root.stopwatch
-            Layout.fillWidth: true
-            // the pomodoro ring's height, for the same reason
-            Layout.preferredHeight: Appearance.font.pixelSize.normal * 8
+            Layout.alignment: Qt.AlignHCenter
         }
     }
 }

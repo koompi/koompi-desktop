@@ -18,8 +18,7 @@ RowLayout {
 
     CircularProgress {
         objectName: "timer-ring"
-        // the ring holds the time at the page's largest size with room around it
-        implicitSize: Appearance.font.pixelSize.normal * 8
+        implicitSize: IslandMetrics.timerRing
         lineWidth: Appearance.spacing.small
         value: TimerService.pomodoroLapDuration > 0 ? TimerService.pomodoroSecondsLeft / TimerService.pomodoroLapDuration : 0
         enableAnimation: false
@@ -34,6 +33,9 @@ RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 font.family: Appearance.font.family.numbers
                 font.variableAxes: Appearance.font.variableAxes.numbers
+                font.features: ({
+                        "tnum": 1
+                    })
                 font.pixelSize: Appearance.font.pixelSize.hugeass
                 color: root.scheme.fg
                 text: {
@@ -52,20 +54,26 @@ RowLayout {
     }
 
     ColumnLayout {
+        Layout.preferredWidth: IslandMetrics.timerColumn
         Layout.alignment: Qt.AlignVCenter
         spacing: Appearance.spacing.small
 
         StyledText {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             font.family: Appearance.font.family.title
             font.variableAxes: Appearance.font.variableAxes.title
             font.pixelSize: Appearance.font.pixelSize.large
             color: root.scheme.fg
             text: Translation.tr("Lap %1 of %2").arg(TimerService.pomodoroCycle + 1).arg(TimerService.cyclesBeforeLongBreak)
         }
+        // the ring already names the phase, so this line is the plan
         StyledText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext
-            text: Translation.tr("Focus %1 min, break %2 min").arg(Math.round(TimerService.focusTime / 60)).arg(Math.round(TimerService.breakTime / 60))
+            text: Translation.tr("%1 min, then a %2 min break").arg(Math.round(TimerService.focusTime / 60)).arg(Math.round(TimerService.breakTime / 60))
         }
         RowLayout {
             Layout.topMargin: Appearance.spacing.small

@@ -26,6 +26,10 @@ Singleton {
     readonly property real dotBar: 16
     readonly property real dotTarget: 20
 
+    // the timer's two faces share one shape, a ring and a column beside it, so switching faces moves nothing
+    readonly property real timerRing: Appearance.font.pixelSize.normal * 8
+    readonly property real timerColumn: Appearance.font.pixelSize.normal * 12
+
     // the half-star holds its shape down to this size; the tab is the island at its smallest around it
     readonly property real tabStar: Appearance.font.pixelSize.huge
     readonly property real tabWidth: root.tabStar + 2 * Appearance.spacing.normal
