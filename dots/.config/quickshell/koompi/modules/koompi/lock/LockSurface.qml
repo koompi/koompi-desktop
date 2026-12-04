@@ -517,10 +517,6 @@ MouseArea {
                     implicitWidth: height
                     toggled: true
                     enabled: !root.context.unlockInProgress
-                    // a raised plate with a green glyph, never a green plate
-                    colBackgroundToggled: Appearance.colors.colSelected
-                    colBackgroundToggledHover: Appearance.colors.colSelectedHover
-                    colRippleToggled: Appearance.colors.colSelectedActive
                     Accessible.name: Translation.tr("Unlock")
 
                     onClicked: root.context.tryUnlock()
