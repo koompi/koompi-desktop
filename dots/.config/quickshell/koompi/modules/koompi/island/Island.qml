@@ -21,8 +21,25 @@ Scope {
     readonly property var window: surface.item
     readonly property var peekSpec: peekHost.spec
     readonly property IslandPages pages: IslandPages {}
-    // the tab keeps the window built at rest; the pages are built only while they are wanted, as before the tab
+    // the screen the island is on, as both its windows read it: never a window's own screen, which quickshell 0.3.2
+    // changes while it is still building the window there (a visibility read from it crashed the shell)
+    readonly property bool fullscreen: Hyprland.monitorFor(root.screen)?.activeWorkspace?.toplevels.values.some(w => w.wayland?.fullscreen) ?? false
+    readonly property bool barHere: {
+        const list = Config.options.bar.screenList;
+        return !list || list.length === 0 || list.includes(root.screen?.name);
+    }
+    // the bar's own surface along the screen's edge, as it is set up: the tab sits in it and the island hangs from it
+    readonly property bool barEdge: root.barHere && !Config.options.bar.vertical && Config.options.bar.cornerStyle !== 1
+        && !Config.options.bar.autoHide.enable && Config.options.bar.showBackground && !root.fullscreen
+    readonly property bool attached: GlobalStates.barOpen && root.barEdge
+    // the tab is a window of its own in the bar, built while it is wanted. It keeps the island's window built at rest,
+    // unshown; the pages are built only while they are wanted, as before the tab
     readonly property bool tabWanted: root.allowed && Config.options.island.tab && !!BarSurface.bars[root.screen?.name ?? ""]
+    readonly property bool tabShown: root.tabWanted && root.attached
+    // the tab's window outlives a bar hidden by Super+J, empty and taking no input, so the bar coming back makes no
+    // window in the middle of the island's morph; it goes over a fullscreen window
+    readonly property bool tabMapped: root.tabWanted && root.barEdge
+    readonly property var tab: tabSurface.item
     readonly property bool pagesLive: surface.open || surface._held
 
     property string page: "media"
@@ -232,6 +249,14 @@ Scope {
         // locked, or turned off with no peek since, drops a warm window too
         active: (open || _held || root.tabWanted) && root.peekAllowed && (root.allowed || root._peekWhileOff)
         component: IslandWindow {
+            island: root
+        }
+    }
+
+    LazyLoader {
+        id: tabSurface
+        active: root.tabWanted
+        component: IslandTabWindow {
             island: root
         }
     }

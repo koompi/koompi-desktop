@@ -30,11 +30,11 @@ Singleton {
     readonly property real timerRing: Appearance.font.pixelSize.normal * 8
     readonly property real timerColumn: Appearance.font.pixelSize.normal * 12
 
-    // the half-star holds its shape down to this size; the tab is the island at its smallest around it
+    // the half-star holds its shape down to this size; the tab is the half that shows in the bar
     readonly property real tabStar: Appearance.font.pixelSize.huge
-    readonly property real tabWidth: root.tabStar + 2 * Appearance.spacing.normal
-    readonly property real tabHeight: Math.ceil(root.tabStar / 2) + Appearance.spacing.small
-    readonly property real tabRadius: Math.min(Appearance.rounding.verysmall, root.tabHeight / 2)
+    readonly property real tabHeight: Math.ceil(root.tabStar / 2)
+    // the tab's window: the star and a step each side, as deep as the bar, so its tip comes out past the bar
+    readonly property real tabWidth: root.tabStar + 2 * Appearance.spacing.small
 
     // the theme's colours, for a part whose window has no scheme
     readonly property IslandScheme theme: IslandScheme {}
