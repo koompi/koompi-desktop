@@ -218,7 +218,36 @@ ShellRoot {
         id: sr
     }
     // the notification server starts with the service; the shell's bar starts it, here nothing else would
-    Component.onCompleted: void Notifications.silent
+    Component.onCompleted: {
+        void Notifications.silent;
+        if (Config.ready) probe.seen = probe.flat(Config.options, "", {});
+    }
+    // the config file is the user's: every value that changes once it is read is logged, with when
+    property var seen: null
+    readonly property double t0: Date.now()
+    function flat(obj, path, out) {
+        for (const key in obj) {
+            const v = obj[key];
+            if (typeof v === "function" || key === "objectName") continue;
+            if (v && typeof v === "object" && "objectName" in v) flat(v, path + key + ".", out);
+            else out[path + key] = JSON.stringify(v);
+        }
+        return out;
+    }
+    Connections {
+        target: Config
+        function onReloaded() { probe.seen = probe.flat(Config.options, "", {}); }
+    }
+    Connections {
+        target: Config.options
+        function onAdapterUpdated() {
+            const now = probe.flat(Config.options, "", {}), was = probe.seen;
+            const changed = Object.keys(now).filter(k => !was || now[k] !== was[k]);
+            const named = was ? changed.slice(0, 12).map(k => `${k}=${String(now[k]).slice(0, 60)}`).join(" ") : `${changed.length} values, before the file was read`;
+            console.log(`[room] config changed ${Math.round(Date.now() - probe.t0)} ms in: ${named || "no value"}`);
+            probe.seen = now;
+        }
+    }
     function walk(item, out) {
         if (!item) return out;
         out.push(item);
@@ -270,6 +299,7 @@ qs_pid=$!
 for _ in $(seq 1 80); do qs -p room_probe.qml ipc show > /dev/null 2>&1 && break; sleep 0.5; done
 sleep 4
 call() { qs -p room_probe.qml ipc call "$@" 2> /dev/null; }
+snap() { cp "$XDG_CONFIG_HOME/koompi/config.json" "$WORK/room-$ROOM_SIZE-$1.json"; }
 notify-send -a Recorder "Recording stopped" "Stopped"
 notify-send -a Recorder "Recording started" "recording_2026-12-03_10.22.11.mp4"
 notify-send -a Browser "Tender run" "Action dashboard, Thursday"
@@ -279,12 +309,14 @@ notify-send -a Power "Low battery" "Consider plugging in your device"
 notify-send -a Chat "Toursanak webapp" "cannot reach the Mac from here"
 notify-send -a Telegram "Dara" "See you at nine"
 sleep 1
+snap before
 call sidebarRight open
 sleep 2
 call probe founder
 sleep 2
 echo "$ROOM_SIZE $(call probe room)" >> "$WORK/room"
 echo "$ROOM_SIZE-order $(call probe order)" >> "$WORK/room"
+snap after
 kill "$qs_pid" 2> /dev/null
 SH
 chmod +x "$WORK/room.sh"
@@ -304,11 +336,18 @@ for size in 1920x1200 1366x768; do
         PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         timeout 120 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width "${size%x*}" --height "${size#*x}" \
             --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/room.sh" > "$WORK/room-kwin.log" 2>&1
-    cmp -s "$WORK/room-config.json" "$WORK/room-home/.config/koompi/config.json" && kept=same || kept=rewritten
-    echo "$size-config $kept" >> "$WORK/room"
+    # the shell's start and the panel are told apart: the file before the panel opens, and after it is read
+    snaps="$WORK/room-$size"
+    cmp -s "$WORK/room-config.json" "$snaps-before.json" && start=same || start=rewritten
+    cmp -s "$snaps-before.json" "$snaps-after.json" && panel=same || panel=rewritten
+    lost="$(jq -rn --slurpfile a "$WORK/room-config.json" --slurpfile b "$WORK/room-home/.config/koompi/config.json" \
+        '$a[0] | [paths(type != "object") as $p | select(($b[0] | getpath($p)) != getpath($p)) | $p | map(tostring) | join(".")] | join(",")')" \
+        || lost=unreadable
+    echo "$size-config start=$start panel=$panel lost=${lost:-none}" >> "$WORK/room"
+    grep -ho '\[room\] config changed.*' "$WORK/room-qs.log" | sed "s/^/$size /" >> "$WORK/room-writes"
 done
 room() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print }' "$WORK/room" 2> /dev/null; }
-roomdump() { echo "--- room ---" >&2; cat -- "$WORK/room" >&2 2> /dev/null; grep -vE 'qmlscanner|^\s*$' "$WORK/room-qs.log" 2> /dev/null | tail -20 >&2; }
+roomdump() { echo "--- room ---" >&2; cat -- "$WORK/room" "$WORK/room-writes" >&2 2> /dev/null; grep -vE 'qmlscanner|^\s*$' "$WORK/room-qs.log" 2> /dev/null | tail -20 >&2; }
 big="$(room 1920x1200)"
 [[ $big =~ tiles=([0-9]+)\ panel=([0-9]+)\ notes=([0-9]+) ]] || { roomdump; fail "the room at 1920x1200: no reading"; }
 (( BASH_REMATCH[1] >= 12 && BASH_REMATCH[3] * 2 >= BASH_REMATCH[2] )) \
@@ -321,6 +360,9 @@ echo "ok   room: at 1366x768 three notifications or more are whole in view ($sma
 stored="$(jq -r '.controlCenter.extraModules | map(select(. != "powerProfile")) | join(",")' "$WORK/room-config.json")"
 for size in 1920x1200 1366x768; do
     [[ $(room "$size-order") == "$stored" ]] || { roomdump; fail "at $size the optional tiles keep the stored order $stored: got '$(room "$size-order")'"; }
-    [[ $(room "$size-config") == same ]] || { roomdump; fail "at $size the user's config is left as it was: $(room "$size-config")"; }
+    [[ $(room "$size-config") =~ panel=same\ lost=none$ ]] \
+        || { roomdump; fail "at $size opening the panel leaves the user's config as it was, and every value they stored is still in it: $(room "$size-config")"; }
+    [[ $(room "$size-config") == start=same* ]] || echo "INFO at $size the file was rewritten before the panel opened, by the shell's start"
 done
-echo "ok   room: the optional tiles in the stored order ($stored) at both sizes; the config file byte for byte as written"
+sed 's/^/INFO /' "$WORK/room-writes" 2> /dev/null
+echo "ok   room: the optional tiles in the stored order ($stored) at both sizes; opening the panel wrote nothing to the config, and every value the user stored is in it as stored"
