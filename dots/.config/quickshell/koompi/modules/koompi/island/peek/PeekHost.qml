@@ -5,9 +5,11 @@ import Quickshell.Io
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.koompi.island.pages.timer
 
 // one peek at a time, and what raises them: volume, brightness, gamma, the volume warning, a koompi-osd line,
-// a layout switch. Built with the island's Scope, so the osd targets and keys answer with no window.
+// a layout switch, a pomodoro phase, a notification. Built with the island's Scope, so the osd targets and keys
+// answer with no window.
 Scope {
     id: root
 
@@ -25,10 +27,16 @@ Scope {
             "text": next?.text ?? "",
             "progress": next?.progress ?? -1,
             "duration": next?.duration ?? 0,
-            "tone": next?.tone ?? ""
+            "tone": next?.tone ?? "",
+            "stays": next?.stays ?? false,
+            "open": next?.open ?? null,
+            "notice": next?.notice ?? null
         };
         hold.interval = root.spec.duration > 0 ? root.spec.duration : Config.options.osd.timeout;
-        hold.restart();
+        if (root.spec.stays)
+            hold.stop();
+        else
+            hold.restart();
     }
 
     function cancel(): void {
@@ -54,6 +62,21 @@ Scope {
     Timer {
         id: hold
         onTriggered: root.spec = null
+    }
+
+    Notices {
+        island: root.island
+        host: root
+    }
+
+    // the phase that began, and no notification beside it; every bar's chip hears it too, and PomodoroLog lets one
+    // through, so a screen with no chip still peeks it
+    Connections {
+        target: TimerService
+        function onPomodoroBreakChanged() {
+            if (TimerService.pomodoroRunning && Persistent.ready && PomodoroLog.phaseEnded())
+                GlobalStates.islandPeekRequested(PomodoroLog.peekSpec());
+        }
     }
 
     Connections {

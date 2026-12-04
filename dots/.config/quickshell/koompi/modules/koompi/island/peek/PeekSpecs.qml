@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import qs.modules.common.functions
 
 // the rows PeekHost's sources raise, one function per source, so a probe can draw any of them
 Singleton {
@@ -58,6 +59,29 @@ Singleton {
             "icon": "keyboard",
             "text": name,
             "progress": -1
+        };
+    }
+
+    // a notification: its app's icon and name and one line, "+more" for the ones behind it. It stays until Notices
+    // takes it down, and a click on it calls open
+    function notice(notif: var, more: int, open: var): var {
+        const line = (notif.summary || notif.body.replace(/<[^>]*>/g, "")).split("\n")[0].trim();
+        return {
+            "id": "notice",
+            "icon": "",
+            "text": line,
+            "progress": -1,
+            "stays": true,
+            "open": open,
+            "notice": {
+                "key": notif.notificationId,
+                "app": notif.appName === line ? "" : notif.appName,
+                "appIcon": notif.appIcon,
+                "image": notif.image,
+                "symbol": NotificationUtils.findSuitableMaterialSymbol(line),
+                "text": line,
+                "more": Math.max(0, more)
+            }
         };
     }
 

@@ -12,14 +12,37 @@ Item {
     property string icon: ""
     property string text: ""
     property real progress: -1
-    // "error" for a warning; the window binds icon, text and progress, so this one comes off the island's spec
-    property string tone: root.QsWindow.window?.island?.peekSpec?.tone ?? ""
+    // the window binds icon, text and progress; the rest comes off the island's spec
+    readonly property var spec: root.QsWindow.window?.island?.peekSpec ?? null
+    // "error" for a warning
+    property string tone: root.spec?.tone ?? ""
     readonly property bool hasBar: root.progress >= 0
     readonly property bool warning: root.tone === "error"
     readonly property color ink: root.warning ? root.scheme.onError : root.scheme.fg
+    readonly property bool isNotice: root.spec?.id === "notice"
 
-    implicitWidth: row.implicitWidth + 2 * Appearance.spacing.large
+    // a notice keeps one width, so a newer one changes only the words
+    implicitWidth: root.isNotice ? IslandMetrics.peekMaxWidth : row.implicitWidth + 2 * Appearance.spacing.large
     implicitHeight: IslandMetrics.peekHeight
+
+    NoticeRow {
+        id: notice
+        objectName: "noticeRow"
+        anchors.fill: parent
+        visible: root.isNotice
+        scheme: root.scheme
+        notice: root.spec?.notice ?? null
+    }
+
+    TapHandler {
+        enabled: root.isNotice && !!root.spec?.open
+        onTapped: root.spec.open()
+    }
+
+    HoverHandler {
+        enabled: root.isNotice && !!root.spec?.open
+        cursorShape: Qt.PointingHandCursor
+    }
 
     Rectangle {
         anchors {
@@ -33,6 +56,7 @@ Item {
 
     RowLayout {
         id: row
+        visible: !root.isNotice
         // centred, so a short line sits in the middle of a pill held at its minimum width
         anchors.centerIn: parent
         width: Math.min(root.width - 2 * Appearance.spacing.large, row.implicitWidth)
