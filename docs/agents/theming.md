@@ -76,6 +76,10 @@ and a theme colour is unreadable there.
   follows a bar coming and going. From the window take `barScheme`, `barGlass` (`{flipped,
   tint}`, null when solid), `barSurface` (the drawn colour, fading), `barSurfaceTarget` (where it
   is going) and `barWallpaper`, as a child of the bar does.
+- **Cut from the bar.** A surface that hangs from the bar (the island, the right panel) fills with
+  `BarCutFill` (`modules/koompi/bar/BarCutFill.qml`): give it the screen and the band it covers and draw
+  `color`, paint with `scheme`. Over glass it is the glass at the tint the wallpaper under the band needs, never
+  under the bar's own; solid, the bar's surface. `color` fades on the effects role from the same frame as the bar.
 - **Outside the shell.** `BarSurface` describes the focused screen's bar in
   `$XDG_RUNTIME_DIR/koompi-bar-surface.json`, for Kiri's dictation pill. It is written whole
   and renamed into place when a target changes (never on an animation frame). It is removed

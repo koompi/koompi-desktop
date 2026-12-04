@@ -1678,5 +1678,7 @@
   "Use ChatGPT when online": "Использовать ChatGPT, когда есть сеть",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Когда вы в сети, вопросы и отправляемая с ними память уходят в OpenAI.",
   "Background apps": "Фоновые приложения",
-  "Menu": "Меню"
+  "Menu": "Меню",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Показывать вкладку Island"
 }

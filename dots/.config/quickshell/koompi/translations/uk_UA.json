@@ -1678,5 +1678,7 @@
   "Use ChatGPT when online": "Використовувати ChatGPT, коли є мережа",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Коли ви в мережі, питання й пам'ять, що надсилається з ними, йдуть до OpenAI.",
   "Background apps": "Фонові застосунки",
-  "Menu": "Меню"
+  "Menu": "Меню",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Показувати вкладку Island"
 }

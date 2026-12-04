@@ -1671,5 +1671,7 @@
   "Use ChatGPT when online": "Use ChatGPT when online",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Questions, and the memory sent with them, go to OpenAI when you're online.",
   "Background apps": "Background apps",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Show the island's tab"
 }

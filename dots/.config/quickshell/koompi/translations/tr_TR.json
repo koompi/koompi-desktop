@@ -1671,5 +1671,7 @@
   "Use ChatGPT when online": "Çevrimiçiyken ChatGPT'yi kullan",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Çevrimiçiyken sorular ve onlarla gönderilen bellek OpenAI'ye gider.",
   "Background apps": "Arka plan uygulamaları",
-  "Menu": "Menü"
+  "Menu": "Menü",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Island sekmesini göster"
 }

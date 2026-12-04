@@ -1678,5 +1678,7 @@
   "Use ChatGPT when online": "オンライン時は ChatGPT を使う",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "オンライン時は、質問とそれに添えて送られるメモリーが OpenAI に送られます。",
   "Background apps": "バックグラウンドのアプリ",
-  "Menu": "メニュー"
+  "Menu": "メニュー",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Island のタブを表示"
 }

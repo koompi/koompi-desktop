@@ -1671,5 +1671,7 @@
   "Use ChatGPT when online": "Pakai ChatGPT saat online",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Pertanyaan, beserta memori yang dikirim bersamanya, dikirim ke OpenAI saat Anda online.",
   "Background apps": "Aplikasi latar belakang",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "Tampilkan tab Island"
 }

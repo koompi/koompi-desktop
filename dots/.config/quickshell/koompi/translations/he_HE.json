@@ -1678,5 +1678,7 @@
   "Use ChatGPT when online": "השתמש ב-ChatGPT כשיש חיבור",
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "שאלות, והזיכרון שנשלח איתן, נשלחים ל-OpenAI כשאתה מחובר.",
   "Background apps": "אפליקציות ברקע",
-  "Menu": "תפריט"
+  "Menu": "תפריט",
+  "Island · %1": "Island · %1",
+  "Show the island's tab": "הצגת הלשונית של Island"
 }
