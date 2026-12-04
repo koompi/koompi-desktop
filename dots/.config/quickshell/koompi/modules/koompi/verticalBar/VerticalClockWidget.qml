@@ -47,13 +47,19 @@ Item {
             color: root.color
             text: DateTime.shortDate
         }
-    }
 
-    // in the free width beside the digits, so an arriving notification moves nothing
-    Bar.NotificationUnreadCount {
-        anchors {
-            right: parent.right
-            top: column.top
+        // under the date, centred: beside the digits it read as a degree sign;
+        // its place is kept while it is away, so an arriving notification moves nothing
+        Item {
+            anchors.horizontalCenter: parent.horizontalCenter
+            implicitWidth: unreadDot.implicitWidth
+            implicitHeight: unreadDot.implicitHeight + Appearance.spacing.hairline * 2
+
+            Bar.NotificationUnreadCount {
+                id: unreadDot
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
         }
     }
 }
