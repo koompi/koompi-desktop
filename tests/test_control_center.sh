@@ -238,6 +238,7 @@ keys -k Down
 note focus_more "$(call probe focused) $(call probe more)"
 keys -k space
 note more_open "$(call probe more) $(call probe focused)"
+note words_more "$(call probe words)"
 note modules_more "$(call probe modules)"
 note grid "$(call probe grid)"
 note hits "$(call probe hits)"
@@ -335,6 +336,8 @@ expect focus_down2 "cc-dnd" "Down again"
 expect focus_right "cc-keepAwake" "Right moves across the pair"
 expect focus_more "cc-more open=false spare=2" "Down from the last row reaches More, two tiles behind it"
 expect more_open "open=true spare=2 cc-more" "Space on More shows the folded tiles and keeps the keys on it"
+expect words_more "cc-extra-powerProfile=,cc-dnd=Off,cc-keepAwake=Off,cc-nightLight=Off,cc-darkMode=On" \
+    "with More open, every plain toggle states On or Off in words, the folded ones too"
 expect modules_more "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-more,cc-brightness,cc-volume" \
     "More open: every tile, in the stored order, then More"
 expect grid "dnd|keep:true night|dark:true dnd<night:true sound<dnd:true sliders<:true" "tiles in pairs, then the sliders"
