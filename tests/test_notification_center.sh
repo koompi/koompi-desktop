@@ -5,6 +5,8 @@
 #   - one collapsed System group whose row reads "Memory shortage avoided ×6", from two senders
 #   - no quick toggles or sliders in the panel, and no widget cards: calendar, to-do and timer are island pages
 #   - Tab reaches a group, Enter expands it, Delete clears it, Escape closes the panel
+#   - in KWin at 1920x1200 and 1366x768, with twelve tiles or more: the notifications get half the panel, and at the
+#     smaller size three of them are whole in view
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -191,3 +193,134 @@ expect expanded_after_enter "true" "Enter expands the focused group"
 expect groups_after_delete "beta:2:1" "Delete clears the focused group"
 expect open_after_escape "false" "Escape closes the panel"
 echo "ok   probe: Tab, Enter, Delete and Escape work from the keyboard"
+
+# The room the notifications get, with the founder's twelve-plus tiles, Bluetooth and Battery shown and eight
+# notifications from seven apps, under a 40 px bar: at 1920x1200 at least half the panel, at 1366x768 three whole
+# groups in view. Hyprland nests at 1280x720 whatever it is asked, so these run in KWin itself at each size.
+cat > "$WORK/shell/room_probe.qml" <<'QML'
+import qs
+import qs.services
+import qs.modules.common
+import qs.modules.koompi.sidebarRight
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    id: probe
+    PanelWindow {
+        anchors { top: true; left: true; right: true }
+        implicitHeight: Appearance.sizes.baseBarHeight
+        exclusiveZone: Appearance.sizes.baseBarHeight
+        color: "transparent"
+    }
+    SidebarRight {
+        id: sr
+    }
+    // the notification server starts with the service; the shell's bar starts it, here nothing else would
+    Component.onCompleted: void Notifications.silent
+    function walk(item, out) {
+        if (!item) return out;
+        out.push(item);
+        for (const child of item.children ?? []) walk(child, out);
+        return out;
+    }
+    function named(name) { return walk(sr.content, []).find(i => i.objectName === name) ?? null; }
+
+    IpcHandler {
+        target: "probe"
+        // Bluetooth and the battery exist on the founder's laptop and not in a headless session
+        function founder(): void {
+            const bt = named("cc-bluetooth");
+            if ("available" in bt) bt.available = true; else bt.visible = true;
+            const battery = sr.content.head.column.children.find(k => String(k).startsWith("QQuickLoader") && !k.active);
+            battery.active = true;
+            battery.visible = true;
+        }
+        // the optional tiles in the order the grid places them
+        function order(): string {
+            const kids = (named("cc-wifi")?.parent?.children ?? []).filter(k => /^cc-extra-/.test(k.objectName ?? "") && k.objectName !== "cc-extra-powerProfile");
+            return kids.map((k, i) => [k.cell ?? i, k.objectName.slice(9)]).sort((x, y) => x[0] - y[0]).map(p => p[1]).join(",");
+        }
+        function room(): string {
+            const c = sr.content, body = c.body, card = named("panel-card") ?? c.children.find(k => String(k).startsWith("QQuickRectangle") && k.height > 100);
+            const notes = c.notes ?? body;
+            const room = named("nc-room");
+            const tiles = walk(c, []).filter(i => /^cc-/.test(i.objectName ?? "") && i.tile && (i.available ?? i.visible)).length;
+            // the notifications' view: their own scroll, cut by the panel's
+            const top = room ? Math.max(0, room.mapToItem(body, 0, 0).y) : c.head.mapToItem(body, 0, c.head.height).y + Appearance.spacing.normal;
+            const height = Math.round(Math.max(0, Math.min(body.height, room ? top + room.height : body.height) - top));
+            const groups = walk(c, []).filter(i => (i.objectName ?? "").startsWith("nc-group-") && i.visible);
+            const whole = groups.filter(g => {
+                const t = g.mapToItem(body, 0, 0).y, n = g.mapToItem(notes, 0, 0).y;
+                return t >= top && t + g.height <= top + height && n >= 0 && n + g.height <= notes.height;
+            }).length;
+            return `tiles=${tiles} panel=${Math.round(card.height)} notes=${height} groups=${groups.length} whole=${whole}`;
+        }
+    }
+}
+QML
+cat > "$WORK/room.sh" <<'SH'
+#!/usr/bin/env bash
+set -uo pipefail
+unset HYPRLAND_INSTANCE_SIGNATURE
+cd "$WORK/shell"
+qs -p room_probe.qml > "$WORK/room-qs.log" 2>&1 &
+qs_pid=$!
+for _ in $(seq 1 80); do qs -p room_probe.qml ipc show > /dev/null 2>&1 && break; sleep 0.5; done
+sleep 4
+call() { qs -p room_probe.qml ipc call "$@" 2> /dev/null; }
+notify-send -a Recorder "Recording stopped" "Stopped"
+notify-send -a Recorder "Recording started" "recording_2026-12-03_10.22.11.mp4"
+notify-send -a Browser "Tender run" "Action dashboard, Thursday"
+notify-send -a Mail "Session paused" "Your answer is needed"
+notify-send -a Launcher "PdfCraft 0.23.2 is available" "Open the launcher to update"
+notify-send -a Power "Low battery" "Consider plugging in your device"
+notify-send -a Chat "Toursanak webapp" "cannot reach the Mac from here"
+notify-send -a Telegram "Dara" "See you at nine"
+sleep 1
+call sidebarRight open
+sleep 2
+call probe founder
+sleep 2
+echo "$ROOM_SIZE $(call probe room)" >> "$WORK/room"
+echo "$ROOM_SIZE-order $(call probe order)" >> "$WORK/room"
+kill "$qs_pid" 2> /dev/null
+SH
+chmod +x "$WORK/room.sh"
+printf '{"windows": {"workspaceHelp": false}, "controlCenter": {"extraModules": ["screenRecord", "gameMode", "easyEffects", "cloudflareWarp", "antiFlashbang", "mic"]}}\n' \
+    > "$WORK/room-config.json"
+printf '#!/usr/bin/env bash\necho "Status update: Disconnected"\nexit 0\n' > "$WORK/bin/warp-cli"
+chmod +x "$WORK/bin/warp-cli"
+for size in 1920x1200 1366x768; do
+    rm -rf "$WORK/room-home" "$RUN/room"
+    mkdir -p "$WORK/room-home/.config/koompi" "$WORK/room-home/.local/state/quickshell/user" "$WORK/room-home/.local/share" "$WORK/room-home/.cache" "$RUN/room"
+    chmod 700 "$RUN/room"
+    cp "$WORK/room-config.json" "$WORK/room-home/.config/koompi/config.json"
+    echo greeted > "$WORK/room-home/.local/state/quickshell/user/first_run.txt"
+    env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY WORK="$WORK" ROOM_SIZE="$size" \
+        HOME="$WORK/room-home" XDG_RUNTIME_DIR="$RUN/room" XDG_CONFIG_HOME="$WORK/room-home/.config" \
+        XDG_STATE_HOME="$WORK/room-home/.local/state" XDG_CACHE_HOME="$WORK/room-home/.cache" XDG_DATA_HOME="$WORK/room-home/.local/share" \
+        PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
+        timeout 120 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width "${size%x*}" --height "${size#*x}" \
+            --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/room.sh" > "$WORK/room-kwin.log" 2>&1
+    cmp -s "$WORK/room-config.json" "$WORK/room-home/.config/koompi/config.json" && kept=same || kept=rewritten
+    echo "$size-config $kept" >> "$WORK/room"
+done
+room() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print }' "$WORK/room" 2> /dev/null; }
+roomdump() { echo "--- room ---" >&2; cat -- "$WORK/room" >&2 2> /dev/null; grep -vE 'qmlscanner|^\s*$' "$WORK/room-qs.log" 2> /dev/null | tail -20 >&2; }
+big="$(room 1920x1200)"
+[[ $big =~ tiles=([0-9]+)\ panel=([0-9]+)\ notes=([0-9]+) ]] || { roomdump; fail "the room at 1920x1200: no reading"; }
+(( BASH_REMATCH[1] >= 12 && BASH_REMATCH[3] * 2 >= BASH_REMATCH[2] )) \
+    || { roomdump; fail "at 1920x1200 with twelve tiles or more the notifications get half the panel or more: $big"; }
+echo "ok   room: at 1920x1200 the notifications get half the panel or more ($big)"
+small="$(room 1366x768)"
+[[ $small =~ whole=([0-9]+) ]] || { roomdump; fail "the room at 1366x768: no reading"; }
+(( BASH_REMATCH[1] >= 3 )) || { roomdump; fail "at 1366x768 three notifications are whole in view: $small"; }
+echo "ok   room: at 1366x768 three notifications or more are whole in view ($small)"
+stored="$(jq -r '.controlCenter.extraModules | map(select(. != "powerProfile")) | join(",")' "$WORK/room-config.json")"
+for size in 1920x1200 1366x768; do
+    [[ $(room "$size-order") == "$stored" ]] || { roomdump; fail "at $size the optional tiles keep the stored order $stored: got '$(room "$size-order")'"; }
+    [[ $(room "$size-config") == same ]] || { roomdump; fail "at $size the user's config is left as it was: $(room "$size-config")"; }
+done
+echo "ok   room: the optional tiles in the stored order ($stored) at both sizes; the config file byte for byte as written"

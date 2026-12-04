@@ -3,6 +3,8 @@
 # headless KWin on a private bus (1366x768), real keys through wtype. It reads back, over IPC:
 #   - the Control Center rows and the notification groups in one panel, in that order, and no quickshell:controlCenter layer
 #   - the first notification group on screen without scrolling at 1366x768
+#   - on a short screen the grid keeps three rows and folds the rest behind More, which the keys and a click open;
+#     every tile then answers the keyboard and the pointer, and closing the panel folds More again
 #   - `controlCenter module wifi` opens the panel with the Wi-Fi list expanded
 #   - a click or Enter on a row with choices expands its list and does not flip it; its switch flips it
 #   - one list open at a time; Escape folds the open list, a second Escape closes the panel
@@ -78,6 +80,20 @@ ShellRoot {
         for (const child of item.children ?? []) walk(child, out, seen);
         if (item.contentItem) walk(item.contentItem, out, seen);
     }
+    // the topmost mouse area under a point, the way a press goes: higher z first, then later children, clipped parents cut
+    function grabber(item, x, y) {
+        const inside = x >= 0 && y >= 0 && x < item.width && y < item.height;
+        if (!item.visible || !item.enabled || (item.clip && !inside))
+            return null;
+        const kids = Array.from(item.children).map((c, i) => [c, i]).sort((a, b) => (b[0].z - a[0].z) || (b[1] - a[1]));
+        for (const [c] of kids) {
+            const q = item.mapToItem(c, x, y);
+            const g = grabber(c, q.x, q.y);
+            if (g)
+                return g;
+        }
+        return inside && String(item).startsWith("QQuickMouseArea") && (item.acceptedButtons & Qt.LeftButton) ? item : null;
+    }
     function all() {
         const out = [];
         walk(sr.content, out, new Set());
@@ -124,9 +140,28 @@ ShellRoot {
         function firstGroup(): string {
             const g = all().find(i => (i.objectName ?? "").startsWith("nc-group-") && i.visible);
             if (!g) return "none";
-            const body = sr.content.body;
-            const bottom = y(g) + g.height - body.contentY;
-            return `scrolled=${Math.round(body.contentY)} bottomGap=${Math.round(body.height - bottom)} fits=${bottom <= body.height && y(g) >= body.contentY}`;
+            const body = sr.content.body, notes = sr.content.notes;
+            // the group's place in the panel's view and in the notifications' own
+            const top = Math.round(g.mapToItem(body, 0, 0).y), inNotes = Math.round(g.mapToItem(notes, 0, 0).y);
+            const bottom = top + g.height;
+            const fits = top >= 0 && bottom <= body.height && inNotes >= 0 && inNotes + g.height <= notes.height;
+            return `scrolled=${Math.round(body.contentY + notes.contentY)} bottomGap=${Math.round(body.height - bottom)} fits=${fits}`;
+        }
+        // More: open or folded, and how many tiles wait behind it
+        function more(): string {
+            const head = sr.content.head;
+            return `open=${head.more} spare=${head.spare.length}`;
+        }
+        // every tile shown takes the pointer at its middle: the mouse area that gets a press there is the tile's
+        function hits(): string {
+            const top = sr.content.Window.window.contentItem;
+            const missed = rows().filter(r => r.tile !== undefined || r.objectName === "cc-more").filter(r => {
+                const p = r.mapToItem(top, r.width / 2, r.height / 2);
+                for (let i = grabber(top, p.x, p.y); i; i = i.parent)
+                    if (i === r) return false;
+                return true;
+            }).map(r => r.objectName);
+            return missed.length ? "missed " + missed.join(",") : "all";
         }
         function focused(): string {
             const item = sr.content?.Window.window?.activeFocusItem;
@@ -146,7 +181,7 @@ ShellRoot {
         }
         function click(name: string): void {
             const item = named(name);
-            if (item.activate) item.activate(); else if (item.opened) item.opened(); else item.clicked();
+            if (item.activate) item.activate(); else if (item.opened) item.opened(); else if (typeof item.toggled === "function") item.toggled(); else item.clicked();
         }
         function flags(): string {
             return `sidebar=${GlobalStates.sidebarRightOpen} silent=${Notifications.silent}`;
@@ -183,7 +218,7 @@ sleep 2.5
 note modules "$(call probe modules)"
 note words "$(call probe words)"
 note order "$(call probe order)"
-note grid "$(call probe grid)"
+note hits_folded "$(call probe hits)"
 note group_fit "$(call probe firstGroup)"
 note layers "$(hyprctl layers -j | jq -r '[.. | .namespace? // empty] | sort | join(",")')"
 note focus_open "$(call probe focused)"
@@ -200,9 +235,18 @@ note dnd_after_second_space "$(call probe flags)"
 keys -k Right
 note focus_right "$(call probe focused)"
 keys -k Down
-note focus_grid_down "$(call probe focused)"
+note focus_more "$(call probe focused) $(call probe more)"
+keys -k space
+note more_open "$(call probe more) $(call probe focused)"
+note modules_more "$(call probe modules)"
+note grid "$(call probe grid)"
+note hits "$(call probe hits)"
+keys -k Up
 keys -k Left
 note focus_left "$(call probe focused)"
+keys -k Right
+note focus_grid_right "$(call probe focused)"
+keys -k Left
 keys -k Up
 keys -k Up
 keys -k Up
@@ -222,6 +266,7 @@ note panel_escape "$(call probe expanded)"
 
 call controlCenter module wifi
 sleep 1.5
+note more_after_close "$(call probe more)"
 note module_wifi "$(call probe expanded)"
 note wifi_list "$(call probe wifiList)"
 call probe click cc-sound
@@ -244,6 +289,10 @@ note edit_stored "$(call probe extras)"
 keys -k Escape
 sleep 1
 note modules_after_edit "$(call probe modules)"
+note more_after_edit "$(call probe more)"
+call probe click cc-more
+sleep 0.8
+note modules_after_more "$(call probe modules)"
 call controlCenter close
 
 cp "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" "$WORK/hyprland-run.log" 2> /dev/null
@@ -269,12 +318,11 @@ expect() { # $1: reading, $2: wanted, $3: what it proves
 
 [[ -s "$WORK/readings" ]] || { dump; fail "setup: the probe recorded nothing"; }
 
-expect modules "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-brightness,cc-volume" \
-    "the rows, in order, with Bluetooth and Battery absent"
-expect words "cc-extra-powerProfile=,cc-dnd=Off,cc-keepAwake=Off,cc-nightLight=Off,cc-darkMode=On" "every plain toggle states On or Off in words"
-echo "ok   probe: the Control Center rows lead the one panel, toggles read On or Off in words"
-expect grid "dnd|keep:true night|dark:true dnd<night:true sound<dnd:true sliders<:true" "tiles in pairs, then the sliders"
-echo "ok   probe: Do Not Disturb | Keep awake and Night Light | Dark mode in pairs, Sound above them, the sliders below"
+expect modules "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-more,cc-brightness,cc-volume" \
+    "the rows, in order, with Bluetooth and Battery absent and the grid's fourth row behind More on a short screen"
+expect words "cc-extra-powerProfile=,cc-dnd=Off,cc-keepAwake=Off" "every plain toggle states On or Off in words"
+expect hits_folded "all" "every tile shown takes the pointer"
+echo "ok   probe: the Control Center rows lead the one panel, three rows of tiles then More, toggles read On or Off in words"
 expect order "wifi<group:true edit<group:true" "rows, then notification groups"
 expect layers "quickshell:sidebarRight" "the layers: the panel is one, and no controlCenter layer"
 echo "ok   probe: rows, then groups, on one layer; no quickshell:controlCenter"
@@ -285,8 +333,15 @@ expect focus_open "cc-wifi" "the first row takes the keyboard when the panel ope
 expect focus_down "cc-sound" "Down moves to the tile below"
 expect focus_down2 "cc-dnd" "Down again"
 expect focus_right "cc-keepAwake" "Right moves across the pair"
-expect focus_grid_down "cc-darkMode" "Down from the right column stays in it"
-expect focus_left "cc-nightLight" "Left moves back across the pair"
+expect focus_more "cc-more open=false spare=2" "Down from the last row reaches More, two tiles behind it"
+expect more_open "open=true spare=2 cc-more" "Space on More shows the folded tiles and keeps the keys on it"
+expect modules_more "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-more,cc-brightness,cc-volume" \
+    "More open: every tile, in the stored order, then More"
+expect grid "dnd|keep:true night|dark:true dnd<night:true sound<dnd:true sliders<:true" "tiles in pairs, then the sliders"
+expect hits "all" "every tile takes the pointer with More open"
+expect focus_left "cc-nightLight" "Up from More and Left land on Night Light"
+expect focus_grid_right "cc-darkMode" "Right moves across the pair"
+echo "ok   probe: Do Not Disturb | Keep awake and Night Light | Dark mode in pairs, Sound above them, the sliders below; More by the keys"
 expect dnd_after_space "On sidebar=true silent=true" "Space on Do Not Disturb"
 expect dnd_after_second_space "sidebar=true silent=false" "Space on Do Not Disturb again"
 expect focus_up "cc-wifi" "Up goes back to Wi-Fi"
@@ -296,6 +351,7 @@ expect wifi_tab "cc-wifi-switch" "Tab from the row reaches its switch"
 expect wifi_space "flips=1" "Space on the switch flips Wi-Fi"
 expect wifi_escape "[] open=true drawer=[]" "Escape folds the open list first"
 expect panel_escape "[] open=false drawer=[]" "a second Escape closes the panel"
+expect more_after_close "open=false spare=2" "closing the panel folds More; it reads folded when the panel opens again"
 echo "ok   probe: Enter expands, Tab reaches the switch, Space flips only there; Escape folds, Escape closes"
 expect module_wifi "[wifi] open=true drawer=[]" "controlCenter module wifi"
 expect wifi_list "fullWidth=true below=true pushes=true" "the Wi-Fi list is full width under its row and pushes the rows below down"
@@ -304,5 +360,7 @@ expect sound_escape "[] open=true drawer=[]" "Escape folds the Sound list"
 echo "ok   probe: module wifi opens the panel on the Wi-Fi list; one list open at a time"
 expect edit_focus "drawer-back [] open=true drawer=[edit]" "the Edit page opens over the panel"
 expect edit_stored "screenRecord" "a checked module is stored in controlCenter.extraModules"
-expect modules_after_edit "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-extra-screenRecord,cc-brightness,cc-volume" "the module chosen in Edit"
-echo "ok   probe: Edit lists the optional modules, Space shows one, and it joins the list above Edit"
+expect modules_after_edit "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-more,cc-brightness,cc-volume" "the module chosen in Edit waits behind More"
+expect more_after_edit "open=false spare=3" "the module chosen in Edit is the third behind More"
+expect modules_after_more "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-nightLight,cc-darkMode,cc-extra-screenRecord,cc-more,cc-brightness,cc-volume" "a click on More shows it, after the fixed tiles"
+echo "ok   probe: Edit lists the optional modules, Space shows one, and it joins the tiles behind More"
