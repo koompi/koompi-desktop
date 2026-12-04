@@ -835,7 +835,7 @@ ShellRoot {
             },
             () => {
                 probe.checkFade("fade", Appearance.animation.elementMoveFast.duration);
-                probe.check("fade: the status line now says this computer and why", [probe.label.text, probe.name.text], ["On this computer · Offline", "probe-local"]);
+                probe.check("fade: the status line now says this computer and why", [probe.label.text, probe.name.text], ["On this computer · Offline", "Probe (Local)"]);
                 Config.options.appearance.reduceMotion = true;
                 return probe.pause(200);
             },

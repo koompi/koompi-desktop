@@ -32,8 +32,8 @@ done
 # The two entry points open the picker; neither leaves the chat.
 grep -q 'settingsRequested' "$COMPOSER" && fail "ChatComposer.qml still calls settingsRequested"
 grep -q 'settingsRequested' "$STATUSBAR" && fail "ChatStatusBar.qml still calls settingsRequested"
-grep -q 'onClickedAction: () => root.modelPickerShown = !root.modelPickerShown' "$COMPOSER" \
-    || fail "the composer chip does not toggle modelPickerShown"
+grep -q 'routeHost: composer.modelSlot' "$AICHAT" \
+    || fail "the composer's model button is not the status line's model name"
 grep -q 'onClicked: root.modelPickerRequested()' "$STATUSBAR" \
     || fail "the status-bar model name does not request the picker"
 grep -q 'Settings > AI' "$COMPOSER" && fail "ChatComposer.qml still points at Settings > AI"
