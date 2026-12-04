@@ -18,7 +18,7 @@ Item {
     signal opened
 
     function step(delta: real): void {
-        root.moved(Math.max(0, Math.min(1, root.value + delta)));
+        root.moved(Math.max(0, Math.min(1, bar.value + delta)));
     }
 
     Layout.fillWidth: true
@@ -69,6 +69,7 @@ Item {
         }
 
         StyledSlider {
+            id: bar
             Layout.fillWidth: true
             configuration: StyledSlider.Configuration.S
             stopIndicatorValues: []
@@ -93,7 +94,8 @@ Item {
                 "tnum": 1
             }
             color: root.scheme.fg
-            text: `${Math.round(root.value * 100)}%`
+            // the fill's own value: a move the device has not answered, or drops, would leave the two apart
+            text: `${Math.round(bar.value * 100)}%`
 
             TextMetrics {
                 id: wide
