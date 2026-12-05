@@ -69,8 +69,8 @@ Scope {
         host: root
     }
 
-    // the phase that began, and no notification beside it; every bar's chip hears it too, and PomodoroLog lets one
-    // through, so a screen with no chip still peeks it
+    // the phase that began, and no notification beside it: only the island raises it, chip or no chip on any bar;
+    // PomodoroLog lets each phase change through once and counts the focus lap that ended
     Connections {
         target: TimerService
         function onPomodoroBreakChanged() {
