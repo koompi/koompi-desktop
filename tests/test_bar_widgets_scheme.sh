@@ -29,7 +29,7 @@ failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
 # --- static --------------------------------------------------------------------
-owned=("$BAR"/{SysTrayMenu,SysTrayMenuEntry,SysTrayList,SysTrayListRow,SysTrayItem,GlobalMenuPopup,GlobalMenuEntry,BarPanelButton,UpdateBadge,AssistantButton,Media,Resource,Pomodoro,BatteryIndicator,ModeIndicators,ScrollHint}.qml
+owned=("$BAR"/{SysTrayMenu,SysTrayMenuEntry,SysTrayList,SysTrayListRow,SysTrayItem,GlobalMenuPopup,GlobalMenuEntry,BarPanelButton,UpdateBadge,LaunchpadButton,Media,Resource,Pomodoro,BatteryIndicator,ModeIndicators,ScrollHint}.qml
        "$VBAR"/{Resource,BatteryIndicator}.qml)
 for file in "${owned[@]}"; do
     [[ -f $file ]] || { fail "${file#"$SHELL_ROOT"/} is missing"; continue; }
@@ -48,7 +48,7 @@ grep -qE '^\s*scheme: root\.barScheme' "$BAR/SysTrayItem.qml" && grep -qE '^\s*f
     || fail "a tray icon's menu does not take the bar's scheme and surface"
 grep -qE '^\s*scheme: list\.scheme' "$BAR/SysTrayList.qml" && grep -qE '^\s*fill: list\.surface' "$BAR/SysTrayList.qml" \
     || fail "an app's menu beside the tray list does not take the list's scheme and surface"
-for file in BarPanelButton UpdateBadge AssistantButton; do
+for file in BarPanelButton UpdateBadge LaunchpadButton; do
     grep -qE 'colBackgroundToggled: root\.barScheme\.target\.elementActive' "$BAR/$file.qml" \
         || fail "$file.qml is not drawn on the bar's veil while its panel is open"
 done

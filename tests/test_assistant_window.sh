@@ -40,14 +40,14 @@ binds="$(grep -rhE 'hl\.bind\("SUPER \+ A"' "$HYPR")"
 [[ "$binds" == 'hl.bind("SUPER + A", hl.dsp.global("quickshell:intelligenceToggle"), { description = "Shell: Toggle the assistant" })' ]] \
     || bad "SUPER + A is not bound once to quickshell:intelligenceToggle with its description: '$binds'"
 hits="$(grep -rnE 'sidebarLeft|"SUPER \+ SHIFT \+ I"|"SUPER \+ ALT \+ A"' "$HYPR")" && bad "the Hyprland config still has: $hits"
-grep -q 'GlobalStates.intelligenceOpen = !GlobalStates.intelligenceOpen' "$SHELL_ROOT/modules/koompi/bar/AssistantButton.qml" \
-    || bad "the bar's star does not toggle the window"
+# the bar's logo opens the apps card now (tests/test_launcher_card.sh); the window keeps Super+A and the island's Ask
+grep -rq 'intelligenceOpen' "$SHELL_ROOT/modules/koompi/bar" && bad "a bar widget still opens the assistant window, a second door beside Super+A"
 ASK="$SHELL_ROOT/modules/koompi/island/pages/ask/AskView.qml"
 grep -q 'IntelligenceContext.openChat()' "$ASK" || bad "the island's Ask does not hand over to the window"
 grep -q 'sidebarLeftOpen' "$ASK" && bad "the island's Ask still opens the left sidebar"
 grep -A4 'function openChat' "$WINDOW/IntelligenceContext.qml" | grep -q 'GlobalStates.intelligenceOpen = true' \
     || bad "IntelligenceContext.openChat() does not open the window"
-(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Super+A, the star and Ask open the window"
+(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Super+A and Ask open the window, and no bar widget"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype python3 curl; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }
