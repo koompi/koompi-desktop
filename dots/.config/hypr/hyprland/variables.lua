@@ -18,4 +18,4 @@ volumeMixer = "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'pavuco
 settingsApp = "~/.local/bin/koompi-settings"
 taskManager = "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'gnome-system-monitor' 'plasma-systemmonitor --page-name Processes' 'command -v btop && kitty -1 fish -c btop'"
 
-workspaceGroupSize = 10
+-- There are ten desks (MAX_DESKS in lib/init.lua); there is no group size to set.

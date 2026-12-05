@@ -232,7 +232,7 @@ ContentPage {
             text: Translation.tr("Workspaces shown")
             value: Config.options.bar.workspaces.shown
             from: 1
-            to: 30
+            to: 10
             stepSize: 1
             onValueChanged: {
                 Config.options.bar.workspaces.shown = value;

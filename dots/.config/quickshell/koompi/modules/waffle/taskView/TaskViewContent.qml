@@ -263,18 +263,18 @@ Rectangle {
                         workspaceListView.reposition();
                     }
                 }
+                // the desks up to the last one in use and one new desk after it,
+                // never past desk 10
+                readonly property int lastUsedDesk: Math.max(1, Math.min(10, Math.max.apply(null, HyprlandData.workspaces.map(ws => ws.id).filter(id => id <= 10))))
                 model: IndexModel {
                     id: workspaceIndexModel
-                    count: {
-                        const maxWorkspaceId = Math.max.apply(null, HyprlandData.workspaces.map(ws => ws.id));
-                        return Math.max(maxWorkspaceId, 1) + 1;
-                    }
+                    count: Math.min(workspaceListView.lastUsedDesk + 1, 10)
                 }
                 delegate: TaskViewWorkspace {
                     id: workspaceItem
                     required property int index
                     workspace: index + 1
-                    newWorkspace: index == workspaceIndexModel.count - 1
+                    newWorkspace: index + 1 > workspaceListView.lastUsedDesk
 
                     droppable: root.hoveredWorkspace === workspaceItem
                     DropArea {

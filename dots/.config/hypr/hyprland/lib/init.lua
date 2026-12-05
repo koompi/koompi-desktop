@@ -19,30 +19,62 @@ function create_if_not_exists(path)
    return false
 end
 
+-- There are ten desks, 1 to 10, one per number key. Nothing makes an 11th: walking
+-- stops at 10, and whatever lands past it anyway (a swipe off the end, a script, a
+-- saved session, a typed `hyprctl dispatch`) is brought back to desk 10 by the guard
+-- below. While locked, the lock screen parks each monitor near the top of the id
+-- range (2147483647 - desk) to hide its windows; the guard leaves that range alone.
+MAX_DESKS = 10
+local LOCK_PARK_FLOOR = 2147483647 - 1000
+
+local function past_last_desk(id)
+    return id ~= nil and id > MAX_DESKS and id <= LOCK_PARK_FLOOR
+end
+
+local function bring_back_desks()
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if past_last_desk(ws.id) then
+            for _, w in ipairs(hl.get_workspace_windows(ws)) do
+                hl.dispatch(hl.dsp.window.move({ workspace = MAX_DESKS, follow = false, window = w }))
+            end
+        end
+    end
+    for _, m in ipairs(hl.get_monitors()) do
+        local ws = m.active_workspace
+        if ws and past_last_desk(ws.id) then
+            hl.dispatch(hl.dsp.focus({ monitor = m.name }))
+            hl.dispatch(hl.dsp.focus({ workspace = MAX_DESKS }))
+        end
+    end
+end
+
+hl.on("workspace.active", bring_back_desks)
+hl.on("window.move_to_workspace", bring_back_desks)
+hl.on("window.open", bring_back_desks)
+
+-- Super+number goes to that desk. The name is kept for custom binds that call it;
+-- there are no groups of ten past desk 10 any more.
 function workspace_in_group(i)
-    local curr = hl.get_active_workspace().id
-    local newVal = math.floor((curr - 1) / workspaceGroupSize) * workspaceGroupSize + i
-    -- hl.notification.create({ text = "curr " .. curr .. " floor " .. math.floor(curr / 10) .. " new " .. newVal, duration = 5000 })
-    return newVal
+    return math.max(1, math.min(i, MAX_DESKS))
 end
 
 -- Walking desks one at a time (Ctrl+Super+arrows, Super+PageUp/PageDown, the wheel
 -- over the bar, Super+scroll) has ends, the way the 4-finger swipe does with
 -- workspace_swipe_use_r off. It steps over the desks that exist on this screen in
 -- number order; past the last one there is one empty desk to start, and nothing
--- after an empty desk. Left stops at the first desk. Nothing wraps.
+-- after an empty desk or past desk 10. Left stops at the first desk. Nothing wraps.
 --
 -- desk_walk(n) focuses the desk n steps over (n < 0 is left); desk_walk(n, true)
 -- takes the focused window along. It returns a dispatcher, so the shell can run
 -- `hyprctl dispatch 'desk_walk(1)'` and a bind runs hl.dispatch(desk_walk(1)).
 function desk_walk_target(n, carry)
     local active = hl.get_active_workspace()
-    if not active or not active.id or active.id < 1 then return nil end
+    if not active or not active.id or active.id < 1 or active.id > MAX_DESKS then return nil end
     local monitor = active.monitor
     local ids, windows = {}, {}
     for _, ws in ipairs(hl.get_workspaces()) do
         local id = ws.id
-        if id and id > 0 and ws.monitor and monitor and ws.monitor.id == monitor.id then
+        if id and id > 0 and id <= MAX_DESKS and ws.monitor and monitor and ws.monitor.id == monitor.id then
             ids[#ids + 1] = id
             windows[id] = ws.windows or 0
         end
@@ -58,7 +90,7 @@ function desk_walk_target(n, carry)
             for _, id in ipairs(ids) do
                 if id > at then nextId = id; break end
             end
-            if not nextId and (windows[at] or 0) > 0 then nextId = at + 1 end
+            if not nextId and (windows[at] or 0) > 0 and at < MAX_DESKS then nextId = at + 1 end
         else
             for i = #ids, 1, -1 do
                 if ids[i] < at then nextId = ids[i]; break end

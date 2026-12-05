@@ -27,10 +27,10 @@ Item {
     readonly property int effectiveActiveWorkspaceId: monitor?.activeWorkspace?.id ?? 1
     readonly property bool focusingThisMonitor: Hyprland.focusedMonitor?.id === root.monitor?.id
     
-    // dynamic draws only the desks in use over Hyprland's group of ten; the
-    // desk numbers never change either way
+    // dynamic draws only the desks in use out of the ten there are; the desk
+    // numbers never change either way. A stored count over ten is read as ten.
     readonly property bool dynamicSlots: Config.options.bar.workspaces.dynamic
-    readonly property int workspacesShown: dynamicSlots ? 10 : Config.options.bar.workspaces.shown
+    readonly property int workspacesShown: dynamicSlots ? 10 : Math.max(1, Math.min(Config.options.bar.workspaces.shown, 10))
     readonly property int workspaceGroup: Math.floor((effectiveActiveWorkspaceId - 1) / root.workspacesShown)
     readonly property int groupBase: workspaceGroup * root.workspacesShown
     property var occupiedIds: []

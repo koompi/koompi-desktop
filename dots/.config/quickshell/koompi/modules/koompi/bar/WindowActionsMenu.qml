@@ -41,25 +41,19 @@ Item {
             root.openFor(window);
     }
 
-    readonly property int workspacesShown: Config.options.bar.workspaces.shown
-
     readonly property var entries: {
         const win = root.target;
         if (!win)
             return [];
         const currentWorkspace = win.workspace?.id ?? 1;
-        // The same group of ten the bar's workspace widget shows and the same
-        // one Super+Alt+number moves into, so the list and the keys agree.
-        const group = Math.floor((currentWorkspace - 1) / root.workspacesShown);
+        // The ten desks there are, each with the Super+Alt+number that moves there,
+        // so the list and the keys agree.
         const workspaces = [];
-        for (let i = 1; i <= root.workspacesShown; i++) {
-            const id = group * root.workspacesShown + i;
+        for (let id = 1; id <= 10; id++) {
             workspaces.push({
                 id: "workspace " + id,
                 label: `${Translation.tr("Workspace")} ${id}`,
-                // Super+Alt+number walks a group of ten. A different group size
-                // would make the hint a lie, so it is only shown at ten.
-                shortcut: root.workspacesShown === 10 ? `Super+Alt+${i % 10}` : "",
+                shortcut: `Super+Alt+${id % 10}`,
                 toggle: true,
                 checked: id === currentWorkspace,
                 enabled: id !== currentWorkspace
