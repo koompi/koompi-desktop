@@ -107,10 +107,11 @@ A bar popup hangs under the widget it belongs to and is clamped to the screen th
 A bar popup is cut from the bar as its menus are: a `quickshell:barMenu` layer in the bar's fill for the band of screen it covers (`BarCutFill`), in the bar's scheme, with a hairline in the scheme's separator and no shadow.
 Its text is the scheme's main and quieter text, its buttons are neutral plates (the action the denser), never the accent, and it hangs a tiled window's gap below the bar. The first-run workspace hint is one of them.
 
-The menus that hang from the bar itself, the app's own (File, Edit, View) and the window actions under the app's name, are cut from the bar's glass (`GlobalMenuPopup.qml`).
+The menus that hang from the bar itself, the app's own (File, Edit, View), the window actions under the app's name (`GlobalMenuPopup.qml`) and the tray's list of apps (`SysTrayList.qml`), are cut from the bar's glass.
 They take the bar's tone and tint, and its text colours, flipped as well: when the bar turns to dark text on light glass over a bright wallpaper, its menus turn with it.
 They are layers (`quickshell:barMenu`), not popups of the bar, because Hyprland blurs a layer from the wallpaper, as it blurs the bar, and a popup through the window under it; as a popup the same tint over a white window came out a different colour from the bar.
-The bar's tint is the least that keeps its text at 4.5:1 over the strip of wallpaper under it (`BarTone`), and a menu reaches further down, so the same pass measures the wallpaper in ten bands and a menu's tint rises from the bar's to what the bands under it ask, up to solid.
+Each is the bar's own surface as the bar draws it, every frame of its fades (`BarCutFill`, flush), never a tint of its own, so there is no line where it meets the bar; a submenu takes the same.
+The bar's tint is the least that keeps its text at 4.5:1 over the strip of wallpaper under it (`BarTone`), and a menu keeps that tint over whatever band it reaches: over a band much brighter than the strip under light text (darker, under dark) its text reads less well, where a tint of its own drew a line.
 A solid bar gives its menus its solid colour, and a bar drawn with no background still gives them that colour.
 The top level sits flush under its title, with the border row on the shared edge outside the surface; a submenu opens beside its entry and turns to the left of it where the screen ends.
 
@@ -468,7 +469,7 @@ Conformance as of 2026-07-30:
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
 | Bar popups | dismissable in click mode (`bar.tooltips.clickToShow`); a hover popup is outside the grab | `None`: no key opens one |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
-| Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek's input mask is empty |
+| Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek lets the pointer through (an empty input mask), but a notice's, which a click opens, takes it on its card |
 | On-screen keyboard | persistent, correctly | commented out |
 | Global menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
 | Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
