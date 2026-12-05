@@ -32,6 +32,24 @@ Item {
         root.currentPage = root.pageIndex(name);
     }
 
+    // where the keys go: opening, the list, into a page, after a control goes (docs/navigation.md, Panel contract)
+    SettingsKeys {
+        id: keys
+        content: root
+        loader: pageLoader
+        rail: navRail
+        pageButtons: pageButtons
+        configFileButton: configFileButton
+        switching: switchAnim.running
+    }
+
+    // Escape leaves a value being typed for the list, then closes
+    Keys.onEscapePressed: event => {
+        if (!keys.leaveValue())
+            root.closeRequested();
+        event.accepted = true;
+    }
+
     // window shortcuts, not Keys on the layout: those stop once focus moves into a page, and
     // Ctrl+Shift+Tab carries Shift, so a Control-only modifier test never matched it
     Shortcut {
@@ -72,10 +90,8 @@ Item {
                 implicitWidth: 35
                 implicitHeight: 35
                 buttonRadius: Appearance.rounding.full
-                focus: root.visible
-                downAction: () => {
-                    navRail.expanded = !navRail.expanded;
-                }
+                // on the click, not the press: Enter and Space press it too
+                onClicked: navRail.expanded = !navRail.expanded
                 rotation: navRail.expanded ? 0 : -180
                 Behavior on rotation {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -160,11 +176,17 @@ Item {
                             currentIndex: root.currentPage
                             expanded: navRail.expanded
                             Repeater {
+                                id: pageButtons
                                 model: root.pages
                                 NavigationRailButton {
+                                    id: pageButton
                                     required property var index
                                     required property var modelData
                                     toggled: root.currentPage === index
+                                    // the list is one Tab stop, the current page; the arrows walk the rest. A page
+                                    // turned under the keys keeps its stop until they leave it (Qt refuses it sooner).
+                                    activeFocusOnTab: pageButton.toggled || pageButton.activeFocus
+                                    Keys.onPressed: event => keys.listKey(event, pageButton.index)
                                     onPressed: root.currentPage = index;
                                     expanded: navRail.expanded
                                     buttonIcon: modelData.icon
@@ -182,6 +204,10 @@ Item {
                                 buttonText: Translation.tr("Edit config file")
                                 showToggledHighlight: false
                                 showCollapsedLabel: false
+                                // the last entry in the list, reached by the arrows; a stop only while it holds the keys, so
+                                // Tab from it goes on into the page
+                                activeFocusOnTab: configFileButton.activeFocus
+                                Keys.onPressed: event => keys.listKey(event, root.pages.length)
                                 onClicked: Qt.openUrlExternally(`${Directories.config}/koompi/config.json`)
                             }
                         }
@@ -203,6 +229,7 @@ Item {
                     Component.onCompleted: {
                         source = root.pagePath(root.currentPage)
                     }
+                    onLoaded: keys.pageLoaded()
 
                     Connections {
                         target: root
