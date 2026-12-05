@@ -12,10 +12,10 @@ command -v bun > /dev/null || { echo "bun not installed; skipping" >&2; exit 0; 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sed '/^\.pragma /d' "$JS" > "$tmp/grid.js"
-printf '\nexport { grid, cell, step, isLive };\n' >> "$tmp/grid.js"
+printf '\nexport { grid, cell, step, isLive, targets, nearest };\n' >> "$tmp/grid.js"
 
 cat > "$tmp/check.js" <<'JS'
-import { grid, cell, step, isLive } from "./grid.js";
+import { grid, cell, step, isLive, targets, nearest } from "./grid.js";
 let bad = 0;
 const fail = msg => { console.error(`FAIL: ${msg}`); bad = 1; };
 const areas = [[1800, 1000, 1.6], [1300, 640, 16 / 9], [900, 1400, 1.25], [1200, 1200, 2]];
@@ -58,7 +58,34 @@ eq("up", step(4, "up", 3, 5), 1);
 eq("unknown key stays", step(1, "home", 3, 5), 1);
 eq("a big tile is live", isLive(320, 320), true);
 eq("a small tile is not", isLive(319.9, 320), false);
-if (!bad) console.log("ok   overview grid: 1 to 12 desks fit, keep aspect, never overlap; arrows and the live rule");
+
+// the keys' targets: desk 1 with a tile on the left half and two stacked on the right, desk 2 empty, desk 3 with one
+const desks = [{ id: 1, x: 0, y: 0, w: 400, h: 250 }, { id: 2, x: 420, y: 0, w: 400, h: 250 }, { id: 3, x: 840, y: 0, w: 400, h: 250 }];
+const tiles = [
+    { address: "c", desk: 1, x: 200, y: 125, w: 200, h: 125 },
+    { address: "a", desk: 1, x: 0, y: 0, w: 200, h: 250 },
+    { address: "b", desk: 1, x: 200, y: 0, w: 200, h: 125 },
+    { address: "d", desk: 3, x: 840, y: 0, w: 400, h: 250 }
+];
+const all = targets(desks, tiles);
+eq("reading order: desk by desk, a desk's tiles top to bottom then left to right, an empty desk itself",
+    all.map(t => t.key).join(" "), "w:a w:b w:c d:2 w:d");
+eq("a tile's target carries its desk", all[4].desk, 3);
+const at = key => all.findIndex(t => t.key === key);
+const go = (from, key) => all[nearest(all, at(from), key)].key;
+eq("right from the tall left tile: the first of the two beside it, in reading order", go("w:a", "right"), "w:b");
+eq("down from the top right tile goes under it, not to the taller one beside it", go("w:b", "down"), "w:c");
+eq("left from the lower right tile", go("w:c", "left"), "w:a");
+eq("right from a desk's right edge reaches the empty desk", go("w:c", "right"), "d:2");
+eq("right again reaches the next desk's window", go("d:2", "right"), "w:d");
+eq("left from it comes back", go("w:d", "left"), "d:2");
+eq("up from the top row stays put", go("w:b", "up"), "w:b");
+eq("right from the last desk stays put", go("w:d", "right"), "w:d");
+eq("a second row is below the first", (() => {
+    const two = targets([{ id: 1, x: 0, y: 0, w: 100, h: 60 }, { id: 2, x: 120, y: 0, w: 100, h: 60 }, { id: 3, x: 60, y: 80, w: 100, h: 60 }], []);
+    return two[nearest(two, 0, "down")].key;
+})(), "d:3");
+if (!bad) console.log("ok   overview grid: 1 to 12 desks fit, keep aspect, never overlap; arrows, the keys' targets in reading order and by direction, and the live rule");
 process.exit(bad);
 JS
 cd "$tmp" && bun check.js

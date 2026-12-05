@@ -23,6 +23,9 @@ Item {
     property real liveMinWidth: 320
     property bool selected: false
     property bool showTitle: false
+    // the overview, which holds the keys: the shared ring on this tile while they are on it
+    property Item keys: null
+    readonly property alias ring: ring
 
     readonly property bool hovered: dragArea.containsMouse
     readonly property bool live: Grid.isLive(width, liveMinWidth)
@@ -58,8 +61,17 @@ Item {
             anchors.fill: parent
             radius: Appearance.rounding.verysmall
             color: dragArea.pressed ? ColorUtils.transparentize(Appearance.colors.colLayer2Active, 0.5) : (root.hovered ? ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 0.7) : ColorUtils.transparentize(Appearance.colors.colLayer2, 0.2))
-            border.width: root.selected ? 3 : 1
-            border.color: root.selected ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.m3colors.m3outline, 0.7)
+            border.width: 1
+            border.color: ColorUtils.transparentize(Appearance.m3colors.m3outline, 0.7)
+        }
+        FocusRing {
+            id: ring
+            objectName: "overviewRing"
+            control: root.keys ?? root
+            active: root.selected && root.keys !== null
+            anchors.margins: -3
+            radius: Appearance.rounding.verysmall + 3
+            z: 2
         }
         AppIconPlate {
             anchors.centerIn: parent

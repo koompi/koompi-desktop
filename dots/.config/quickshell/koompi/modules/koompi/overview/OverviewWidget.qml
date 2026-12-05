@@ -12,7 +12,7 @@ import "../../common/functions/workspace-slots.js" as Slots
 import "OverviewGrid.js" as Grid
 
 // The desks, side by side, each with its tiles where they sit. Arrows move
-// between desks, Enter goes, any printable key filters the windows.
+// between the windows, Enter goes, any printable key filters the windows.
 Item {
     id: root
     required property var screen
@@ -44,7 +44,11 @@ Item {
     readonly property var layout: Grid.grid(root.slotIds.length, root.width - 2 * root.margin - root.reserved[0] - root.reserved[2], root.height - root.headerHeight - root.margin - root.reserved[1] - root.reserved[3], root.deskWidth / root.deskHeight, root.gap)
     readonly property real deskScale: root.layout.cellW / root.deskWidth
 
-    property int selectedIndex: 0
+    // where the keys are: "w:<address>" on a window's tile, "d:<id>" on a desk with no window (Grid.targets)
+    property string selectedKey: ""
+    readonly property string selectedAddress: root.selectedKey.startsWith("w:") ? root.selectedKey.slice(2) : ""
+    readonly property int selectedDeskId: root.selectedKey.startsWith("d:") ? Number(root.selectedKey.slice(2)) : (root.windowByAddress[root.selectedAddress]?.workspace.id ?? 0)
+    onTiledChanged: Qt.callLater(root.ensureSelection)
     property string filter: ""
     property int matchIndex: 0
     property int dragTarget: -1
@@ -88,18 +92,86 @@ Item {
         if (root.filtering) {
             if (root.matchedAddress)
                 root.focusWindow(root.matchedAddress);
+        } else if (root.selectedAddress) {
+            root.focusWindow(root.selectedAddress);
         } else {
-            root.goTo(root.slotIds[root.selectedIndex] ?? root.activeId);
+            root.goTo(root.selectedDeskId || root.activeId);
         }
+    }
+
+    // The keys' targets (Grid.targets), from the tiles and desks as drawn
+    function keyTargets() {
+        const desks = [], tiles = [];
+        for (let i = 0; i < deskRepeater.count; i++) {
+            const d = deskRepeater.itemAt(i);
+            if (d)
+                desks.push({ id: d.deskId, x: d.x, y: d.y, w: d.width, h: d.height });
+        }
+        for (let i = 0; i < tileRepeater.count; i++) {
+            const t = tileRepeater.itemAt(i);
+            if (t && t.visible && t.address)
+                tiles.push({ address: t.address, desk: t.windowData?.workspace.id, x: t.x, y: t.y, w: t.width, h: t.height });
+        }
+        return Grid.targets(desks, tiles);
+    }
+
+    // where the keys start: the focused window, else the first window on the active desk, else that desk
+    function startKey(all) {
+        const lead = HyprlandData.activeWindow ? root.groupLead(HyprlandData.activeWindow) : "";
+        return (all.find(t => t.key === "w:" + lead) ?? all.find(t => t.desk === root.activeId) ?? all[0])?.key ?? "";
+    }
+
+    function ensureSelection() {
+        const all = root.keyTargets();
+        if (!all.some(t => t.key === root.selectedKey))
+            root.selectedKey = root.startKey(all);
     }
 
     function move(direction) {
         if (root.filtering) {
-            const delta = (direction === "left" || direction === "up") ? -1 : 1;
+            const delta = (direction === "left" || direction === "up" || direction === "prev") ? -1 : 1;
             root.matchIndex = Math.max(0, Math.min(root.matches.length - 1, root.matchIndex + delta));
-        } else {
-            root.selectedIndex = Grid.step(root.selectedIndex, direction, root.layout.cols, root.slotIds.length);
+            return;
         }
+        const all = root.keyTargets();
+        const from = all.findIndex(t => t.key === root.selectedKey);
+        if (from < 0)
+            return root.selectedKey = root.startKey(all);
+        const next = direction === "next" || direction === "prev" ? (from + (direction === "next" ? 1 : -1) + all.length) % all.length : Grid.nearest(all, from, direction);
+        root.selectedKey = all[next].key;
+    }
+
+    // the window the keys are on: the match while filtering, else the selected tile's
+    readonly property string keyAddress: root.filtering ? root.matchedAddress : root.selectedAddress
+
+    // Delete: the window closes, and the keys go on to the next target
+    function closeSelected() {
+        const address = root.keyAddress;
+        if (!address)
+            return;
+        if (!root.filtering) {
+            const all = root.keyTargets();
+            const at = all.findIndex(t => t.key === root.selectedKey);
+            root.selectedKey = (all[at + 1] ?? all[at - 1])?.key ?? "";
+        }
+        Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${address}" })`);
+    }
+
+    // Alt with an arrow: the window to the desk beside its own in the strip, or above or below in the grid; Alt with a
+    // digit: to that desk, 0 being 10. The keys stay on the window.
+    function moveSelected(where) {
+        const address = root.keyAddress;
+        const win = root.windowByAddress[address];
+        if (!win)
+            return;
+        let desk = where;
+        if (typeof where === "string") {
+            const at = root.slotIds.indexOf(win.workspace.id);
+            const next = where === "left" || where === "right" ? at + (where === "left" ? -1 : 1) : Grid.step(at, where, root.layout.cols, root.slotIds.length);
+            desk = at < 0 || next === at ? -1 : (root.slotIds[next] ?? -1);
+        }
+        if (desk >= 1 && desk !== win.workspace.id)
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${desk}, follow = false, window = "address:${address}" })`);
     }
 
     function setFilter(text) {
@@ -127,23 +199,41 @@ Item {
             const t = tileRepeater.itemAt(i);
             tiles.push({ address: t.address, class: t.windowData?.class, tabs: t.tabs, desk: t.windowData?.workspace.id, x: t.x, y: t.y, w: t.width, h: t.height, visible: t.visible, live: t.live, selected: t.selected });
         }
-        return { filter: root.filter, origin: { x: stage.x, y: stage.y }, desks: desks, tiles: tiles, matches: root.matches };
+        return { filter: root.filter, origin: { x: stage.x, y: stage.y }, desks: desks, tiles: tiles, matches: root.matches, selection: root.selectedKey, ring: root.ringShown() };
+    }
+
+    // the shared ring that shows where the keys are: on which item, if one is shown, and its colour (for the tests)
+    function ringShown() {
+        const all = [];
+        for (let i = 0; i < tileRepeater.count; i++)
+            all.push(tileRepeater.itemAt(i)?.ring);
+        for (let i = 0; i < frameRepeater.count; i++)
+            all.push(frameRepeater.itemAt(i)?.ring);
+        const on = all.filter(r => r?.visible);
+        return { count: on.length, colour: on.length > 0 ? String(on[0].border.color) : "", fg: String(Appearance.colors.colOnLayer0) };
     }
 
     focus: true
     Component.onCompleted: {
-        root.selectedIndex = Math.max(0, root.slotIds.indexOf(root.activeId));
-        root.forceActiveFocus();
+        Qt.callLater(root.ensureSelection);
+        root.forceActiveFocus(Qt.TabFocusReason);
     }
 
+    // Arrows move between the windows (and the desks with none), Tab and Shift+Tab in reading order; Enter focuses
+    // the window or goes to the desk; Delete closes the window; Alt with an arrow or a digit moves it to another desk.
+    // None of these is a compositor chord, so they reach the overview's own keys (keybinds.lua binds no bare Alt+arrow
+    // or Alt+digit; Super+Alt+digit stays the chord that moves the focused window).
     Keys.onPressed: event => {
         const keys = {};
         keys[Qt.Key_Left] = "left";
         keys[Qt.Key_Right] = "right";
         keys[Qt.Key_Up] = "up";
         keys[Qt.Key_Down] = "down";
-        keys[Qt.Key_Tab] = "right";
-        keys[Qt.Key_Backtab] = "left";
+        keys[Qt.Key_Tab] = "next";
+        keys[Qt.Key_Backtab] = "prev";
+        const alt = (event.modifiers & Qt.AltModifier) !== 0 && (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) === 0;
+        // the digit row by position too: a layout's Alt+digit may not read as one
+        const digit = event.key >= Qt.Key_0 && event.key <= Qt.Key_9 ? event.key - Qt.Key_0 : (event.nativeScanCode >= 10 && event.nativeScanCode <= 19 ? (event.nativeScanCode - 9) % 10 : -1);
         if (event.key === Qt.Key_Escape) {
             if (root.filtering)
                 root.setFilter("");
@@ -151,8 +241,14 @@ Item {
                 root.close();
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.activate();
+        } else if (alt && keys[event.key] && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
+            root.moveSelected(keys[event.key]);
+        } else if (alt && digit >= 0) {
+            root.moveSelected(digit === 0 ? 10 : digit);
         } else if (keys[event.key]) {
             root.move(keys[event.key]);
+        } else if (event.key === Qt.Key_Delete) {
+            root.closeSelected();
         } else if (event.key === Qt.Key_Backspace) {
             root.setFilter(root.filter.slice(0, -1));
         } else if (event.text.length === 1 && event.text >= " " && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
@@ -214,7 +310,7 @@ Item {
                 required property int index
                 deskId: modelData
                 isNew: modelData === root.slotInfo.newId
-                selected: !root.filtering && index === root.selectedIndex
+                selected: !root.filtering && modelData === root.selectedDeskId
                 dropHover: root.dragTarget === modelData
                 x: Grid.cell(root.layout, index).x
                 y: Grid.cell(root.layout, index).y
@@ -244,7 +340,8 @@ Item {
                 originY: (root.monitorData?.y ?? 0) + root.reserved[1]
                 liveMinWidth: root.liveMinWidth
                 visible: deskIndex >= 0 && (!root.filtering || root.matches.includes(address))
-                selected: root.filtering && address === root.matchedAddress
+                selected: address !== "" && address === root.keyAddress
+                keys: root
                 showTitle: root.filtering
                 onPicked: address => root.focusWindow(address)
                 onReleased: address => root.dropWindow(address)
@@ -252,6 +349,7 @@ Item {
         }
 
         Repeater {
+            id: frameRepeater
             model: root.slotIds
             delegate: OverviewDeskFrame {
                 id: frame
@@ -260,7 +358,9 @@ Item {
                 deskId: modelData
                 isNew: modelData === root.slotInfo.newId
                 isActive: modelData === root.activeId
-                selected: !root.filtering && index === root.selectedIndex
+                // the keys on a desk with no window: a desk holding the selected window keeps its plain frame
+                selected: !root.filtering && root.selectedKey === "d:" + modelData
+                keys: root
                 z: 2
                 x: Grid.cell(root.layout, index).x
                 y: Grid.cell(root.layout, index).y
