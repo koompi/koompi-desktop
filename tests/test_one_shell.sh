@@ -65,24 +65,9 @@ cat > "$OUT/config.json" << 'JSON'
 {"panelFamily": "waffle", "waffles": {"bar": {"bottom": true}}, "windows": {"workspaceHelp": false},
  "light": {"darkMode": {"automatic": false}, "night": {"automatic": false}}}
 JSON
-cat > "$OUT/inner.sh" << 'SH'
-set -uo pipefail
-hyprctl binds -j > "$OUT/binds.json"
-mkdir -p "$HOME/.config/koompi" "$HOME/.local/state/quickshell/user"
-echo greeted > "$HOME/.local/state/quickshell/user/first_run.txt"
-cp "$OUT/config.json" "$HOME/.config/koompi/config.json"
-qs -p "$SHELL_ROOT" > "$OUT/qs.log" 2>&1 & qs_pid=$!
-for _ in $(seq 1 100); do qs -p "$SHELL_ROOT" ipc show > /dev/null 2>&1 && break; sleep 0.5; done
-sleep 6
-qs -p "$SHELL_ROOT" ipc show > "$OUT/ipc.txt" 2>&1
-for _ in $(seq 1 5); do hyprctl -j layers | jq -c '[.[] | .levels[] | .[] | {namespace, x, y, w, h}]'; sleep 0.2; done > "$OUT/layers"
-hyprctl -j monitors | jq -c '.[0] | {width, height}' > "$OUT/monitor.json"
-kill "$qs_pid"; wait "$qs_pid" 2> /dev/null
-echo DONE > "$OUT/done"
-SH
 OUT="$OUT" SHELL_ROOT="$SHELL_ROOT" PATH="$OUT/bin:$PATH" KOOMPI_SHELLD="$OUT/bin/koompi-shelld" \
     DBUS_SYSTEM_BUS_ADDRESS="unix:path=$OUT/no-system-bus" \
-    "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "$OUT/inner.sh" > "$OUT/nested.log" 2>&1
+    "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "$REPO_ROOT/tests/one-shell-session.sh" > "$OUT/nested.log" 2>&1
 status=$?
 if [[ $status == 77 ]]; then
     echo "skip: no Hyprland or kwin_wayland, nothing nested"
