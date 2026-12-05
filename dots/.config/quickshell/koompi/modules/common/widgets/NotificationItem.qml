@@ -39,6 +39,14 @@ Item { // Notification item area
 
     implicitHeight: background.implicitHeight
 
+    // Delete on one of this notice's buttons clears this notice, not its whole group
+    Keys.onPressed: event => {
+        if (event.key !== Qt.Key_Delete && event.key !== Qt.Key_Backspace)
+            return;
+        root.destroyWithAnimation();
+        event.accepted = true;
+    }
+
     function destroyWithAnimation(left = false) {
         root.qmlParent.resetDrag()
         background.anchors.leftMargin = background.anchors.leftMargin; // Break binding

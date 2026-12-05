@@ -69,8 +69,10 @@ MouseArea { // Notification group area
     }
 
     activeFocusOnTab: clearable
+    // the group's keys are for the group itself: on one of its buttons Enter and Space press that button, and Delete
+    // on a notice's button clears that notice (NotificationItem), so a key that comes up from a child is left alone
     Keys.onPressed: event => {
-        if (!root.clearable) return;
+        if (!root.clearable || !root.activeFocus) return;
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             root.toggleExpanded();
             event.accepted = true;

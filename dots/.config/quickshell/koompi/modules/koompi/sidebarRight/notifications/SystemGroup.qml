@@ -26,7 +26,11 @@ Rectangle {
     color: root.scheme.element
     activeFocusOnTab: true
 
+    // the group's keys are for the group itself: a key that comes up from one of its buttons is left alone, and
+    // Delete on a row's button clears that row
     Keys.onPressed: event => {
+        if (!root.activeFocus)
+            return;
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             root.expanded = !root.expanded;
             event.accepted = true;
@@ -84,6 +88,13 @@ Rectangle {
                 objectName: "nc-sysrow-" + index
                 Layout.fillWidth: true
                 spacing: Appearance.spacing.normal
+
+                Keys.onPressed: event => {
+                    if (event.key !== Qt.Key_Delete && event.key !== Qt.Key_Backspace)
+                        return;
+                    sysRow.modelData.ids.forEach(id => Notifications.discardNotification(id));
+                    event.accepted = true;
+                }
 
                 ColumnLayout {
                     Layout.fillWidth: true
