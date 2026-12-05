@@ -22,8 +22,11 @@ RippleButton {
     signal dismiss()
     signal openSubmenu(handle: QsMenuHandle)
 
+    // chosen by key (SysTrayMenu.handleKey): the hover veil, as a menu row is
+    property bool keyHighlighted: false
+
     // ripplebutton eases its own background: it takes where the scheme goes, not its fade
-    colBackground: menuEntry.isSeparator ? root.scheme.target.separator : ColorUtils.transparentize(root.scheme.target.hover, 1)
+    colBackground: menuEntry.isSeparator ? root.scheme.target.separator : ColorUtils.transparentize(root.scheme.target.hover, root.keyHighlighted ? 0 : 1)
     colBackgroundHover: root.scheme.target.hover
     colRipple: root.scheme.pressed
     enabled: !menuEntry.isSeparator

@@ -41,7 +41,9 @@ MouseArea {
     acceptedButtons: Qt.LeftButton
 
     // the Timer page holds start, pause and reset; with the island off the chip still starts and pauses
-    onPressed: {
+    onPressed: root.activate()
+    // a click, and Enter from the bar's keys (BarKeys)
+    function activate(): void {
         if (Config.options.island.enable)
             GlobalStates.islandPageRequested("timer", root.QsWindow.window?.screen ?? null);
         else

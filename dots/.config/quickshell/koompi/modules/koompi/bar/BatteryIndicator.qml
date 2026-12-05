@@ -24,7 +24,18 @@ MouseArea {
     implicitHeight: Appearance.sizes.barHeight
 
     cursorShape: Qt.PointingHandCursor
-    onClicked: GlobalStates.toggleSidebarRightOn("battery")
+    onClicked: root.open()
+    // a click, and Enter from the bar's keys (BarKeys)
+    function open(): void {
+        GlobalStates.toggleSidebarRightOn("battery");
+    }
+    BarKeyRing {
+        anchors.fill: undefined
+        anchors.centerIn: parent
+        width: row.width + 12
+        height: row.height + 8
+        radius: height / 2
+    }
 
     RowLayout {
         id: row

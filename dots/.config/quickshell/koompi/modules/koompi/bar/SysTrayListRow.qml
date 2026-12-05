@@ -16,6 +16,9 @@ Item {
     required property SystemTrayItem item
     required property BarScheme scheme
     property bool keyHighlighted: false
+    // the list's keys (SysTrayList): the item holding them, and the part of this row Tab is on, 1 Pin and 2 Menu
+    property Item keys: null
+    property int keyPart: 0
     property bool menuColumn: true
     // the side of the list away from the bar, where a tip covers no row
     property int tipEdges: Edges.Right
@@ -115,6 +118,7 @@ Item {
         RowButton {
             id: pinButton
             objectName: "rowPin"
+            part: 1
             glyph: "push_pin"
             tip: Translation.tr("Pin")
             onClicked: row.pinRequested()
@@ -129,6 +133,7 @@ Item {
             RowButton {
                 id: menuButton
                 objectName: "rowMenu"
+                part: 2
                 anchors.fill: parent
                 visible: row.item?.hasMenu ?? false
                 glyph: "more_vert"
@@ -142,6 +147,16 @@ Item {
         id: button
         property string glyph
         property string tip
+        property int part: 0
+
+        // the list's keys are on the list, not here: Tab's part wears the ring
+        focusRing: false
+        FocusRing {
+            control: row.keys ?? button
+            active: row.keys !== null && row.keyPart === button.part
+            scheme: row.scheme
+            radius: height / 2
+        }
 
         implicitWidth: Appearance.sizes.baseBarHeight - Appearance.spacing.small * 3
         implicitHeight: implicitWidth

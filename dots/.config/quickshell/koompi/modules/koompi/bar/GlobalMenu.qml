@@ -33,7 +33,30 @@ Item {
             root.forceActiveFocus();
         } else {
             root.openedUnder = null;
+            root.keyOpened = false;
         }
+    }
+
+    // The bar's keys (BarKeys): a menu opened or walked by key comes down with its first entry chosen, and Escape out
+    // of its top level hands the keys back to its title.
+    property bool keyOpened: false
+    property var neighbour: null
+    readonly property var chain: popupLoader.item
+    signal backedOut(Item title)
+
+    function openByKey(index: int): void {
+        root.keyOpened = true;
+        root.switchTopLevel(index);
+    }
+
+    // the titles as stops of the bar's keys, the overflow button last
+    function keyStops(): var {
+        return root.topLevelPositions().map(i => ({
+                    "name": "menu:" + (i === -2 ? "…" : (root.menuItems[i]?.label ?? "")),
+                    "item": i === -2 ? overflowButton : menuRepeater.itemAt(i),
+                    "press": () => root.openByKey(i),
+                    "drop": () => root.openByKey(i)
+                }));
     }
 
     // The daemon re-resolves on focus changes too, but only after a blocking
@@ -214,6 +237,8 @@ Item {
                 required property int index
 
                 label: modelData.label ?? ""
+                labelYOffset: root.labelYOffset
+                rowHeight: root.height
                 opened: root.openIdx === index
                 visible: index < root.fitCount
                 onToggle: {
@@ -232,6 +257,8 @@ Item {
         GlobalMenuButton {
             id: overflowButton
             label: "…"
+            labelYOffset: root.labelYOffset
+            rowHeight: root.height
             visible: root.fitCount < root.menuItems.length
             opened: root.openIdx === -2
             onToggle: {
@@ -295,6 +322,9 @@ Item {
         if (positions.length === 0)
             return;
         const at = positions.indexOf(root.openIdx);
+        // past either end is the window's own menu, when it has one (ActiveWindow)
+        if (at >= 0 && (at + step < 0 || at + step >= positions.length) && root.neighbour && root.neighbour(step))
+            return;
         const next = at < 0 ? (step > 0 ? 0 : positions.length - 1) : (at + step + positions.length) % positions.length;
         root.switchTopLevel(positions[next]);
     }
@@ -310,18 +340,21 @@ Item {
             // Escape backs out one level at a time, then closes the menu.
             if (chain && chain.closeDeepestChild())
                 return true;
+            root.backedOut(root.currentAnchor);
             root.closeMenu();
             return true;
         }
         if (key === Qt.Key_Left) {
             if (chain && chain.closeDeepestChild())
                 return true;
+            root.keyOpened = true;
             root.stepTopLevel(-1);
             return true;
         }
         if (key === Qt.Key_Right) {
             if (chain && chain.openHighlightedChild())
                 return true;
+            root.keyOpened = true;
             root.stepTopLevel(1);
             return true;
         }
@@ -331,70 +364,5 @@ Item {
     Keys.onPressed: event => {
         if (root.handleKey(event.key))
             event.accepted = true;
-    }
-
-    component GlobalMenuButton: Item {
-        id: button
-        // the colours of the surface it is drawn on: the bar's glass may be the other tone (BarScheme)
-        readonly property BarScheme barScheme: button.QsWindow.window?.barScheme ?? ownScheme
-        BarScheme {
-            id: ownScheme
-        }
-        property string label: ""
-        property bool opened: false
-
-        signal toggle
-        signal hoverSwitch
-
-        // Sized off the bold open state at all times: measuring the live label widens the
-        // title the moment its menu opens and shoves the rest sideways under the pointer.
-        implicitWidth: Math.max(Appearance.sizes.baseBarHeight, boldLabel.implicitWidth + 20)
-        implicitHeight: Math.max(Appearance.sizes.baseBarHeight, root.height)
-
-        StyledText {
-            id: boldLabel
-            visible: false
-            text: button.label
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            font.weight: Font.Bold
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: root.labelYOffset
-            width: parent.width
-            height: Math.min(parent.height, 26)
-            radius: Appearance.rounding.small
-            // open is a denser veil than hover: 0 none, 1 hover, 2 open, eased as one number
-            property real veil: button.opened ? 2 : hoverHandler.hovered ? 1 : 0
-            color: ColorUtils.mix(button.barScheme.elementActive, button.barScheme.element, Math.max(0, veil - 1))
-            opacity: Math.min(1, veil)
-
-            Behavior on veil {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
-        }
-
-        StyledText {
-            id: buttonLabel
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: root.labelYOffset
-            text: button.label
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            // Hover and open share a highlight, so weight is what says which
-            // title the open menu belongs to.
-            font.weight: button.opened ? Font.Bold : Font.Normal
-            color: button.barScheme.fg
-        }
-
-        HoverHandler {
-            id: hoverHandler
-            onHoveredChanged: if (hovered)
-                button.hoverSwitch()
-        }
-
-        TapHandler {
-            onTapped: button.toggle()
-        }
     }
 }

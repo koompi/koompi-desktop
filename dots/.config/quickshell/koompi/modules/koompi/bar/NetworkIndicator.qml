@@ -26,7 +26,14 @@ MaterialSymbol {
         anchors.margins: -4 // a glyph is a small target
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: GlobalStates.toggleSidebarRightOn("wifi")
+        onClicked: root.open()
+    }
+    // a click, and Enter from the bar's keys (BarKeys)
+    function open(): void {
+        GlobalStates.toggleSidebarRightOn("wifi");
+    }
+    BarKeyRing {
+        inset: 6
     }
     PopupToolTip {
         extraVisibleCondition: networkHover.containsMouse

@@ -84,20 +84,81 @@ Item {
         root.activeMenu = null;
     }
 
-    function showMenu(window, fromList) {
+    function showMenu(window, fromList, icon) {
         if (!fromList) {
             root.closeList();
             if (root.activeMenu && root.activeMenu !== window)
                 root.activeMenu.close();
+            root.menuIcon = icon ?? null;
+            // an icon's menu is a popup of the bar, with no keyboard of its own: the bar takes the keys for it
+            root.QsWindow.window?.barKeys?.forceActiveFocus(Qt.TabFocusReason);
         }
         root.activeMenu = window;
         root.menuFromList = fromList;
     }
 
+    // The bar's keys (BarKeys): the pinned icons, then the button that opens the list of the rest.
+    property Item menuIcon: null
+    property bool listKeyed: false
+    function keyStops(): var {
+        const out = [];
+        for (const child of grid.children) {
+            const icon = child.trayIcon;
+            if (icon && child.present)
+                out.push({
+                    "name": "tray:" + (icon.item?.id ?? ""),
+                    "item": icon,
+                    "press": icon.activateByKey,
+                    "drop": icon.openMenuByKey
+                });
+        }
+        const list = () => {
+            if (!root.listOpen) {
+                root.listKeyed = true;
+                root.toggleList();
+            }
+        };
+        if (root.hasList)
+            out.push({
+                "name": "tray",
+                "item": button,
+                "press": list,
+                "drop": list
+            });
+        return out;
+    }
+    // a key for an icon's menu, which the bar holds; Escape or Left at its top level closes it, and the bar's keys come
+    // back to the icon. Every key is the menu's while it is up.
+    function handleMenuKey(key: int): bool {
+        const menu = root.activeMenu;
+        if (!menu || root.menuFromList)
+            return false;
+        if (menu.handleKey(key))
+            return true;
+        if (key === Qt.Key_Escape || key === Qt.Key_Left) {
+            root.QsWindow.window?.barKeys?.backTo(root.menuIcon);
+            menu.close();
+        }
+        return true;
+    }
+    onListOpenChanged: if (!root.listOpen)
+        root.listKeyed = false
+
+    // for the tests (BarContent.menuReport): the list's chosen row and part, and the entry chosen in an app's menu
+    function menuReport(): var {
+        const list = root.listWindow;
+        return {
+            "list": root.listOpen,
+            "row": list?.rows[list.highlight]?.id ?? "",
+            "part": list?.part ?? 0,
+            "appMenu": root.activeMenu ? root.activeMenu.keyLabel() : null
+        };
+    }
+
     HyprlandFocusGrab {
         id: focusGrab
         active: root.listOpen ? root.listWindow !== null : root.activeMenu !== null
-        windows: (root.listOpen ? [root.listWindow, root.QsWindow.window, root.activeMenu] : [root.activeMenu]).filter(w => !!w)
+        windows: (root.listOpen ? [root.listWindow, root.QsWindow.window, root.activeMenu] : [root.QsWindow.window, root.activeMenu]).filter(w => !!w)
         onCleared: root.closeAll()
     }
 
@@ -120,6 +181,7 @@ Item {
                 objectName: "traySlot"
                 required property SystemTrayItem modelData
                 readonly property bool present: root.pinnedItems.includes(slot.modelData)
+                readonly property Item trayIcon: icon
                 property real slotShown: 0
                 Behavior on slotShown {
                     animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
@@ -145,7 +207,7 @@ Item {
                     y: root.vertical ? (slot.height - root.gap * slot.slotShown - icon.height) / 2 : 0
                     width: root.vertical ? slot.width : icon.implicitWidth
                     height: root.vertical ? icon.implicitHeight : slot.height
-                    onMenuOpened: window => root.showMenu(window, false)
+                    onMenuOpened: window => root.showMenu(window, false, icon)
                     onMenuClosed: root.activeMenu = null
                 }
             }
@@ -184,9 +246,14 @@ Item {
             anchorItem: button
             edgeItem: root
             open: root.listOpen
+            keyOpened: root.listKeyed
             items: root.unpinnedItems
             vertical: root.vertical
             onDismissed: root.closeAll()
+            onBackedOut: {
+                root.QsWindow.window?.barKeys?.backTo(button);
+                root.closeAll();
+            }
             onMenuOpened: window => root.showMenu(window, true)
             onMenuClosed: acted => {
                 root.activeMenu = null;

@@ -30,8 +30,16 @@ LazyLoader {
 
     active: clickToShow ? pinned : (hoverTarget && hoverTarget.containsMouse)
 
-    function toggle() { root.pinned = !root.pinned; }
-    function close() { root.pinned = false; }
+    function toggle() { root.pinned = !root.pinned; root.keyed = false; }
+    function close() { root.pinned = false; root.keyed = false; }
+
+    // Opened by the bar's keys (BarKeys): the card takes the keyboard with its first button chosen; Tab walks its
+    // buttons, Enter presses one, Escape closes it. A click card only: a hover card holds nothing to press.
+    property bool keyed: false
+    function openByKey() {
+        root.keyed = root.clickToShow;
+        root.pinned = true;
+    }
 
     // Named property so it isn't captured by the `contentItem` default property.
     property Connections clickWatcher: Connections {
@@ -46,6 +54,8 @@ LazyLoader {
         screen: root.barWindow?.screen ?? null
         // the name the bar window gives it, so a row in the card reads QsWindow.window.barScheme as on the bar
         readonly property BarScheme barScheme: root.scheme
+        // and the bar's keys, for a ring in the card on an item they stop on (WorkspaceHelp)
+        readonly property var barKeys: root.barWindow?.barKeys ?? null
 
         anchors.left: !Config.options.bar.vertical || (Config.options.bar.vertical && !Config.options.bar.bottom)
         anchors.right: Config.options.bar.vertical && Config.options.bar.bottom
@@ -101,7 +111,7 @@ LazyLoader {
         // the bar's menus' layer: blurred from the wallpaper from 0.2 alpha, as the bar is, and no layer animation
         WlrLayershell.namespace: "quickshell:barMenu"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.keyed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         // Click mode: register with the shared focus grab so a click anywhere
         // outside the popup dismisses it.
@@ -166,6 +176,9 @@ LazyLoader {
                 anchors.fill: parent
                 opacity: popupWindow.shown
                 children: [root.contentItem]
+                Component.onCompleted: if (root.keyed)
+                    Qt.callLater(() => rows.nextItemInFocusChain(true)?.forceActiveFocus(Qt.TabFocusReason))
+                Keys.onEscapePressed: root.close()
             }
         }
     }

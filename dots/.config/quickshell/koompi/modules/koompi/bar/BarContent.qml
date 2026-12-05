@@ -12,7 +12,10 @@ import qs.modules.koompi.island
 Item { // Bar content region
     id: root
 
-    readonly property bool menuOpen: activeWindow.menuOpen
+    // a menu hanging from the bar is up: the window's, the app's, the tray's list or an app's own
+    readonly property bool menuOpen: activeWindow.menuOpen || sysTray.listOpen || sysTray.activeMenu !== null
+    // the bar by keyboard (Super+B)
+    readonly property alias keys: barKeys
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
@@ -88,6 +91,47 @@ Item { // Bar content region
     // where the bar's surface is going; scheme.surface is what is drawn
     readonly property color surfaceColor: !Config.options.bar.showBackground ? "transparent"
         : root.glassChoice ? ColorUtils.applyAlpha(root.scheme.glass, root.glassChoice.tint) : Appearance.colors.colBarBackground
+
+    // the items the bar's keys walk, in the order they are drawn (BarKeys)
+    function keyStops(): var {
+        const stop = (name, item, press, drop) => ({ "name": name, "item": item, "press": press, "drop": drop });
+        let out = [stop("logo", launchpadButton, launchpadButton.activate, launchpadButton.activate)];
+        out = out.concat(activeWindow.keyStops());
+        out.push(stop("media", mediaGroup, mediaWidget.openPage));
+        // each drawn desk: Enter goes there, Down opens the overview, as a right click on the strip does
+        const desks = workspacesWidget.deskButtons;
+        for (let i = 0; i < desks.count; i++) {
+            const desk = desks.itemAt(i);
+            if (desk?.shown)
+                out.push(stop("desk:" + desk.workspaceValue, desk, () => Hyprland.dispatch(`hl.dsp.focus({ workspace = ${desk.workspaceValue}})`),
+                    () => GlobalStates.overviewOpen = true));
+        }
+        if (workspaceHelp.active)
+            out.push(stop("help", workspaceHelp.gotIt, workspaceHelp.dismiss));
+        out.push(stop("timer", timerGroup, pomodoro.activate));
+        out = out.concat(sysTray.keyStops(), modeIndicators.keyStops());
+        out.push(stop("updates", updateBadge.keyButton, updateBadge.toggle), stop("layout", layoutIndicator, layoutIndicator.next),
+            stop("network", networkIndicator, networkIndicator.open), stop("battery", batteryIndicator, batteryIndicator.open),
+            stop("clock", clockButton, () => clockButton.clicked()));
+        return out;
+    }
+
+    // the menus up and the entry chosen in each, for the tests (IPC bar keys)
+    function menuReport(): var {
+        return Object.assign(activeWindow.menuReport(), sysTray.menuReport());
+    }
+
+    BarKeys {
+        id: barKeys
+        scheme: root.scheme
+        source: root.keyStops
+        menuUp: root.menuOpen
+        forward: key => sysTray.handleMenuKey(key)
+        onGaveBack: {
+            activeWindow.closeMenus();
+            sysTray.closeAll();
+        }
+    }
 
     // Background shadow
     Loader {
@@ -200,6 +244,7 @@ Item { // Bar content region
                 }
 
                 WorkspaceHelp {
+                    id: workspaceHelp
                     target: workspacesWidget
                 }
             }
@@ -219,7 +264,9 @@ Item { // Bar content region
         }
 
         BarGroup {
+            id: mediaGroup
             Media {
+                id: mediaWidget
                 Layout.fillHeight: true
             }
         }
@@ -236,6 +283,7 @@ Item { // Bar content region
         }
 
         BarGroup {
+            id: timerGroup
             Pomodoro {
                 id: pomodoro
                 Layout.fillHeight: true
@@ -283,6 +331,7 @@ Item { // Bar content region
             }
 
             SysTray {
+                id: sysTray
                 visible: root.useShortenedForm === 0
                 Layout.fillWidth: false
                 Layout.fillHeight: true
@@ -290,26 +339,33 @@ Item { // Bar content region
             }
 
             ModeIndicators { // each only while on, each its own hit area
+                id: modeIndicators
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            UpdateBadge {}
+            UpdateBadge {
+                id: updateBadge
+            }
 
             HyprlandXkbIndicator {
+                id: layoutIndicator
                 Layout.alignment: Qt.AlignVCenter
                 color: root.scheme.fg
             }
 
             NetworkIndicator {
+                id: networkIndicator
                 Layout.alignment: Qt.AlignVCenter
             }
 
             BatteryIndicator {
+                id: batteryIndicator
                 visible: (root.useShortenedForm < 2 && Battery.available)
                 Layout.alignment: Qt.AlignVCenter
             }
 
             BarPanelButton { // the clock, with the date and the unread dot: the right panel's one door
+                id: clockButton
                 objectName: "clockButton"
                 Layout.rightMargin: Appearance.rounding.screenRounding - Appearance.spacing.small
                 toggled: GlobalStates.sidebarRightOpen

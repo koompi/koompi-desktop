@@ -46,6 +46,25 @@ MouseArea {
     signal menuOpened(qsWindow: var)
     signal menuClosed()
 
+    // The bar's keys (BarKeys): Enter does what a click does, or opens the menu of an app that is only a menu, as the
+    // tray list's rows do; Down opens the menu with its first entry chosen.
+    function activateByKey(): void {
+        if (root.item?.onlyMenu && root.item?.hasMenu)
+            root.openMenuByKey();
+        else
+            root.item?.activate();
+    }
+    function openMenuByKey(): void {
+        if (!root.item?.hasMenu || menu.active)
+            return;
+        menu.keyed = true;
+        menu.open();
+    }
+
+    BarKeyRing {
+        inset: 6
+    }
+
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     implicitWidth: 20
@@ -71,12 +90,14 @@ MouseArea {
 
     Loader {
         id: menu
+        property bool keyed: false
         function open() {
             menu.active = true;
         }
         active: false
         sourceComponent: SysTrayMenu {
             Component.onCompleted: this.open();
+            keyOpened: menu.keyed
             trayItemMenuHandle: root.item?.menu ?? null
             trayItemId: root.item?.id ?? ""
             scheme: root.barScheme
@@ -95,6 +116,7 @@ MouseArea {
             onMenuClosed: {
                 root.menuClosed();
                 menu.active = false;
+                menu.keyed = false;
             }
         }
     }

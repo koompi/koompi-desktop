@@ -54,6 +54,15 @@ GridLayout {
             kiriCheck.running = true
     }
 
+    // the bar's keys (BarKeys): each light that is on, Enter doing what its click does
+    function keyStops(): var {
+        return root.children.filter(c => c.reveal && c.toggle).map(c => ({
+                    "name": "mode:" + c.objectName,
+                    "item": c,
+                    "press": c.toggle
+                }));
+    }
+
     component ModeIndicator: Revealer {
         id: indicator
         required property string icon
@@ -63,6 +72,8 @@ GridLayout {
         property color iconColor: root.color
 
         vertical: root.vertical
+        // clipped only while it opens or closes: the bar's ring stands outside the glyph
+        clip: indicator.width < glyph.width || indicator.height < glyph.height
         Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         Layout.rightMargin: (reveal && !root.vertical) ? root.realSpacing : 0
         Layout.bottomMargin: (reveal && root.vertical) ? root.realSpacing : 0
@@ -96,6 +107,10 @@ GridLayout {
                 hoverEnabled: true
                 cursorShape: indicator.toggle ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: if (indicator.toggle) indicator.toggle()
+            }
+            BarKeyRing {
+                target: indicator
+                inset: 6
             }
             PopupToolTip {
                 extraVisibleCondition: indicatorHover.containsMouse

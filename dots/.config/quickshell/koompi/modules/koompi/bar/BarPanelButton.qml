@@ -33,6 +33,11 @@ RippleButton {
     colBackgroundToggledHover: root.barScheme.target.pressed
     colRippleToggled: root.barScheme.pressed
 
+    // the bar's keys on it (BarKeys)
+    BarKeyRing {
+        z: 1
+    }
+
     PopupToolTip {
         extraVisibleCondition: root.tooltip !== "" && root.hovered
         anchorEdges: (!Config.options.bar.bottom && !Config.options.bar.vertical) ? Edges.Bottom : Edges.Top

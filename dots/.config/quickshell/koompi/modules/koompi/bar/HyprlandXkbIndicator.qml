@@ -16,6 +16,11 @@ Loader {
     active: HyprlandXkb.layoutCodes.length > 1
     visible: active
 
+    // a click, and Enter from the bar's keys (BarKeys)
+    function next(): void {
+        Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]);
+    }
+
     function abbreviateLayoutCode(fullCode) {
     return fullCode.split(':').map(layout => {
             const baseLayout = layout.split('-')[0];
@@ -44,7 +49,11 @@ Loader {
             anchors.margins: -4
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
+            onClicked: root.next()
+        }
+        BarKeyRing {
+            target: root
+            inset: 6
         }
         PopupToolTip {
             extraVisibleCondition: layoutHover.containsMouse

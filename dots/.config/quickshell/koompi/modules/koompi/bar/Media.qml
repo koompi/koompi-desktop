@@ -80,9 +80,14 @@ Item {
             } else if (event.button === Qt.ForwardButton || event.button === Qt.RightButton) {
                 activePlayer.next();
             } else if (event.button === Qt.LeftButton) {
-                GlobalStates.islandPageRequested("media", root.QsWindow.window?.screen ?? null);
+                root.openPage();
             }
         }
+    }
+
+    // a click, and Enter from the bar's keys (BarKeys): the island's media page, where every control is
+    function openPage(): void {
+        GlobalStates.islandPageRequested("media", root.QsWindow.window?.screen ?? null);
     }
 
     RowLayout { // Real content

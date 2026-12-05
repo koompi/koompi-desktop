@@ -67,6 +67,76 @@ PopupWindow {
         root.menuClosed();
     }
 
+    // By key, from whichever window holds the keys (SysTray for an icon on the bar, SysTrayList beside the list): Up
+    // and Down choose an entry, Enter or Space takes it, Right opens a submenu, Left and Escape come back out of one.
+    // At the top level Left and Escape are the opener's to answer, so they return false.
+    property Item keyItem: null
+    // opened by key: the first entry is chosen
+    property bool keyOpened: false
+
+    // the chosen entry's text, for the tests: an app's entry, or the menu's own Pin and Back rows by name
+    function keyLabel(): string {
+        return root.keyItem?.menuEntry?.text ?? root.keyItem?.objectName ?? "";
+    }
+
+    function keyEntries(): var {
+        const out = [];
+        for (const child of stackView.currentItem?.children ?? []) {
+            const entry = child.keyHighlighted !== undefined ? child : child.item;
+            if (entry && entry.keyHighlighted !== undefined && entry.visible && entry.enabled)
+                out.push(entry);
+        }
+        return out;
+    }
+
+    function moveKey(step: int): void {
+        const all = root.keyEntries();
+        if (all.length === 0)
+            return;
+        const at = all.indexOf(root.keyItem);
+        root.keyItem = all[at < 0 ? (step > 0 ? 0 : all.length - 1) : (at + step + all.length) % all.length];
+    }
+
+    function keyBack(): bool {
+        if (stackView.depth <= 1)
+            return false;
+        stackView.pop();
+        root.chooseFirst();
+        return true;
+    }
+
+    // the first entry, past a submenu's Back, which Left and Escape already are
+    function chooseFirst(): void {
+        root.keyItem = null;
+        root.moveKey(1);
+        if (root.keyItem?.objectName === "trayMenuBack")
+            root.moveKey(1);
+    }
+
+    function handleKey(key: int): bool {
+        const entry = root.keyEntries().includes(root.keyItem) ? root.keyItem : null;
+        if (key === Qt.Key_Up || key === Qt.Key_Down)
+            root.moveKey(key === Qt.Key_Up ? -1 : 1);
+        else if (key === Qt.Key_Escape || key === Qt.Key_Left)
+            return root.keyBack();
+        else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space || key === Qt.Key_Right) {
+            const into = entry?.menuEntry?.hasChildren ?? false;
+            if (!entry || (key === Qt.Key_Right && !into))
+                return true;
+            (entry.releaseAction ?? entry.downAction)();
+            if (into)
+                Qt.callLater(root.chooseFirst);
+        }
+        return true;
+    }
+
+    onVisibleChanged: {
+        if (root.visible && root.keyOpened)
+            Qt.callLater(root.chooseFirst);
+        if (!root.visible)
+            root.keyItem = null;
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.BackButton | Qt.RightButton
@@ -128,11 +198,14 @@ PopupWindow {
 
     // ripplebutton eases its own background: it takes where the scheme goes, not its fade
     component MenuButton: RippleButton {
+        id: menuButton
+        // chosen by key (handleKey): the hover veil, as a menu row is
+        property bool keyHighlighted: root.keyItem === menuButton
         buttonRadius: popupBackground.radius - popupBackground.padding
         horizontalPadding: 12
         implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
         implicitHeight: 36
-        colBackground: ColorUtils.transparentize(root.scheme.target.hover, 1)
+        colBackground: ColorUtils.transparentize(root.scheme.target.hover, menuButton.keyHighlighted ? 0 : 1)
         colBackgroundHover: root.scheme.target.hover
         colRipple: root.scheme.pressed
     }
@@ -173,6 +246,7 @@ PopupWindow {
             active: visible
             sourceComponent: MenuButton {
                 id: backButton
+                objectName: "trayMenuBack"
                 downAction: () => stackView.pop()
 
                 contentItem: RowLayout {
@@ -200,6 +274,7 @@ PopupWindow {
         }
         MenuButton {
             id: pinEntry
+            objectName: "trayMenuPin"
             Layout.fillWidth: true
 
             visible: submenu.pinShown
@@ -259,7 +334,9 @@ PopupWindow {
             }
             model: menuOpener.children
             delegate: SysTrayMenuEntry {
+                id: trayEntry
                 required property QsMenuEntry modelData
+                keyHighlighted: root.keyItem === trayEntry
                 forceIconColumn: menuEntriesRepeater.iconColumnNeeded
                 forceSpecialInteractionColumn: menuEntriesRepeater.specialInteractionColumnNeeded
                 menuEntry: modelData

@@ -128,6 +128,14 @@ Item { // Faux global menu: bold app name + window title
                 }
             }
 
+            BarKeyRing { // the bar's keys on the window's name: the ring on the plate hover lights
+                anchors.fill: undefined
+                anchors.centerIn: parent
+                width: parent.width + 8
+                height: Math.min(parent.height, 30)
+                radius: Appearance.rounding.small
+            }
+
             HoverHandler {
                 id: identityHover
                 enabled: root.actionsAvailable
@@ -225,6 +233,7 @@ Item { // Faux global menu: bold app name + window title
             // over goes into its overflow button. Measured from the column's
             // implicit width, which does not depend on the layout.
             maxWidth: root.width - root.identityWidth - 24
+            neighbour: root.toActions
         }
 
         Item { // Absorbs the leftover width, which a row of stretch-free items
@@ -237,6 +246,7 @@ Item { // Faux global menu: bold app name + window title
     WindowActionsMenu { // Close, float, fullscreen, pin, move to workspace
         id: actionsMenu
         anchorItem: identityBlock
+        neighbour: root.toTitles
     }
 
     SequentialAnimation {
@@ -276,6 +286,58 @@ Item { // Faux global menu: bold app name + window title
             if (globalMenu.menuOpen)
                 actionsMenu.closeMenu();
         }
+        function onBackedOut(title) {
+            root.QsWindow.window?.barKeys?.backTo(title);
+        }
+    }
+    Connections {
+        target: actionsMenu
+        function onBackedOut(title) {
+            root.QsWindow.window?.barKeys?.backTo(title);
+        }
+    }
+
+    // The bar's keys (BarKeys): the window's name, while it has actions, then the app's menu titles. The two menus
+    // read as one menubar: Left and Right past an end of either go on to the other, the new one opened before the old
+    // one closes, so a menu is up throughout and the keys stay.
+    function keyStops(): var {
+        const own = root.actionsAvailable ? [{
+                "name": "window",
+                "item": identityBlock,
+                "press": root.openActionsByKey,
+                "drop": root.openActionsByKey
+            }] : [];
+        return globalMenu.visible ? own.concat(globalMenu.keyStops()) : own;
+    }
+    // for the tests (BarContent.menuReport): which of the two menus is up, and the entry chosen down its chain
+    function menuReport(): var {
+        return {
+            "title": globalMenu.menuOpen ? (globalMenu.currentAnchor?.label ?? "") : "",
+            "actions": actionsMenu.menuOpen,
+            "chosen": (globalMenu.chain ?? actionsMenu.chain)?.highlightedPath() ?? []
+        };
+    }
+    function closeMenus(): void {
+        globalMenu.closeMenu();
+        actionsMenu.closeMenu();
+    }
+    function openActionsByKey(): void {
+        actionsMenu.keyOpened = true;
+        actionsMenu.openFor(root.activeWindow);
+        globalMenu.closeMenu();
+    }
+    function toTitles(by: int): bool {
+        const titles = globalMenu.visible ? globalMenu.topLevelPositions() : [];
+        if (titles.length === 0)
+            return false;
+        globalMenu.openByKey(titles[by > 0 ? 0 : titles.length - 1]);
+        return true;
+    }
+    function toActions(by: int): bool {
+        if (!root.actionsAvailable)
+            return false;
+        root.openActionsByKey();
+        return true;
     }
 
     // The identity follows focus, so a menu left open would end up describing

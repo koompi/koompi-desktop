@@ -33,6 +33,8 @@ StyledPopup {
 
     active: Config.options.windows.workspaceHelp && !root.dismissed && root.target !== null
 
+    readonly property Item gotIt: gotItButton
+
     function dismiss() {
         root.dismissed = true;
         root.marker.setText("Workspace hint shown and dismissed.\n");
@@ -100,6 +102,7 @@ StyledPopup {
         }
 
         DialogButton {
+            id: gotItButton
             Layout.alignment: Qt.AlignRight
             Layout.topMargin: Appearance.spacing.small
             buttonText: Translation.tr("Got it")
@@ -108,6 +111,12 @@ StyledPopup {
             colRipple: root.scheme.target.elementActive
             colEnabled: root.scheme.target.fg
             onClicked: root.dismiss()
+
+            // a stop of the bar's keys while the hint is up (BarContent): they press it from the bar
+            BarKeyRing {
+                z: 1
+                radius: gotItButton.buttonEffectiveRadius
+            }
         }
     }
 }

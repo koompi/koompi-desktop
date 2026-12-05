@@ -132,7 +132,7 @@ PanelWindow {
             popup.moveHighlight(1);
             return true;
         }
-        if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+        if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) {
             // Nothing highlighted here (a submenu opened by hover, say) means
             // this level cannot answer; let an outer level try.
             const entry = popup.highlight >= 0 ? popup.entries[popup.highlight] : null;
@@ -173,6 +173,12 @@ PanelWindow {
         if (childLoader.item)
             childLoader.item.moveHighlight(1);
         return true;
+    }
+
+    // the chosen entry's label at this level and each open level under it, for the tests
+    function highlightedPath(): var {
+        const mine = popup.entries[popup.highlight]?.label ?? "";
+        return [mine].concat(childLoader.item ? childLoader.item.highlightedPath() : []);
     }
 
     function entryItemAt(i) {
@@ -216,7 +222,17 @@ PanelWindow {
 
     // Each level is its own window, so the chain's focus grab has to list all of
     // them; a window the grab does not know about counts as "outside".
-    Component.onCompleted: popup.menu.registerPopup(popup)
+    Component.onCompleted: {
+        popup.menu.registerPopup(popup);
+        popup.chooseFirst();
+    }
+    // a lazy menu fills in after it opens
+    onEntriesChanged: popup.chooseFirst()
+    // opened by key (BarKeys, or Left and Right along the titles): the first entry is chosen, as a submenu's is
+    function chooseFirst(): void {
+        if (!popup.submenu && popup.menu.keyOpened && popup.highlight < 0)
+            popup.moveHighlight(1);
+    }
     Component.onDestruction: popup.menu.unregisterPopup(popup)
 
     // Keys only arrive at a window that has an item holding active focus, and

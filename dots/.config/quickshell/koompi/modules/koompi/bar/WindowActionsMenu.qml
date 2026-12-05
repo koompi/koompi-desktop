@@ -32,7 +32,15 @@ Item {
 
     function closeMenu() {
         root.target = null;
+        root.keyOpened = false;
     }
+
+    // The bar's keys (BarKeys): opened by key, the first entry is chosen (GlobalMenuPopup); Escape out of it hands the
+    // keys back to the window's name; Left and Right past its edge go on to the app's menu titles (ActiveWindow).
+    property bool keyOpened: false
+    property var neighbour: null
+    readonly property var chain: popupLoader.item
+    signal backedOut(Item title)
 
     function toggleFor(window) {
         if (root.menuOpen)
@@ -194,13 +202,16 @@ Item {
             // Escape backs out of the submenu first, then closes the menu.
             if (chain && chain.closeDeepestChild())
                 return true;
+            root.backedOut(root.anchorItem);
             root.closeMenu();
             return true;
         }
-        if (key === Qt.Key_Left)
-            return chain ? chain.closeDeepestChild() : false;
-        if (key === Qt.Key_Right)
-            return chain ? chain.openHighlightedChild() : false;
+        if (key === Qt.Key_Left || key === Qt.Key_Right) {
+            const right = key === Qt.Key_Right;
+            if (chain && (right ? chain.openHighlightedChild() : chain.closeDeepestChild()))
+                return true;
+            return root.neighbour ? root.neighbour(right ? 1 : -1) : false;
+        }
         return chain ? chain.handleKey(key) : false;
     }
 

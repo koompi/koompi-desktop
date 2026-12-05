@@ -28,6 +28,14 @@ PanelWindow {
     signal dismissed
     signal menuOpened(var window)
     signal menuClosed(bool acted)
+    // Escape: closed by key, the bar's keys come back to its button (SysTray)
+    signal backedOut
+
+    // opened by the bar's keys: the first row is chosen
+    property bool keyOpened: false
+    // which part of the chosen row Tab is on: the row, its Pin, its Menu (SysTrayListRow)
+    property int part: 0
+    onHighlightChanged: list.part = 0
 
     // the bar's own surface as it draws it, in its colours: the list is the bar grown down, so there is no line where
     // they meet
@@ -109,7 +117,7 @@ PanelWindow {
             Qt.callLater(() => TrayService.togglePin(id));
     }
 
-    function openMenu(index: int): void {
+    function openMenu(index: int, byKey: bool): void {
         const item = list.rows[index];
         if (!item?.hasMenu)
             return;
@@ -118,6 +126,7 @@ PanelWindow {
         if (again)
             return;
         list.highlight = index;
+        appMenu.keyed = byKey === true;
         appMenu.trayItem = item;
         appMenu.row = rowRepeater.itemAt(index);
         appMenu.active = true;
@@ -138,22 +147,47 @@ PanelWindow {
             list.highlight = list.highlight < 0 ? (step > 0 ? 0 : count - 1) : (list.highlight + step + count) % count;
     }
 
-    function handleKey(key: int): bool {
-        if (key === Qt.Key_Escape) {
-            if (appMenu.active)
+    // Up and Down choose a row, Enter or Space opens its app, Right opens its menu (keys go on to it; Left or Escape
+    // there come back), Tab and Shift+Tab step to the row's Pin and Menu buttons, Escape closes the list and the
+    // bar's keys come back to its button.
+    function handleKey(key: int, shift: bool): bool {
+        if (appMenu.active) {
+            if (appMenu.item?.handleKey(key))
+                return true;
+            if (key === Qt.Key_Escape || key === Qt.Key_Left)
                 list.closeMenu();
-            else
-                list.dismissed();
             return true;
         }
-        if (appMenu.active)
-            return false;
+        if (key === Qt.Key_Escape) {
+            list.backedOut();
+            return true;
+        }
         if (key === Qt.Key_Up || key === Qt.Key_Down) {
+            list.part = 0;
             list.moveHighlight(key === Qt.Key_Up ? -1 : 1);
             return true;
         }
-        if ((key === Qt.Key_Return || key === Qt.Key_Enter) && list.highlight >= 0) {
-            list.trigger(list.highlight);
+        if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+            const parts = list.rows[list.highlight]?.hasMenu ? 3 : 2;
+            if (list.highlight < 0)
+                list.moveHighlight(1);
+            else
+                list.part = (list.part + (key === Qt.Key_Backtab || shift ? parts - 1 : 1)) % parts;
+            return true;
+        }
+        if (list.highlight < 0)
+            return false;
+        if (key === Qt.Key_Right) {
+            list.openMenu(list.highlight, true);
+            return true;
+        }
+        if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) {
+            if (list.part === 1)
+                list.pin(list.highlight);
+            else if (list.part === 2)
+                list.openMenu(list.highlight, true);
+            else
+                list.trigger(list.highlight);
             return true;
         }
         return false;
@@ -170,15 +204,17 @@ PanelWindow {
     Component.onCompleted: {
         list.rows = Array.from(list.items);
         list.shown = 1;
+        if (list.keyOpened)
+            list.moveHighlight(1);
     }
 
     Item {
         id: keyReceiver
         anchors.fill: parent
         focus: true
-        Component.onCompleted: keyReceiver.forceActiveFocus()
+        Component.onCompleted: keyReceiver.forceActiveFocus(Qt.TabFocusReason)
         Keys.onPressed: event => {
-            if (list.handleKey(event.key))
+            if (list.handleKey(event.key, (event.modifiers & Qt.ShiftModifier) !== 0))
                 event.accepted = true;
         }
     }
@@ -188,6 +224,7 @@ PanelWindow {
         property var trayItem: null
         property Item row: null
         property bool keepList: false
+        property bool keyed: false
         readonly property int side: list.vertical && !list.atEnd ? Edges.Right : Edges.Left
         active: false
         sourceComponent: SysTrayMenu {
@@ -195,6 +232,7 @@ PanelWindow {
             trayItemId: appMenu.trayItem?.id ?? ""
             scheme: list.scheme
             fill: list.surface
+            keyOpened: appMenu.keyed
             anchor {
                 window: list
                 item: appMenu.row
@@ -267,6 +305,8 @@ PanelWindow {
                     scheme: list.scheme
                     Layout.fillWidth: true
                     keyHighlighted: list.highlight === index
+                    keys: keyReceiver
+                    keyPart: list.highlight === index ? list.part : 0
                     menuColumn: list.rows.some(i => i?.hasMenu)
                     tipEdges: list.vertical && list.atEnd ? Edges.Left : Edges.Right
 

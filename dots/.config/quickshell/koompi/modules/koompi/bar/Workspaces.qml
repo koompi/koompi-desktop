@@ -107,6 +107,7 @@ Item {
         return false;
     }
 
+    readonly property alias deskButtons: numberButtons // the bar's keys stop on each drawn one (BarContent)
     // each drawn desk's id, or "id:face" with withFaces
     function drawnIds(withFaces) {
         const out = [];
@@ -275,6 +276,9 @@ Item {
                 StyledToolTip {
                     extraVisibleCondition: button.isNew
                     text: Translation.tr("New desk")
+                }
+                BarKeyRing { // the bar's keys on this desk: round its face
+                    inset: (root.workspaceVisualSize + 4 - Math.min(button.width, button.height)) / 2
                 }
 
                 background: Item {

@@ -29,6 +29,12 @@ Item {
         radius: Appearance.rounding.small
     }
 
+    // a chip the bar's keys stop on as one item (the media and timer chips)
+    BarKeyRing {
+        anchors.fill: background
+        radius: background.radius
+    }
+
     GridLayout {
         id: gridLayout
         columns: root.vertical ? 1 : -1

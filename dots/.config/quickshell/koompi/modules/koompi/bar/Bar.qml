@@ -66,7 +66,8 @@ Scope {
                     }
                 }
                 property bool superShow: false
-                property bool mustShow: hoverRegion.containsMouse || superShow
+                // a hidden bar comes down while it has the keys
+                property bool mustShow: hoverRegion.containsMouse || superShow || barContent.keys.on
                 // the colours of the bar's surface, glass or solid, for the widgets drawn on it and for
                 // other windows through BarSurface.bars: they fade, so a reader adds no Behavior
                 readonly property BarScheme barScheme: barContent.scheme
@@ -76,6 +77,11 @@ Scope {
                 readonly property color barSurface: barContent.scheme.surface
                 readonly property color barSurfaceTarget: barContent.surfaceColor
                 readonly property string barWallpaper: barContent.wallpaper
+                // the bar by keyboard (Super+B, BarKeys), for the rings on its items and its popups'
+                readonly property var barKeys: barContent.keys
+                function barMenus(): var {
+                    return barContent.menuReport();
+                }
                 // the screen it registered under, kept for leaving after the screen is gone
                 property string registeredScreen: ""
 
@@ -93,7 +99,7 @@ Scope {
                 exclusiveZone: (Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows)) ? 0 :
                     Appearance.sizes.baseBarHeight + (Config.options.bar.cornerStyle === 1 ? Appearance.sizes.hyprlandGapsOut : 0)
                 WlrLayershell.namespace: "quickshell:bar"
-                WlrLayershell.keyboardFocus: barContent.menuOpen
+                WlrLayershell.keyboardFocus: barContent.menuOpen || barContent.keys.on
                     ? WlrKeyboardFocus.OnDemand
                     : WlrKeyboardFocus.None
                 implicitHeight: Appearance.sizes.barHeight + Appearance.rounding.screenRounding
@@ -120,6 +126,11 @@ Scope {
                     GlobalFocusGrab.addPersistent(barRoot);
                     barRoot.registeredScreen = barLoader.modelData.name;
                     BarSurface.register(barRoot.registeredScreen, barRoot);
+                    // Super+B opened the bar: the focused monitor's takes the keys once it is up
+                    if (bar.keysWanted && barLoader.modelData.name === (Hyprland.focusedMonitor?.name ?? barLoader.modelData.name)) {
+                        bar.keysWanted = false;
+                        Qt.callLater(() => barContent.keys.enter());
+                    }
                 }
                 Component.onDestruction: {
                     GlobalFocusGrab.removePersistent(barRoot);
@@ -258,11 +269,40 @@ Scope {
         }
     }
 
+    // Super+B (keybinds_bar.lua): the focused monitor's bar takes the keys, or, when one has them, gives them back
+    // to the window that had them. A bar turned off comes back on for it.
+    property bool keysWanted: false
+    function toggleKeys(): void {
+        const holding = barVariants.instances.map(loader => loader.item).filter(win => win?.barKeys?.on);
+        if (holding.length > 0)
+            return holding.forEach(win => win.barKeys.leave());
+        const win = bar.focusedBarWindow();
+        if (win)
+            win.barKeys.enter();
+        else if (!GlobalStates.screenLocked) {
+            bar.keysWanted = true;
+            GlobalStates.barOpen = true;
+        }
+    }
+
+    GlobalShortcut {
+        name: "barFocus"
+        description: "Gives the bar the keyboard, or gives it back"
+        onPressed: bar.toggleKeys()
+    }
+
     IpcHandler {
         target: "bar"
 
         function toggle(): void {
             GlobalStates.barOpen = !GlobalStates.barOpen
+        }
+
+        // where the bar's keys are, for the tests: {on, stop, stops} of the bar that has them, else the focused one's
+        function keys(): string {
+            const wins = barVariants.instances.map(loader => loader.item).filter(win => !!win);
+            const win = wins.find(w => w.barKeys.on) ?? bar.focusedBarWindow();
+            return JSON.stringify(win ? Object.assign(win.barKeys.report(), win.barMenus()) : {});
         }
 
         function close(): void {

@@ -37,7 +37,15 @@ RippleButton {
     colRippleToggled: root.barScheme.pressed
     toggled: GlobalStates.launchpadOpen && LaunchpadState.screen?.name === root.barScreen?.name
 
-    onPressed: LaunchpadState.toggle(root.barScreen)
+    onPressed: root.activate()
+    // a click, and Enter or Down from the bar's keys (BarKeys)
+    function activate(): void {
+        LaunchpadState.toggle(root.barScreen);
+    }
+
+    BarKeyRing {
+        z: 1
+    }
 
     CustomIcon {
         id: distroIcon

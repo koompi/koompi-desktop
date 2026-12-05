@@ -24,6 +24,15 @@ Revealer {
         if (!reveal) popup.close();
     }
 
+    // the bar's keys (BarKeys): the stop is the button; Enter opens the card with the keys in it, its first button chosen
+    readonly property Item keyButton: button
+    function toggle(): void {
+        if (popup.pinned)
+            popup.close();
+        else
+            popup.openByKey();
+    }
+
     RippleButton {
         id: button
         objectName: "updateBadge"
@@ -49,6 +58,10 @@ Revealer {
             text: "system_update"
             iconSize: Appearance.font.pixelSize.larger
             color: root.barScheme.fg
+        }
+
+        BarKeyRing {
+            z: 1
         }
 
         PopupToolTip {
