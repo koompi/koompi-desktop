@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# The menus that hang from the bar (the global menu, the window actions) are cut from the bar's
-# glass. The real GlobalMenu and GlobalMenuPopup run under a Hyprland nested in headless KWin
+# The menus that hang from the bar (the global menu, the window actions) are the bar's own surface
+# grown down. The real GlobalMenu and GlobalMenuPopup run under a Hyprland nested in headless KWin
 # (private bus, own HOME and runtime dir) with the repo's Hyprland config, below a fixture bar
 # window that carries what Bar.qml's window does (barScheme, barGlass, barSurface, barWallpaper).
-#   Glass: the menu is the bar's tone at the bar's tint, its text the bar's scheme, flipped too.
+#   Glass: the menu is the bar's surface as the bar draws it, its text the bar's scheme, flipped too.
 #   Selection: the tray list's, the bar's veil (elementActive) with the text unchanged, 4.5:1.
 #   On screen: a white window sits under the menu, and the menu still shows the same pixels as the
 #   bar, because a layer is blurred from the wallpaper as the bar is. A popup would show the window.
-#   A brighter band under the menu than under the bar: the tint rises until its text keeps 4.5:1.
+#   The join: in every shot, down columns through the menu, the step from the bar's last row to the
+#   menu's first is no more than 2 levels past the largest step between neighbouring rows either
+#   side: no line where they meet.
+#   A band under the menu brighter than the bar's strip: the menu keeps the bar's surface, no tint
+#   of its own (which drew a line there), and its text still keeps 4.5:1 on the band's brightest.
+#   Over a band far brighter than the strip, no line either; its text's contrast there at the
+#   bar's tint is printed, not asserted: the bar's tint is chosen for its strip.
 #   A solid bar, or one drawn with no background: the bar's solid colour.
 #   Placement: flush under the title (over it, for a bar along the bottom), a submenu beside its
 #   entry, turned left at the screen's edge.
@@ -83,9 +89,12 @@ printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 printf '#!/usr/bin/env bash\nexec cat >> %q\n' "$WORK/daemon.log" > "$HOME_DIR/.local/bin/koompi-global-menu-daemon"
 chmod +x "$WORK/bin/koompi-shelld" "$HOME_DIR/.local/bin/koompi-global-menu-daemon"
 
-# 16:10, as the screen: a flat gray, and one dark only in the strip under the bar
+# 16:10, as the screen: a flat gray; and two with the strip under the bar and the first band under
+# it (120 rows on screen, past the blur's reach at the join) one gray, brighter below: a little,
+# where the bar's tint still carries the menu's text, and far
 magick -size 640x400 xc:'#404040' "$WORK/flat.png"
-magick -size 640x400 xc:'#e0e0e0' -fill '#101010' -draw 'rectangle 0,0 639,23' "$WORK/split.png"
+magick -size 640x400 xc:'#a8a8a8' -fill '#888888' -draw 'rectangle 0,0 639,59' "$WORK/band.png"
+magick -size 640x400 xc:'#e8e8e8' -fill '#585858' -draw 'rectangle 0,0 639,59' "$WORK/split.png"
 magick -size 480x300 gradient:black-white "$WORK/ramp.png"
 
 cat > "$WORK/shell/menu_glass_probe.qml" <<'QML'
@@ -164,6 +173,18 @@ ShellRoot {
             });
         });
     }
+    // the columns through the join of the menu and the bar in a shot, for the shell to measure: inside the menu,
+    // clear of its edges and of the title it hangs from
+    function join(shot, top) {
+        const xs = [0.45, 0.65, 0.85].map(f => Math.round(top.placedX + f * top.implicitWidth));
+        console.log("JOIN " + shot + " " + top.placedY + " " + xs.join(" "));
+    }
+    function shoot(shot, top, then) {
+        probe.run(["grim", probe.work + "/" + shot + ".png"], () => {
+            probe.join(shot, top);
+            then();
+        });
+    }
     function open(index, then) {
         globalMenu.closeMenu();
         probe.later(200, () => {
@@ -188,7 +209,7 @@ ShellRoot {
             probe.verdict(!!top, "glass: the menu opens");
             if (!top)
                 return probe.finish();
-            probe.verdict(probe.same(top.surface, host.barSurface), "glass: the menu is the bar's glass, " + top.surface + " and the bar " + host.barSurface);
+            probe.verdict(probe.same(top.surface, host.barSurface), "glass: the menu is the bar's surface, " + top.surface + " and the bar " + host.barSurface);
             const entry = top.entryItemAt(0);
             probe.verdict(probe.same(entry.foregroundColor, host.barScheme.fg), "glass: an entry's text is the bar's: " + entry.foregroundColor);
             const anchor = probe.title(0).mapToItem(null, 0, 0);
@@ -196,6 +217,7 @@ ShellRoot {
             const mx = top.placedX + 110, my = top.placedY + 42;
             probe.run(["sh", "-c", "hyprctl -j layers > \"$WORK/layers.json\"; hyprctl -j clients > \"$WORK/clients.json\"; grim \"$WORK/own.png\""], () => {
                 console.log("PATCH own " + mx + " " + my);
+                probe.join("own", top);
                 probe.selection("glass", top, probe.flippedGlass);
             });
         });
@@ -209,7 +231,7 @@ ShellRoot {
             const top = probe.chain[0];
             probe.verdict(probe.same(top.surface, host.barSurface), "flipped: the menu is the bar's light glass, " + top.surface + " and the bar " + host.barSurface);
             probe.verdict(probe.same(top.entryItemAt(0).foregroundColor, host.barScheme.ink), "flipped: an entry's text is the bar's dark ink");
-            probe.run(["grim", probe.work + "/flipped.png"], () => {
+            probe.shoot("flipped", top, () => {
                 console.log("PATCH flipped " + (top.placedX + 110) + " " + (top.placedY + 42));
                 probe.selection("flipped", top, () => {
                     probe.flipped = false;
@@ -219,24 +241,34 @@ ShellRoot {
         });
     }
 
-    // C: dark under the bar, bright under the menu
-    function brighterBand() {
-        probe.wall = probe.work + "/split.png";
+    // C: a band under the menu brighter than the bar's strip, a little and then far
+    function band(shot, then) {
+        probe.wall = probe.work + "/" + shot + ".png";
         probe.glass = { "flipped": false, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
         probe.open(0, () => {
-            const top = probe.chain[0];
-            const scheme = host.barScheme;
-            probe.verdict(probe.glass.tint === 0.3, "band: the bar over its dark strip is at the floor: " + probe.glass.tint);
-            probe.verdict(top.surface.a >= probe.glass.tint + 0.2, "band: the menu over the bright band is denser glass: " + top.surface.a.toFixed(2));
+            const top = probe.chain[0], scheme = host.barScheme;
+            const brightest = tiles => Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd)));
             const tiles = BarTone.under(probe.wall, top.placedY / 800, (top.placedY + top.implicitHeight) / 800);
-            const wall = Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd)));
-            const a = top.surface.a;
-            const under = Qt.rgba(a * scheme.glass.r + (1 - a) * wall, a * scheme.glass.g + (1 - a) * wall, a * scheme.glass.b + (1 - a) * wall, 1);
-            for (const token of ["fg", "subtext"])
-                probe.verdict(scheme.contrast(scheme[token], under) >= 4.5, "band: its " + token + " keeps 4.5:1 on the band's brightest, " + scheme.contrast(scheme[token], under).toFixed(2) + ":1");
+            const wall = brightest(tiles), strip = brightest(BarTone.tones[probe.wall]);
+            probe.verdict(wall >= strip + 0.1, shot + ": the band under the menu is brighter than the bar's strip, " + wall.toFixed(2) + " to " + strip.toFixed(2));
+            probe.verdict(probe.same(top.surface, host.barSurface), shot + ": the menu is the bar's surface at the bar's tint, no tint of its own: "
+                + top.surface + " and the bar " + host.barSurface + " (a tint of its own was " + scheme.tintOver(tiles, probe.glass.tint).toFixed(2) + ")");
+            const under = probe.over(top.surface, Qt.rgba(wall, wall, wall, 1));
+            for (const token of ["fg", "subtext"]) {
+                const ratio = scheme.contrast(scheme[token], under).toFixed(2) + ":1";
+                if (shot === "band")
+                    probe.verdict(scheme.contrast(scheme[token], under) >= 4.5, shot + ": its " + token + " keeps 4.5:1 on the band's brightest, " + ratio);
+                else
+                    console.log("INFO " + shot + ": its " + token + " on the band's brightest at the bar's tint " + probe.glass.tint.toFixed(2) + ", " + ratio);
+            }
+            probe.shoot(shot, top, then);
+        });
+    }
+    function brighterBand() {
+        probe.band("band", () => probe.band("split", () => {
             probe.wall = probe.work + "/flat.png";
             probe.solid();
-        });
+        }));
     }
 
     // D: a solid bar, then a bar drawn with no background
@@ -244,11 +276,13 @@ ShellRoot {
         probe.glass = null;
         probe.open(0, () => {
             probe.verdict(probe.same(probe.chain[0].surface, Appearance.colors.colBarBackground), "solid: the menu is the solid bar's colour");
-            probe.showBackground = false;
-            probe.later(100, () => {
-                probe.verdict(probe.same(probe.chain[0].surface, Appearance.colors.colBarBackground), "no background: the menu keeps the solid colour, not the bar's nothing");
-                probe.showBackground = true;
-                probe.submenus();
+            probe.shoot("solid", probe.chain[0], () => {
+                probe.showBackground = false;
+                probe.later(100, () => {
+                    probe.verdict(probe.same(probe.chain[0].surface, Appearance.colors.colBarBackground), "no background: the menu keeps the solid colour, not the bar's nothing");
+                    probe.showBackground = true;
+                    probe.submenus();
+                });
             });
         });
     }
@@ -383,6 +417,7 @@ ShellRoot {
             }
             if (probe.waited === 1) {
                 BarTone.measure(probe.work + "/flat.png");
+                BarTone.measure(probe.work + "/band.png");
                 BarTone.measure(probe.work + "/split.png");
                 BarTone.measure(probe.work + "/ramp.png");
                 GlobalMenuService.menuItems = [
@@ -397,7 +432,8 @@ ShellRoot {
                     { "id": 2, "label": "Edit", "enabled": true, "items": [{ "id": 21, "label": "Copy", "enabled": true }] }];
             }
             const ramp = BarTone.tones[probe.work + "/ramp.png"];
-            if (!Config.ready || BarTone.tones[probe.work + "/flat.png"] === undefined || BarTone.tones[probe.work + "/split.png"] === undefined || ramp === undefined)
+            if (!Config.ready || BarTone.tones[probe.work + "/flat.png"] === undefined || BarTone.tones[probe.work + "/band.png"] === undefined
+                || BarTone.tones[probe.work + "/split.png"] === undefined || ramp === undefined)
                 return;
             running = false;
             // the menus find the bar here, as they find Bar.qml's window
@@ -450,7 +486,7 @@ done
 [[ "$(cat "$WORK/monitor" 2> /dev/null)" == ready ]] || { fail "setup: the nested Hyprland never got an output from KWin, so nothing can be drawn"; exit 1; }
 
 out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log")"
-grep -E '^ DEBUG qml: (PASS|FAIL|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
+grep -E '^ DEBUG qml: (PASS|FAIL|INFO|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
 if ! grep -q '^ DEBUG qml: PROBE DONE' <<< "$out" || grep -q '^ DEBUG qml: FAIL' <<< "$out"; then
     echo "--- probe output ---" >&2
     grep -vE "qmlscanner|GlobalShortcut|global_shortcuts|MESA|^\s*$" <<< "$out" | tail -40 >&2
@@ -487,7 +523,33 @@ while read -r _ shot mx my; do
     echo "pixels ($shot): bar $br,$bg,$bb  menu $mr,$mg,$mb"
 done < <(grep -oE 'PATCH [a-z]+ [0-9]+ [0-9]+' <<< "$out")
 
+# the join: down each column, the step from the bar's last row to the menu's first, less the largest step between
+# neighbouring rows in the 9 rows above and the 9 below (the blur's noise); over 2 levels is a line. "worst x:step/above/below ..."
+join_excess() {
+    local img=$1 join=$2 worst=-255 details="" x got
+    shift 2
+    for x in "$@"; do
+        got="$(magick "$img" -crop "1x20+$x+$(( join - 10 ))" +repage -depth 8 txt:- | awk -F'[()]' 'NR > 1 { split($2, c, ","); r[NR-2] = c[1]; g[NR-2] = c[2]; b[NR-2] = c[3] }
+            function d(i,  m, v) { m = r[i] - r[i+1]; if (m < 0) m = -m; v = g[i] - g[i+1]; if (v < 0) v = -v; if (v > m) m = v; v = b[i] - b[i+1]; if (v < 0) v = -v; if (v > m) m = v; return m }
+            END { a = 0; for (i = 0; i < 9; i++) if (d(i) > a) a = d(i); u = 0; for (i = 10; i < 19; i++) if (d(i) > u) u = d(i); print d(9) - (a > u ? a : u), d(9) "/" a "/" u }')"
+        (( ${got%% *} > worst )) && worst=${got%% *}
+        details+=" $x:${got#* }"
+    done
+    echo "$worst$details"
+}
+joins=0
+while read -r _ shot y xs; do
+    png="$WORK/$shot.png"
+    [[ -f $png ]] || { fail "the join: no $shot screenshot"; continue; }
+    # shellcheck disable=SC2086
+    seam="$(join_excess "$png" "$y" $xs)"
+    (( ${seam%% *} <= 2 )) || fail "the join ($shot): a line where the menu meets the bar, a step ${seam%% *} levels past the rows either side (column:step/above/below${seam#* })"
+    echo "the join ($shot): worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
+    joins=$(( joins + 1 ))
+done < <(grep -oE 'JOIN [a-z]+ [0-9]+( [0-9]+)+' <<< "$out")
+(( joins == 5 )) || fail "the join: measured in $joins shots, not the five (own, flipped, band, split, solid)"
+
 grep -q '^activate 11 ' "$WORK/daemon.log" 2> /dev/null || fail "keys: the daemon was not asked to activate the first entry: $(tr '\n' '|' < "$WORK/daemon.log" 2> /dev/null)"
 
 (( failed )) && exit 1
-echo "ok   bar menus: cut from the bar's glass, own tone or flipped, and the same on screen over a white window; denser over a brighter band, solid under a solid bar; flush under the title, submenus beside and turned at the edge; keys through the layers; BarTone reads the top strip"
+echo "ok   bar menus: the bar's own surface, own tone or flipped, and the same on screen over a white window; the bar's surface over a brighter band too, its text still 4.5:1 over a little brighter; no line where the menu meets the bar, glass and solid; solid under a solid bar; flush under the title, submenus beside and turned at the edge; keys through the layers; BarTone reads the top strip"

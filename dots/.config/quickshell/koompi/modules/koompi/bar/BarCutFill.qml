@@ -3,13 +3,20 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.functions
 
-// The fill of a surface cut from the bar on `screen`, over the band `top`..`bottom` (px from the screen's top):
-// on glass the bar's glass at the least tint the band's wallpaper asks, never under the bar's own; on a solid bar
-// its surface. `color` is drawn: it fades to `target` on the effects role, from the same frame as the bar's own fade.
+// The fill of a surface cut from the bar on `screen`, and the colours to paint on it (`scheme`: the bar's, or the
+// theme's under the same names where the screen has no bar).
+// Flush, the surface meets the bar's edge (a menu hanging from it): the bar's own surface as the bar draws it, every
+// frame of its fades, so where the two meet there is no line. A tint of its own showed one over wallpaper busier
+// than the bar's strip.
+// Floating clear of the bar, over the band `top`..`bottom` (px from the screen's top): on glass the bar's glass at the
+// least tint the band's wallpaper asks, never under the bar's own; it fades to `target` on the effects role, from the
+// same frame as the bar's own fade.
+// Solid, the bar's surface; a bar drawn with no background leaves both the solid bar's colour.
 QtObject {
     id: root
 
     property var screen: null
+    property bool flush: false
     property real top: 0
     property real bottom: 0
 
@@ -17,7 +24,7 @@ QtObject {
     readonly property BarScheme scheme: root.bar?.barScheme ?? own
     readonly property color target: {
         const glass = root.bar?.barGlass ?? null;
-        if (!glass) {
+        if (!glass || root.flush) {
             const solid = root.bar ? root.bar.barSurfaceTarget : Appearance.colors.colBarBackground;
             return solid.a > 0 ? solid : Appearance.colors.colBarBackground;
         }
@@ -25,7 +32,8 @@ QtObject {
         const tiles = BarTone.under(root.bar.barWallpaper, root.top / height, root.bottom / height);
         return ColorUtils.applyAlpha(root.scheme.glass, tiles ? root.scheme.tintOver(tiles, glass.tint) : 1);
     }
-    readonly property color color: root._progress >= 1 ? root._to : root.scheme.blend(root._from, root._to, root._progress)
+    readonly property color color: root.flush ? (root.bar && root.bar.barSurfaceTarget.a > 0 ? root.bar.barSurface : root.target)
+        : root._progress >= 1 ? root._to : root.scheme.blend(root._from, root._to, root._progress)
 
     readonly property BarScheme _own: BarScheme {
         id: own
@@ -44,8 +52,9 @@ QtObject {
         easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
     }
 
+    // flush, the bar's surface already fades
     onTargetChanged: {
-        if (!root._ready)
+        if (!root._ready || root.flush)
             return;
         const drawn = root.color;
         root._fade.stop();

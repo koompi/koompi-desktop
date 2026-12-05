@@ -32,12 +32,12 @@ PanelWindow {
 
     signal dismissed // an entry was activated: tear the whole chain down
 
-    // the bar's glass at the tint the wallpaper under the menu needs, or its solid surface, in its colours
+    // the bar's own surface as it draws it, a submenu's too, in its colours: the chain is the bar grown down, so there is
+    // no line where the top level meets it
     BarCutFill {
         id: cut
         screen: popup.screen
-        top: popup.placedY
-        bottom: popup.placedY + popup.implicitHeight
+        flush: true
     }
     readonly property BarScheme scheme: cut.scheme
     readonly property color surface: cut.color

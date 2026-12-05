@@ -29,12 +29,12 @@ PanelWindow {
     signal menuOpened(var window)
     signal menuClosed(bool acted)
 
-    // the bar's glass at the tint the wallpaper under the list needs, or its solid surface, in its colours
+    // the bar's own surface as it draws it, in its colours: the list is the bar grown down, so there is no line where
+    // they meet
     BarCutFill {
         id: cut
         screen: list.screen
-        top: list.placedY
-        bottom: list.placedY + list.implicitHeight
+        flush: true
     }
     readonly property BarScheme scheme: cut.scheme
     readonly property color surface: cut.color
