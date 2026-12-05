@@ -49,6 +49,16 @@ TextArea {
         }
     }
 
+    // No value here is meant to hold a tab, the system prompt included: Tab and Shift+Tab leave the field, as they do
+    // a text field, instead of typing a tab into the config and keeping the focus.
+    Keys.onPressed: event => {
+        if ((event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) || (event.modifiers & ~Qt.ShiftModifier) !== Qt.NoModifier)
+            return;
+        const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0;
+        root.nextItemInFocusChain(!back)?.forceActiveFocus(back ? Qt.BacktabFocusReason : Qt.TabFocusReason);
+        event.accepted = true;
+    }
+
     font {
         family: Appearance.font.family.main
         pixelSize: Appearance?.font.pixelSize.small ?? 15
