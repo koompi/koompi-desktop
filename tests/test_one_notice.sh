@@ -68,7 +68,7 @@ ShellRoot {
     Component.onCompleted: void Notifications.list
     TestEvent { id: events }
 
-    // a bar's pomodoro chip raises the phase's peek too; one peek must still show
+    // a bar's pomodoro chip beside the island: the island alone raises the phase's peek, and one must show
     PanelWindow {
         anchors.bottom: true
         implicitWidth: 200

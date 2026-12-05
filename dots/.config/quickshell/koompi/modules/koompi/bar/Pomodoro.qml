@@ -3,7 +3,6 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
-import qs.modules.koompi.island.pages.timer
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -47,15 +46,6 @@ MouseArea {
             GlobalStates.islandPageRequested("timer", root.QsWindow.window?.screen ?? null);
         else
             TimerService.togglePomodoro();
-    }
-
-    // every bar hears a phase end; PomodoroLog lets the first through, so one peek shows
-    Connections {
-        target: TimerService
-        function onPomodoroBreakChanged() {
-            if (TimerService.pomodoroRunning && Persistent.ready && PomodoroLog.phaseEnded())
-                GlobalStates.islandPeekRequested(PomodoroLog.peekSpec());
-        }
     }
 
     RowLayout {
