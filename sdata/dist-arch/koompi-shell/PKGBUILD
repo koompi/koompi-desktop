@@ -37,9 +37,6 @@ makedepends=(zig rsync cargo)
 # into the hypr tree in dots/; install(1) follows it, so system-wide it is the
 # real script.
 _tools=(
-  koompi-agent-usage-claude
-  koompi-agent-usage-codex
-  koompi-agent-usage-pi
   koompi-crash-diagnose
   koompi-crash-watch
   koompi-displays
