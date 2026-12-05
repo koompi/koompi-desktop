@@ -114,7 +114,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Search | `Super` | none | none | none | yes |
 | Launchpad | none, by decision | the KOOMPI logo at the left end, always there, drawn toggled while the card is open on its screen | none | 4-finger spread and close | yes, `launchpad`: `toggle`, `open`, `close` |
 | Cheatsheet | `Super+/` | none | none | none | yes |
-| Window actions | none, by decision | left-click the app identity in the left section | none | none | no |
+| Window actions | none of its own: `Super+B`, then `Enter` on the window's name | left-click the app identity in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
@@ -157,7 +157,7 @@ Each graphic reaches 3:1 on the faintest ground the bar may show (`tests/test_ba
 The window actions menu takes the one pointer path the app identity had spare, so a window's own actions are reachable without knowing a bind.
 Left-clicking the icon, app name, and title opens close, float, fullscreen, pin, and move to workspace for the focused window, and clicking again closes it.
 That is a click on a dedicated item, which is what the left section's `acceptedButtons: Qt.NoButton` reserves clicks for, so the section itself still opens nothing.
-Right-click on the identity stays free, and the menu takes no keyboard binding and no gesture.
+Right-click on the identity stays free, and the menu takes no keyboard binding of its own and no gesture: from the keyboard it is the bar's, `Super+B` and then `Enter` on the window's name (see "The bar, Search's actions and the overview by keyboard").
 Each entry shows the bind that does the same thing, which is the only place the window binds appear outside `Super+/`.
 It exists on the horizontal bar only, because the vertical bar shows no window identity to hang it off.
 `windows.actionsMenu` turns it off, default true.
@@ -252,6 +252,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+Alt+T` | the island's Timer page; again closes it |
 | `Super+O` | the island's Ask page, cursor in the field; `Tab` turns it into Translate and back |
 | `Super+J` | bar |
+| `Super+B` | the bar takes the keys, on the app's first menu title; again, or `Escape`, gives them back |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
 | `Ctrl+Super+T` | wallpaper selector |
 | `Ctrl+Super+Alt+T` | random wallpaper |
@@ -487,12 +488,13 @@ Conformance as of 2026-07-30:
 | Overview | dismissable | gated on `overviewOpen` |
 | Right sidebar | dismissable unless pinned | gated on `sidebarRightOpen`, and after a click while pinned |
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
-| Bar popups | dismissable in click mode (`bar.tooltips.clickToShow`); a hover popup is outside the grab | `None`: no key opens one |
+| Bar popups | dismissable in click mode (`bar.tooltips.clickToShow`); a hover popup is outside the grab | `None`, except one opened by `Enter` from the bar's keys: `OnDemand` until it closes, its first button focused |
+| Bar keys (`Super+B`) | own `HyprlandFocusGrab` over the bar, resting while a bar menu holds its own | `OnDemand` while the bar has the keys |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
 | Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek lets the pointer through (an empty input mask), but a notice's, which a click opens, takes it on its card |
 | On-screen keyboard | persistent, correctly | commented out |
-| Global menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
-| Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
+| Global menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open or it has the keys; each menu layer `OnDemand` |
+| Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open or it has the keys; each menu layer `OnDemand` |
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
 | Launchpad | dismissable once its window is mapped | `OnDemand` while open (`launchpadOpen`), else `None` |
@@ -536,6 +538,47 @@ It leaves the grab, so a click outside does not close it; `Escape` inside it clo
 Only its toggle (`Super+N`) or the pin button closes it.
 `tests/test_pinned_panel_focus.sh` drives it in nested Hyprland: pinned, after `Escape`, after a click outside, after a click inside, and unpinned again.
 A warm `LazySurface` window is built but not mapped, because a layer window that is not visible has no surface, so it does not count.
+
+## The bar, Search's actions and the overview by keyboard
+
+Everything a click on the bar does, a key does too, through one entry: `Super+B` (`keybinds_bar.lua`, the `barFocus` global).
+It gives the focused monitor's bar the keys and puts them on the app's first menu title, else on the window's name, else on the logo.
+Inside, the keys are the conventions and nothing new: `Left` and `Right` (and `Tab`, `Shift+Tab`, `Home`, `End`) walk the items in the order they are drawn; `Enter` or `Space` does what a click does; `Down` opens what hangs from an item; `Escape`, or `Super+B` again, gives the keys back to the window that had them.
+The item with the keys wears the shared ring in the bar's text colour (`BarKeyRing.qml` on `FocusRing`); the bar does not move real focus between its buttons, because a button's own click marks its focus as the mouse's and would hide the ring.
+
+| Item | `Enter` or `Space` | `Down` |
+| --- | --- | --- |
+| the logo | the apps card | the apps card |
+| the window's name | its actions menu, first entry chosen | the same |
+| a menu title (File, Edit), and `…` when they overflow | that menu, first entry chosen | the same |
+| what is playing | the island on its page | |
+| a desk | go there | the overview |
+| the first-run desk hint | dismiss it | |
+| the pomodoro | the island on the timer | |
+| a pinned tray icon | what its click does: the app, or its menu for a menu-only app | its menu |
+| the tray's arrow | the list of the rest | the same |
+| a mode light | turn that mode off | |
+| the update glyph | its popup, first button focused | |
+| the input source | the next layout | |
+| Wi-Fi, the battery, the clock | the right panel on the network list, on the battery page, or as it opens | |
+
+A menu opened from here has the keys while it is up: `Up` and `Down` choose, `Enter` (or `Space`) takes, `Right` opens a submenu and `Left` comes out of one, `Escape` goes back one level.
+In the app's menus and the window's actions, which read as one menubar, `Left` and `Right` past an end go on to the neighbouring title; past the first title is the window's actions.
+`Escape` from a menu's top level brings the keys back to its item; taking an entry, or a click away, gives them back to the app.
+In the tray's list, `Up` and `Down` choose a row, `Tab` reaches its Pin and Menu buttons, `Right` opens the app's menu beside the list, and `Enter` does what a click on the focused part does.
+A tray icon's own menu is a popup of the bar with no keyboard of its own, so the bar keeps the keys and hands them to it.
+A surface an item opens (the right panel, the island, the apps card, an update popup) takes the keys with its own grab, which ends the bar's.
+There is no type-ahead anywhere in these menus.
+`tests/test_keyboard_bar_search_overview.sh` drives the bar, Search's actions and the overview with real keys typed into the KWin the nested Hyprland runs in (`tests/kwin_fake_keys.py`), because Hyprland fires no bind for wtype's virtual keyboard.
+
+In Search, the hover is not the keys: the pointer over a row gives it a lighter plate and shows its actions to click, and `Enter` still opens the current row.
+On the current row, `Right` (from the end of what you typed, or from the row) reaches its first action, `Right` and `Tab` go on, `Left` and `Shift+Tab` go back and past the first come back to the row, `Up`, `Down` and `Escape` come back to the row too; `Enter` presses the focused action, which wears the ring in the row's text colour.
+The key hints name `→ Actions` while the current row has any.
+
+In the overview the keys go over the windows themselves, and over a desk only when it has none.
+It opens on the focused window, ringed in the theme's text colour; the arrows move to the window or empty desk in that direction, nearest edge first, and `Tab` and `Shift+Tab` go in reading order; `Enter` focuses the window or goes to the desk; `Delete` closes the window and the keys go on to the next; Alt with an arrow moves the window to the desk beside its own (above or below in the grid), Alt with a digit to that desk, `0` being 10, and the keys stay on it.
+These are the overview's own keys, not a submap: none of them is a compositor chord (no bare Alt with an arrow or a digit is bound), so they reach it while it holds the keyboard, every global chord keeps working with it open, and a shell that dies with it open strands no keyboard in a submap.
+`Super+Alt` with a digit stays the chord that moves the focused window from anywhere.
 
 ## App icons
 

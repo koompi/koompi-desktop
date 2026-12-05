@@ -43,6 +43,9 @@ Four fingers up or down does the same.
 
 Click a desk to go there, or click a window to go straight to it.
 Drag a window onto another desk to move it there.
-The arrow keys move between desks and `Enter` goes.
+It opens on the window you are in, with a ring round it.
+The arrow keys move the ring to the window in that direction, or to an empty desk, and `Enter` goes there.
+`Delete` closes the window under the ring.
+Hold Alt and press an arrow to move that window to the next desk, or a number to move it to that desk.
 Start typing to find a window by its name, then `Enter` to jump to it.
 `Escape` clears what you typed, and closes the overview when nothing is typed.
