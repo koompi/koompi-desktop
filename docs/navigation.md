@@ -36,15 +36,15 @@ An empty query with no prefix still answers with recent apps, under one Recent h
 Launchpad is deliberately gesture-only and takes no keyboard binding, so the two never compete for the same reflex.
 Phase 2 changes several of these surfaces; what is decided but not yet built is in "Decided for Phase 2, not yet built" below, and the tables here change as each piece ships.
 
-The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window over the desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
-The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one centred column: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes.
+The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window, a card centred in the space the bar leaves, over a dimmed desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
+The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one column of 720 px at most: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes, on a rail of icons at the card's left (`Ctrl+B` spells them out).
 Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
-`Super+A` or the KOOMPI star at the bar's left end opens and closes the window, and `Escape` closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
+`Super+A` or the KOOMPI star at the bar's left end opens and closes the window, and `Escape` or a click on the dim outside the card closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
 
-**Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power, and under it one scrolling column.
+**Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
 The bar's clock shows the date directly above, so the header does not repeat it.
-Notifications come first, grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
-A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never toasts louder than normal urgency.
+The notifications are grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
+A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never peeks louder than normal urgency, so it never stays on screen the way a critical one does.
 It holds no cards: the events, the weather, the to-do list and the timer are the island's Day and Timer pages (`Super+Alt+C`, `D` and `T`), and `sidebarRight drawer calendar`, `todo` or `timer` opens nothing and answers with the island call that does.
 The quick settings head the same panel; see "The quick settings" below.
 
@@ -52,11 +52,13 @@ The quick settings head the same panel; see "The quick settings" below.
 At rest it is two chips beside the workspaces, what is playing on the left and a running pomodoro on the right, and no window.
 A peek is a pill under the bar: one icon, one line and an optional bar, no keyboard and no pointer input, gone after `osd.timeout` or its own duration, and never over an open island.
 The peek is the on-screen display: volume and mute, brightness, night-light gamma, the volume protection warning, a keyboard layout switch and `koompi osd` lines draw in it (`island/peek/PeekHost.qml`).
-Open, it shows one page and a row of page dots under it, one dot per page that has something to show.
+Open, it shows one page and under it the page row: each page's own glyph, the current one on a plate, one per page that has something to show; a click on a glyph switches to that page.
+A switch is one move: the card goes to the new page's size while the old page fades where it stands and the new one fades in, on one progress inside 200 ms; with Reduce Motion the size snaps (a growing side first, a shrinking side last) and the fades take 100 ms.
+A tooltip in the island waits half a second and opens outside the card, under it (above it under a bottom bar), level with its control; a glyph that says what it does has no tooltip.
 Resting the pointer on a chip for 250 ms opens its page without the keyboard (`island.hoverOpen`), and leaving the chip and the island for 300 ms closes it.
 `Super+M`, IPC, a click on the media chip or a click inside a hover-open island holds it open with the keyboard, until `Escape`, `Super+M` again or a click outside.
 `Super+M` opens it on Now Playing while something plays, else on the first other page.
-Opening it times out the toasts' popups, as opening the right panel does, and does not close the right panel.
+Opening it times out the notification on screen, as opening the right panel does, and does not close the right panel; one that arrives while it is open waits and peeks when it closes.
 Attached, it joins the bar with a fillet each side; with a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge.
 It is not built while the screen is locked.
 With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
@@ -67,10 +69,11 @@ With nothing playing it says "Nothing playing" and offers "Open" the last player
 Its position is shelld's `mpris` anchor, subscribed only while the page shows, else the player's own reading (`services/MediaClock.qml`); `controlCenter module nowPlaying` opens it.
 Lyrics are shelld's `lyrics`, subscribed only while the page shows and `island.lyrics.enable` is on (`services/Lyrics.qml`): a column beside the player, under it on a narrow screen, with the current line lit and a click on a line seeking there; with none on the computer, one row offers "Look up online" for that track and "Always look up" (`island.lyrics.online`, also Settings, Privacy); `L` or the button by the title hides them for the session.
 A new track peeks its title and artist when the island is at rest and the player's window is not the focused one, once however many bars carry the chip, and never the same track twice in a row.
-Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
+Day is two glance tiles chosen in `island.widgets` (weather, the week, focus today, battery, the moon; the pencil swaps them; weather shows only once it is on (`bar.weather.enable`); off, it is passed over, and the pencil's list offers it with what it sends, turning it on when picked), the to-do list with its add field, and the month with event days dotted; `pageWith day calendar` puts the focus in the month, anything else in the add field.
 Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
-When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip; the notification still comes.
-Its pages, in the order the dots show them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
+When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip, and on a screen with no chip; no notification is sent beside it.
+A notification peeks in the island as one line: the app's picture and name and its summary, the newest only, with +1, +2 for the others waiting behind it. Nothing stacks. It leaves after `notifications.timeout`, stays while the pointer is on it, and a click does its default or only action, else its `--exec`, else opens the right panel. A critical one stays; a low one goes to the list only; under Do Not Disturb only a critical one peeks. It waits while the island is open and behind the shell's own peeks (`island/peek/Notices.qml`, `services/notice-rules.js`).
+Its pages, in the order the page row shows them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
 
 ## Entry points
 
@@ -83,7 +86,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Surface | Keyboard | Bar | Corner | Gesture | IPC |
 | --- | --- | --- | --- | --- | --- |
 | Assistant window | `Super+A`, again or `Escape` to close | the KOOMPI star, hidden when `policies.ai` is 0; a dot on it when an answer lands while neither the window nor the island is open | none | none | yes, `intelligence` |
-| Right panel (quick settings and notifications) | `Super+N` | the clock, the bell left of it and the sliders glyph (`tune`) left of that, all drawn toggled while open; a dot on the bell while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
+| Right panel (quick settings and notifications) | `Super+N` | the clock (date and time), drawn toggled while open; a dot after the time while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Search | `Super` | none | none | none | yes |
 | Launchpad | none, by decision | none | none | 4-finger spread and close | yes |
@@ -92,13 +95,14 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
-| Bar popups: 1 agent usage, 2 battery, 3 clock (the date and the next tasks) | `Super+Ctrl+1`..`3`, again or `Escape` to close | hover the widget | none | none | yes, `bar popup N`, `bar popupClose` |
 | Island | `Super+M`; inside, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, change the page, `Escape` closes | the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
 | Update badge | none | its own glyph, no count, left of the status cluster (layout, Wi-Fi, battery) while updates are pending; click opens the updates popup (count, last check, Update now, Check again), click again or outside closes it, middle-click rechecks | none | none | no |
 
 The update badge is deliberately not part of any panel button: it used to sit inside the one that opened the right sidebar, and a click aimed at the panel could start a system upgrade.
 It is its own item with its own hit area, shows a glyph and never a count, and the upgrade runs only from the popup's Update now button, which opens a floating terminal running `koompi update` through Hyprland's Lua `hl.dsp.exec_cmd`.
-A bar popup hangs under the widget it belongs to and is clamped to the screen the bar is on, so the clock at the far right gets a popup that ends at the screen edge instead of running off it.
+A bar popup hangs under the widget it belongs to and is clamped to the screen the bar is on, so the updates popup near the far right ends at the screen edge instead of running off it.
+A bar popup is cut from the bar as its menus are: a `quickshell:barMenu` layer in the bar's fill for the band of screen it covers (`BarCutFill`), in the bar's scheme, with a hairline in the scheme's separator and no shadow.
+Its text is the scheme's main and quieter text, its buttons are neutral plates (the action the denser), never the accent, and it hangs a tiled window's gap below the bar. The first-run workspace hint is one of them.
 
 The menus that hang from the bar itself, the app's own (File, Edit, View) and the window actions under the app's name, are cut from the bar's glass (`GlobalMenuPopup.qml`).
 They take the bar's tone and tint, and its text colours, flipped as well: when the bar turns to dark text on light glass over a bright wallpaper, its menus turn with it.
@@ -107,14 +111,24 @@ The bar's tint is the least that keeps its text at 4.5:1 over the strip of wallp
 A solid bar gives its menus its solid colour, and a bar drawn with no background still gives them that colour.
 The top level sits flush under its title, with the border row on the shared edge outside the surface; a submenu opens beside its entry and turns to the left of it where the screen ends.
 
-The bar's right end reads, left to right: tray extras (tray, agent usage), the mode lights (recording, microphone in use, mic muted, volume muted, keep awake, night light, Do Not Disturb, dictation), the update glyph, the input source, Wi-Fi, the battery as a glyph with its percent, the sliders glyph, the bell, the clock.
+The tray's app menu is cut from the tray list it hangs from: the same glass in the bar's colours, the bar menus' corner and hairline, no shadow.
+It is an xdg popup, which Hyprland blurs through the window under it, so its tint is the least that keeps its faintest text at 4.5:1 over white under light text or black under dark, never under the list's own.
+A selected entry in any bar menu sits on the bar's veil (`elementActive`), as the tray list's rows do, and keeps the bar's text.
+The tray list's Pin and Menu tips open beside their row, past the list's far side; a scroll hint's tip opens away from the bar.
+
+The bar's right end reads, left to right: the tray, the mode lights (recording, microphone in use, mic muted, keep awake, Do Not Disturb, dictation), the update glyph, the input source, Wi-Fi, the battery as a glyph with its percent, and the clock, the date before the time.
+Night light and a muted speaker have no light of their own: the screen and the silence show them, and their switches are in the panel.
 What is playing and a running pomodoro sit beside the workspaces instead, as the island's chips, each hung off the strip's side so the workspaces stay at the true centre.
 Every one is its own hit area, and every one answers a click; a glyph that only shows a tooltip reads as broken.
-The sliders glyph, the bell and the clock open the right panel. The bell carries the unread dot on its corner, so the bar does not shift when a notification arrives; Do Not Disturb has its own mode light and leaves the bell as it is. Wi-Fi opens it with the network list dropped down, the battery on its battery page, and the microphone-in-use light on the sound list; a second click closes it.
+The clock opens the right panel. It carries the unread dot after the time, in a place kept while the dot is away, so the bar does not shift when a notification arrives; Do Not Disturb has its own mode light and hides the dot. Wi-Fi opens it with the network list dropped down, the battery on its battery page, and the microphone-in-use light on the sound list; a second click closes it.
 The input source moves to the next layout, as `Super+Space` does. The other mode lights turn their mode off, and the recording light stops the recording.
 No strip-wide section takes a click: the right section of the horizontal bar, and both the top and bottom sections of the vertical bar, are `acceptedButtons: Qt.NoButton`, which leaves them hover and scroll-to-change-volume or brightness, wheel behaviours that survive it.
-The vertical bar has the same wiring: the sliders glyph at the bottom, the clock and the bell under it as buttons in the middle group.
+The vertical bar has the same wiring: the clock is the button in the middle group and carries the dot.
 Text on the bar reaches 4.5:1 against the bar over the worst wallpaper pixel (`tests/test_bar_contrast.sh`); that does not hold with `bar.showBackground` off.
+A button whose panel is open sits on the bar's veil under the bar's own text.
+The bar's graphics take its accent and error: media's wave and a running pomodoro the accent, a resource past its warning, low battery, recording and dictation the error.
+Low battery and dictation also have their own glyphs, so neither rests on colour.
+Each graphic reaches 3:1 on the faintest ground the bar may show (`tests/test_bar_widgets_scheme.sh`), except the flipped tone in light mode until `BarScheme.other` steps its accent and error toward the ink.
 
 The window actions menu takes the one pointer path the app identity had spare, so a window's own actions are reachable without knowing a bind.
 Left-clicking the icon, app name, and title opens close, float, fullscreen, pin, and move to workspace for the focused window, and clicking again closes it.
@@ -132,7 +146,7 @@ A window ends one launch for as long as it exists, and one focus move ends one, 
 Several launches at once, which is how session restore starts its apps, are kept up to eight, the oldest forgotten first, and the bar shows the newest one still waiting.
 Each ends at its own window in whatever order the windows come, and one that never maps ends at its own 8 s without holding another up, though while it is the newest the bar keeps showing it.
 An app that runs in a terminal is not announced at all, because its window is the terminal's.
-Search, the Launchpad, Now Playing's Open button and the dock tell the shell themselves, through `LauncherSearch.launch`.
+Search, the Launchpad, Now Playing's Open button and a restored session tell the shell themselves, through `LauncherSearch.launch`.
 A key bind tells it through `koompi-launch`, which makes one background `qs ipc call launch begin` and never waits for it.
 While it shows, the focused window's menus and actions step aside, because they belong to the window being left, and the identity is not a click target.
 The pulse dims the icon and the name and never the "Opening…" line, and never below 70% opacity, which keeps the name at 4.5:1 contrast on the dark and the light palette; Reduce Motion holds that dimmest state instead of pulsing.
@@ -141,7 +155,7 @@ With no window on the desktop the identity reads "Desktop" and nothing under it,
 The snap preview takes no input path at all.
 `Super+drag` already moves a window, and `keybinds.lua` gives that same chord a second, `transparent` bind carrying `quickshell:snapPreviewDrag`, so the shell learns when a drag starts and ends without the drag itself changing.
 While one is running, pushing the pointer into a screen edge draws the rectangle the window will take, and releasing puts it there: a side gives a half, a corner a quarter, the top edge the whole usable area.
-The bottom edge alone does nothing, because that is where the dock is.
+The bottom edge alone does nothing.
 The threshold is 24px, small enough that dragging a tiled window to the far edge to swap it with the window there still reads as a swap rather than a snap.
 Nothing new is added to the pointer, the wheel, or any gesture, and the preview window carries an empty input mask so it cannot take a click even while it is up.
 `windows.snapPreview` turns it off, default true; with it off the global shortcut is never registered and the bind above dispatches into nothing.
@@ -151,9 +165,9 @@ It is dismissed by its own button and by nothing else, so no existing click, dra
 `windows.workspaceHelp` turns it off, default true.
 
 This matters more for the right sidebar than the count suggests.
-Opening it runs `GlobalStates.onSidebarRightOpenChanged`, which times out every popup at once, so the toasts get out of the way.
+Opening it runs `GlobalStates.onSidebarRightOpenChanged`, which times out the notification on screen and any waiting behind it; nothing peeks while the panel is open.
 A notification counts as read once it has been seen, so the unread count is zeroed only after the panel has stayed open for one second; closing it sooner leaves the count and the badge as they were, and an accidental open costs nothing.
-No notification is discarded by either step: `Notifications.markAllRead()` only sets `unread` to zero, and `timeoutAll()` only takes notifications off the popup layer.
+No notification is discarded by either step: `Notifications.markAllRead()` only sets `unread` to zero, and `timeoutAll()` only takes notifications off the screen.
 
 ## Edges
 
@@ -201,9 +215,9 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+Tab` | Overview |
 | `Super+A` | the assistant window |
 | `Super+N` | right sidebar |
-| `Super+,` | dismiss the newest notification toast (it stays in the right sidebar's history) |
-| `Super+Shift+,` | dismiss every toast |
-| `Super+Alt+,` | open the newest toast: its default action, then dismissed |
+| `Super+,` | dismiss the notification on screen and the ones its +N counts (they stay in the right panel's list); a critical one behind it comes back |
+| `Super+Shift+,` | dismiss it and anything still waiting, a critical one included |
+| `Super+Alt+,` | do what the notification on screen offers: its default action, else its first, else its `--exec`; then it is dismissed |
 | `Super+V` | clipboard history |
 | `Super+.` | emoji |
 | `Super+/` | cheatsheet |
@@ -213,7 +227,6 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
 | `Super+Alt+T` | the island's Timer page; again closes it |
 | `Super+O` | the island's Ask page, cursor in the field; `Tab` turns it into Translate and back |
-| `Super+G` | widget overlay |
 | `Super+J` | bar |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
 | `Ctrl+Super+T` | wallpaper selector |
@@ -250,8 +263,8 @@ They set their own flags rather than aliasing `searchOpen`, which is what makes 
 | `Super+Alt+]` and `Super+Alt+[` | next and previous tab of the group |
 
 A group is several windows in one tile.
-`Super+G` was already the widget overlay, so the group chords sit on `Super+Alt` and `Super+Shift+G` (`hyprland/keybinds_groups.lua`).
-The tab strip is Hyprland's groupbar, coloured from the matugen palette (`group` in `matugen/templates/hyprland/colors.lua`, shape in `hyprland/groups.lua`): the tab on show is primary with a title, the others are a quiet surface.
+The group chords sit on `Super+Alt` and `Super+Shift+G` (`hyprland/keybinds_groups.lua`).
+The tab strip is Hyprland's groupbar, coloured from the fixed palette (`group` in `matugen/templates/hyprland/colors.lua`, shape in `hyprland/groups.lua`): the tab on show is raised (`surface_bright`) with its title in `on_surface`, the others are a quiet surface, and the group's border is the green (`primary`).
 The bar's app identity ends with `· 2/3` after the title while the focused window is in a group (`ActiveWindow.qml`, read from the window's `grouped` list, which the shell daemon already refetches on `togglegroup`, `moveintogroup` and `moveoutofgroup`).
 The overview draws a group as one tile, the tab on show, with a badge counting its tabs; typing a filter matches every tab's title.
 
@@ -310,7 +323,6 @@ The `XF86Audio*` and `XF86MonBrightness*` keys carry the same actions and are ma
 | Keys | Action |
 | --- | --- |
 | `Super+`` ` `` | terminal |
-| `Super+\` | system monitor |
 | `Super+Shift+D` | Discord |
 | `Super+H` | WhatsApp |
 | `Super+T` | Telegram |
@@ -374,15 +386,18 @@ The migration `sdata/migrations/*-custom-keybind-descriptions.sh` brings the des
 
 ## The quick settings
 
-The machine's switches head the right panel (`Super+N`, layer `quickshell:sidebarRight`), above the notifications; the whole panel scrolls as one.
+The machine's switches head the right panel (`Super+N`, layer `quickshell:sidebarRight`), above the notifications.
+The panel is cut from the bar, as the island is: one flat fill in the bar's tone (the bar's glass at the band's tint over a blur that reaches 0.2 alpha, or the bar's solid surface), a 1 px separator edge, text in the bar's text colours, and the accent only on something that is on. With no horizontal bar on its screen it takes the theme's bar colours under the same names.
 There is no separate Control Center window and no `Super+Alt+N`.
 The `controlCenter` IPC target (`toggle`, `open`, `close`, `module <name>`) and the `controlCenterToggle` global shortcut are aliases that open this panel; `module` takes `wifi`, `bluetooth`, `sound` or `power` (expands that row's list) or `display`, `battery` or `edit` (opens that page over the panel); `nowPlaying` opens the island's Now Playing page instead.
 
-The head is a grid of tiles, two to a row, same height, each with an icon, a name and one status line: Wi-Fi | Bluetooth (only with an adapter), Sound | Power profile (only where power-profiles-daemon runs), Do Not Disturb | Keep awake, Night Light | Dark mode, then the optional modules the user chose, left to right.
-Below the grid: the Brightness and Volume sliders at full width, then Battery (only on battery hardware) as a full-width row.
+The head is a grid of tiles, two to a row, same height, each with an icon, a name and one status line: Wi-Fi | Bluetooth (only with an adapter), Sound | Power profile (only where power-profiles-daemon runs), Do Not Disturb | Keep awake, Night Light | Dark mode, then the optional modules in the order of `controlCenter.extraModules`, left to right.
+The grid shows four rows of tiles, three on a screen under 1000 px tall; the tiles past them fold behind one row that shows their icons (a lit one in the accent) and "N more". Clicking it, or Enter or Space on it, shows them and it reads "Show less"; closing the panel folds them again.
+Below the grid: the Brightness and Volume sliders, one line each (a sun or a speaker, the bar, the percent; the names are their accessible names), then Battery (only on battery hardware) as a full-width row.
+The notifications take the rest of the panel, and at least a third of it when they need that much, and scroll in their own list; the quick settings scroll only when they do not fit above that.
 Edit is the pencil in the panel's header, left of pin, settings and power.
 What is playing is not here; it is the island's Now Playing page.
-A tile that is on fills with the accent container colour.
+A tile that is off has an outline icon on a disc. A tile that is on has a plate a step lighter (darker on light glass), its icon filled in the accent in a square of the panel's own fill, and its status line says On or Off: no tile is an accent plate.
 A tile with choices (Wi-Fi, Bluetooth, Sound, Power profile) opens a list when its body is clicked: the list spans the full width under that tile's row and pushes the rows below down, one open at a time.
 On those tiles the icon disc is the on/off switch (Wi-Fi, Bluetooth) or the mute switch (Sound), with its own hit area and focus; Power profile has no switch.
 Wi-Fi lists networks (a password prompt when needed), Bluetooth lists devices to connect or disconnect, Sound lists outputs and inputs, Power profile lists modes.
@@ -390,13 +405,20 @@ Wi-Fi, Bluetooth and Sound end their list in a "More settings..." link that open
 A tile with no choices flips on click.
 The one-shot captures (screen snip, colour picker, identify music, on-screen keyboard) are not here; they have keys and are Search commands.
 
-Keys: the arrows move across the tile grid in two dimensions and on past the sliders into the notifications; Tab walks the panel in order and reaches a tile's switch disc, where Space flips it; Enter on a tile with choices expands it, the arrows move inside the list, Enter picks.
+Keys: the arrows move across the tile grid in two dimensions and on past the sliders into the notifications; Tab walks the panel in order and reaches a tile's switch disc, where Space flips it; Down from the last row of tiles reaches More, and Enter or Space there shows or folds the rest; the focused control wears a ring in the panel's text colour while the panel has the keys; Enter on a tile with choices expands it, the arrows move inside the list, Enter picks.
 Escape folds the open list first; a second Escape closes the panel.
 Display, Battery and Edit open as pages over the panel, and Escape or Back returns.
 
 Edit lists every optional module with Shown or Hidden: Screen recording (on while a recording runs), Game mode, Power profile, Mic noise reduction (EasyEffects), Cloudflare WARP, Anti-flashbang and Audio input.
 The choice is `controlCenter.extraModules`, seeded once by `sdata/migrations/*-control-center-modules.sh` from the types in the user's stored `sidebar.quickToggles.android.toggles`.
 `tests/test_control_center.sh` drives all of this with real keys in a nested Hyprland.
+
+## Displays
+
+Settings, Displays changes one monitor at a time through `koompi-displays` (`dots/.local/bin/`), which talks to Hyprland only with `hyprctl eval` and writes `~/.config/hypr/monitors.lua` only when a change is kept.
+Scale and Refresh rate switch the display at once and ask "Keep this ...?"; Revert, or 15 seconds without an answer, puts the old one back (the countdown runs in the tool, so closing Settings does not stop it), and only one change waits at a time.
+A kept change is saved under that display's own `desc:` rule, so another monitor that later uses the same port keeps its own.
+Scale lists only the 1/120 steps Hyprland keeps as they are and that leave at least 1024x640, marks the one Hyprland's auto would choose as Recommended, says what each looks like, and moves the displays right of or below the scaled one so they still touch.
 
 ## Super on its own
 
@@ -441,7 +463,7 @@ Conformance as of 2026-07-30:
 | Overview | dismissable | gated on `overviewOpen` |
 | Right sidebar | dismissable unless pinned | gated on `sidebarRightOpen`, and after a click while pinned |
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
-| Bar popups | dismissable while keyboard-opened or click-pinned | `OnDemand` while keyboard-opened, so `Escape` reaches it |
+| Bar popups | dismissable in click mode (`bar.tooltips.clickToShow`); a hover popup is outside the grab | `None`: no key opens one |
 | Cheatsheet | dismissable | gated on `cheatsheetOpen` |
 | Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek's input mask is empty |
 | On-screen keyboard | persistent, correctly | commented out |
@@ -450,8 +472,7 @@ Conformance as of 2026-07-30:
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
 | Launchpad | none needed, see below | gated on `launchpadOpen`, `Exclusive` |
-| Intelligence window | none: it covers the screen and closes on `Escape` | gated on `intelligenceOpen`, `Exclusive` |
-| Widget overlay | own grab, left `active: false` | conditional, pinned widgets stay up by design |
+| Intelligence window | none: its scrim takes every click outside the card and closes it, and `Escape` closes it too | gated on `intelligenceOpen`, `Exclusive` |
 | Region selector | none, modal capture surface | unconditional `OnDemand` |
 | Screen translator | none, modal capture surface | unconditional `OnDemand` |
 | Session menu | none, modal | `Exclusive`, loader-gated |
@@ -507,6 +528,7 @@ A panel that hangs from the bar comes out from beneath it, never across it.
 The founder asked for it on 2026-10-11, for a smoother drop: a card that slides down from the screen edge passes over the bar on its way, and the eye reads that as two things colliding.
 So such a panel's window starts at the bar's lower edge and clips its content, the card moves inside it with the enter and exit roles from a `reveal` property, the window stays visible until `reveal` reaches 0, and Hyprland does not animate the layer (`no_anim`).
 The right panel and the island do this; the island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule.
+A bar popup is not animated by Hyprland (`no_anim` on `quickshell:barMenu`): its glass comes at once, so nothing under the blur's 0.2 floor shows, the card grows from 97.5 % and its rows fade in on `elementMoveFast`, and under Reduce Motion the fade alone.
 
 `appearance.reduceMotion` (Settings, Quick, off by default) stops every spatial move in the shell, leaves fades at 100 ms, and turns Hyprland's animations off.
 Hyprland's half goes through `services/HyprlandModes.qml`, which also owns Game mode's hold on the same option, so neither can undo the other.
@@ -543,7 +565,7 @@ Two of them gain a second surface, and no new role is created.
 | --- | --- | --- | --- | --- |
 | Overview | gains the app switcher, its keyboard reflex for "take me back to that app" | `modules/koompi/appSwitcher/` | `Alt+Tab` held | `appSwitcherOpen` |
 | Overview | becomes Mission Control: the desks in use side by side, each drawn with its tiles where they sit, plus a `+` for the next free one; click a desk, drag a window onto a desk, arrows and `Enter`, typing filters | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
-| Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group; the events, weather, to-do and timer went to the island's Day and Timer pages | `SidebarRight.qml` | `Super+N`, the clock, the bell | `sidebarRightOpen` |
+| Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group; the events, weather, to-do and timer went to the island's Day and Timer pages | `SidebarRight.qml` | `Super+N`, the clock | `sidebarRightOpen` |
 
 Quick settings and notifications answer one question, what the machine is doing, so they share one panel on the right edge.
 The app switcher joins Overview rather than founding a role: it answers "where are my windows" for the one window you want, and it claims no `Super` chord.
@@ -553,11 +575,11 @@ The app switcher joins Overview rather than founding a role: it answers "where a
 | Surface | Keyboard | Bar | Corner | Gesture | IPC |
 | --- | --- | --- | --- | --- | --- |
 | App switcher | `Alt+Tab`, `Alt+Shift+Tab` while held; a quick tap switches to the previous app without drawing | none | none | none | yes, `appSwitcher` |
-| Right panel | `Super+N` | the clock, the bell and the sliders glyph; a dot on the bell while notifications are unread | top-right | none | yes, `sidebarRight` |
+| Right panel | `Super+N` | the clock; a dot after the time while notifications are unread | top-right | none | yes, `sidebarRight` |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up or down toggles it | yes |
 
 The panel button that wrapped the status indicators is gone.
-The clock, the bell and the sliders glyph are the only bar targets that open a panel, and the update glyph keeps its own hit area beside them.
+The clock is the panel's one bar button; Wi-Fi, the battery and the microphone light open it on their own list, and the update glyph keeps its own hit area beside them.
 
 ### Keyboard map
 
