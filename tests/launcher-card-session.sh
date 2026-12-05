@@ -135,7 +135,7 @@ import os, struct, sys, time
 sys.path.insert(0, sys.argv[1])
 from wl_virtual_pointer import Wire, create_pointer
 width, height, x, y = (int(v) for v in sys.argv[2:6])
-if os.path.realpath(os.environ["XDG_RUNTIME_DIR"]) == os.path.realpath(f"/run/user/{os.getuid()}"):
+if os.path.realpath(os.environ["XDG_RUNTIME_DIR"]) == os.path.realpath(os.path.join("/run", "user", str(os.getuid()))):
     sys.exit("refusing to give the logged-in session a second pointer")
 now = lambda: int(time.monotonic() * 1000) & 0xFFFFFFFF
 wire = Wire(os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"]))
