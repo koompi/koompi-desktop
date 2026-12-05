@@ -16,11 +16,7 @@ RippleButton {
     Accessible.name: root.label
     colBackgroundHover: root.scheme.target.element
     colRipple: root.scheme.target.elementActive
-
-    CcFocusRing {
-        scheme: root.scheme
-        radius: root.buttonRadius
-    }
+    focusScheme: root.scheme
 
     contentItem: MaterialSymbol {
         horizontalAlignment: Text.AlignHCenter

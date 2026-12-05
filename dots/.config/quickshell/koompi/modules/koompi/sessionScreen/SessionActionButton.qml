@@ -22,6 +22,8 @@ RippleButton {
     colBackgroundHover: Appearance.colors.colSelectedHover
     colRipple: Appearance.colors.colSelectedActive
     property color colText: button.picked ? Appearance.colors.colOnSelected : Appearance.colors.colOnLayer0
+    // raised and round is this menu's focus mark; the shared ring would be a second one
+    focusRing: false
 
     Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
     background.implicitHeight: compact ? 56 : size

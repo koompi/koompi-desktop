@@ -98,14 +98,6 @@ ColumnLayout {
             event.accepted = true;
         }
 
-        Rectangle { // focus ring, so the keyboard sees what the mouse sees
-            anchors.fill: parent
-            radius: Appearance.rounding.small
-            color: "transparent"
-            border.width: button.activeFocus ? 2 : 0
-            border.color: Appearance.colors.colPrimary
-        }
-
         contentItem: RowLayout {
             id: row
             spacing: 5

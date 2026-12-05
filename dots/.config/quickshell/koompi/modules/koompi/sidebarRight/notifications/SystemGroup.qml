@@ -154,15 +154,12 @@ Rectangle {
         buttonRadius: Appearance.rounding.full
         colBackgroundHover: small.scheme.target.element
         colRipple: small.scheme.target.elementActive
+        focusScheme: small.scheme
         contentItem: MaterialSymbol {
             horizontalAlignment: Text.AlignHCenter
             iconSize: Appearance.font.pixelSize.normal
             color: small.scheme.fg
             text: small.glyph
-        }
-        CcFocusRing {
-            scheme: small.scheme
-            radius: small.buttonRadius
         }
         StyledToolTip {
             text: parent.tip

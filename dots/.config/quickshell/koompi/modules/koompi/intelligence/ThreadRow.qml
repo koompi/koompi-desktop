@@ -69,14 +69,6 @@ RippleButton {
             root.resumeRequested();
     }
 
-    Rectangle { // focus ring
-        anchors.fill: parent
-        radius: Appearance.rounding.small
-        color: "transparent"
-        border.width: root.activeFocus ? 2 : 0
-        border.color: Appearance.colors.colPrimary
-    }
-
     contentItem: RowLayout {
         id: rowLayout
         spacing: Appearance.spacing.normal

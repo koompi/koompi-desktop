@@ -57,6 +57,8 @@ RippleButton {
         id: rowHover
     }
     readonly property bool selected: (root.hovered || root.focus || rowHover.hovered)
+    // the selected row's plate is where the keys are; a ring on it would be a second mark
+    focusRing: false
     readonly property int smallText: Math.max(12, Appearance.font.pixelSize.smaller)
     readonly property var shortcutCaps: root.commandFields?.shortcut ?? []
 

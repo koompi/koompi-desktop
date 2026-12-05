@@ -73,14 +73,6 @@ Item {
 
             onClicked: root.expanded = !root.expanded
 
-            Rectangle { // focus ring, so the keyboard sees what the mouse sees
-                anchors.fill: parent
-                radius: Appearance.rounding.small
-                color: "transparent"
-                border.width: header.activeFocus ? 2 : 0
-                border.color: Appearance.colors.colPrimary
-            }
-
             contentItem: RowLayout {
                 id: headerRow
                 spacing: 8

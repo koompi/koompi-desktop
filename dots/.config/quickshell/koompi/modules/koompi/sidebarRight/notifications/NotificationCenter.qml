@@ -68,11 +68,7 @@ Item {
                 color: root.scheme.fg
                 text: Translation.tr("Clear all")
             }
-
-            CcFocusRing {
-                scheme: root.scheme
-                radius: clearAll.buttonRadius
-            }
+            focusScheme: root.scheme
         }
 
         SystemGroup {}

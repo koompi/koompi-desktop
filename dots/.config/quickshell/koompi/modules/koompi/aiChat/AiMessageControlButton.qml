@@ -22,12 +22,10 @@ GroupButton {
     colBackgroundToggledActive: Appearance.colors.colLayer2Active
 
     // Tab reaches it, Space and Return fire it, and the focused one wears the
-    // state layer so the keyboard can see where it is.
+    // shared focus ring (GroupButton) so the keyboard can see where it is.
     focusPolicy: Qt.StrongFocus
     activeFocusOnTab: true
-    colBackground: button.activeFocus
-        ? Appearance.colors.colLayer2Active
-        : ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 1)
+    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 1)
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             button.clicked()

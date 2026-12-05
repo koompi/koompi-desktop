@@ -73,11 +73,7 @@ Item {
                     color: root.scheme.fg
                     text: "arrow_back"
                 }
-
-                CcFocusRing {
-                    scheme: root.scheme
-                    radius: backButton.buttonRadius
-                }
+                focusScheme: root.scheme
             }
             StyledText {
                 Layout.fillWidth: true
