@@ -33,6 +33,8 @@ RippleButton {
         }
         StyledSwitch {
             id: switchWidget
+            // the row is the one Tab stop and wears the ring; the switch only shows its state
+            focusPolicy: Qt.NoFocus
             down: root.down
             Layout.fillWidth: false
             checked: root.checked
