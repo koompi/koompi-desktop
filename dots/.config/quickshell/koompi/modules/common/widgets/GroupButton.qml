@@ -139,4 +139,8 @@ Button {
     contentItem: StyledText {
         text: root.buttonText
     }
+
+    PressOnEnter {
+        button: root
+    }
 }

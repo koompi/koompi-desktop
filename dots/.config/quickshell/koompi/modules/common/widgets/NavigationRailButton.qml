@@ -30,6 +30,9 @@ TabButton {
 
     background: null
     PointingHandInteraction {}
+    PressOnEnter {
+        button: root
+    }
 
     // Real stuff
     contentItem: Item {
