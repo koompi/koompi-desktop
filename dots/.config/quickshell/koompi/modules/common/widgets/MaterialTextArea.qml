@@ -49,9 +49,18 @@ TextArea {
         }
     }
 
+    // A value is one line unless it says otherwise (the system prompt): Enter commits it, as in a text field, and
+    // types no newline into the config.
+    property bool multiline: false
+
     // No value here is meant to hold a tab, the system prompt included: Tab and Shift+Tab leave the field, as they do
     // a text field, instead of typing a tab into the config and keeping the focus.
     Keys.onPressed: event => {
+        if (!root.multiline && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            root.editingFinished();
+            event.accepted = true;
+            return;
+        }
         if ((event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) || (event.modifiers & ~Qt.ShiftModifier) !== Qt.NoModifier)
             return;
         const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0;

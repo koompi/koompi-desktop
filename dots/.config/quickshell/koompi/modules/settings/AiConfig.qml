@@ -331,6 +331,8 @@ ContentPage {
 
         MaterialTextArea {
             Layout.fillWidth: true
+            // the one value of several lines: Enter types a newline
+            multiline: true
             placeholderText: Translation.tr("System prompt")
             text: Config.options.ai.systemPrompt
             font.family: Appearance.font.family.monospace
