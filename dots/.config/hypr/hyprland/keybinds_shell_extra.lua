@@ -9,16 +9,16 @@
 -- silencing is `koompi toggle silent`, and Super+Shift+Alt+Comma for the
 -- history would only open the right panel, which is Super+N. Everything runs
 -- in the shell over IPC (services/Notifications.qml, target "notifications");
--- there is no fallback when the shell is down, because there is no toast to
--- act on then either.
+-- there is no fallback when the shell is down, because there is no notification
+-- on screen to act on then either.
 local notifications = "qs -c $qsConfig ipc --any-display call notifications"
 
 hl.bind("SUPER + Comma", hl.dsp.exec_cmd(notifications .. " dismissOne"),
-    { description = "Shell: Notifications - dismiss the newest toast" })
+    { description = "Shell: Notifications - dismiss the one on screen" })
 hl.bind("SUPER + SHIFT + Comma", hl.dsp.exec_cmd(notifications .. " dismissAll"),
-    { description = "Shell: Notifications - dismiss all toasts" })
+    { description = "Shell: Notifications - dismiss it and any waiting" })
 hl.bind("SUPER + ALT + Comma", hl.dsp.exec_cmd(notifications .. " invokeLast"),
-    { description = "Shell: Notifications - open the newest toast (its default action)" })
+    { description = "Shell: Notifications - open the one on screen (its default action)" })
 
 -- Wallpaper re-rolls from one source, without opening anything. A re-roll from
 -- any source is Ctrl+Super+Alt+T in keybinds.lua.
