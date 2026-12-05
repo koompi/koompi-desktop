@@ -65,16 +65,30 @@ ColumnLayout {
             }
         }
         RippleButtonWithIcon {
+            id: removeKeyButton
             objectName: "removeKey"
             visible: root.mode === "" && root.saved
             materialIcon: "delete"
             mainText: Translation.tr("Remove")
-            onClicked: root.mode = "removing"
+            onClicked: {
+                // asked by key, the keys go to the safe answer
+                const byKey = removeKeyButton.activeFocus && removeKeyButton.focusReason !== Qt.MouseFocusReason;
+                root.mode = "removing";
+                if (byKey)
+                    cancelRemove.forceActiveFocus(Qt.TabFocusReason);
+            }
         }
         DialogButton {
+            id: cancelRemove
             visible: root.mode === "removing"
             buttonText: Translation.tr("Cancel")
-            onClicked: root.mode = ""
+            onClicked: {
+                // answered by key, the keys go back to the Remove that asked
+                const byKey = cancelRemove.activeFocus && cancelRemove.focusReason !== Qt.MouseFocusReason;
+                root.mode = "";
+                if (byKey)
+                    removeKeyButton.forceActiveFocus(Qt.TabFocusReason);
+            }
         }
         DialogButton {
             objectName: "confirmRemove"
