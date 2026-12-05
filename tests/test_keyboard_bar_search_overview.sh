@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# The bar, search's result actions and the overview by keyboard (job Z1; the founder, 2026-12-05: "everything on this
+# desktop must have keyboard shortcuts to all things"). Each part runs the repo's Hyprland config and the whole shell
+# nested in a headless KWin: tests/keyboard-bar-session.sh through tests/with-nested-hyprland.sh, with real keys typed
+# into the KWin (tests/kwin_fake_keys.py), so Super+B fires as Hyprland's own bind. It reads back:
+#   bar: Super+B is bound with a description and puts the keys on the bar, on the app's first menu title, with one
+#     ring in the bar's text colour; Left and Right walk the items in the order drawn; Enter opens the window's menu
+#     on its first entry, Down walks it, Escape comes back to the name; Down opens a menu title, Right and Left go to
+#     the next title and past the first to the window's menu; Enter takes an entry, the app hears it and the keys go
+#     back to the app; a pinned tray icon's menu by Down, walked, closed and taken by key; the tray's list by Enter,
+#     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+B again and
+#     Escape give the keys back; Enter on the clock opens the right panel; in light the ring is the light bar's text
+#   search: Right from the field reaches the current result's first action, Tab the next, Left back; the focused action
+#     wears the ring in the row's text colour; Enter runs it; the pointer over another row shows its actions on a
+#     lighter plate and is not the keys: Enter still opens the current row
+#   overview: it opens on the focused window, one ring in the theme's text colour; arrows move to the window in that
+#     direction, Tab and Shift+Tab in reading order; Delete closes the selected window and the overview stays; Alt+Right
+#     and Alt+5 move it to another desk with the keys still on it; Enter focuses it
+# KB_SHOTS=<dir> keeps crops of the nested output, dark and light. KB_PARTS="bar search" runs only those parts.
+set -uo pipefail
+
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
+
+for tool in Hyprland hyprctl kwin_wayland dbus-run-session qs jq kitty python3; do
+    command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, nested Hyprland not run"; exit 0; }
+done
+[[ -f "$SHELL_ROOT/modules/common/widgets/shapes/material-shapes.js" ]] || { echo "skip: the shapes submodule is not checked out, the shell cannot load"; exit 0; }
+python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2> /dev/null || { echo "skip: python3 gi not installed, the tray fixtures cannot run"; exit 0; }
+
+failed=0
+fail() { printf 'FAIL: %s\n' "$1" >&2; failed=$((failed + 1)); }
+reading() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print }' "$OUT/readings" 2> /dev/null | tail -n 1; }
+# $1 reading (JSON), $2 a jq test on it, $3 what it means
+want() {
+    local got
+    got="$(reading "$1")"
+    jq -e "$2" <<< "${got:-null}" > /dev/null 2>&1 || fail "$3: $1 read '$got'"
+}
+# $1 reading, $2 an extended regex it must match, $3 what it means
+expect() { [[ "$(reading "$1")" =~ $2 ]] || fail "$3: $1 read '$(reading "$1")'"; }
+dump() {
+    echo "--- readings ($1) ---" >&2
+    cat -- "$OUT/readings" >&2 2> /dev/null
+    echo "--- qs.log ---" >&2
+    sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" 2> /dev/null | grep -vE 'qmlscanner|^\s*$' | tail -25 >&2
+}
+# the part's nested session; its readings in $OUT
+run_part() {
+    OUT="$(mktemp -d)"
+    KB_OUT="$OUT" bash "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "$REPO_ROOT/tests/keyboard-bar-session.sh" "$1"
+    rc=$?
+    (( rc == 77 )) && { echo "skip: Hyprland or KWin missing"; exit 0; }
+    (( rc == 0 )) || fail "$1: the nested session ended with $rc"
+    [[ -s "$OUT/readings" ]] || fail "$1: the session recorded nothing"
+}
+# a script error in what this job changed, and no fetch
+clean_run() {
+    local errors
+    errors="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" 2> /dev/null | grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable to assign|is not a type' | grep -E 'koompi/(bar|overview)/' | head -5)"
+    [[ -z $errors ]] || fail "$1: the bar or the overview logged a script error: $errors"
+    if [[ -s "$OUT/net.log" ]] && grep -vqE '(^|[^0-9.])127\.0\.0\.1' "$OUT/net.log"; then
+        fail "$1: something asked the network: $(tr '\n' ' ' < "$OUT/net.log")"
+    fi
+}
+finish() {
+    clean_run "$1"
+    if (( failed > before )); then dump "$1"; echo "kept $OUT" >&2; elif [[ -n ${KB_KEEP:-} ]]; then echo "kept $OUT"; else rm -rf "$OUT"; fi
+}
+parts="${KB_PARTS:-bar search overview}"
+
+if [[ " $parts " == *" bar "* ]]; then
+    before=$failed
+    run_part bar
+    want b_binds 'map(select(.description | test("Bar"))) | length == 1' "Super+B is bound once, with a description the cheatsheet lists"
+    want b_rest '.on == false' "at rest the bar does not have the keys"
+    want b_enter '.on and .focus and .stop == "menu:File" and (.rings | length) == 1 and .rings[0] == .fg' \
+        "Super+B puts the keys on the app's first menu title, one ring in the bar's text colour"
+    want b_right '.stop == "menu:Edit" and (.rings | length) == 1' "Right goes to the next item"
+    want b_left '.stop == "window"' "Left twice comes back past File to the window's name"
+    want b_wrap '.stop == "logo"' "Left from the window's name reaches the logo"
+    want b_actions '.on and .actions and .chosen == ["Float"]' "Enter on the window's name opens its menu on its first entry"
+    want b_actions_down '.chosen == ["Fullscreen"]' "Down walks the window's menu"
+    want b_actions_escape '.on and (.actions | not) and .stop == "window" and (.rings | length) == 1' "Escape closes the window's menu and the keys come back to its name"
+    want b_file '.title == "File" and .chosen == ["New"]' "Down on a menu title opens it on its first entry"
+    want b_file_down '.chosen == ["Open"]' "Down walks the app's menu"
+    want b_file_right '.title == "Edit" and .chosen == ["Copy"]' "Right goes on to the next title, opened on its first entry"
+    want b_edit_left '.title == "File" and .chosen == ["New"]' "Left goes back to the title before"
+    want b_file_left '.actions and .title == ""' "Left past the first title opens the window's menu"
+    want b_left_escape '.on and (.actions | not) and .stop == "window"' "Escape from there comes back to the window's name"
+    want b_taken '.on == false and .title == ""' "Enter on an entry takes it, closes the menu and gives the keys back"
+    expect b_menu_log '^1$' "the app heard Open (activate 12) once"
+    expect b_active_taken '^alpha$' "the app's window has the keyboard again"
+    want b_tray_stop '.on and .stop == "tray:Fcitx" and (.rings | length) == 1' "Right walks to the pinned tray icon, ring on"
+    want b_tray_menu '.appMenu == "trayMenuPin"' "Down opens the icon's menu on its first entry, Pin"
+    want b_tray_menu_down '.appMenu == "Show Fcitx"' "Down walks the icon's menu"
+    want b_tray_escape '.on and .appMenu == null and .stop == "tray:Fcitx"' "Escape closes the icon's menu and the keys come back to it"
+    want b_tray_taken '.on == false and .appMenu == null' "Enter takes the icon's entry and gives the keys back"
+    expect b_tray_log 'Fcitx menu clicked 1' "the tray app heard its entry"
+    want b_list '.on and .list and .row == "steam" and .part == 0' "Enter on the tray button opens the list on its first row"
+    want b_list_menu '.list and .appMenu == "trayMenuPin"' "Right on a row opens the app's menu beside the list, on its first entry"
+    want b_list_menu_escape '.list and .appMenu == null' "Escape closes the app's menu and keeps the list"
+    want b_list_escape '.on and (.list | not) and .stop == "tray"' "Escape closes the list and the keys come back to the tray button"
+    want b_list_taken '.on == false and (.list | not)' "Enter on a row activates the app, closes the list and gives the keys back"
+    expect b_list_log 'steam Activate' "the app in the list was activated"
+    want b_again_on '.on' "Super+B again gives the bar the keys"
+    want b_again_off '.on == false' "Super+B once more gives them back"
+    want b_escape_off '.on == false' "Escape gives them back"
+    expect b_active_back '^alpha$' "the window that had the keyboard has it again"
+    expect b_clock '^1 \{"on":false' "End and Enter on the clock open the right panel, which takes the keys"
+    want b_light '.on and (.rings | length) == 1 and .rings[0] == .fg' "light: one ring in the bar's text colour"
+    [[ "$(reading b_light | jq -r .fg)" != "$(reading b_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
+    (( failed == before )) && echo "ok   bar: Super+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the window's menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+B and Escape give them back"
+    finish bar
+fi
+
+if [[ " $parts " == *" search "* ]]; then
+    before=$failed
+    run_part search
+    probe='.rows[] | select(.name == "Zebrafinch Probe")'
+    want s_typed "(.rows | length) >= 2 and .rows[.current].name == \"Zebrafinch Probe\" and .rows[.current].actions == 2 and (.hints | index(\"→ Actions\")) != null" \
+        "the result with two actions is current, and the hints name Right for them"
+    want s_right "($probe | .selected and .focus.action == \"New Window\" and .focus.ring and .focus.colour == .text)" \
+        "Right from the field reaches the first action, ring in the row's text colour"
+    want s_tab "($probe | .focus.action == \"Private Mode\" and .focus.ring)" "Tab goes on to the next action"
+    want s_left "($probe | .focus.action == \"New Window\")" "Left goes back one action"
+    want s_row "($probe | .selected and .row and .focus == null)" "Left from the first action comes back to the row"
+    expect s_launched '^--registered --id zebrafinch-probe(\.desktop)? -- true private\|$' "Enter on the focused action runs that action, once"
+    other="$(reading s_hover_row)"
+    want s_hover "(.rows[] | select(.name == \"$other\") | .pointed and (.selected | not) and .actions == 1) and .rows[.current].name == \"Zebrafinch Probe\" and ($probe | .selected and (.pointed | not))" \
+        "the pointer over another row shows its action and is not the keys"
+    expect s_hover_enter '^--registered --id zebrafinch-probe(\.desktop)? -- true\|$' "Enter with the pointer over another row still opens the current one"
+    [[ "$(reading s_hover_enter)" != *notes* ]] || fail "Enter opened the row under the pointer: $(reading s_hover_enter)"
+    want s_light "($probe | .focus.action == \"New Window\" and .focus.ring and .focus.colour == .text)" "light: the action's ring is in the row's text colour"
+    (( failed == before )) && echo "ok   search: Right and Tab reach the current result's actions, ring in the row's text colour; Enter runs the focused one; Left comes back; the pointer shows another row's action and is not the keys"
+    finish search
+fi
+
+if [[ " $parts " == *" overview "* ]]; then
+    before=$failed
+    run_part overview
+    expect o_open '^alpha \{"count":1,"colour":"(#[0-9a-f]+)","fg":"\1"\}$' "the overview opens on the focused window, one ring in the theme's text colour"
+    # desk 1 as Hyprland tiled it: alpha on the left, the other two stacked on the right
+    top="$(reading o_layout | jq -r '[.[] | select(.ws == 1 and .class != "alpha")] | min_by(.at[1]) | .class')"
+    low="$(reading o_layout | jq -r '[.[] | select(.ws == 1 and .class != "alpha")] | max_by(.at[1]) | .class')"
+    [[ -n $top && -n $low && $top != "$low" ]] || fail "setup: desk 1 is not alpha beside two stacked windows: $(reading o_layout)"
+    expect o_right "^$top$" "Right goes to the window to the right, the upper of two"
+    expect o_down "^$low$" "Down goes to the window below"
+    expect o_up "^$top$" "Up goes back up"
+    expect o_left '^alpha$' "Left goes to the window to the left"
+    expect o_tab "^$top$" "Tab goes on in reading order"
+    expect o_backtab '^alpha$' "Shift+Tab goes back"
+    others="$(jq -cn --arg low "$low" '["alpha", "bravo", "charlie", "delta"] | map(select(. != $low))' | sed 's/[][]/\\&/g')"
+    expect o_delete "^$low $others [^ ]+ open=yes$" "Delete closes the selected window, the keys go on and the overview stays"
+    expect o_alt_right '^alpha 2 alpha$' "Alt+Right moves the selected window to the desk after its own, the keys still on it"
+    expect o_alt_digit '^alpha 5 alpha$' "Alt+5 moves it to desk 5, the keys still on it"
+    expect o_enter '^alpha alpha 5$' "Enter focuses the selected window on its desk"
+    expect o_light '^[^ ]+ \{"count":1,"colour":"(#[0-9a-f]+)","fg":"\1"\}$' "light: one ring in the theme's text colour"
+    (( failed == before )) && echo "ok   overview: opens on the focused window with the ring; arrows move by direction, Tab in reading order; Delete closes; Alt+Right and Alt+5 move the window to another desk; Enter focuses it"
+    finish overview
+fi
+(( failed == 0 ))
