@@ -17,10 +17,9 @@ MouseArea { // Notification group area
     property int notificationCount: notifications.length
     property bool multipleNotifications: notificationCount > 1
     property bool expanded: false
-    property bool popup: false
     // the Notification Center turns this on: a clear button on the title row, and the keys
     property bool clearable: false
-    // a BarScheme to paint with (the right panel); null keeps the theme's colours, as the popups do
+    // a BarScheme to paint with (the right panel); null keeps the theme's colours
     property var scheme: null
     property real padding: 10
     implicitHeight: background.implicitHeight
@@ -41,17 +40,6 @@ MouseArea { // Notification group area
         background.anchors.leftMargin = background.anchors.leftMargin; // Break binding
         destroyAnimation.left = left;
         destroyAnimation.running = true;
-    }
-
-    hoverEnabled: true
-    onContainsMouseChanged: {
-        if (!root.popup) return;
-        if (root.containsMouse) root.notifications.forEach(notif => {
-            Notifications.cancelTimeout(notif.notificationId);
-        });
-        else root.notifications.forEach(notif => {
-            Notifications.timeoutNotification(notif.notificationId);
-        });
     }
 
     SequentialAnimation { // Drag finish animation
@@ -101,7 +89,7 @@ MouseArea { // Notification group area
     TapHandler { // Touchpad tap and left-click expand/collapse
         acceptedButtons: Qt.LeftButton
         onSingleTapped: (eventPoint, button) => {
-            // A single collapsed toast draws its summary in this group's title row, outside
+            // A single collapsed notification draws its summary in this group's title row, outside
             // the NotificationItem that runs the exec hint: a click there runs it too.
             if (!root.expanded && root.notifications.length === 1
                 && Notifications.invokeExec(root.notifications[0].notificationId)) return;
@@ -144,15 +132,11 @@ MouseArea { // Notification group area
         }
     }
 
-    StyledRectangularShadow {
-        target: background
-        visible: popup
-    }
     Rectangle { // Background of the notification
         id: background
         anchors.left: parent.left
         width: parent.width
-        color: popup ? Appearance.colors.colBackgroundSurfaceContainer : root.scheme ? root.scheme.element : Appearance.colors.colLayer2
+        color: root.scheme ? root.scheme.element : Appearance.colors.colLayer2
         radius: Appearance.rounding.normal
         anchors.leftMargin: root.xOffset
 

@@ -14,7 +14,7 @@ Item { // Notification item area
     property var notificationObject
     property bool expanded: false
     property bool onlyNotification: false
-    // a BarScheme to paint with (the right panel); null keeps the theme's colours, as the popups do
+    // a BarScheme to paint with (the right panel); null keeps the theme's colours
     property var scheme: null
     property real fontSize: Appearance.font.pixelSize.small
     property real padding: onlyNotification ? 0 : 8

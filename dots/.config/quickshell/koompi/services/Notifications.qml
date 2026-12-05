@@ -67,7 +67,7 @@ Singleton {
     }
 
     // The "koompi-exec-argv" hint is a JSON array of argv strings (koompi-notify-send
-    // --exec). A malformed hint costs one log line and yields [], never the toast.
+    // --exec). A malformed hint costs one log line and yields [], never the notification.
     function parseExecArgv(hint) {
         if (hint === undefined || hint === null || hint === "") return [];
         try {
@@ -84,7 +84,7 @@ Singleton {
         return ["bash", "-lc", 'exec "$@"', "--"].concat(argv);
     }
 
-    // A click on the peek, a toast or a history row carrying the hint, and invokeLast's
+    // A click on the peek or a list row carrying the hint, and invokeLast's
     // fallback. Discards the notification after, like attemptInvokeAction.
     function invokeExec(id) {
         const notif = root.list.find((notif) => notif.notificationId === id);
@@ -172,14 +172,10 @@ Singleton {
         return groups;
     }
 
-    property var groupsByAppName: groupsForList(root.list)
     // the Notification Center: app groups without the system senders, and the system notices folded by summary
     property var panelGroupsByAppName: groupsForList(root.list.filter((notif) => !notif.isSystem))
     property list<string> panelAppNameList: appNameListForGroups(root.panelGroupsByAppName)
     property var systemRows: System.foldRows(root.list.filter((notif) => notif.isSystem))
-    property var popupGroupsByAppName: groupsForList(root.popupList)
-    property list<string> appNameList: appNameListForGroups(root.groupsByAppName)
-    property list<string> popupAppNameList: appNameListForGroups(root.popupGroupsByAppName)
 
     // Quickshell's notification IDs starts at 1 on each run, while saved notifications
     // can already contain higher IDs. This is for avoiding id collisions
@@ -210,7 +206,7 @@ Singleton {
             });
 			root.list = [...root.list, newNotifObject];
 
-            // notice-rules.js decides whether it peeks and for how long; unread marks the bell either way
+            // notice-rules.js decides whether it peeks and for how long; unread marks the clock's dot either way
             const panelOpen = GlobalStates?.sidebarRightOpen ?? false;
             if (Rules.peeks(newNotifObject.level, root.silent, panelOpen)) {
                 newNotifObject.popup = true;
@@ -252,12 +248,6 @@ Singleton {
             notif.dismiss()
         })
         root.discardAll();
-    }
-
-    function cancelTimeout(id) {
-        const index = root.list.findIndex((notif) => notif.notificationId === id);
-        if (root.list[index] != null)
-            root.list[index].timer?.stop();
     }
 
     function timeoutNotification(id) {
@@ -362,7 +352,7 @@ Singleton {
                     "notificationId": notif.notificationId,
                     "actions": [], // Notification actions are meaningless if they're not tracked by the server or the sender is dead
                     // execArgv is not saved or restored either (notifToJSON omits it, the
-                    // binding yields [] without a notification): the argv was for the toast
+                    // binding yields [] without a notification): the argv was for the peek
                     // it arrived on, and re-running it after a shell restart is a surprise.
                     "appIcon": notif.appIcon,
                     "appName": notif.appName,
