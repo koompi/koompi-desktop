@@ -31,7 +31,7 @@ ContentSection {
         uniform: true
         ConfigSwitch {
             buttonIcon: "keyboard_arrow_down"
-            text: Translation.tr("Show the island's tab")
+            text: Translation.tr("Show the KOOMPI mark in the bar")
             enabled: Config.options.island.enable
             checked: Config.options.island.tab
             onCheckedChanged: {

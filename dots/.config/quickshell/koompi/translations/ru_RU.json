@@ -1448,7 +1448,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Когда вы в сети, вопросы и отправляемая с ними память уходят в OpenAI.",
   "Background apps": "Фоновые приложения",
   "Menu": "Меню",
-  "Show the island's tab": "Показывать вкладку Island",
+  "Show the KOOMPI mark in the bar": "Показывать знак KOOMPI на панели",
   "A lookup ran for this answer and found nothing to back it.": "Для этого ответа выполнялся поиск, но ничего, что его подтверждает, не нашлось.",
   "Asked the agent: %1": "Запрос агенту: %1",
   "Changed a setting: %1": "Изменена настройка: %1",

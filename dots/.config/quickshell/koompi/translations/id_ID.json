@@ -1441,7 +1441,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Pertanyaan, beserta memori yang dikirim bersamanya, dikirim ke OpenAI saat Anda online.",
   "Background apps": "Aplikasi latar belakang",
   "Menu": "Menu",
-  "Show the island's tab": "Tampilkan tab Island",
+  "Show the KOOMPI mark in the bar": "Tampilkan tanda KOOMPI di bilah",
   "A lookup ran for this answer and found nothing to back it.": "Pencarian dijalankan untuk jawaban ini dan tidak menemukan apa pun yang mendukungnya.",
   "Asked the agent: %1": "Bertanya ke agen: %1",
   "Changed a setting: %1": "Mengubah pengaturan: %1",

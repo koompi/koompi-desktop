@@ -1441,7 +1441,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Le domande, e la memoria inviata con esse, vanno a OpenAI quando sei online.",
   "Background apps": "App in background",
   "Menu": "Menu",
-  "Show the island's tab": "Mostra la linguetta di Island",
+  "Show the KOOMPI mark in the bar": "Mostra il marchio KOOMPI nella barra",
   "A lookup ran for this answer and found nothing to back it.": "È stata fatta una ricerca per questa risposta e non ha trovato nulla che la sostenga.",
   "Asked the agent: %1": "Chiesto all'agente: %1",
   "Changed a setting: %1": "Impostazione modificata: %1",
