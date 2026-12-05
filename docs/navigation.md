@@ -219,7 +219,6 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Ctrl+Super+T` | wallpaper selector |
 | `Ctrl+Super+Alt+T` | random wallpaper |
 | `Ctrl+Super+Shift+D` | light/dark mode |
-| `Ctrl+Super+P` | cycle panel family |
 | `Ctrl+Super+R` | restart the shell |
 | `Super+Alt+F1` | virtual machine mode, every key passes through until pressed again |
 
@@ -340,7 +339,7 @@ On any desk the press shows it over that desk, so it follows you; it never tiles
 App binds are the one group that may grow, because they name what the user installed rather than what the shell owns.
 Anything opened as a scratchpad is a shell surface; see Scratchpads above.
 
-Every app bind, and every launch from Search, the Launchpad, the dock, the waffle start menu and taskbar, and a restored session, goes through `koompi-launch`, which starts the app as its own `app-<id>-<n>.scope` in the user manager's `app.slice` with the session environment intact.
+Every app bind, and every launch from Search, the Launchpad, Now Playing's Open button and a restored session, goes through `koompi-launch`, which starts the app as its own `app-<id>-<n>.scope` in the user manager's `app.slice` with the session environment intact.
 That is what lets `systemd-oomd` kill one app under memory pressure instead of the whole session, because the session scope that holds Hyprland, the shell, hypridle and the wallpaper pipeline is never a candidate.
 A bind for something the session cannot lose keeps `hl.dsp.exec_cmd` and stays out of `app.slice`.
 
@@ -350,15 +349,14 @@ A shell surface that already told the shell passes `--registered`, and a launch 
 No shell running is silent, and any other failure is a line in the journal under `koompi-launch`.
 
 Qt apps run on Wayland: the session default in `hyprland/env.lua` is `wayland;xcb`, so only a Qt app without a Wayland plugin falls back to X11.
-The shell itself runs with `QT_QPA_PLATFORM=wayland` and passes it to what it starts, so `koompi-launch` turns an inherited bare `wayland` into `wayland;xcb`, and such an app still starts from Search, the Launchpad, the dock, the waffle start menu and taskbar, and a restored session.
+The shell itself runs with `QT_QPA_PLATFORM=wayland` and passes it to what it starts, so `koompi-launch` turns an inherited bare `wayland` into `wayland;xcb`, and such an app still starts from Search, the Launchpad, Now Playing's Open button and a restored session.
 A Qt app's menus are in the bar on either platform, however it was started.
 On X11 Qt registers its menubar with the bar's registrar.
 On Wayland, Qt 6.10 and later only export it on the app's own D-Bus connection, and hide the menubar in the window, so the global menu daemon finds it there by the focused window's process (`globalmenu/core/src/qtmenu.rs`).
 A window rule for a Qt app has to match its class on both platforms, because the same app reports `kdialog` on xcb and `org.kde.kdialog` on Wayland.
-The dock and a restored session match a window to its app by desktop entry, not by class.
-A pinned `org.kde.dolphin` and a running X11 `dolphin` are one dock entry, and a saved `dolphin` claims the window that `org.kde.dolphin` opens.
+A restored session matches a window to its app by desktop entry, not by class (`TaskbarApps.appKey`), so a saved `dolphin` claims the window that `org.kde.dolphin` opens.
 A class with no entry to find (`kdialog`, `kdeconnect.app`) matches by its name without KDE's `org.kde.` prefix.
-A window that reports no class has no entry: looking an empty class up answers with an arbitrary app, so the dock, the waffle taskbar and Now Playing skip the lookup.
+A window that reports no class has no entry: looking an empty class up answers with an arbitrary app, so Now Playing and the restored session's window match skip the lookup.
 A restored session skips a saved window whose entry is `NoDisplay`, such as `kdialog`, which opens nothing when started bare, as it skips one with no entry.
 
 ### Kiri
@@ -480,7 +478,7 @@ A warm `LazySurface` window is built but not mapped, because a layer window that
 
 ## App icons
 
-Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the Launchpad, Search results, the dock, the Overview, the bar's workspace and active-window icons, and the waffle taskbar, start menu, task view and window previews.
+Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the Launchpad, Search results, the Overview, the bar's workspace and active-window icons, and the region selector's window targets.
 `tests/test_icon_plate_sites.sh` lists those sites and fails on one that draws an icon around the plate.
 
 The plate is a squircle whose corner is 28 % of its side and follows `rounding_power` (2.5), filled with the highest surface layer in dark mode and white in light, with a 1 px edge and an elevation-1 shadow.
@@ -512,7 +510,7 @@ The right panel and the island do this; the island's size follows its page with 
 
 `appearance.reduceMotion` (Settings, Quick, off by default) stops every spatial move in the shell, leaves fades at 100 ms, and turns Hyprland's animations off.
 Hyprland's half goes through `services/HyprlandModes.qml`, which also owns Game mode's hold on the same option, so neither can undo the other.
-The waffle panel family shares the ladder, so Reduce Motion reaches it the same way: with it on, every step of the ladder but `snap` is 0, and `Looks.transition`, `WStackView` and the bar panels' close follow.
+With Reduce Motion on, every step of the ladder but `snap` is 0.
 A step is therefore never a timer interval, so a Timer that needs a number writes it (`tests/test_motion.sh` fails on one that borrows a step).
 A loop whose duration can reach 0 stops under Reduce Motion, as `ThinkingIndicator` and the lock screen's fingerprint pulse do: `tests/test_motion.sh` reads every `loops: Animation.Infinite` in the shell and fails on one that borrows a step or a spatial role without a `running` that checks `reduceMotion`.
 

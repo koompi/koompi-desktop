@@ -65,7 +65,7 @@ Two prefix rules apply on top of that, and only inside `modules/common/Appearanc
   There are 222 of these.
 - `term0` through `term15` are the terminal palette, and are passed through to terminal config rather than used by the shell.
 
-A component that owns a colour local to itself, rather than a shared token, does not take the `col` prefix; see exception 3.
+A component that owns a colour local to itself, rather than a shared token, does not take the `col` prefix; see exception 2.
 
 A leading underscore marks a member as private to its own file.
 This is used in the long-lived service singletons where the public surface needs to stay small: `_retryAfterCancel`, `_applyCompaction`.
@@ -80,27 +80,21 @@ These are known, and they stay until someone has a reason beyond tidiness.
    `killDialog.qml` is the same kind of file but camelCase rather than lowercase, so it matches neither rule.
    Its one call site is `services/ConflictKiller.qml:12`, which builds the path from a string literal, so a rename has to move both in the same commit.
 
-2. **Waffle carries a second token vocabulary.**
-   `modules/waffle/looks/Looks.qml` defines `bg0`, `bg1`, `bg2`, `accent`, `accentHover` where the rest of the shell would say `colLayer0`, `colLayer1`, `colPrimary`.
-   Waffle is a deliberate alternative panel family, 142 QML files against the koompi family's 211, switched at runtime through `panelFamilies/PanelLoader.qml`.
-   Its tokens are separate on purpose: it is imitating a different product and should not inherit this one's palette names.
-   It is an exception to the prefix rule, not to the lowerCamelCase rule.
-
-3. **Local colour properties are not `col`-prefixed**: `activeColor` and `activeBorderColor` in `StyledSwitch.qml` and `StyledRadioButton.qml`, `bg0`-style names in `OverviewWidget.qml`.
+2. **Local colour properties are not `col`-prefixed**: `activeColor` and `activeBorderColor` in `StyledSwitch.qml` and `StyledRadioButton.qml`, `bg0`-style names in `OverviewWidget.qml`.
    These are per-component knobs, not shared tokens, and the `col` prefix is reserved for `Appearance`.
 
-4. **Shell script names are split three ways.**
+3. **Shell script names are split three ways.**
    16 are kebab-case, 5 are snake_case (`apply_wall.sh`, `is_unlocked.sh`, `random_wall.sh`, `random_library_wall.sh`, `try_lookup.sh`), 4 are single words.
    The kebab-case group is the majority and the convention above; the snake_case group is inherited and is called from `keybinds.lua` and from other scripts, so renaming is a cross-file change.
 
-5. **Two Python files are kebab-case**: `translation-manager.py` and `translation-cleaner.py`.
+4. **Two Python files are kebab-case**: `translation-manager.py` and `translation-cleaner.py`.
    They are CLI entry points that are never imported, so the importability argument does not bind them, but they are still the odd two out of fourteen.
 
-6. **Four JavaScript helpers are neither kebab nor snake**: `fuzzysort.js`, `layouts.js`, `levendist.js`, `paging.js` are single words; `calendar_layout.js` and `periodic_table.js` are snake_case.
+5. **Four JavaScript helpers are neither kebab nor snake**: `fuzzysort.js`, `layouts.js`, `levendist.js`, `paging.js` are single words; `calendar_layout.js` and `periodic_table.js` are snake_case.
    `fuzzysort.js` is vendored third-party code and should keep its upstream name.
 
-7. **Three snake_case identifiers mirror an external wire format**: `api_format` and `requires_key` in `services/ai/AiModel.qml`, and `classify_step` in `services/Ai.qml`.
+6. **Three snake_case identifiers mirror an external wire format**: `api_format` and `requires_key` in `services/ai/AiModel.qml`, and `classify_step` in `services/Ai.qml`.
    The first two are keys in the model JSON as the provider defines it, so renaming them would mean translating at the boundary. These should stay snake_case as long as they are read straight off the wire.
 
-8. **`dots/.config/hypr` is Lua and uses snake_case throughout**, files and identifiers alike: `create_custom_config.lua`, `kb_layout`, `numlock_by_default`.
+7. **`dots/.config/hypr` is Lua and uses snake_case throughout**, files and identifiers alike: `create_custom_config.lua`, `kb_layout`, `numlock_by_default`.
    Much of that is Hyprland's own key vocabulary and is not ours to rename.

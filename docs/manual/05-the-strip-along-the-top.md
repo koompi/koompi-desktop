@@ -114,5 +114,4 @@ While it is on, only critical notifications show; everything else goes to the li
 
 `Super+J` hides the strip and brings it back.
 
-`Ctrl+Super+P` switches between the two panel families the desktop ships, which look and behave differently.
 Settings can also stand the strip on its end, as a bar down the side of the screen, or move it to the bottom.

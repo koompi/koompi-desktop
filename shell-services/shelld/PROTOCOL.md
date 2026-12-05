@@ -270,7 +270,7 @@ because every call site is a switch writing what it is now.
 | `set_profile` | `profile` string | `PowerSaving.qml:47`, one of `power-saver`, `balanced`, `performance` |
 
 `set_profile` is the shell's only writer of power-profiles-daemon. The quick toggle, the
-waffle icon and the settings page all read `profiles.active` and write through
+control center's power page and the settings page all read `profiles.active` and write through
 `PowerSaving.setProfile`, because a second client of the daemon makes the toggle's write
 invisible to the automatic swap that has to undo it on AC.
 
