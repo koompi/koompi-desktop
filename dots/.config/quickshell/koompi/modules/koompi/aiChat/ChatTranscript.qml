@@ -270,6 +270,10 @@ Item {
         function takeFocus(reason) {
             root.focusMessage(root.messageInView(), reason);
         }
+        // a control in the current message went with the keys on it (an approval answered): they stay on that message
+        function keepFocus(reason) {
+            root.focusMessage(messageListView.currentIndex >= 0 ? messageListView.currentIndex : root.messageInView(), reason);
+        }
         // after a message is deleted by key: the one now in its place, or the composer once none is left
         function takeMessageFocus(index) {
             if (!root.focusMessage(index, Qt.OtherFocusReason))

@@ -156,7 +156,7 @@ FocusScope {
         if (fell)
             Qt.callLater(() => {
                 if (list && root.resting(root.focusedItem, list))
-                    list.takeFocus(reason);
+                    list.keepFocus(reason);
             });
     }
 
