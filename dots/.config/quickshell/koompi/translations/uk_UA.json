@@ -1448,7 +1448,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Коли ви в мережі, питання й пам'ять, що надсилається з ними, йдуть до OpenAI.",
   "Background apps": "Фонові застосунки",
   "Menu": "Меню",
-  "Show the KOOMPI mark in the bar": "Показувати знак KOOMPI на панелі",
+  "Show the KOOMPI mark under the bar": "Показувати знак KOOMPI під панеллю",
   "A lookup ran for this answer and found nothing to back it.": "Для цієї відповіді виконано пошук, але нічого, що її підтверджує, не знайдено.",
   "Asked the agent: %1": "Запит агенту: %1",
   "Changed a setting: %1": "Змінено налаштування: %1",

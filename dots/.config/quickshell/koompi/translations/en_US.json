@@ -1441,7 +1441,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Questions, and the memory sent with them, go to OpenAI when you're online.",
   "Background apps": "Background apps",
   "Menu": "Menu",
-  "Show the KOOMPI mark in the bar": "Show the KOOMPI mark in the bar",
+  "Show the KOOMPI mark under the bar": "Show the KOOMPI mark under the bar",
   "A lookup ran for this answer and found nothing to back it.": "A lookup ran for this answer and found nothing to back it.",
   "Asked the agent: %1": "Asked the agent: %1",
   "Changed a setting: %1": "Changed a setting: %1",

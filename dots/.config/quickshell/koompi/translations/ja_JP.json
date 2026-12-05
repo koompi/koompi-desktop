@@ -1448,7 +1448,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "オンライン時は、質問とそれに添えて送られるメモリーが OpenAI に送られます。",
   "Background apps": "バックグラウンドのアプリ",
   "Menu": "メニュー",
-  "Show the KOOMPI mark in the bar": "バーに KOOMPI マークを表示",
+  "Show the KOOMPI mark under the bar": "バーの下に KOOMPI マークを表示",
   "A lookup ran for this answer and found nothing to back it.": "この回答のために検索しましたが、裏付けるものは見つかりませんでした。",
   "Asked the agent: %1": "エージェントに依頼: %1",
   "Changed a setting: %1": "設定を変更: %1",

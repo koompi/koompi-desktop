@@ -4,7 +4,7 @@ import Quickshell.Io
 JsonObject {
     property bool enable: true
     property bool hoverOpen: true
-    // at rest, attached: the lower half of the KOOMPI star in the bar's top centre, which opens it
+    // at rest, attached: the tab under the bar's centre with the KOOMPI star whole in it, which opens it
     property bool tab: true
     property list<string> widgets: ["weather", "week"]
     property JsonObject lyrics: JsonObject {
