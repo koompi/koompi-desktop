@@ -52,9 +52,24 @@ Singleton {
         if (sidebarRightOpen) {
             Notifications.timeoutAll();
             seenTimer.restart();
+            root.launchpadOpen = false;
         } else {
             seenTimer.stop();
         }
+    }
+
+    // one surface hangs from the bar at a time: the apps card and the island or the right panel close each other; a
+    // pinned panel is tiled beside the windows, not hanging, so it stays
+    onLaunchpadOpenChanged: {
+        if (!launchpadOpen)
+            return;
+        root.islandOpen = false;
+        if (!Persistent.states.sidebar.pinned)
+            root.sidebarRightOpen = false;
+    }
+    onIslandOpenChanged: {
+        if (islandOpen)
+            root.launchpadOpen = false;
     }
 
     // read = panel stayed open long enough to be seen

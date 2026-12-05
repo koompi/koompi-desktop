@@ -4,8 +4,11 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
+import qs.modules.koompi.launchpad
 import Quickshell
 
+// The logo at the bar's left end: it opens the apps card under itself, on its own screen, and closes it. Always there,
+// whatever the AI policy; the assistant has Super+A and the island's Ask.
 RippleButton {
     id: root
     // the colours of the surface it is drawn on: the bar's glass may be the other tone (BarScheme)
@@ -13,11 +16,8 @@ RippleButton {
     BarScheme {
         id: ownBarScheme
     }
-
-    property bool showPing: false
-
-    property bool aiChatEnabled: Config.options.policies.ai !== 0
-    visible: aiChatEnabled
+    // the bar's own screen, read from the bar: the card opens there
+    readonly property var barScreen: root.QsWindow.window?.screen ?? null
 
     property real buttonPadding: 5
     // Padding alone leaves a 34px target on a 40px bar; floor it at bar height.
@@ -35,27 +35,9 @@ RippleButton {
     colBackgroundToggled: root.barScheme.target.elementActive
     colBackgroundToggledHover: root.barScheme.target.pressed
     colRippleToggled: root.barScheme.pressed
-    toggled: GlobalStates.intelligenceOpen
+    toggled: GlobalStates.launchpadOpen && LaunchpadState.screen?.name === root.barScreen?.name
 
-    onPressed: {
-        GlobalStates.intelligenceOpen = !GlobalStates.intelligenceOpen;
-    }
-
-    Connections {
-        target: Ai
-        function onResponseFinished() {
-            // an answer read where it was asked, in the window or the island's Ask field, is not news
-            if (GlobalStates.intelligenceOpen || GlobalStates.islandOpen) return;
-            root.showPing = true;
-        }
-    }
-
-    Connections {
-        target: GlobalStates
-        function onIntelligenceOpenChanged() {
-            root.showPing = false;
-        }
-    }
+    onPressed: LaunchpadState.toggle(root.barScreen)
 
     CustomIcon {
         id: distroIcon
@@ -67,27 +49,5 @@ RippleButton {
         source: Config.options.bar.topLeftIcon == 'distro' ? SystemInfo.distroIcon : `${Config.options.bar.topLeftIcon}-symbolic`
         colorize: true
         color: root.barScheme.fg
-
-        Rectangle {
-            opacity: root.showPing ? 1 : 0
-            visible: opacity > 0
-            anchors {
-                bottom: parent.bottom
-                right: parent.right
-                bottomMargin: -2
-                rightMargin: -2
-            }
-            implicitWidth: 8
-            implicitHeight: 8
-            radius: Appearance.rounding.full
-            // news is on: the accent, ringed off the glyph it sits on as the bell's dot is
-            color: root.barScheme.accent
-            border.width: 1
-            border.color: root.barScheme.worstCase
-
-            Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
-        }
     }
 }

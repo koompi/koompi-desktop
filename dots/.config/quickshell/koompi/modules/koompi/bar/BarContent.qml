@@ -113,7 +113,7 @@ Item { // Bar content region
 
     FocusedScrollMouseArea { // Left side | scroll to change brightness
         id: barLeftSideMouseArea
-        // Clicks belong to the assistant button and the global-menu
+        // Clicks belong to the logo and the global-menu
         // controls below. This parent exists only for hover and wheel input.
         acceptedButtons: Qt.NoButton
 
@@ -144,13 +144,13 @@ Item { // Bar content region
             anchors.fill: parent
             spacing: 0
 
-            AssistantButton {
-                id: assistantButton
+            LaunchpadButton {
+                id: launchpadButton
                 Layout.alignment: Qt.AlignVCenter
                 // Same visual gap as the clock has on the right. The clock is
                 // bare text, so screenRounding lands on its glyphs; the star is
                 // centred in a button, so its box has to start that much sooner.
-                Layout.leftMargin: Appearance.rounding.screenRounding - assistantButton.iconInset
+                Layout.leftMargin: Appearance.rounding.screenRounding - launchpadButton.iconInset
                 // Resting veil, not transparent: the star's blades are separated
                 // by hairline gaps that vanish against the bar without a field
                 // behind them. Thinner than colBarElementBackground - this one
@@ -161,7 +161,7 @@ Item { // Bar content region
 
             ActiveWindow {
                 id: activeWindow
-                Layout.leftMargin: Appearance.spacing.normal + (assistantButton.visible ? 0 : Appearance.rounding.screenRounding)
+                Layout.leftMargin: Appearance.spacing.normal
                 Layout.rightMargin: Appearance.rounding.screenRounding
                 Layout.fillWidth: true
                 Layout.fillHeight: true

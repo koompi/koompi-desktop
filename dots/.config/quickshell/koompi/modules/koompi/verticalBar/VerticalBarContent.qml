@@ -46,7 +46,7 @@ Item { // Bar content region
 
     FocusedScrollMouseArea { // Top section | scroll to change brightness
         id: barTopSectionMouseArea
-        // Clicks belong to the assistant button below, as in the
+        // Clicks belong to the logo below, as in the
         // horizontal bar. This parent exists only for hover and wheel input.
         acceptedButtons: Qt.NoButton
         anchors.top: parent.top
@@ -64,7 +64,7 @@ Item { // Bar content region
             anchors.fill: parent
             spacing: 10
 
-            Bar.AssistantButton {
+            Bar.LaunchpadButton {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: (Appearance.sizes.baseVerticalBarWidth - implicitWidth) / 2 + Appearance.sizes.hyprlandGapsOut
                 colBackground: barTopSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
