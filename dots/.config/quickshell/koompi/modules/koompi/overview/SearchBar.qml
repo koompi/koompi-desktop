@@ -115,6 +115,17 @@ RowLayout {
                 LauncherSearch.query = tabbedText;
                 searchInput.text = tabbedText;
                 event.accepted = true;
+            } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier
+                    && searchInput.cursorPosition === searchInput.text.length && searchInput.selectedText === "") {
+                // past the end of the query, Right goes on to the current result's actions (SearchItem). The list takes
+                // the keys first, which moves its current row on by one (SearchWidget); the row stays the one it was.
+                const at = appResults.currentIndex;
+                if ((appResults.currentItem?.actionCount ?? 0) > 0) {
+                    appResults.forceActiveFocus(Qt.TabFocusReason);
+                    appResults.currentIndex = at;
+                    if (appResults.currentItem?.enterActions())
+                        event.accepted = true;
+                }
             }
         }
     }

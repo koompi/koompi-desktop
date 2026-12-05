@@ -39,5 +39,9 @@ Scope {
         function clipboardToggle() {
             searchPanel.toggleClipboard();
         }
+        // where the keys are in search, as JSON (SearchWidget.keyState), for the tests
+        function keys(): string {
+            return JSON.stringify(searchPanel.widget?.keyState() ?? {});
+        }
     }
 }

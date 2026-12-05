@@ -56,19 +56,33 @@ RippleButton {
     HoverHandler {
         id: rowHover
     }
-    readonly property bool selected: (root.hovered || root.focus || rowHover.hovered)
+    // where the keys are: the current row, or one of its actions. The pointer over a row is not the keys: it takes a
+    // lighter plate and shows the row's actions to click, and Enter still opens the current row.
+    readonly property bool selected: root.focus || actionKeys.focus
+    readonly property bool pointed: root.hovered || rowHover.hovered
+    readonly property int actionCount: actionKeys.count
     // the selected row's plate is where the keys are; a ring on it would be a second mark
     focusRing: false
+
+    // Right from the row reaches its first action (SearchItemActions)
+    function enterActions(): bool {
+        return actionKeys.enter();
+    }
+    // for the tests (SearchWidget.keyState): where the keys are, and the row's middle in its window, to point at
+    function keyReport(): var {
+        const middle = root.mapToItem(null, root.width / 2, root.height / 2);
+        return { "name": root.itemName, "row": root.activeFocus, "selected": root.selected, "pointed": root.pointed, "actions": actionKeys.count, "focus": actionKeys.report(), "text": String(root.colForeground), "x": Math.round(middle.x), "y": Math.round(middle.y) };
+    }
     readonly property int smallText: Math.max(12, Appearance.font.pixelSize.smaller)
     readonly property var shortcutCaps: root.commandFields?.shortcut ?? []
 
     implicitHeight: rowLayout.implicitHeight + root.buttonVerticalPadding * 2 + root.headingHeight
     implicitWidth: rowLayout.implicitWidth + root.buttonHorizontalPadding * 2
     buttonRadius: Appearance.rounding.normal
-    colBackground: (root.down || root.keyboardDown) ? Appearance.colors.colPrimaryContainerActive : 
-        (selected ? Appearance.colors.colPrimaryContainer : 
-        ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 1))
-    colBackgroundHover: Appearance.colors.colPrimaryContainer
+    colBackground: (root.down || root.keyboardDown) ? Appearance.colors.colPrimaryContainerActive :
+        (selected ? Appearance.colors.colPrimaryContainer :
+        ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, root.pointed ? 0.6 : 1))
+    colBackgroundHover: root.selected ? Appearance.colors.colPrimaryContainer : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 0.6)
     colRipple: Appearance.colors.colPrimaryContainerActive
     property color colForeground: selected ? Appearance.colors.colOnPrimaryContainer : Appearance.m3colors.m3onSurface
 
@@ -158,6 +172,8 @@ RippleButton {
         } else if (event.key === Qt.Key_Space && event.modifiers === Qt.NoModifier && (root.entry?.previewPath ?? "") !== "") {
             FileSearch.toggleQuicklook(root.entry.previewPath)
             event.accepted = true;
+        } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && root.focus) {
+            event.accepted = root.enterActions();
         }
     }
     Keys.onReleased: (event) => {
@@ -331,39 +347,27 @@ RippleButton {
             text: root.itemClickActionName
         }
 
-        // Only the row under the cursor offers its other actions, each by name
-        RowLayout {
+        // The current row and the row under the pointer offer their other actions, each by name. Being the list's
+        // current row holds them while the keys go from the row to an action, and they are kept by their names, so
+        // results that arrive again with the same row do not rebuild them under the key.
+        SearchItemActions {
+            id: actionKeys
+            readonly property bool offered: root.ListView.isCurrentItem || root.selected || root.pointed
+            readonly property string names: actionKeys.offered ? (root.entry.actions ?? []).slice(0, 4).map(a => a.name).join("\n") : ""
             Layout.alignment: Qt.AlignVCenter
-            visible: root.selected
-            spacing: 4
-            Repeater {
-                model: root.selected ? (root.entry.actions ?? []).slice(0, 4) : []
-                delegate: RippleButton {
-                    id: actionButton
-                    required property var modelData
-                    implicitHeight: 30
-                    implicitWidth: actionLabel.implicitWidth + 20
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    colRipple: Appearance.colors.colSecondaryContainerActive
-
-                    contentItem: StyledText {
-                        id: actionLabel
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        font.pixelSize: root.smallText
-                        color: Appearance.colors.colOnSecondaryContainer
-                        text: actionButton.modelData.name
-                    }
-
-                    onClicked: {
-                        if (!actionButton.modelData.keepOpen)
-                            GlobalStates.searchOpen = false
-                        actionButton.modelData.execute()
-                    }
-                }
+            visible: actionKeys.offered
+            model: actionKeys.names.length > 0 ? actionKeys.names.split("\n") : []
+            onTriggered: index => {
+                const action = (root.entry.actions ?? [])[index];
+                if (!action)
+                    return;
+                if (!action.keepOpen)
+                    GlobalStates.searchOpen = false;
+                action.execute();
             }
+            textSize: root.smallText
+            onBackToRow: root.forceActiveFocus(Qt.TabFocusReason)
+            onStepRow: by => by < 0 ? root.ListView.view?.decrementCurrentIndex() : root.ListView.view?.incrementCurrentIndex()
         }
 
     }

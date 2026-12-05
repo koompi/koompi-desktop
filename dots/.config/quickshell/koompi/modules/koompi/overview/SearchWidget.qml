@@ -45,7 +45,10 @@ Item { // Wrapper
                 key: "Esc",
                 label: Translation.tr("Close")
             })
-    ]
+    ].concat((appResults.currentItem?.actionCount ?? 0) > 0 ? [({
+                    key: "→",
+                    label: Translation.tr("Actions")
+                })] : [])
     implicitWidth: searchWidgetContent.implicitWidth + Appearance.sizes.elevationMargin * 2
     implicitHeight: searchWidgetContent.implicitHeight + searchBar.verticalPadding * 2 + Appearance.sizes.elevationMargin * 2
 
@@ -73,6 +76,14 @@ Item { // Wrapper
 
     function focusSearchInput() {
         searchBar.forceFocus();
+    }
+
+    // where the keys are, for the tests (IPC search keys): the current row, the field, and every row's marks
+    function keyState(): var {
+        const rows = [];
+        for (let i = 0; i < appResults.count; i++)
+            rows.push(appResults.itemAtIndex(i)?.keyReport() ?? null);
+        return { "current": appResults.currentIndex, "field": searchBar.searchInput.activeFocus, "focusItem": String(root.Window.activeFocusItem), "rows": rows, "hints": root.keyHints.map(h => h.key + " " + h.label) };
     }
 
     function disableExpandAnimation() {
