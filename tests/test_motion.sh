@@ -8,10 +8,8 @@
 #   new role is held to the same budget without touching this test.
 #   Reduce Motion: with appearance.reduceMotion on, a spatial role takes 0 ms and the
 #   effects role (fades, colours) 100 ms or less; with it off they come back.
-#   The ladder and the waffle: every step of Appearance.animationDuration but snap is 0
-#   with Reduce Motion on, so no Timer may take its interval from the ladder; each of
-#   Looks.transition's animations is then 0 ms (a fade or a colour: 100 ms at most), its
-#   slider velocity jumps, and WStackView's slide and the bar panels' close follow it.
+#   The ladder: every step of Appearance.animationDuration but snap is 0 with Reduce
+#   Motion on, so no Timer may take its interval from the ladder.
 #   The dots of ThinkingIndicator pulse with it off and hold still with it on.
 #   Loops: every `loops: Animation.Infinite` block in the shell is read out of the source,
 #   and one whose duration is 0 with Reduce Motion on (a ladder step but snap, a spatial
@@ -41,9 +39,8 @@ roles="$(sed -n '/^    animation: QtObject {/,/^    }/p' "$APPEARANCE" | grep -o
 curves="$(sed -n '/^    animationCurves: QtObject {/,/^    }/p' "$APPEARANCE" | grep -oE 'list<real> [A-Za-z]+' | awk '{print $2}' | tr '\n' ' ')"
 [[ -n "$roles" && -n "$curves" ]] || { fail "found no animation roles or curves in Appearance.qml; the scan broke"; exit 1; }
 rungs="$(sed -n '/^    animationDuration: QtObject {/,/^    }/p' "$APPEARANCE" | grep -oE 'property int [A-Za-z]+' | awk '{print $3}' | tr '\n' ' ')"
-waffle="$(sed -n '/^    transition: QtObject {/,/^    }/p' "$SHELL_ROOT/modules/waffle/looks/Looks.qml" | grep -oE 'property Component [A-Za-z]+' | awk '{print $3}' | tr '\n' ' ')"
-[[ -n "$rungs" && -n "$waffle" ]] || { fail "found no ladder rungs or waffle transitions; the scan broke"; exit 1; }
-if borrowed="$(grep -rnE 'interval:[^/]*(animationDuration|transition\.duration)' "$SHELL_ROOT" --include='*.qml')"; then
+[[ -n "$rungs" ]] || { fail "found no ladder rungs; the scan broke"; exit 1; }
+if borrowed="$(grep -rnE 'interval:[^/]*animationDuration' "$SHELL_ROOT" --include='*.qml')"; then
     fail "a Timer takes its interval from the duration ladder, where every step but snap is 0 with Reduce Motion on: $borrowed"
 fi
 
@@ -57,7 +54,6 @@ from pathlib import Path
 
 ZERO = re.compile(
     r"animationDuration\.(?!snap\b)\w+"
-    r"|transition\.duration\.(?!snap\b)\w+"
     r"|Appearance\.animation\.(?!elementMoveFast\b)\w+\.duration"
     r"|animationCurves\.(?!expressiveEffectsDuration\b)\w*Duration"
 )
@@ -115,7 +111,6 @@ LOOPING = "Item { SequentialAnimation on opacity { running: on; loops: Animation
 for expr, want in [
     ("Appearance.animation.elementMove.duration", True),
     ("Appearance.animationDuration.slow", True),
-    ("Looks.transition.duration.fast", True),
     ("Appearance.animationCurves.workspaceSlideDuration", True),
     ("Appearance.animation.elementMoveFast.duration", False),
     ("Appearance.animationDuration.snap", False),
@@ -186,14 +181,12 @@ import qs.modules.common
 import qs.modules.koompi.overview
 import qs.modules.koompi.aiChat
 import qs.modules.koompi.sidebarRight
-import qs.modules.waffle.looks
 
 ShellRoot {
     id: probe
     property var roles: Quickshell.env("PROBE_ROLES").split(" ").filter(r => r.length > 0)
     property var curves: Quickshell.env("PROBE_CURVES").split(" ").filter(c => c.length > 0)
     property var rungs: Quickshell.env("PROBE_RUNGS").split(" ").filter(r => r.length > 0)
-    property var waffle: Quickshell.env("PROBE_WAFFLE").split(" ").filter(w => w.length > 0)
     property int failures: 0
     property int waited: 0
     property real wideWidth: 0
@@ -269,22 +262,6 @@ ShellRoot {
             else if (name === "snap") probe.verdict(ms > 0 && ms <= 100, tag + "snap keeps its step: " + ms + " ms");
             else probe.verdict(ms === 0, tag + "the " + name + " step is " + ms + " ms, wants 0");
         }
-        probe.verdict(Looks.transition.duration === Appearance.animationDuration, tag + "the waffle shares the shell's ladder");
-    }
-
-    function checkWaffle(reduced) {
-        const tag = reduced ? "reduce motion on: " : "";
-        for (const name of probe.waffle) {
-            const anim = Looks.transition[name].createObject(bare, {});
-            const ms = anim.duration;
-            anim.destroy();
-            if (!reduced) probe.verdict(ms > 0, "waffle " + name + " takes " + ms + " ms");
-            else if (name === "color" || name === "opacity") probe.verdict(ms > 0 && ms <= 100, tag + "waffle " + name + " is an effect: " + ms + " ms, wants a crossfade of at most 100");
-            else probe.verdict(ms === 0, tag + "waffle " + name + " is spatial: " + ms + " ms, wants 0");
-        }
-        probe.verdict(reduced ? Looks.transition.velocity >= 10000 : Looks.transition.velocity === 850, tag + "waffle sliders move at " + Looks.transition.velocity);
-        probe.verdict(stack.pushDuration === (reduced ? 0 : 200), tag + "a waffle page slides for " + stack.pushDuration + " ms");
-        probe.verdict(panel.closeAnimDuration === (reduced ? 0 : 150), tag + "a bar panel closes in " + panel.closeAnimDuration + " ms");
     }
 
     // the three dots of the thinking indicator, sampled for 800 ms
@@ -449,13 +426,6 @@ ShellRoot {
             ThinkingIndicator {
                 id: thinking
             }
-            WStackView {
-                id: stack
-            }
-            WBarAttachedPanelContent {
-                id: panel
-                contentItem: Item {}
-            }
             Rectangle {
                 id: box
                 y: 5
@@ -499,13 +469,11 @@ ShellRoot {
             running = false;
             probe.checkTokens(false);
             probe.checkLadder(false);
-            probe.checkWaffle(false);
             probe.checkThinking(false, () => probe.timeRoles(false, () => probe.runtime(false, () => probe.proveSettle(() => probe.surfaces(300, () => {
                 if (!probe.setReduce(true)) { console.log("PROBE DONE"); Qt.quit(); return; }
                 probe.later(300, () => {
                     probe.checkTokens(true);
                     probe.checkLadder(true);
-                    probe.checkWaffle(true);
                     probe.checkThinking(true, () => probe.timeRoles(true, () => probe.runtime(true, () => probe.surfaces(60, () => {
                         probe.setReduce(false);
                         probe.later(300, () => {
@@ -528,7 +496,7 @@ timeout 120 qs -p motion_probe.qml > "$WORK/qs.log" 2>&1
 SH
 chmod +x "$WORK/inner.sh"
 
-env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY PROBE_ROLES="$roles" PROBE_CURVES="$curves" PROBE_RUNGS="$rungs" PROBE_WAFFLE="$waffle" \
+env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY PROBE_ROLES="$roles" PROBE_CURVES="$curves" PROBE_RUNGS="$rungs" \
     PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
     HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config" XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" \
     XDG_DATA_HOME="$WORK/data" XDG_RUNTIME_DIR="$WORK/rt" \
@@ -550,4 +518,4 @@ if loops="$(grep -E 'Binding loop' <<< "$out")"; then
     fail "a QML binding loop"
 fi
 (( failed )) && exit 1
-echo "ok   probe: every role inside the budget, Reduce Motion collapses spatial roles, the ladder and the waffle with them, the thinking dots hold still, the real drawer and search pill settle inside it, quickshell started the probe once"
+echo "ok   probe: every role inside the budget, Reduce Motion collapses spatial roles and the ladder with them, the thinking dots hold still, the real drawer and search pill settle inside it, quickshell started the probe once"

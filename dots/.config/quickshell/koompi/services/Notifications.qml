@@ -291,7 +291,7 @@ Singleton {
         root.discardNotification(id);
     }
 
-    // The newest one still showing (the peek, or a waffle toast); list is appended in arrival order.
+    // The newest one still showing (the peek); list is appended in arrival order.
     function newestPopup() {
         return root.popupList.length > 0 ? root.popupList[root.popupList.length - 1] : null;
     }

@@ -16,7 +16,7 @@ SERVICES="$SHELL_ROOT/services"
 
 [[ -d "$SERVICES" ]] || { echo "missing $SERVICES" >&2; exit 1; }
 
-offenders="$(grep -rnE '^[[:space:]]*import[[:space:]]+qs\.modules\.koompi\b|^[[:space:]]*import[[:space:]]+qs\.modules\.waffle\b' "$SERVICES" 2>/dev/null)"
+offenders="$(grep -rnE '^[[:space:]]*import[[:space:]]+qs\.modules\.koompi\b' "$SERVICES" 2>/dev/null)"
 if [[ -n "$offenders" ]]; then
     echo "a service imports a UI package, which makes the dependency circular:" >&2
     echo "$offenders" >&2

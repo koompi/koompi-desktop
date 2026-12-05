@@ -16,8 +16,7 @@
 #   - a pending command draws its approval card inside the chat's own messages, and Reject answers it: the card
 #     goes and the turn goes on to the model
 # and, statically, that the window's Chat pane is AiChat.qml, its own small chat and model chip are gone, nothing
-# outside the waffle family names the old sidebar, Super+A and the bar's star open the window, the waffle family
-# keeps Super+A for its action center, and the island's Ask hands over to the window.
+# names the old sidebar, Super+A and the bar's star open the window, and the island's Ask hands over to the window.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,22 +35,19 @@ grep -q 'StyledTextArea' "$WINDOW/ChatPane.qml" && bad "the window's Chat pane s
 grep -q 'ModelChip' "$WINDOW/IntelligenceContent.qml" && bad "the window's title bar still has a model chip"
 grep -q 'Ai.refreshLitertLmModels()' "$WINDOW/Intelligence.qml" || bad "opening the window does not refresh the local models"
 [[ -e "$SHELL_ROOT/modules/koompi/sidebarLeft" ]] && bad "modules/koompi/sidebarLeft still exists"
-hits="$(grep -rlE 'sidebarLeft|SidebarLeft' "$SHELL_ROOT" | grep -vE '/modules/waffle/|/GlobalStates\.qml$')" \
-    && bad "outside the waffle family, still naming the left sidebar: $hits"
+hits="$(grep -rlE 'sidebarLeft|SidebarLeft' "$SHELL_ROOT")" && bad "still naming the left sidebar: $hits"
 binds="$(grep -rhE 'hl\.bind\("SUPER \+ A"' "$HYPR")"
 [[ "$binds" == 'hl.bind("SUPER + A", hl.dsp.global("quickshell:intelligenceToggle"), { description = "Shell: Toggle the assistant" })' ]] \
     || bad "SUPER + A is not bound once to quickshell:intelligenceToggle with its description: '$binds'"
 hits="$(grep -rnE 'sidebarLeft|"SUPER \+ SHIFT \+ I"|"SUPER \+ ALT \+ A"' "$HYPR")" && bad "the Hyprland config still has: $hits"
 grep -q 'GlobalStates.intelligenceOpen = !GlobalStates.intelligenceOpen' "$SHELL_ROOT/modules/koompi/bar/AssistantButton.qml" \
     || bad "the bar's star does not toggle the window"
-grep -A4 'name: "intelligenceToggle"' "$SHELL_ROOT/modules/waffle/actionCenter/WaffleActionCenter.qml" | grep -q 'root.toggleOpen()' \
-    || bad "the waffle family has no intelligenceToggle, so Super+A opens nothing there"
 ASK="$SHELL_ROOT/modules/koompi/island/pages/ask/AskView.qml"
 grep -q 'IntelligenceContext.openChat()' "$ASK" || bad "the island's Ask does not hand over to the window"
 grep -q 'sidebarLeftOpen' "$ASK" && bad "the island's Ask still opens the left sidebar"
 grep -A4 'function openChat' "$WINDOW/IntelligenceContext.qml" | grep -q 'GlobalStates.intelligenceOpen = true' \
     || bad "IntelligenceContext.openChat() does not open the window"
-(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Super+A, the star and Ask open the window; waffle keeps Super+A"
+(( failed )) || echo "ok   static: the Chat pane is AiChat; no own text area, no model chip, no left sidebar; Super+A, the star and Ask open the window"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype python3 curl; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit "$failed"; }

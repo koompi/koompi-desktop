@@ -25,7 +25,7 @@ done
 [[ -e "$SHELL_ROOT/modules/koompi/overlay" ]] && fail "modules/koompi/overlay still exists"
 dead='AndroidQuickPanel|ClassicQuickPanel|AbstractQuickPanel|QuickSliders|quickSliders|androidStyle|classicStyle|WifiDialog|BluetoothDialog|NightLightDialog|VolumeDialog\b|ChargeLimitRow|NotificationStatusButton|NotificationList\b|WeatherBar|WeatherPopup|WeatherCard|WindowDialogSeparator|WindowDialogSectionHeader|migrate_quick_toggles|quick-toggles-v1'
 hits="$(cd "$REPO_ROOT" && grep -rnE "$dead" dots sdata tests docs \
-    | grep -vE 'modules[./]waffle[./]|docs/design/|docs/brainstorm/|tests/test_config_merge\.sh|tests/test_notification_center\.sh|tests/test_right_panel_one_of_each\.sh')"
+    | grep -vE 'docs/design/|docs/brainstorm/|tests/test_config_merge\.sh|tests/test_notification_center\.sh|tests/test_right_panel_one_of_each\.sh')"
 [[ -z "$hits" ]] || fail "a removed name is still referenced:
 $hits"
 (( failed )) || echo "ok   the old panels, sliders, dialogs, flat list and bar weather are gone, and nothing names them"

@@ -158,8 +158,6 @@ Singleton {
             // on breaking config.json layout changes.
             property int configVersion: 1
 
-            property string panelFamily: "ii" // "ii", "waffle"
-
             property JsonObject policies: JsonObject {
                 property int ai: 1 // 0: No | 1: Yes | 2: Local
             }
@@ -383,8 +381,6 @@ Singleton {
                 property int suspend: 3
             }
 
-            property JsonObject calendar: JsonObject { property string locale: "en-GB" }
-
             property JsonObject cheatsheet: JsonObject {
                 // KOOMPI star, from ttf-koompi-star. Settings > Interface offers
                 // the alternatives, the Windows and Apple marks included.
@@ -405,12 +401,6 @@ Singleton {
 
             // extraModules: the optional tile types the right panel shows after its fixed tiles
             property JsonObject controlCenter: JsonObject { property list<string> extraModules: [] }
-            // the dock is gone; its pins are still the app pins Search and waffle's taskbar read (services/TaskbarApps.qml)
-            property JsonObject dock: JsonObject {
-                property list<string> pinnedApps: [ // IDs of pinned entries
-                    "org.kde.dolphin", "kitty",]
-                property list<string> ignoredAppRegexes: []
-            }
 
             property JsonObject interactions: JsonObject {
                 property JsonObject scrolling: JsonObject {
@@ -432,10 +422,6 @@ Singleton {
                     property string targetLanguage: "auto" // Run `trans -list-all` for available languages
                     property string sourceLanguage: "auto"
                 }
-            }
-
-            property JsonObject launcher: JsonObject {
-                property list<string> pinnedApps: [ "org.kde.dolphin", "kitty", "cmake-gui"]
             }
 
             property JsonObject light: JsonObject {
@@ -666,26 +652,6 @@ Singleton {
                     property list<string> networkNameKeywords: ["airport", "cafe", "college", "company", "eduroam", "free", "guest", "public", "school", "university"]
                     property list<string> fileKeywords: ["anime", "booru", "ecchi", "hentai", "yande.re", "konachan", "breast", "nipples", "pussy", "nsfw", "spoiler", "girl"]
                     property list<string> linkKeywords: ["hentai", "porn", "sukebei", "hitomi.la", "rule34", "gelbooru", "fanbox", "dlsite"]
-                }
-            }
-
-            property JsonObject waffles: JsonObject {
-                // Some spots are kinda janky/awkward. Setting these to false makes
-                // (some) stuff also be like that for accuracy, e.g. the Start button's right-click menu
-                property JsonObject tweaks: JsonObject {
-                    property bool switchHandlePositionFix: true
-                    property bool smootherMenuAnimations: true
-                    property bool smootherSearchBar: true
-                }
-                property JsonObject bar: JsonObject {
-                    property bool bottom: true
-                    property bool leftAlignApps: false
-                }
-                property JsonObject actionCenter: JsonObject {
-                    property list<string> toggles: [ "network", "bluetooth", "easyEffects", "powerProfile", "idleInhibitor", "nightLight", "darkMode", "antiFlashbang", "cloudflareWarp", "mic", "musicRecognition", "notifications", "onScreenKeyboard", "gameMode", "screenSnip", "colorPicker" ]
-                }
-                property JsonObject calendar: JsonObject {
-                    property bool force2CharDayOfWeek: true
                 }
             }
         }

@@ -18,7 +18,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
 [[ -e "$SHELL_ROOT/modules/koompi/notificationPopup" ]] && fail "the corner toast stack (modules/koompi/notificationPopup) is still there"
 grep -n 'notificationPopup\|NotificationPopup' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" && fail "KoompiFamily.qml still loads the corner toasts"
-grep -rn 'quickshell:notificationPopup' "$SHELL_ROOT" --include='*.qml' | grep -v '/modules/waffle/' && fail "a koompi surface is still the corner toast layer"
+grep -rn 'quickshell:notificationPopup' "$SHELL_ROOT" --include='*.qml' && fail "a shell surface is still the corner toast layer"
 grep -n 'notify-send' "$SHELL_ROOT/services/TimerService.qml" && fail "a pomodoro phase still sends a notification beside its peek"
 (( failed )) || echo "ok   static: no corner toast in the koompi family, and the pomodoro sends no notification"
 

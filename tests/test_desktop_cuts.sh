@@ -27,7 +27,6 @@ config="$SHELL_ROOT/modules/common/Config.qml"
 for key in 'property JsonObject overlay' 'property JsonObject crosshair' 'property JsonObject widgets' 'property bool hoverToReveal' 'widgetsFactor'; do
     grep -q "$key" "$config" && fail "Config.qml still declares $key"
 done
-grep -q 'property list<string> pinnedApps' "$config" || fail "Config.qml lost dock.pinnedApps, the app pins Search and waffle's taskbar read"
 grep -nE 'Loader|clockStyle|Config\.options\.background' "$SHELL_ROOT/modules/koompi/lock/LockClock.qml" \
     && fail "the lock's clock still chooses a face or reads a desktop clock option"
 (( failed )) || echo "ok   static: no dock, overlay or desktop widget, no option or key for them, and one lock clock"

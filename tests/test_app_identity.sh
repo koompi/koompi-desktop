@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# a pinned or saved app is the same app as the window it opens, whichever class the window reports
+# a saved app is the same app as the window it opens, whichever class the window reports
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -131,29 +131,17 @@ ShellRoot {
         }
     }
 
-    function fake(appClass) {
-        return {
-            appId: appClass
-        };
-    }
-
-    function shape(entries) {
-        return entries.filter(e => e.appId !== "SEPARATOR").map(e => [e.appId, e.pinned, e.toplevels.map(t => t.appId)]);
-    }
-
     // x11 class, wayland class
     readonly property var pairs: [["dolphin", "org.kde.dolphin"], ["okular", "org.kde.okular"], ["kdialog", "org.kde.kdialog"], ["kdeconnect.app", "org.kde.kdeconnect.app"], ["TelegramDesktop", "org.telegram.desktop"]]
 
-    function dock() {
-        for (const [x11, wayland] of probe.pairs) {
-            for (const [pinned, running] of [[wayland, x11], [x11, wayland]])
-                probe.check(`dock: ${pinned} pinned and ${running} running are one entry`, probe.shape(TaskbarApps.entries([pinned], [probe.fake(running)], [])), [[pinned.toLowerCase(), true, [running]]]);
-        }
-        probe.check("dock: an app with one class is still one entry", probe.shape(TaskbarApps.entries(["kitty"], [probe.fake("kitty")], [])), [["kitty", true, ["kitty"]]]);
-        probe.check("dock: two apps stay two entries", probe.shape(TaskbarApps.entries(["kitty"], [probe.fake("dolphin")], [])), [["kitty", true, []], ["dolphin", false, ["dolphin"]]]);
-        probe.check("dock: an app with no entry keeps its own class", probe.shape(TaskbarApps.entries([], [probe.fake("ghost-app")], [])), [["ghost-app", false, ["ghost-app"]]]);
-        probe.check("dock: one app on both platforms is one entry with both windows", probe.shape(TaskbarApps.entries([], [probe.fake("dolphin"), probe.fake("org.kde.dolphin")], [])), [["dolphin", false, ["dolphin", "org.kde.dolphin"]]]);
-        probe.check("dock: the separator stays between pinned and running", TaskbarApps.entries(["kitty"], [probe.fake("dolphin")], []).map(e => e.appId), ["kitty", "SEPARATOR", "dolphin"]);
+    // one app is one key whichever class its window reports; the key is what a restored window is claimed by
+    function keys() {
+        for (const [x11, wayland] of probe.pairs)
+            probe.check(`key: ${x11} and ${wayland} are one app`, TaskbarApps.appKey(x11), TaskbarApps.appKey(wayland));
+        probe.check("key: an app with one class keeps it", TaskbarApps.appKey("kitty"), "kitty");
+        probe.check("key: two apps stay two", TaskbarApps.appKey("kitty") === TaskbarApps.appKey("dolphin"), false);
+        probe.check("key: an app with no entry keeps its own class", TaskbarApps.appKey("ghost-app"), "ghost-app");
+        probe.check("key: a window with no class is nobody's", TaskbarApps.appKey(""), "");
     }
 
     // what it checks, class the new window reports, workspace it opens on, saved windows still waiting
@@ -180,20 +168,6 @@ ShellRoot {
         }
     }
 
-    function pins() {
-        Config.options.dock.pinnedApps = ["org.kde.dolphin", "dolphin", "kitty"];
-        probe.check("pin: one app pinned under both classes is one dock entry", probe.shape(TaskbarApps.apps), [["org.kde.dolphin", true, []], ["kitty", true, []]]);
-        Config.options.dock.pinnedApps = ["org.kde.dolphin"];
-        probe.check("pin: a pin made under the other class is still the pin", TaskbarApps.isPinned("dolphin"), true);
-        probe.check("pin: another app is not pinned", TaskbarApps.isPinned("kitty"), false);
-        TaskbarApps.togglePin("dolphin");
-        probe.check("pin: unpinning by the other class removes the pin", Config.options.dock.pinnedApps, []);
-        TaskbarApps.togglePin("TelegramDesktop");
-        probe.check("pin: pinning by one class pins the app", TaskbarApps.isPinned("org.telegram.desktop"), true);
-        TaskbarApps.togglePin("org.telegram.desktop");
-        probe.check("pin: unpinning by the other class leaves nothing", Config.options.dock.pinnedApps, []);
-    }
-
     Component.onCompleted: SessionRestore.load()
 
     Timer {
@@ -204,7 +178,7 @@ ShellRoot {
             probe.ticks++;
             if (probe.stage === 0) {
                 if (Config.ready && DesktopEntries.applications.values.length > 0) {
-                    probe.run("dock", probe.dock);
+                    probe.run("key", probe.keys);
                     probe.stage = 1;
                 } else if (probe.ticks > 100) {
                     probe.check("config and desktop entries loaded", [Config.ready, DesktopEntries.applications.values.length], "in time");
@@ -213,7 +187,6 @@ ShellRoot {
             } else if (probe.stage === 1) {
                 if (SessionRestore.armed) {
                     probe.run("restore", probe.restore);
-                    probe.run("pin", probe.pins);
                     probe.stage = 2;
                 } else if (probe.ticks > 200) {
                     probe.check("session restore armed", SessionRestore.armed, true);

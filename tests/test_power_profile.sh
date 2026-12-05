@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The power profile is one setting with four places to change it: the quick toggle,
-# the waffle icon, the settings page and the automatic swap on unplug. They used to
+# The power profile is one setting with three places to change it: the quick toggle,
+# the settings page and the automatic swap on unplug. They used to
 # read and write Quickshell's PowerProfiles singleton, which is a second client of
 # power-profiles-daemon beside the one koompi-power already holds - and two clients
 # means the toggle's write is invisible to the swap that has to undo it.

@@ -21,8 +21,8 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 # [C] keeps these patterns from matching this file in the campaign's search for leftovers
 [[ -z "$(compgen -G "$SHELL_ROOT/modules/koompi/media[C]ontrols")" ]] || fail "the media popup's directory is still there"
-hits="$(grep -rlE 'media[C]ontrols' "$SHELL_ROOT" --exclude-dir=waffle)"
-[[ -z "$hits" ]] || fail "the koompi family still names the media popup: $hits"
+hits="$(grep -rlE 'media[C]ontrols' "$SHELL_ROOT")"
+[[ -z "$hits" ]] || fail "the shell still names the media popup: $hits"
 grep -qE 'quickshell:media[C]ontrols' "$REPO_ROOT/dots/.config/hypr/hyprland/rules.lua" && fail "rules.lua still has the media popup's layer rule"
 [[ -f "$PAGES/MediaPage.qml" && -d "$PAGES/media" ]] || fail "there is no Now Playing page (island/pages/MediaPage.qml and pages/media/)"
 grep -rqE 'Shadow|colLayer[0-9]' "$PAGES/MediaPage.qml" "$PAGES/media" && fail "the page draws its own card or shadow on the island's surface"

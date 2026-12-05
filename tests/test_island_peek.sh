@@ -15,8 +15,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 [[ -e "$SHELL_ROOT/modules/koompi/onScreenDisplay" ]] && fail "modules/koompi/onScreenDisplay is still there"
 grep -n 'onScreenDisplay\|OnScreenDisplay' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" && fail "KoompiFamily.qml still names the old display"
-# the waffle family keeps its own display: its files and WaffleFamily.qml's import of it
-grep -rn 'onScreenDisplay\|OnScreenDisplay' "$SHELL_ROOT" --include='*.qml' | grep -v 'modules[./]waffle[./]' && fail "a koompi file still names the old display"
+grep -rn 'onScreenDisplay\|OnScreenDisplay' "$SHELL_ROOT" --include='*.qml' && fail "a shell file still names the old display"
 for line in 'target: "osd"' 'target: "osdVolume"' 'name: "osdVolumeTrigger"' 'name: "osdVolumeHide"'; do
     grep -qF "$line" "$PEEK" || fail "PeekHost.qml has no $line"
 done

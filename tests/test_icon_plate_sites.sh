@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One plate for every app icon (audit section 4, D5): each place the shell draws an app icon goes through
-# AppIconPlate, never straight to IconImage or WAppIcon, and the plate's own rules hold: a theme with no body
+# AppIconPlate, never straight to IconImage, and the plate's own rules hold: a theme with no body
 # metadata is never masked, an icon that resolves to nothing gets a letter, the corner follows rounding_power.
 set -uo pipefail
 
@@ -16,15 +16,7 @@ SITES=(
     modules/koompi/overview/OverviewWindow.qml
     modules/koompi/bar/Workspaces.qml
     modules/koompi/bar/ActiveWindow.qml
-    modules/waffle/bar/AppButton.qml
-    modules/waffle/bar/tasks/TaskAppButton.qml
-    modules/waffle/bar/tasks/WindowPreview.qml
-    modules/waffle/taskView/TaskViewWindow.qml
-    modules/waffle/startMenu/startPage/StartAppButton.qml
-    modules/waffle/startMenu/startPage/AppCategoryGrid.qml
-    modules/waffle/startMenu/searchPage/SearchEntryIcon.qml
     modules/koompi/regionSelector/TargetRegion.qml
-    modules/waffle/polkit/WPolkitContent.qml
 )
 
 for part in AppIconPlate AppIconPlateBase AppIconPlateMask AppIconPlates AppIconBodies Squircle; do

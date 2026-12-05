@@ -19,11 +19,9 @@ ALLOWED = {
     "modules/koompi/aiChat/feedback/CorrectionWindow.qml": "modal dialog, created when asked for",
     "modules/koompi/aiChat/memory/MemoryBrowserWindow.qml": "modal dialog, created when asked for",
     "modules/koompi/regionSelector/RegionSelection.qml": "visible: false until a capture starts",
-    "modules/waffle/screenSnip/WRegionSelectionPanel.qml": "visible: false until a capture starts",
     "modules/koompi/screenTranslator/ScreenTranslatorPanel.qml": "visible: false until a capture starts",
     "modules/koompi/screensaver/ScreensaverSurface.qml": "exists only while the screensaver runs",
     "modules/koompi/sessionScreen/SessionScreen.qml": "visible: GlobalStates.sessionOpen, modal",
-    "modules/waffle/sessionScreen/WaffleSessionScreen.qml": "loaded while GlobalStates.sessionOpen, modal",
     "modules/common/widgets/FullscreenPolkitWindow.qml": "exists only while an authentication is asked",
 }
 PROP = re.compile(r"^[ \t]*WlrLayershell\.keyboardFocus:[ \t]*(.*(?:\n[ \t]*[?:].*)*)", re.M)

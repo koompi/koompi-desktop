@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# waffle launches go through koompi-launch, search reads dock pins by app, a window with no class is nobody's
+# Now Playing's Open raises the player's own window or starts the player through koompi-launch, and a window that
+# reports no class is nobody's: an empty class looked up answers with an arbitrary app, so it is never raised as one.
+# (The waffle start menu, taskbar and search this test also drove are gone with the waffle family.)
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -98,10 +100,6 @@ cat > "$WORK/shell/launch_probe.qml" <<'QML'
 //@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 import qs.services
 import qs.modules.common
-import qs.modules.waffle.bar.tasks
-import qs.modules.waffle.startMenu
-import qs.modules.waffle.startMenu.searchPage
-import qs.modules.waffle.startMenu.startPage
 import Quickshell
 import QtQuick
 
@@ -111,29 +109,6 @@ ShellRoot {
     property int ticks: 0
     property string stage: "load"
     property int stageTicks: 0
-    property int pinStep: 0
-    property var context: null
-    property var results: null
-
-    readonly property var pinSteps: [
-        { label: "no pin", pins: [], want: "Pin to taskbar" },
-        { label: "the pin saved as org.kde.dolphin", pins: ["org.kde.dolphin"], want: "Unpin from taskbar" },
-        { label: "the pin saved as dolphin, the app's other class", pins: ["dolphin"], want: "Unpin from taskbar" }
-    ]
-
-    Component { id: bigComp; BigAppGrid {} }
-    Component { id: categoryComp; AggregatedAppCategoryModel {} }
-    Component { id: folderComp; AppCategoryGrid {} }
-    Component { id: taskComp; TaskAppButton {} }
-    Component { id: contextComp; StartMenuContext {} }
-    Component { id: resultsComp; SearchResults {} }
-
-    FloatingWindow {
-        id: host
-        visible: true
-        implicitWidth: 1100
-        implicitHeight: 700
-    }
 
     function check(label, got, want) {
         const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -148,75 +123,6 @@ ShellRoot {
         } catch (e) {
             probe.check(`${name}: ran to the end`, String(e), "no error");
         }
-    }
-
-    function findAll(item, test) {
-        const found = test(item) ? [item] : [];
-        for (let i = 0; i < item.children.length; i++)
-            found.push(...probe.findAll(item.children[i], test));
-        return found;
-    }
-
-    function textsOf(root) {
-        return probe.findAll(root, item => typeof item.text === "string" && item.text !== "").map(item => item.text);
-    }
-
-    function entryTiles(root) {
-        return probe.findAll(root, item => item.desktopEntry !== undefined && typeof item.clicked === "function");
-    }
-
-    function startMenu() {
-        const grid = bigComp.createObject(host.contentItem, { desktopEntries: [DesktopEntries.byId("fx.start")] });
-        const tiles = probe.entryTiles(grid);
-        probe.check("start menu: the pinned grid draws its one tile", tiles.map(t => t.desktopEntry.id), ["fx.start"]);
-        tiles.forEach(tile => tile.clicked());
-
-        const category = categoryComp.createObject(probe, { name: "Fx", categories: ["FxFolder"] });
-        const cells = probe.entryTiles(folderComp.createObject(host.contentItem, { aggregatedCategory: category }));
-        probe.check("start menu: the app folder draws its one app", cells.map(c => c.desktopEntry.id), ["fx.folder"]);
-        cells.forEach(cell => cell.clicked());
-    }
-
-    function taskbar() {
-        const task = taskComp.createObject(host.contentItem, { appEntry: { appId: "fx.task", pinned: true, toplevels: [] } });
-        task.clicked();
-        task.middleClickAction();
-        const menus = probe.findAll(task, item => Array.isArray(item.model) && item.model.some(m => typeof m.action === "function"));
-        probe.check("taskbar: the app button has its context menu", menus.length, 1);
-        const pins = [Translation.tr("Pin to taskbar"), Translation.tr("Unpin from taskbar")];
-        const starts = menus[0].model.filter(m => typeof m.action === "function" && !pins.includes(m.text));
-        probe.check("taskbar: the menu starts the desktop action and the app", starts.map(m => m.text), ["Fx New Window", "Fx Task"]);
-        starts.forEach(m => m.action());
-    }
-
-    function search() {
-        probe.context = contextComp.createObject(probe);
-        probe.results = resultsComp.createObject(host.contentItem, { context: probe.context, width: 1000, height: 560 });
-        LauncherSearch.query = Config.options.search.prefix.app + "dolphin";
-    }
-
-    function pinRow() {
-        const texts = probe.textsOf(probe.results);
-        return ["Pin to taskbar", "Unpin from taskbar"].filter(row => texts.includes(Translation.tr(row)));
-    }
-
-    function checkPinStep() {
-        const step = probe.pinSteps[probe.pinStep];
-        probe.check(`search: ${step.label} reads "${step.want}"`, probe.pinRow(), [step.want]);
-    }
-
-    function openFromSearch() {
-        probe.context.accepted();
-        const open = probe.findAll(probe.results, item => item.text === Translation.tr("Open") && typeof item.clicked === "function");
-        probe.check("search: the preview offers Open", open.length, 1);
-        open.forEach(button => button.clicked());
-    }
-
-    function classlessEntries() {
-        const idOf = (component, props) => component.createObject(host.contentItem, props).desktopEntry?.id ?? null;
-        const toplevel = appId => ({ appId: appId, toplevels: [] });
-        probe.check("taskbar: a window with no class has no entry", idOf(taskComp, { appEntry: toplevel("") }), null);
-        probe.check("taskbar: the Wayland class of Dolphin still finds its entry", idOf(taskComp, { appEntry: toplevel("org.kde.dolphin") }), "org.kde.dolphin");
     }
 
     function openPlayerWith(entry, address, windowClass) {
@@ -247,33 +153,13 @@ ShellRoot {
             probe.ticks++;
             probe.stageTicks++;
             if (probe.stage === "load") {
-                if (Config.ready && DesktopEntries.applications.values.length > 0 && AppSearch.list.length > 0) {
-                    probe.run("start menu", probe.startMenu);
-                    probe.run("taskbar", probe.taskbar);
-                    probe.run("search", probe.search);
-                    probe.go("search");
+                if (Config.ready && DesktopEntries.applications.values.length > 0) {
+                    probe.run("now playing", probe.classlessWindow);
+                    probe.go("settle");
                 } else if (probe.ticks > 150) {
                     probe.check("config and desktop entries loaded", [Config.ready, DesktopEntries.applications.values.length], "in time");
                     probe.go("done");
                 }
-            } else if (probe.stage === "search") {
-                if (probe.pinRow().length > 0 || probe.stageTicks > 60)
-                    probe.go("pins");
-            } else if (probe.stage === "pins") {
-                const step = probe.pinSteps[probe.pinStep];
-                if (probe.stageTicks === 1)
-                    Config.options.dock.pinnedApps = step.pins;
-                // the old row outlives the pin change for a few frames
-                if (probe.stageTicks > 8 && (probe.pinRow()[0] === step.want || probe.stageTicks > 60)) {
-                    probe.run("search", probe.checkPinStep);
-                    probe.pinStep++;
-                    probe.go(probe.pinStep < probe.pinSteps.length ? "pins" : "act");
-                }
-            } else if (probe.stage === "act") {
-                probe.run("search", probe.openFromSearch);
-                probe.run("window class", probe.classlessEntries);
-                probe.run("now playing", probe.classlessWindow);
-                probe.go("settle");
             } else if (probe.stage === "settle") {
                 // dispatches and launches leave on a socket and a process
                 if (probe.stageTicks >= 10)
@@ -318,28 +204,21 @@ plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/probe.log" 2> /dev/null)"
 if ! grep -q '^ DEBUG qml: PROBE OK' <<< "$plain"; then
     grep -E '^ DEBUG qml: (FAIL|INFO)' <<< "$plain" | sed 's/^ DEBUG qml: /     /' >&2
     grep -q '^ DEBUG qml: PROBE FAILED' <<< "$plain" || { grep -vE 'qmlscanner|^\s*$' <<< "$plain" | tail -30 >&2; fail "the probe never finished"; }
-    fail "the waffle launch, pin or class-less window checks above failed"
+    fail "the Now Playing or class-less window checks above failed"
 fi
 
 declare -A exec_of=([fx.start]=fx-start [fx.folder]=fx-folder [fx.task]=fx-task [org.kde.dolphin]=fx-dolphin)
 media_entry="$(sed -n 's/^ DEBUG qml: MEDIA_ENTRY //p' <<< "$plain")"
-want_launches="--registered --id fx.folder -- fx-folder
---registered --id fx.start -- fx-start
---registered --id fx.task -- fx-task
---registered --id fx.task -- fx-task
---registered --id fx.task -- fx-task
---registered --id fx.task -- fx-task --new-window
---registered --id org.kde.dolphin -- fx-dolphin
---registered --id org.kde.dolphin -- fx-dolphin"
-[[ -z $media_entry ]] || want_launches+=$'\n'"--registered --id $media_entry -- ${exec_of[$media_entry]:-?}"
-want_count="$(grep -c '' <<< "$want_launches")"
+want_launches=""
+[[ -z $media_entry ]] || want_launches="--registered --id $media_entry -- ${exec_of[$media_entry]:-?}"
+want_count="$(grep -c . <<< "$want_launches")"
 for _ in $(seq 1 30); do
     seen="$(grep -c '' "$WORK/launch.log" 2> /dev/null)"
     (( ${seen:-0} >= want_count )) && break
     sleep 0.1
 done
 launched="$(LC_ALL=C sort "$WORK/launch.log" 2> /dev/null)"
-[[ "$launched" == "$(LC_ALL=C sort <<< "$want_launches")" ]] || fail "the apps were not all started through koompi-launch (- wanted, + saw):
+[[ "$launched" == "$want_launches" ]] || fail "the apps were not all started through koompi-launch (- wanted, + saw):
 $(diff <(LC_ALL=C sort <<< "$want_launches") <(printf '%s\n' "$launched"))"
 [[ ! -s "$WORK/direct.log" ]] || fail "an app was started without koompi-launch, so it is outside app.slice and on the wrong platform:
 $(cat "$WORK/direct.log")"
@@ -348,4 +227,4 @@ grep -qF 'address:0xbeef' "$WORK/hypr.log" 2> /dev/null || fail "Open <player> o
 ! grep -qF 'address:0xdead' "$WORK/hypr.log" 2> /dev/null || fail "Open <player> on Now Playing raised a window that reports no class as the player's"
 
 (( failed == 0 )) || exit 1
-echo "ok   launch paths: waffle start menu, folder, taskbar and search start apps through koompi-launch, a pin under the other class reads as pinned, a window with no class is nobody's"
+echo "ok   launch paths: Now Playing's Open raises the player's window or starts it through koompi-launch, and a window with no class is nobody's"

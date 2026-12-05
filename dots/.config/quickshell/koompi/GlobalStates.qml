@@ -15,7 +15,6 @@ Singleton {
     property bool islandOpen: false
     property bool launchpadOpen: false
     property bool settingsOpen: false
-    property bool sidebarLeftOpen: false
     property bool sidebarRightOpen: false
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false

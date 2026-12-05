@@ -25,7 +25,8 @@ mapfile -t demos < <(grep -oP 'demo:\s*"\K[^"]+' "$STEPS" | sort -u)
 for flag in "${demos[@]}"; do
     grep -q "property bool $flag" "$STATES" \
         || fail "steps.js opens '$flag', which GlobalStates does not declare - it would open nothing, silently"
-    grep -rqE "(visible|active):.*GlobalStates\.$flag" "$SHELL_DIR/modules" \
+    # a LazySurface's open: is a gate too (the right panel's); only the waffle action center gated it with active:
+    grep -rqE "(visible|active|open):.*GlobalStates\.$flag" "$SHELL_DIR/modules" \
         || fail "'$flag' gates no surface, so the step naming it demonstrates nothing"
 done
 
@@ -56,10 +57,8 @@ count="$(grep -c 'icon:' "$STEPS")"
 grep -qE 'applyDemo\(""\)' "$TOUR" \
     || fail "close() does not clear the demonstrated surface; the tour leaves a panel open behind it"
 
-# Loaded in both panel families, or one of them silently has no tour.
-for fam in KoompiFamily WaffleFamily; do
-    grep -q 'component: Tour {}' "$SHELL_DIR/panelFamilies/$fam.qml" \
-        || fail "$fam does not load the tour"
-done
+# Loaded by the panel family, or the shell silently has no tour.
+grep -q 'component: Tour {}' "$SHELL_DIR/panelFamilies/KoompiFamily.qml" \
+    || fail "KoompiFamily does not load the tour"
 
 echo "ok"
