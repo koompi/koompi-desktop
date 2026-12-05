@@ -17,10 +17,11 @@ Rectangle {
     readonly property var bindings: [
         { keys: ["Enter"], action: Translation.tr("Send") },
         { keys: ["Shift", "Enter"], action: Translation.tr("New line") },
-        { keys: ["Tab"], action: Translation.tr("Take the highlighted suggestion, or step into the messages") },
-        { keys: ["Shift", "Tab"], action: Translation.tr("Back to the composer") },
+        { keys: ["Tab"], action: Translation.tr("Take the highlighted suggestion, or go to the next control") },
+        { keys: ["Shift", "Tab"], action: Translation.tr("Go to the previous control") },
         { keys: ["Esc"], action: Translation.tr("Stop the answer, drop the attachment, then close") },
         { keys: ["↑", "↓"], action: Translation.tr("Move through suggestions") },
+        { keys: ["↑", "↓"], action: Translation.tr("In the messages: the message above or below") },
         { keys: ["Alt", "↑"], action: Translation.tr("Something you sent earlier") },
         { keys: ["Alt", "↓"], action: Translation.tr("Something you sent later") },
         { keys: ["Ctrl", "K"], action: Translation.tr("Open the command palette") },
