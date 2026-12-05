@@ -4,6 +4,9 @@
 # (private bus, own HOME and runtime dir) with the repo's Hyprland config, below a fixture bar
 # window that carries what Bar.qml's window does (barScheme, barGlass, barSurface, barWallpaper).
 #   Glass: the menu is the bar's surface as the bar draws it, its text the bar's scheme, flipped too.
+#   The bar turns tone under the open menu: the menu is the bar's strip and its text the bar's on
+#   every frame, and the three land together on the bar's fade; Reduce Motion: within its step. The
+#   fixture's bar builds its surface as BarContent does, on the scheme's one fade.
 #   Selection: the tray list's, the bar's veil (elementActive) with the text unchanged, 4.5:1.
 #   On screen: a white window sits under the menu, and the menu still shows the same pixels as the
 #   bar, because a layer is blurred from the wallpaper as the bar is. A popup would show the window.
@@ -218,8 +221,70 @@ ShellRoot {
             probe.run(["sh", "-c", "hyprctl -j layers > \"$WORK/layers.json\"; hyprctl -j clients > \"$WORK/clients.json\"; grim \"$WORK/own.png\""], () => {
                 console.log("PATCH own " + mx + " " + my);
                 probe.join("own", top);
-                probe.selection("glass", top, probe.flippedGlass);
+                probe.selection("glass", top, () => probe.toneFade(false, () => probe.toneFade(true, probe.flippedGlass)));
             });
+        });
+    }
+
+    // A2: the bar turns tone under the open menu: the menu is the bar's strip as drawn on every frame and its text the
+    // bar's, all on the bar's one fade, landing together; Reduce Motion: within its step
+    property var frames: []
+    property var sample: null
+    property var sampled: null
+    property real t0: 0
+    FrameAnimation {
+        id: sampler
+        running: false
+        onTriggered: {
+            probe.frames.push(Object.assign({ "t": Date.now() - probe.t0 }, probe.sample()));
+            if (Date.now() - probe.t0 > 500) {
+                sampler.running = false;
+                probe.sampled(probe.frames);
+            }
+        }
+    }
+    // the first frame a value is at its end and stays there
+    function landing(frames, key, end) {
+        return frames.findIndex((f, i) => frames.slice(i).every(g => g[key] === end));
+    }
+    // its length in frames, from the frame before it first moves to the frame it lands, at the median frame's length
+    function motion(frames, key) {
+        const start = frames[0][key], end = frames[frames.length - 1][key];
+        const from = Math.max(0, frames.findIndex(f => f[key] !== start) - 1), land = probe.landing(frames, key, end);
+        const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t).sort((a, b) => a - b);
+        const frame = gaps[Math.floor(gaps.length / 2)];
+        const count = land < 0 ? Infinity : land - from;
+        return { "count": count, "frame": frame, "ms": count * frame, "land": land };
+    }
+    function toneFade(reduce, then) {
+        Config.options.appearance.reduceMotion = reduce;
+        const flip = !probe.flipped;
+        probe.open(0, () => {
+            const top = probe.chain[0], entry = top.entryItemAt(0);
+            probe.frames = [];
+            probe.sample = () => {
+                const bar = host.barSurface, menu = top.surface, text = entry.foregroundColor;
+                return { "bar": bar.toString(), "menu": menu.toString(), "text": text.toString(),
+                    "flush": probe.same(menu, bar), "ink": probe.same(text, host.barScheme.fg) };
+            };
+            probe.sampled = frames => {
+                const tag = "tone " + (flip ? "flipped" : "back") + (reduce ? ", Reduce Motion: " : ": ");
+                const limit = reduce ? 100 : Appearance.animation.elementMoveFast.duration;
+                const bar = probe.motion(frames, "bar"), menu = probe.motion(frames, "menu"), text = probe.motion(frames, "text");
+                probe.verdict(bar.count >= 2 && bar.ms <= limit + bar.frame, tag + "the bar's strip fades on its role, " + bar.count + " frames of " + bar.frame + " ms");
+                probe.verdict(menu.count >= 2 && menu.ms <= limit + menu.frame, tag + "the menu fades with it, " + menu.count + " frames of " + menu.frame + " ms");
+                const lands = [bar.land, menu.land, text.land];
+                probe.verdict(Math.min(...lands) >= 0 && Math.max(...lands) - Math.min(...lands) <= 1,
+                    tag + "the bar's strip, the menu and its text land together, on frames " + lands.join(", "));
+                probe.verdict(frames.every(f => f.flush && f.ink), tag + "the menu is the bar's strip and its text the bar's on every frame (ms:strip/menu/text): "
+                    + frames.map(f => f.t + ":" + f.bar + "/" + f.menu + "/" + f.text + (f.flush && f.ink ? "" : "!")).join(" "));
+                Config.options.appearance.reduceMotion = false;
+                then();
+            };
+            probe.t0 = Date.now();
+            probe.flipped = flip;
+            probe.glass = { "flipped": flip, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
+            sampler.running = true;
         });
     }
 
@@ -382,13 +447,17 @@ ShellRoot {
         color: "transparent"
         // the bar's surface is at the window's top edge, or its bottom one for a bar along the bottom
         readonly property real surfaceY: Config.options.bar.bottom ? host.height - 40 : 0
+        // built as BarContent builds them: the surface drawn moves on the scheme's one fade with its colours, and
+        // barSurfaceTarget is where it goes
         readonly property BarScheme barScheme: BarScheme {
             flipped: probe.flipped
+            animated: true
+            surfaceTarget: host.barSurfaceTarget
         }
         readonly property var barGlass: probe.glass
-        readonly property color barSurface: !probe.showBackground ? "transparent"
+        readonly property color barSurface: host.barScheme.surface
+        readonly property color barSurfaceTarget: !probe.showBackground ? "transparent"
             : probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
-        readonly property color barSurfaceTarget: host.barSurface
         readonly property string barWallpaper: probe.wall
 
         Rectangle {
