@@ -10,6 +10,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "focus.js" as FocusChain
 
 // The input area: one box with the field, attach, the model and send; above it the
 // command palette and the agent activity panel. What it needs from the transcript
@@ -28,9 +29,14 @@ ColumnLayout {
     property alias modelSlot: modelSlotRow
     property alias box: inputWrapper
     readonly property bool suggestionsVisible: suggestions.visible
+    // the window's Tab walk (focus.js) takes these in its own order: what you type, send, attach
+    readonly property Item fieldItem: messageInputField
+    readonly property Item sendItem: sendButton
+    readonly property Item attachItem: attachButton
+    readonly property Item fileItem: attachedFileIndicator
+    readonly property Item activityItem: agentPanel
 
     signal submitted(string text)
-    signal transcriptFocusRequested()
     signal pageScrollRequested(string dir) // "up", "down", "home" or "end"
     signal retryRequested()
 
@@ -53,9 +59,15 @@ ColumnLayout {
         messageInputField.forceActiveFocus();
     }
 
-    // The Tab fallback when the transcript has nothing to focus.
-    function focusNext() {
-        messageInputField.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason);
+    // Send what is typed, or stop the answer that is coming: the button's click, its key, the pointer
+    function sendOrStop() {
+        if (Ai.requestActive) {
+            Ai.cancelRequest();
+            return;
+        }
+        const inputText = messageInputField.text;
+        root.submit(inputText);
+        messageInputField.clear();
     }
 
     function recallHistory(step) {
@@ -121,7 +133,10 @@ ColumnLayout {
         }
     }
 
-    AgentActivityPanel { Layout.fillWidth: true } // the agent while it works, above the input
+    AgentActivityPanel { // the agent while it works, above the input
+        id: agentPanel
+        Layout.fillWidth: true
+    }
 
     component BoxButton: RippleButton {
         implicitWidth: 32
@@ -187,13 +202,14 @@ ColumnLayout {
                     onTextChanged: root.completion?.updateSuggestions(messageInputField.text)
 
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Tab && suggestions.visible) {
+                        const tab = FocusChain.direction(event);
+                        if (tab === true && suggestions.visible) {
                             suggestions.acceptSelectedWord();
                             event.accepted = true;
-                        } else if (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ControlModifier)) {
-                            // A TextArea consumes Tab, so the focus chain has to be
-                            // walked by hand or the composer is a keyboard trap.
-                            root.transcriptFocusRequested();
+                        } else if (tab !== null) {
+                            // A TextArea types a tab for Tab and for Shift+Tab, so the window's
+                            // walk is taken by hand, both ways, or the composer is a trap.
+                            FocusChain.pass(messageInputField, tab);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_F1) {
                             root.helpShown = !root.helpShown;
@@ -330,18 +346,13 @@ ColumnLayout {
                     colRippleToggled: Appearance.colors.colSelectedActive
                     Accessible.name: Ai.requestActive ? Translation.tr("Stop response") : Translation.tr("Send message")
 
+                    // Enter and Space on the focused button (PressOnEnter, the Button's own Space)
+                    onClicked: root.sendOrStop()
+
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: sendButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (Ai.requestActive) {
-                                Ai.cancelRequest();
-                                return;
-                            }
-                            const inputText = messageInputField.text;
-                            root.submit(inputText);
-                            messageInputField.clear();
-                        }
+                        onClicked: root.sendOrStop()
                     }
 
                     contentItem: MaterialSymbol {

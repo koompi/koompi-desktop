@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import "grounding.js" as Grounding
+import "focus.js" as FocusChain
 
 ColumnLayout {
     id: root
@@ -153,6 +154,15 @@ ColumnLayout {
 
             Layout.fillWidth: true
             readOnly: !editing
+            // an answer is read, not a Tab stop; edited, Tab and Shift+Tab move on and type no tab into it
+            activeFocusOnTab: editing
+            Keys.onPressed: event => {
+                const tab = FocusChain.direction(event);
+                if (tab !== null) {
+                    FocusChain.pass(textArea, tab);
+                    event.accepted = true;
+                }
+            }
             selectByMouse: enableMouseSelection || editing
             renderType: Text.NativeRendering
             font.family: Appearance.font.family.reading

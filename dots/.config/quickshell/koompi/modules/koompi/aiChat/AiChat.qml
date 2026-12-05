@@ -5,6 +5,7 @@ import qs.modules.common.widgets
 import qs.modules.koompi.aiChat.composer
 import QtQuick
 import QtQuick.Layouts
+import "focus.js" as FocusChain
 
 // The chat tab: a transcript over a composer, with the command table, its
 // completion, the context meter and the recall strip between them. The
@@ -44,14 +45,10 @@ Item {
         }
     }
 
+    // Typing anywhere in the chat types into the composer. Only text moves the focus there: Shift on its way to
+    // Shift+Tab, an arrow in the messages or Escape stay where they are.
     Keys.onPressed: event => {
-        // Tab and Backtab move focus. Grabbing them here is what kept the
-        // transcript unreachable from the keyboard.
-        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
-            return;
-        composer.focusInput();
-        // Re-insert the keystroke that triggered focus (skip control chars like Esc/Enter)
-        if (event.text.length > 0 && (event.modifiers & ~Qt.ShiftModifier) === 0 && event.text.charCodeAt(0) >= 0x20) {
+        if (event.text.length > 0 && (event.modifiers & ~Qt.ShiftModifier) === 0 && event.text.charCodeAt(0) > 0x20) {
             composer.insertText(event.text);
             event.accepted = true;
         }
@@ -67,6 +64,15 @@ Item {
         if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_O) {
             Ai.clearMessages();
         }
+    }
+
+    // The chat's part of the window's Tab walk (focus.js), in order: what you type, its sheet, send (Stop while an
+    // answer comes) and the pill's fixes, the agent's Cancel, attach and its menu or file, the model and its picker,
+    // Undo, the recalled memories, then the starters of an empty chat or the conversation, and the way to its end.
+    function tabGroups(from) {
+        return [composer.fieldItem, helpSheet, composer.sendItem, transcript.statusItem.fixRow, composer.activityItem,
+            composer.attachItem, attachMenu, composer.fileItem, transcript.statusItem.modelButton, modelPicker, undoBar,
+            recallStrip, root.empty ? starters : transcript, scrollButton];
     }
 
     // A slash line goes to the command table, anything else to the model.
@@ -242,13 +248,13 @@ Item {
             completion: completionSource
             onTextChanged: recallStrip.noteTyping(composer.text)
             // However the picker closed (a pick, Escape, a click outside, the
-            // chip again), typing carries on in the composer.
-            onModelPickerShownChanged: if (!composer.modelPickerShown) composer.focusInput()
-            onSubmitted: text => root.submit(text)
-            onTranscriptFocusRequested: {
-                if (!transcript.focusTranscript())
-                    composer.focusNext();
+            // chip again), typing carries on in the composer; a Tab out of it keeps its place.
+            onModelPickerShownChanged: {
+                const at = root.Window.activeFocusItem;
+                if (!composer.modelPickerShown && (!at || modelPicker.activeFocus || !FocusChain.isStop(at)))
+                    composer.focusInput();
             }
+            onSubmitted: text => root.submit(text)
             onPageScrollRequested: dir => {
                 if (dir === "up")
                     transcript.pageUp();

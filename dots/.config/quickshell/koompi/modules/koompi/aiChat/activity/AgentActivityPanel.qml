@@ -84,7 +84,8 @@ Item {
                     buttonText: Translation.tr("Cancel")
                     colEnabled: Appearance.colors.colError
                     enabled: !AgentRun.cancelling
-                    activeFocusOnTab: true
+                    // folded away while no run is in flight, it is no Tab stop
+                    activeFocusOnTab: root.active
                     onClicked: AgentRun.cancel()
                 }
             }

@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
+import "focus.js" as FocusChain
 
 // The message list with its status pill and the stall watchdog. It never
 // touches the composer: focus and text go out as signals.
@@ -25,20 +26,60 @@ Item {
     property Item tipCeiling: null
     readonly property real place: messageListView.following ? -1 : messageListView.contentY
     readonly property ListView listView: messageListView
+    // the status pill: its fixes (Stop, Retry, Set key) and the model's name in the composer
+    readonly property Item statusItem: statusBar
     readonly property var shownIds: Ai.messageIDs.filter(id => Ai.messageByID[id]?.visibleToUser ?? true)
 
     signal modelPickerRequested()
     signal keyRequested()
     signal composerFocusRequested()
 
-    // True when the transcript took focus; false when there is nothing to focus.
-    function focusTranscript() {
+    // The conversation is one Tab stop: the current message, wearing the ring, then that message's own controls (a
+    // code block's Copy, an approval's Reject and Allow, Copy and Delete under an answer). Up and Down move between
+    // messages. A message clicked into becomes the current one.
+    function tabChain(from) {
+        const chain = [{ "item": messageListView, "stop": messageListView.count > 0 }];
+        for (let at = from; at; at = at.parent) {
+            if (at.parent === messageListView.contentItem && at.messageIndex !== undefined) {
+                messageListView.currentIndex = at.messageIndex;
+                break;
+            }
+        }
+        const current = messageListView.currentItem;
+        for (const child of current?.children ?? [])
+            FocusChain.collect(child, chain, from);
+        return chain;
+    }
+
+    // the message at index i becomes the current one, in view, with the keys
+    function focusMessage(i, reason) {
         if (messageListView.count === 0)
             return false;
-        messageListView.currentIndex = messageListView.count - 1;
-        messageListView.positionViewAtEnd();
-        messageListView.forceActiveFocus(Qt.TabFocusReason);
+        const index = Math.max(0, Math.min(i, messageListView.count - 1));
+        messageListView.currentIndex = index;
+        const item = messageListView.currentItem;
+        // a message taller than the list shows its start; another one only moves the list as far as it must
+        messageListView.positionViewAtIndex(index, item && item.height > messageListView.height ? ListView.Beginning : ListView.Contain);
+        messageListView.forceActiveFocus(reason);
+        messageListView.currentItem?.forceActiveFocus(reason);
+        root.keyCount = messageListView.count;
         return true;
+    }
+
+    // how many messages there were when the keys were last here
+    property int keyCount: -1
+
+    // the message the reader is looking at: the newest once a message has come since the keys were last here, else
+    // the current one while it is in view, else the lowest one in view
+    function messageInView() {
+        if (messageListView.count !== root.keyCount)
+            return messageListView.count - 1;
+        const item = messageListView.currentItem;
+        const top = messageListView.contentY, bottom = top + messageListView.height;
+        if (item && item.y < bottom && item.y + item.height > top)
+            return messageListView.currentIndex;
+        const below = messageListView.indexAt(0, bottom - 1);
+        return below >= 0 ? below : messageListView.count - 1;
     }
 
     // a person's own message starts an exchange; a tool's result is carried as one but is not
@@ -225,9 +266,25 @@ Item {
             }
         }
 
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Backtab) {
+        // Tab lands here through the window's walk (focus.js)
+        function takeFocus(reason) {
+            root.focusMessage(root.messageInView(), reason);
+        }
+        // after a message is deleted by key: the one now in its place, or the composer once none is left
+        function takeMessageFocus(index) {
+            if (!root.focusMessage(index, Qt.OtherFocusReason))
                 root.composerFocusRequested();
+        }
+
+        // Up and Down move between messages, from a message or from one of its controls; Escape goes back to the
+        // composer. Tab and Shift+Tab are the window's walk.
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                root.composerFocusRequested();
+                event.accepted = true;
+            } else if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && event.modifiers === Qt.NoModifier) {
+                const from = messageListView.currentIndex < 0 ? root.messageInView() : messageListView.currentIndex;
+                root.focusMessage(from + (event.key === Qt.Key_Up ? -1 : 1), Qt.OtherFocusReason);
                 event.accepted = true;
             }
         }

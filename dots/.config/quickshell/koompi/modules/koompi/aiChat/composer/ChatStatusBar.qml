@@ -25,6 +25,9 @@ ColumnLayout {
     signal retryRequested()
     signal modelPickerRequested()
     signal keyRequested()
+    // the window's Tab walk takes the model's name (it opens the picker) and the fixes, each in its place
+    readonly property Item modelButton: modelText
+    readonly property Item fixRow: troubleRow
 
     readonly property var currentModel: Ai.getModel()
     readonly property string endpoint: root.currentModel?.endpoint ?? ""
@@ -210,6 +213,22 @@ ColumnLayout {
             color: Appearance.colors.colOnLayer2
             elide: Text.ElideRight
             text: root.shown[1] ?? ""
+            // Tab reaches the name as it reaches a button, and Enter or Space opens the picker, as a click does
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: root.modelName
+            Keys.onPressed: event => {
+                if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && (event.modifiers & ~Qt.KeypadModifier) === Qt.NoModifier) {
+                    if (!event.isAutoRepeat)
+                        root.modelPickerRequested();
+                    event.accepted = true;
+                }
+            }
+
+            FocusRing {
+                anchors.margins: -Appearance.spacing.small
+                radius: Appearance.rounding.small
+            }
 
             MouseArea {
                 id: modelArea

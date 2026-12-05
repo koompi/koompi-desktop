@@ -10,6 +10,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import org.kde.syntaxhighlighting
+import "focus.js" as FocusChain
 
 ColumnLayout {
     id: root
@@ -279,12 +280,19 @@ ColumnLayout {
                             segmentContent = text
                         }
 
+                        // read, not edited: Tab passes it by, and a click into it does not keep the keys
+                        activeFocusOnTab: root.editing
                         Keys.onPressed: (event) => {
-                            if (event.key === Qt.Key_Tab) {
-                                // Insert 4 spaces at cursor
+                            const tab = FocusChain.direction(event);
+                            if (tab === true && root.editing) {
+                                // Insert 4 spaces at cursor: only while the message is edited
                                 const cursor = codeTextArea.cursorPosition;
                                 codeTextArea.insert(cursor, "    ");
                                 codeTextArea.cursorPosition = cursor + 4;
+                                event.accepted = true;
+                            } else if (tab !== null) {
+                                // Shift+Tab, and Tab on code that is only read, move on; Ctrl+Tab is the window's
+                                FocusChain.pass(codeTextArea, tab);
                                 event.accepted = true;
                             } else if ((event.key === Qt.Key_C) && event.modifiers == Qt.ControlModifier) {
                                 codeTextArea.copy();

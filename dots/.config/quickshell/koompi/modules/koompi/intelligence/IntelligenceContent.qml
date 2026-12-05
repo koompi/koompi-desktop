@@ -9,6 +9,7 @@ import qs.services
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../aiChat/focus.js" as FocusChain
 
 /**
  * The card's inside: a rail of icons, one header row and the pane, which
@@ -82,6 +83,74 @@ FocusScope {
     }
     Component.onDestruction: console.log("[intelligence] content destroyed")
 
+    // Tab and Shift+Tab on Chat walk one loop: what you type, send (Stop while an answer comes), attach, the model,
+    // the conversation, the rail, New chat, Close, and round to what you type (docs/navigation.md). The other panes
+    // keep Qt's own order, which already runs rail, header, pane and round.
+    function stepFocus(from, forward): bool {
+        const chat = root.currentPane === 0 ? (paneLoader.item?.chatItem ?? null) : null;
+        if (!chat)
+            return false;
+        const chain = [];
+        for (const group of chat.tabGroups(from).concat([rail, header]))
+            FocusChain.collect(group, chain, from);
+        const target = FocusChain.next(chain, from, forward);
+        if (!target)
+            return false;
+        FocusChain.focus(target, forward);
+        return true;
+    }
+
+    // Qt hands Tab to the focused control, which walks Qt's order itself and keeps the key from this item's Keys; a
+    // shortcut is offered the key first, so the walk is two. Text being typed keeps Tab: the composer takes a
+    // suggestion with it and a code block being edited indents, and both hand the key on through FocusChain.pass.
+    readonly property bool typing: !!root.focusedItem && root.focusedItem.cursorPosition !== undefined && root.focusedItem.readOnly !== true
+    function tabFrom(forward) {
+        const from = root.focusedItem;
+        if (!root.stepFocus(from, forward))
+            from?.nextItemInFocusChain(forward)?.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+    }
+    Shortcut {
+        sequence: "Tab"
+        context: Qt.WindowShortcut
+        enabled: root.currentPane === 0 && !root.typing
+        onActivated: root.tabFrom(true)
+        onActivatedAmbiguously: root.tabFrom(true)
+    }
+    Shortcut {
+        sequence: "Shift+Tab"
+        context: Qt.WindowShortcut
+        enabled: root.currentPane === 0 && !root.typing
+        onActivated: root.tabFrom(false)
+        onActivatedAmbiguously: root.tabFrom(false)
+    }
+
+    // A control in the conversation that goes with the keys on it (an approval answered, a message deleted) leaves
+    // them on what held it; they go to the current message instead, ringed only if they came by key.
+    readonly property Item focusedItem: root.Window.activeFocusItem
+    property bool keysInMessage: false
+    property bool keysByMouse: false
+    onFocusedItemChanged: {
+        const item = root.focusedItem;
+        const list = paneLoader.item?.chatItem?.transcriptItem?.listView ?? null;
+        let inMessage = false;
+        for (let at = item; at && list && at !== list; at = at.parent)
+            inMessage = inMessage || at.parent === list.contentItem;
+        if (inMessage) {
+            root.keysInMessage = true;
+            root.keysByMouse = item.focusReason === Qt.MouseFocusReason;
+            return;
+        }
+        const fell = root.keysInMessage && (!item || item === list || item === list?.contentItem || item === root);
+        const reason = root.keysByMouse ? Qt.MouseFocusReason : Qt.OtherFocusReason;
+        root.keysInMessage = false;
+        if (fell)
+            Qt.callLater(() => {
+                const now = root.focusedItem;
+                if (list && (!now || now === list || now === list.contentItem || now === root))
+                    list.takeFocus(reason);
+            });
+    }
+
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
             GlobalStates.intelligenceOpen = false;
@@ -136,6 +205,7 @@ FocusScope {
             spacing: Appearance.spacing.large
 
             RowLayout { // one header row: what this is, a new chat, close
+                id: header
                 objectName: "intelligenceHeader"
                 Layout.fillWidth: true
                 Layout.preferredHeight: rail.buttonSize

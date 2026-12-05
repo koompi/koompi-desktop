@@ -80,7 +80,9 @@ Item {
     anchors.right: parent?.right
     implicitHeight: root.bodyHeight + root.gapBelow
 
-    activeFocusOnTab: true
+    // the conversation is one Tab stop (ChatTranscript.tabChain): the current message holds the keys, Up and Down
+    // move them, and the ring goes round its words
+    activeFocusOnTab: false
     Accessible.role: Accessible.Paragraph
     Accessible.name: root.isToolResult
         ? Translation.tr("Tool activity: %1").arg(root.messageData?.functionName ?? "")
@@ -197,6 +199,17 @@ Item {
     }
 
     HoverHandler { id: messageHover }
+
+    Item { // where the ring goes: round the words, not the break under them
+        // the first message's ring stays inside the list, which clips
+        y: -Math.min(Appearance.spacing.small, root.y)
+        width: root.width
+        height: root.bodyHeight - y + Appearance.spacing.small
+        FocusRing {
+            control: root
+            radius: Appearance.rounding.small
+        }
+    }
 
     ColumnLayout {
         id: outerColumn
@@ -510,7 +523,14 @@ Item {
                     id: deleteButton
                     accessibleName: Translation.tr("Delete message")
                     buttonIcon: "close"
-                    onClicked: Ai.removeMessage(root.messageIndex)
+                    onClicked: {
+                        // deleted by key, the next message takes the keys (the one before it, at the end)
+                        const view = deleteButton.activeFocus ? root.ListView.view : null;
+                        const index = root.messageIndex;
+                        Ai.removeMessage(index);
+                        if (view)
+                            Qt.callLater(() => view.takeMessageFocus(index));
+                    }
                     StyledToolTip {
                         text: Translation.tr("Delete")
                     }

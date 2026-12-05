@@ -26,7 +26,8 @@ RippleButton {
     colRipple: Appearance.colors.colLayer2Active
     Accessible.name: Translation.tr("Scroll to Bottom")
 
-    downAction: () => root.target.positionViewAtEnd()
+    // on the click, not the press: Enter and Space press it too
+    onClicked: root.target.positionViewAtEnd()
 
     contentItem: MaterialSymbol {
         anchors.centerIn: parent
