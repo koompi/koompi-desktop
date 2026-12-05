@@ -58,6 +58,10 @@ Item {
             iconName: root.entry?.icon ?? ""
             label: root.entry?.name ?? ""
             size: root.iconSize
+            // The plate is the theme's, white in light mode and dark grey in dark. The bar's glass can go the other way
+            // (dark over a dark wallpaper in light mode), and a lit tile on it is a tile on a tile, so there the icon
+            // goes bare, as the bar's own icons are; the rest of the time the plates keep the grid even.
+            bare: (root.scheme.fg.hslLightness > 0.5) !== Appearance.m3colors.darkmode
             // Shrinks under the spinner rather than hiding, so the tile still says which app is starting.
             scale: root.launching ? 0.62 : (mouseArea.pressed ? 0.92 : 1)
             opacity: root.launching ? 0.55 : 1

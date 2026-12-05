@@ -20,10 +20,11 @@ Singleton {
     // asked for on another screen while open: the card goes back first, then comes out there
     property var _next: null
 
-    // as big as choosing an app needs: 6 by 4 icons, 5 by 3 on a small screen
-    readonly property bool compact: (root.screen?.height ?? 1200) < 1000 || (root.screen?.width ?? 1920) < 1400
-    readonly property int columns: root.compact ? 5 : 6
-    readonly property int rows: root.compact ? 3 : 4
+    // as big as choosing an app needs, as a column: 4 icons wide on every screen, the right panel's mirror (436 px to
+    // its 420), and 5 tall, 4 on a screen under 1000 px tall so it ends well above the bottom of a 768 px one
+    readonly property bool compact: (root.screen?.height ?? 1200) < 1000
+    readonly property int columns: 4
+    readonly property int rows: root.compact ? 4 : 5
 
     function focusedScreen(): var {
         return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
