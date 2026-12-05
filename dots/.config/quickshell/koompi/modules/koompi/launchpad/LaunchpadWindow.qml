@@ -52,7 +52,7 @@ PanelWindow {
     }
     // attached, the card is the bar's surface: what the bar draws, every frame of its fades
     readonly property color barFill: win.bar?.barSurface ?? "transparent"
-    // the bar's hug corner sits over the card's top left; the card leaves it to the bar
+    // the bar's hug corner, under the card's top left (LaunchpadShape says how the two meet)
     readonly property real hug: Config.options.bar.cornerStyle === 0 ? Appearance.rounding.screenRounding : 0
 
     readonly property real gap: Appearance.sizes.hyprlandGapsOut
