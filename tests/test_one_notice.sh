@@ -126,7 +126,10 @@ ShellRoot {
             return "the fade did not land";
         const took = f[back].t - f[start - 1].t;
         const gaps = f.slice(1).map((x, i) => x.t - f[i].t).sort((a, b) => a - b), frame = gaps[Math.floor(gaps.length / 2)];
-        const swaps = f.filter((x, i) => i > 0 && x.text !== f[i - 1].text);
+        // the words change at opacity 0 (IslandFade's ScriptAction) and the way back in starts in the same tick, so
+        // the first frame with the new words is already rising, steeply in Reduce Motion's short half: the swap is
+        // placed by the lower of that frame and the one before it
+        const swaps = f.map((x, i) => i > 0 && x.text !== f[i - 1].text ? { "o": Math.min(x.o, f[i - 1].o) } : null).filter(x => x);
         const widths = f.map(x => x.bw), fills = f.map(x => x.fill), low = Math.min(...f.map(x => x.o));
         const out = [];
         if (took > budget + frame)
