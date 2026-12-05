@@ -6,7 +6,7 @@ import qs.modules.common.functions
 import Quickshell
 import qs.modules.koompi.island
 
-// The page row: each page's own glyph, so it needs no tip. The page on show is written in fg on a plate; the plate
+// The page row: each page's own glyph; a rest on one names it and its key. The page on show is written in fg on a plate; the plate
 // and the ink go over on the switch's progress, with the card and the pages.
 Row {
     id: root
@@ -25,6 +25,7 @@ Row {
         delegate: AbstractButton {
             id: mark
             required property var modelData
+            required property int index
             readonly property bool current: root.island.page === mark.modelData.id
             // 1 the page on show, 0 another
             readonly property real weight: root.motion ? root.motion.weight(mark.modelData.id) : mark.current ? 1 : 0
@@ -57,6 +58,12 @@ Row {
                 iconSize: IslandMetrics.markIcon
                 color: ColorUtils.mix(root.scheme.fg, root.scheme.subtext, mark.weight)
                 text: mark.modelData.icon
+            }
+
+            IslandTip {
+                objectName: "islandPageTip"
+                // the name and the key that reaches it while the island has the keyboard
+                text: mark.modelData.title + "  ·  Ctrl+" + (mark.index + 1)
             }
         }
     }

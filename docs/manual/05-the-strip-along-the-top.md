@@ -26,6 +26,7 @@ Scroll to step through them, right-click for the overview.
 Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
 Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
 Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
+Along its lower edge are its pages: what is playing, your day, the timer and Ask. With the island open, `Ctrl+1` to `Ctrl+4` pick one, and resting the pointer on a page's icon shows its name and key; from anywhere, `Super+Alt+C` opens the calendar, `Super+Alt+T` the timer and `Super+O` Ask.
 It shows the cover, the title and artist, how far in you are and how long is left, and previous, play or pause, next.
 Space plays or pauses, N and P skip, and with the bar under the times focused the arrow keys jump five seconds.
 With two players running, tabs above the track pick one; with nothing playing it says so and offers to open the last player you used.

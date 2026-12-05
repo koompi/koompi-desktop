@@ -99,6 +99,9 @@ PanelWindow {
             win.island.nextPage(back ? -1 : 1);
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !win.typing())
             win.island.nextPage(event.key === Qt.Key_Left ? -1 : 1);
+        else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && win.availablePages()[event.key - Qt.Key_1])
+            // Ctrl+1 to 4: the page row's marks by position, as the row's tips say; it works while typing
+            win.island.switchTo(win.availablePages()[event.key - Qt.Key_1]);
         else
             return;
         event.accepted = true;

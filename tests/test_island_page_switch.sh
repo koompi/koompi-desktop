@@ -323,11 +323,19 @@ ShellRoot {
         probe.step(c[0], c[1], c[2], c[3], c[4], () => probe.chain(list, i + 1, then));
     }
 
+    // Ctrl and a digit: the page row's mark at that place
+    function byNumber(n) {
+        probe.win.handleKey({ "key": Qt.Key_0 + n, "modifiers": Qt.ControlModifier, "accepted": false });
+    }
+
     function switches() {
         const ids = island.window.availablePages();
         probe.verdict(ids.join(" ") === "media day timer ask", "four pages to switch between: " + ids.join(" "));
         const list = [["Ask to Timer by Ctrl+Shift+Tab", "ask", "timer", () => probe.byKey(true), false],
-                      ["Timer to Ask by Ctrl+Tab", "timer", "ask", () => probe.byKey(false), false]];
+                      ["Timer to Ask by Ctrl+Tab", "timer", "ask", () => probe.byKey(false), false],
+                      ["Ask to Now Playing by Ctrl+1", "ask", "media", () => probe.byNumber(1), false],
+                      ["Now Playing to Timer by Ctrl+3", "media", "timer", () => probe.byNumber(3), false],
+                      ["Timer to Ask by Ctrl+4", "timer", "ask", () => probe.byNumber(4), false]];
         for (const reduce of [false, true])
             for (const a of ids)
                 for (const b of ids)
