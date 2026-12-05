@@ -43,7 +43,7 @@ Ask's Open in window hands the thread to it, on the Chat pane at the newest mess
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
 The bar's clock shows the date directly above, so the header does not repeat it.
-The notifications are grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it), then Clear all.
+The notifications are grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it; on one of a notice's buttons `Enter` and `Space` press that button and `Delete` clears that notice, not the group), then Clear all.
 A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never peeks louder than normal urgency, so it never stays on screen the way a critical one does.
 It holds no cards: the events, the weather, the to-do list and the timer are the island's Day and Timer pages (`Super+Alt+C`, `D` and `T`), and `sidebarRight drawer calendar`, `todo` or `timer` opens nothing and answers with the island call that does.
 The quick settings head the same panel; see "The quick settings" below.
@@ -311,7 +311,7 @@ Number binds are duplicated on raw keycodes and on the keypad, because some layo
 | `Super+Shift+C` | pick colour |
 | `Super+Shift+R` | record region |
 | `Super+Shift+Alt+R` | record screen with sound |
-| `Super+Space` | switch keyboard layout, EN and KM |
+| `Super+Space` | switch keyboard layout, EN and KM; on the lock screen too |
 | `Super+-` and `Super+=` | screen zoom |
 
 ### Media
@@ -507,6 +507,13 @@ A surface that is fullscreen but masked to a smaller item, like the cheatsheet, 
 
 Every layer surface asks for the keyboard only while its own flag is open, as `flag ? OnDemand : None`; `tests/test_keyboard_focus_gated.sh` fails a bare `OnDemand` or `Exclusive`.
 The few windows that exist only while shown (modal dialogs, capture overlays, the session menu, the screensaver, the polkit prompt) are named in that test with the reason.
+
+Inside a surface that has the keys, the shared controls answer them one way.
+The focused control wears a 2 px ring in the text colour of the surface it sits on: its window's scheme on the bar's glass, the island and the right panel, the theme's text colour elsewhere; never the accent, only while its window has the keys, and never for a click (`modules/common/widgets/FocusRing.qml`, in every RippleButton, GroupButton, rail button, Styled control and MaterialTextArea).
+A part that marks focus its own way turns it off: Search's selected row and the session menu's raised tile.
+`Enter` and keypad `Enter` press a focused button as `Space` does, and the key stops at the button, so the surface around it (a notification group, the wallpaper grid, the assistant) does not act on it as well; with the focus on the surface itself, its own `Enter` stands (`PressOnEnter.qml`).
+`Tab` and `Shift+Tab` leave a MaterialTextArea; no value in it is meant to hold a tab.
+`tests/test_keyboard_foundation.sh` drives all of this with real keys.
 
 The right panel pinned with its pin button is docked, not a popup.
 It leaves the grab, so a click outside does not close it; `Escape` inside it closes nothing and unpins nothing; and it asks for no keyboard (`None`) until it is clicked, which gives it `OnDemand` until it is unpinned or closed.
