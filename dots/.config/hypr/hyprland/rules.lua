@@ -198,10 +198,10 @@ hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%"})
+-- The apps card is the bar's surface grown down at the left: cut from the same glass, from the same cutoff, and the
+-- shell slides it out of the screen's edge itself.
 hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, no_anim = true})
--- The grid animates itself in; the scrim is what needs blurring behind it, and
--- it sits well under the 0.79 alpha cutoff the quickshell:.* rule applies.
-hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, ignore_alpha = 0.05})
+hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:intelligence" }, no_anim = true}) -- the shell fades and scales its card itself
 hl.layer_rule({ match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, animation = "fade"})

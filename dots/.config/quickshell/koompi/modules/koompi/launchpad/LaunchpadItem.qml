@@ -1,15 +1,17 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
-import Quickshell
-import Quickshell.Widgets
 
+// One app on the card: its icon on the plate every app icon has, its name under it on up to two lines. The selected
+// app sits on the bar's neutral plate; picked by a key, it wears a ring in the card's text colour too.
 Item {
     id: root
 
     property var entry
-    property real iconSize: 64
+    required property var scheme
+    property real iconSize: 56
     property bool selected: false
+    property bool ringed: false
     property bool launching: false
     property bool dimmed: false
 
@@ -18,84 +20,85 @@ Item {
 
     opacity: root.dimmed ? 0.35 : 1
     Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.animationCurves.expressiveEffects
-        }
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
     Rectangle {
+        id: plate
         anchors.fill: parent
-        anchors.margins: 6
-        radius: Appearance.rounding.normal
-        color: Appearance.colors.colLayer1Hover
+        anchors.margins: 2
+        radius: Appearance.rounding.small
+        color: root.scheme.elementActive
         opacity: root.selected ? 1 : 0
-
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveEffects
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+        }
+    }
+
+    // the keyboard's place, not a second plate
+    Rectangle {
+        objectName: "launchpadRing"
+        anchors.fill: plate
+        radius: plate.radius
+        visible: root.selected && root.ringed
+        color: "transparent"
+        border.width: 2
+        border.color: root.scheme.fg
+    }
+
+    Item {
+        id: iconBox
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Appearance.spacing.normal
+        width: root.iconSize
+        height: root.iconSize
+
+        AppIconPlate {
+            anchors.fill: parent
+            iconName: root.entry?.icon ?? ""
+            label: root.entry?.name ?? ""
+            size: root.iconSize
+            // Shrinks under the spinner rather than hiding, so the tile still says which app is starting.
+            scale: root.launching ? 0.62 : (mouseArea.pressed ? 0.92 : 1)
+            opacity: root.launching ? 0.55 : 1
+
+            Behavior on scale {
+                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+            }
+            Behavior on opacity {
+                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+            }
+        }
+
+        Loader {
+            anchors.centerIn: parent
+            active: root.launching
+            sourceComponent: MaterialLoadingIndicator {
+                implicitSize: root.iconSize
+                loading: true
             }
         }
     }
 
-    Column {
-        anchors.centerIn: parent
-        spacing: 8
-
-        Item {
-            anchors.horizontalCenter: parent.horizontalCenter
-            implicitWidth: root.iconSize
-            implicitHeight: root.iconSize
-
-            AppIconPlate {
-                id: appIcon
-                anchors.fill: parent
-                iconName: root.entry?.icon ?? ""
-                label: root.entry?.name ?? ""
-                size: root.iconSize
-                // Shrinks under the spinner rather than hiding, so the tile
-                // still says which app is starting.
-                scale: root.launching ? 0.62 : (mouseArea.pressed ? 0.92 : 1)
-                opacity: root.launching ? 0.55 : 1
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.animationCurves.expressiveEffects
-                    }
-                }
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.animationCurves.expressiveEffects
-                    }
-                }
-            }
-
-            Loader {
-                anchors.centerIn: parent
-                active: root.launching
-                sourceComponent: MaterialLoadingIndicator {
-                    implicitSize: root.iconSize
-                    loading: true
-                }
-            }
+    // Two lines before it elides, broken between words where it can: a long German compound or a Khmer name takes
+    // the second line rather than an ellipsis.
+    StyledText {
+        objectName: "launchpadName"
+        anchors {
+            top: iconBox.bottom
+            topMargin: Appearance.spacing.small
+            left: parent.left
+            right: parent.right
+            leftMargin: Appearance.spacing.small
+            rightMargin: Appearance.spacing.small
         }
-
-        StyledText {
-            width: root.width - 12
-            horizontalAlignment: Text.AlignHCenter
-            text: root.entry?.name ?? ""
-            elide: Text.ElideRight
-            maximumLineCount: 1
-            color: Appearance.colors.colOnLayer0
-            font.pixelSize: Appearance.font.pixelSize.smaller
-        }
+        horizontalAlignment: Text.AlignHCenter
+        text: root.entry?.name ?? ""
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
+        color: root.scheme.fg
+        font.pixelSize: Appearance.font.pixelSize.smaller
     }
 
     MouseArea {

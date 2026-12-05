@@ -4,108 +4,64 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Wayland
 
+// The apps card: one card at the screen's top left, the bar's surface grown down under its logo. Every door opens this
+// one: the logo, the four-finger spread and close (hypr/hyprland/general.lua), the shortcuts below and IPC.
 Scope {
     id: launchpadScope
     readonly property bool built: surface.item !== null
 
     LazySurface {
         id: surface
-        open: GlobalStates.launchpadOpen
+        open: LaunchpadState.wanted
 
-        component: PanelWindow {
-            id: panelWindow
-            visible: GlobalStates.launchpadOpen
-
-            // one-shot: arrive() replaces this binding, so the surface never migrates mid-session
-            property var targetScreen: panelWindow.focusedScreen()
-            screen: targetScreen
-            // lets the content fade in on a cold open too
-            property bool shown: false
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "quickshell:launchpad"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: GlobalStates.launchpadOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-            function focusedScreen() {
-                return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
-            }
-
-            function arrive() {
-                panelWindow.targetScreen = panelWindow.focusedScreen();
-                content.reset();
-            }
-
-            Component.onCompleted: {
-                panelWindow.arrive();
-                panelWindow.shown = true;
-            }
-
-            Connections {
-                target: GlobalStates
-                function onLaunchpadOpenChanged() {
-                    if (GlobalStates.launchpadOpen)
-                        panelWindow.arrive();
-                }
-            }
-
-            LaunchpadContent {
-                id: content
-                anchors.fill: parent
-                active: panelWindow.shown && GlobalStates.launchpadOpen
-            }
-        }
+        component: LaunchpadWindow {}
     }
 
     IpcHandler {
         target: "launchpad"
 
-        function toggle() {
-            GlobalStates.launchpadOpen = !GlobalStates.launchpadOpen;
+        // read by tests/test_launcher_card.sh
+        readonly property bool opened: GlobalStates.launchpadOpen
+        readonly property string screen: LaunchpadState.screen?.name ?? ""
+        readonly property bool attached: surface.item?.attached ?? false
+        readonly property real reveal: surface.item?.reveal ?? 0
+        readonly property string card: surface.item?.cardGeometry ?? ""
+        readonly property string grid: `${LaunchpadState.columns}x${LaunchpadState.rows}`
+        readonly property bool searching: surface.item?.searching ?? false
+        readonly property string query: surface.item?.query ?? ""
+
+        function toggle(): void {
+            LaunchpadState.toggle(null);
         }
-        function open() {
-            GlobalStates.launchpadOpen = true;
+        function open(): void {
+            LaunchpadState.open(null);
         }
-        function close() {
-            GlobalStates.launchpadOpen = false;
+        function close(): void {
+            LaunchpadState.close();
         }
     }
 
     GlobalShortcut {
         name: "launchpadToggle"
-        description: "Toggles the Launchpad app grid"
+        description: "Toggles the apps card under the bar's logo"
 
-        onPressed: {
-            GlobalStates.launchpadOpen = !GlobalStates.launchpadOpen;
-        }
+        onPressed: LaunchpadState.toggle(null)
     }
 
     // Open and close are separate so the pinch-in / pinch-out pair is not a
     // toggle: pinching in twice should leave it open, not flap it shut.
     GlobalShortcut {
         name: "launchpadOpen"
-        description: "Opens the Launchpad app grid"
+        description: "Opens the apps card under the bar's logo"
 
-        onPressed: {
-            GlobalStates.launchpadOpen = true;
-        }
+        onPressed: LaunchpadState.open(null)
     }
 
     GlobalShortcut {
         name: "launchpadClose"
-        description: "Closes the Launchpad app grid"
+        description: "Closes the apps card"
 
-        onPressed: {
-            GlobalStates.launchpadOpen = false;
-        }
+        onPressed: LaunchpadState.close()
     }
 }
