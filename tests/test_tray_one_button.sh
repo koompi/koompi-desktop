@@ -21,8 +21,10 @@
 #   An app's menu beside the list is the list's glass, dense enough for its faintest text over
 #   any window (a popup is blurred through the window under it), in the bar's colours, the bar
 #   menus' corner, no shadow; the row's tips open beside the row, outside the list.
-#   The bar turns tone with the list and the menu open: the list's glass, its names and the
-#   menu's glass move on the bar's fade and land together; Reduce Motion: within its step.
+#   The bar turns tone with the list and the menu open: the list's glass is the bar's strip as
+#   drawn on every frame, and the strip, the glass, its names and the menu's glass move on the
+#   bar's fade and land together; Reduce Motion: within its step. The fixture's bar builds its
+#   surface as BarContent does: the scheme's one fade carries the strip and its colours.
 #   Quit: an app that quits leaves the bar or the open list, and nothing reads it once gone.
 # TRAY_SHOTS=<dir> keeps the screenshots, the grabbed icons and the shell's log.
 set -euo pipefail
@@ -665,7 +667,8 @@ ShellRoot {
         });
     }
 
-    // 9c: the bar turns tone under the open list and menu: one fade for the glass and its text
+    // 9c: the bar turns tone under the open list and menu: one fade for the bar's strip, the list's glass, which is
+    // the strip as drawn (flush under it), and its text
     function toneFade(reduce, then) {
         Config.options.appearance.reduceMotion = reduce;
         const flip = !probe.flipped;
@@ -673,18 +676,26 @@ ShellRoot {
             const list = tray.listWindow, menu = tray.activeMenu;
             const glass = probe.find(menu?.contentItem, "trayMenuGlass"), name = probe.find(list?.contentItem, "rowName");
             const l = list?.surface ?? Qt.rgba(0, 0, 0, 0), g = glass?.color ?? Qt.rgba(0, 0, 0, 0);
-            return { "list": l.toString(), "name": name ? name.color.toString() : "", "menu": g.toString(), "lr": l.r, "mr": g.r, "ma": g.a };
+            const bar = host.barSurface, fg = host.barScheme.fg;
+            return { "bar": bar.toString(), "list": l.toString(), "name": name ? name.color.toString() : "", "menu": g.toString(), "lr": l.r, "mr": g.r, "ma": g.a,
+                "flush": probe.same(l, bar), "ink": !!name && probe.same(name.color, fg) };
         }, () => {
             probe.flipped = flip;
             probe.glass = { "flipped": flip, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
         }, 500, frames => {
             const tag = "tone " + (flip ? "flipped" : "back") + (reduce ? ", Reduce Motion: " : ": ");
             const limit = reduce ? 100 : Appearance.animation.elementMoveFast.duration;
-            const list = probe.motion(frames, "list", frames[0].list, frames[frames.length - 1].list);
-            const name = probe.motion(frames, "name", frames[0].name, frames[frames.length - 1].name);
+            const last = frames[frames.length - 1];
+            const bar = probe.motion(frames, "bar", frames[0].bar, last.bar);
+            const list = probe.motion(frames, "list", frames[0].list, last.list);
+            const name = probe.motion(frames, "name", frames[0].name, last.name);
+            probe.verdict(bar.count >= 2 && bar.ms <= limit + bar.frame, tag + "the bar's strip fades on its role, " + probe.took(bar));
             probe.verdict(list.count >= 2 && list.ms <= limit + list.frame, tag + "the list's glass fades on the bar's role, " + probe.took(list));
-            probe.verdict(Math.abs(probe.landing(frames, "list", frames[frames.length - 1].list).index - probe.landing(frames, "name", frames[frames.length - 1].name).index) <= 1,
-                tag + "its glass and its names land together, " + list.count + " and " + name.count + " frames");
+            const lands = ["bar", "list", "name"].map(key => probe.landing(frames, key, last[key]).index);
+            probe.verdict(Math.max(...lands) - Math.min(...lands) <= 1,
+                tag + "the bar's strip, the list's glass and its names land together, " + bar.count + ", " + list.count + " and " + name.count + " frames");
+            probe.verdict(frames.every(f => f.flush && f.ink), tag + "the list's glass is the bar's strip and its names the bar's text on every frame (ms:strip/glass/name): "
+                + frames.map(f => f.t + ":" + f.bar + "/" + f.list + "/" + f.name + (f.flush && f.ink ? "" : "!")).join(" "));
             probe.verdict(frames.every(f => Math.abs(f.lr - f.mr) < 0.002), tag + "the menu's glass is the list's on every frame: " + frames.map(f => f.lr.toFixed(3) + "/" + f.mr.toFixed(3) + "@" + f.ma.toFixed(3)).join(" "));
             // each tone needs its own tint over the worst window: it moves on the turn's progress, never in one frame
             const ma0 = frames[0].ma, ma1 = frames[frames.length - 1].ma;
@@ -740,7 +751,8 @@ ShellRoot {
         }
     }
 
-    // stands in for Bar.qml's window: the names the bar's menus read off it
+    // stands in for Bar.qml's window: the names the bar's menus read off it, built as BarContent builds them, so
+    // the surface drawn moves on the scheme's one fade with its colours and barSurfaceTarget is where it goes
     PanelWindow {
         id: host
         WlrLayershell.namespace: "quickshell:bar"
@@ -751,10 +763,11 @@ ShellRoot {
         readonly property BarScheme barScheme: BarScheme {
             flipped: probe.flipped
             animated: true
+            surfaceTarget: host.barSurfaceTarget
         }
         readonly property var barGlass: probe.glass
-        readonly property color barSurface: probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
-        readonly property color barSurfaceTarget: host.barSurface
+        readonly property color barSurface: host.barScheme.surface
+        readonly property color barSurfaceTarget: probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
         readonly property string barWallpaper: probe.wall
 
         Rectangle {
