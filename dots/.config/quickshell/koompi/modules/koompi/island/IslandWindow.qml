@@ -7,9 +7,11 @@ import qs.modules.common
 import qs.modules.koompi.bar
 import qs.modules.koompi.island.peek
 
-// One window under the bar's centre, shown only while the island is open or peeking. It respects the bar's exclusive
-// zone, so the compositor starts it at the bar's lower edge; the island comes out from beneath that edge inside the clip,
-// as the right panel does. The tab in the bar above it is a window of its own (IslandTabWindow.qml) and stays put.
+// One window across the screen from the bar's lower edge, on the focused screen at rest. Attached, at rest the island
+// is its tab, a strip of the bar let down under its centre with the KOOMPI star whole in it, and it grows out of the
+// tab and back into it, one shape; otherwise the window shows only while the island is open or peeking, and the island
+// comes out from under the edge inside the clip, as the right panel does. The window spans the screen, so a change of
+// its size never moves what is drawn in it.
 PanelWindow {
     id: win
 
@@ -37,7 +39,7 @@ PanelWindow {
     // what a tip points out of
     readonly property Item tipSurface: card
 
-    readonly property var bar: BarSurface.bars[win.island.screen?.name ?? ""] ?? null
+    readonly property var bar: win.island.bar
     // 0 attached, 1 detached: the shape, its fill and the colours go between on the reveal's role
     property real morph: win.attached ? 0 : 1
     Behavior on morph {
@@ -72,6 +74,22 @@ PanelWindow {
     }
     readonly property real bodyWidth: win.resize.width
     readonly property real bodyHeight: win.resize.height
+
+    // at rest and attached the island is its tab: the shape goes from the tab to the face on the reveal and back
+    readonly property bool tabbed: win.island.tabShown
+    readonly property bool resting: !win.wanted && win.reveal <= 0
+    readonly property real drawnWidth: win.tabbed ? IslandMetrics.tabWidth + (win.bodyWidth - IslandMetrics.tabWidth) * win.reveal : win.bodyWidth
+    readonly property real drawnHeight: win.tabbed ? IslandMetrics.tabHeight + (win.bodyHeight - IslandMetrics.tabHeight) * win.reveal : win.bodyHeight
+    readonly property real drawnRadius: win.tabbed ? IslandMetrics.tabRadius + (win.faceRadius - IslandMetrics.tabRadius) * win.reveal : win.faceRadius
+    readonly property real drawnFillet: win.tabbed ? IslandMetrics.fillet * win.reveal : IslandMetrics.fillet
+    // the page against the tab's star, one weight: it rides the grow, or with Reduce Motion, where the shape does not
+    // grow, a fade of its own on the effects role
+    readonly property bool still: Appearance.animation.elementMoveEnter.duration <= 0
+    property real fadeIn: win.wanted && win.reveal >= 1 ? 1 : 0
+    Behavior on fadeIn {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+    readonly property real bloom: win.still ? win.fadeIn : win.reveal
 
     // attached, the island is the bar's own surface grown down: what the bar draws, every frame of its fades, never a
     // tint of its own, so where the two meet there is no edge
@@ -109,44 +127,44 @@ PanelWindow {
 
     // A grab signed up before the surface is mapped is cleared at once, and that reads as a click away:
     // the island's first open, building its window, closed itself. So wait for the mapped window.
-    // The tab over it signs up with it: a click on the tab while the island is held open toggles it, not a click away.
     function updateDismissable(): void {
-        const tab = win.island.tab;
-        if (win.backingWindowVisible && win.island.held && GlobalStates.islandOpen) {
+        if (win.backingWindowVisible && win.island.held && GlobalStates.islandOpen)
             GlobalFocusGrab.addDismissable(win);
-            if (tab?.backingWindowVisible)
-                GlobalFocusGrab.addDismissable(tab);
-        } else {
+        else
             GlobalFocusGrab.removeDismissable(win);
-            if (tab)
-                GlobalFocusGrab.removeDismissable(tab);
-        }
     }
 
+    // both from the island's screen, never this window's own (see Island.qml)
     screen: win.island.screen
-    visible: win.wanted || win.reveal > 0
+    visible: win.wanted || win.reveal > 0 || win.island.tabMapped
     color: "transparent"
     WlrLayershell.namespace: "quickshell:island"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: win.island.held && GlobalStates.islandOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    // over a fullscreen window the bar's zone is gone; the island takes the screen's edge. The window is built for each
-    // open on a screen that is not changing, so it starts with the zone it keeps: quickshell 0.3.2 drops a change back
-    // to Normal that lands before a surface's first frame
-    exclusionMode: win.fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
+    // no zone of its own, and none it waits on: it starts where the island says the edge is, and tiled windows keep
+    // their place under the tab
+    exclusionMode: ExclusionMode.Ignore
     anchors {
         top: !win.bottomBar
         bottom: win.bottomBar
+        left: true
+        right: true
     }
+    margins {
+        top: win.bottomBar ? 0 : win.island.edge
+        bottom: win.bottomBar ? win.island.edge : 0
+    }
+    // the width asked for is only the room the reveal waits on; the window spans the screen
     implicitWidth: Math.ceil(win.resize.roomWidth) + 2 * win.margin
-    implicitHeight: Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
+    implicitHeight: win.resting ? IslandMetrics.tabHeight : Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
     mask: Region {
         id: inputRegion
-        // a peek lets the pointer through, but a notice, which a click opens
-        item: win.island.state === "peek" && !win.island.peekSpec?.open ? null : card
+        // at rest the tab alone; a peek lets the pointer through, but a notice, which a click opens
+        item: win.resting ? (win.tabbed ? tab.hit : null) : win.island.state === "peek" && !win.island.peekSpec?.open ? null : card
     }
 
-    // the window is made for each open and drawn a frame or more later: the card comes out from under the bar from the
-    // window's first frame, at the room it asked for, or its first frames are drawn part way out or cut by the edge
+    // a window made for an open is drawn a frame or more later, and one that grows from the tab gets its room a frame
+    // or more later: the card moves from the first frame that has both, or its first frames are cut by the edge
     property bool presented: false
     readonly property bool roomy: win.width >= win.implicitWidth && win.height >= win.implicitHeight
     function follow(): void {
@@ -228,11 +246,11 @@ PanelWindow {
 
         Item {
             id: card
-            // it comes out from under the bar, whole, and goes back under it
-            readonly property real travel: card.height + win.offset
+            // tabbed it grows out of the tab in place; otherwise it comes out from under the bar, whole, and goes back
+            readonly property real travel: win.tabbed ? 0 : card.height + win.offset
 
             width: shape.implicitWidth
-            height: win.bodyHeight
+            height: win.drawnHeight
             x: Math.round((win.width - card.width) / 2)
             y: Math.round(win.bottomBar ? win.height - win.offset - card.height + (1 - win.reveal) * card.travel : win.offset - (1 - win.reveal) * card.travel)
 
@@ -257,22 +275,37 @@ PanelWindow {
             IslandShape {
                 id: shape
                 anchors.fill: parent
-                bodyWidth: win.bodyWidth
-                bodyHeight: win.bodyHeight
-                fillet: IslandMetrics.fillet
+                bodyWidth: win.drawnWidth
+                bodyHeight: win.drawnHeight
+                fillet: win.drawnFillet
                 detach: win.morph
                 flipped: win.bottomBar
-                radius: win.faceRadius
+                radius: win.drawnRadius
                 fill: win.barFill
             }
 
             Item {
                 id: body
                 x: shape.f
-                width: win.bodyWidth
-                height: win.bodyHeight
+                width: win.drawnWidth
+                height: win.drawnHeight
                 clip: true
 
+                IslandTab {
+                    id: tab
+                    island: win.island
+                    visible: win.tabbed
+                    flipped: win.bottomBar
+                    ink: win.scheme.fg
+                    rest: 1 - win.bloom
+                    // open, only the padding where the tab was, so the page keeps every click of its own
+                    hitHeight: win.resting ? IslandMetrics.tabHeight : win.pad
+                    z: 1
+                    x: Math.round((body.width - tab.width) / 2)
+                    y: win.bottomBar ? body.height - tab.height : 0
+                }
+
+                // laid out at the island's size and uncovered as the tab grows, so nothing reflows on the way
                 Item {
                     id: content
                     objectName: "islandContent"
@@ -280,6 +313,7 @@ PanelWindow {
                     height: win.bodyHeight
                     x: Math.round((body.width - content.width) / 2)
                     y: win.bottomBar ? body.height - content.height : 0
+                    opacity: win.tabbed ? win.bloom : 1
 
                     PeekRow {
                         id: peekRow

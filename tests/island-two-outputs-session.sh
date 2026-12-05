@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
-# The island's tab and the island with two outputs. The repo's Hyprland config and shell run nested in a headless KWin
-# with a second, headless output; the shell starts with focus on the first. The tab, the lower half of the KOOMPI star,
-# sits in the bar at the top of the screen, in a layer of its own (quickshell:islandTab) that follows focus at rest;
-# the island hangs under the bar's lower edge in its own layer (quickshell:island). Each case reads `hyprctl layers`
-# against the output's edge and its reserved top (the bar's lower edge):
-#   start, and moves between the outputs with no fullscreen window: the tab's layer at the output's top edge, centred,
-#     the same geometry every time on the same output, and no island layer at rest
-#   a fullscreen window on the second output, focus onto it and back, three times: the shell lives through it
-#     (quickshell 0.3.2 crashed rebuilding the tab's window when its visibility read the window's own screen), the bar
-#     is under the fullscreen window and so is no tab, and the tab comes back at the first output's top edge
-#   open and close on the first output: the tab's layer is the same in every sample from the call to a second after it,
-#     at rest, through the island's reveal and open; the island's layer at the bar's lower edge
-#   the island opened over the fullscreen window takes the screen's edge, with no tab there
-#   no line where the open island meets the bar: the shell again with koompi-shelld (glass needs its window list), over
-#     a flat wallpaper and two split ones, glass and solid; down columns through the join, the step from the bar's last
-#     row to the island's first is no larger than the largest step between neighbouring rows in the 9 rows either side
+# The island and its tab with two outputs. The repo's Hyprland config and shell run nested in a headless KWin with a
+# second, headless output; the shell starts with focus on the first. At rest the island is its tab, a strip of the bar
+# let down under its centre with the KOOMPI star in it, drawn in the island's own window (quickshell:island), which
+# follows focus at rest and keeps to no zone. Each case reads `hyprctl layers` against the output's edge and its reserved
+# top (the bar's lower edge):
+#   start, and moves between the outputs with no fullscreen window: one island layer, at the bar's lower edge and never
+#     inside the bar's strip, across the output, as tall as the tab; the same geometry every time on the same output; no
+#     layer of the old half logo (quickshell:islandTab)
+#   a fullscreen window on the second output, focus onto it and back, three times, then 200 switches: the shell lives
+#     through it (quickshell 0.3.2 crashed rebuilding the island's window when its visibility read the window's own
+#     screen), there is no tab over the fullscreen window, and the tab comes back on the first output
+#   open and close on the first output: in every sample from the call to a second after it there is one island layer,
+#     the tab's own, its top on the bar's lower edge, never in the strip; it grows from the tab and is the tab again after
+#   the island opened over the fullscreen window takes the screen's edge, and leaves no tab there when it closes
+#   no line where the tab and the open island meet the bar: the shell again with koompi-shelld (glass needs its window
+#     list), dark and light, glass and solid, over a calm band, a busy band and a flat wallpaper; down columns through the
+#     join, inside the tab beside its star and inside the open island, the step from the bar's last row to the island's
+#     first is no more than 2 levels past the largest step between neighbouring rows in the 4 rows above (the bar under
+#     its centre pill, which ends 5 rows over the edge) and the 9 below
 # The nested session runs under prlimit --core=1, so a shell that crashes here never reaches systemd-coredump or the live
 # desktop's crash toast; a crash is read from the shell's own crash folder and its pid.
 set -uo pipefail
@@ -97,48 +100,56 @@ shell_lives() {
     dead=1
     return 1
 }
-# "x,y wxh" of layer $2 (tab or island) on output $1, nothing when it has none
+# "x,y wxh" of layer quickshell:$2 on output $1, nothing when it has none
 layer_on() {
     hyprctl -j layers | jq -r --arg m "$1" --arg ns "quickshell:$2" \
         '.[$m].levels // {} | [.[][] | select(.namespace == $ns)] | first // empty | "\(.x),\(.y) \(.w)x\(.h)"'
 }
-# the tab's layer as it should be on output $1: at its top edge, centred; "x,y" and "y" of the bar's lower edge
-top_edge() { hyprctl -j monitors | jq -r --arg m "$1" '.[] | select(.name == $m) | .y'; }
-bar_edge() { hyprctl -j monitors | jq -r --arg m "$1" '.[] | select(.name == $m) | .y + .reserved[1]'; }
-centred() {
-    local x="${2%%,*}" w="${2#* }" off
-    w="${w%x*}"
-    off=$(( 2 * (x - $(hyprctl -j monitors | jq --arg m "$1" '.[] | select(.name == $m) | .x')) + w - $(hyprctl -j monitors | jq --arg m "$1" '.[] | select(.name == $m) | .width') ))
-    (( off >= -1 && off <= 1 ))
+# how many of the island's layers, its own or any other quickshell:island*, output $1 has
+island_layers() {
+    hyprctl -j layers | jq -r --arg m "$1" '.[$m].levels // {} | [.[][] | select(.namespace | startswith("quickshell:island"))] | length'
 }
-# waits up to 6 s for the tab's layer on output $1 at its top edge; prints its geometry, or where it is
-tab_at_top() {
-    local got="" y
-    y="$(top_edge "$1")"
+mon() { hyprctl -j monitors | jq -r --arg m "$1" ".[] | select(.name == \$m) | $2"; }
+top_edge() { mon "$1" .y; }
+bar_edge() { mon "$1" '.y + .reserved[1]'; }
+# "x,y wxh" $2 on output $1 hangs from the bar's lower edge across the output, never in the bar's strip, and is as
+# tall as $3 at most (the tab) or at least $4 (the open island); prints what is wrong
+hangs() {
+    local at="${2%% *}" size="${2#* }" x y w h edge
+    x="${at%,*}" y="${at#*,}" w="${size%x*}" h="${size#*x}" edge="$(bar_edge "$1")"
+    (( y >= edge )) || { echo "inside the bar's strip: y $y above the bar's lower edge $edge"; return 1; }
+    (( y == edge )) || { echo "its top at y $y, not on the bar's lower edge $edge"; return 1; }
+    (( x == $(mon "$1" .x) && w == $(mon "$1" .width) )) || { echo "not across the output: $2"; return 1; }
+    [[ -z ${3:-} ]] || (( h <= $3 )) || { echo "taller than the tab: $h"; return 1; }
+    [[ -z ${4:-} ]] || (( h >= $4 )) || { echo "shorter than an open island: $h"; return 1; }
+}
+# waits up to 6 s for the tab on output $1: one island layer hanging from the bar's lower edge, tab-tall; prints it
+tab_hangs() {
+    local got="" why=""
     for _ in $(seq 1 30); do
-        got="$(layer_on "$1" islandTab)"
-        [[ -n $got ]] && { local at="${got%% *}"; [[ ${at#*,} == "$y" ]] && { echo "$got"; return 0; }; }
+        got="$(layer_on "$1" island)"
+        [[ -n $got ]] && (( $(island_layers "$1") == 1 )) && why="$(hangs "$1" "$got" 24)" && { echo "$got"; return 0; }
         sleep 0.2
     done
-    echo "${got:-no tab layer}"
+    echo "${got:-no island layer} ${why}"
     return 1
 }
-# the tab at rest on output $1 in case $2: at the top edge, centred, the geometry $3 when given, no island layer
+# the tab at rest on output $1 in case $2: hanging from the bar's edge, the geometry $3 when given, no half logo's layer
 tab_rests() {
     local got
     shell_lives "$2" || return 1
-    got="$(tab_at_top "$1")" || { fail "$2: the tab on $1 is not at its top edge y $(top_edge "$1"): $got (the bar's lower edge is y $(bar_edge "$1"))"; return 1; }
-    centred "$1" "$got" || fail "$2: the tab on $1 is not centred: $got"
+    got="$(tab_hangs "$1")" || { fail "$2: the tab on $1 does not hang from the bar's lower edge y $(bar_edge "$1"): $got"; return 1; }
     [[ -z ${3:-} || $got == "$3" ]] || fail "$2: the tab on $1 moved: $got, at start $3"
-    [[ -z "$(layer_on "$1" island)" ]] || fail "$2: an island layer on $1 at rest: $(layer_on "$1" island)"
+    [[ -z "$(layer_on "$1" islandTab)" ]] || fail "$2: the half logo's layer is still on $1: $(layer_on "$1" islandTab)"
     rest_geometry="$got"
 }
 
 shell_lives "start" || { echo "shell log tail:"; tail -15 "$HOME/qs.log"; exit 1; }
-for _ in $(seq 1 40); do [[ -n "$(layer_on "$a" islandTab)$(layer_on "$a" island)" ]] && break; sleep 0.5; done
+for _ in $(seq 1 40); do [[ -n "$(layer_on "$a" island)" ]] && break; sleep 0.5; done
 rest_geometry=""
 tab_rests "$a" "start with focus on $a"
 on_a="$rest_geometry"
+tab_h="${on_a##*x}"
 
 before=$failed
 on_b=""
@@ -147,11 +158,11 @@ for i in 1 2; do
     focus "$b"
     tab_rests "$b" "no fullscreen window, focus onto $b ($i)" "$on_b"
     on_b="$rest_geometry"
-    [[ -z "$(layer_on "$a" islandTab)" ]] || fail "no fullscreen window, focus onto $b ($i): a tab stayed on $a"
+    [[ -z "$(layer_on "$a" island)" ]] || fail "no fullscreen window, focus onto $b ($i): the tab stayed on $a"
     focus "$a"
     tab_rests "$a" "no fullscreen window, back on $a ($i)" "$on_a"
 done
-(( failed == before )) && echo "PASS the tab in the bar at the top edge, centred, at start and on every move with no fullscreen window: $a $on_a, $b $on_b"
+(( failed == before )) && echo "PASS the tab hangs from the bar's lower edge, $tab_h px tall, at start and on every move with no fullscreen window: $a $on_a, $b $on_b"
 
 focus "$b"
 sleep 0.5
@@ -161,7 +172,7 @@ client=$!
 for _ in $(seq 1 50); do hyprctl -j clients | jq -e --arg c "$class" 'any(.[]; .class == $c)' > /dev/null && break; sleep 0.2; done
 hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })' > /dev/null
 for _ in $(seq 1 25); do hyprctl -j clients | jq -e --arg c "$class" 'any(.[]; .class == $c and .fullscreen > 0)' > /dev/null && break; sleep 0.2; done
-hyprctl -j clients | jq -e --arg c "$class" --argjson id "$(hyprctl -j monitors | jq --arg b "$b" '.[] | select(.name == $b) | .id')" \
+hyprctl -j clients | jq -e --arg c "$class" --argjson id "$(mon "$b" .id)" \
     'any(.[]; .class == $c and .fullscreen > 0 and .monitor == $id)' > /dev/null || fail "no fullscreen window on $b: $(hyprctl -j clients | jq -c 'map({class, monitor, fullscreen})')"
 
 before=$failed
@@ -171,15 +182,24 @@ for i in 1 2 3; do
     focus "$b"
     sleep 1
     shell_lives "fullscreen window on $b, focus onto it ($i)" || break
-    [[ -z "$(layer_on "$b" islandTab)" ]] || fail "fullscreen window on $b, focus onto it ($i): a tab over the fullscreen window: $(layer_on "$b" islandTab)"
-    [[ -z "$(layer_on "$a" islandTab)" ]] || fail "fullscreen window on $b, focus onto it ($i): the tab stayed on $a"
+    [[ -z "$(layer_on "$b" island)" ]] || fail "fullscreen window on $b, focus onto it ($i): a tab over the fullscreen window: $(layer_on "$b" island)"
+    [[ -z "$(layer_on "$a" island)" ]] || fail "fullscreen window on $b, focus onto it ($i): the tab stayed on $a"
     focus "$a"
     tab_rests "$a" "fullscreen window on $b, back on $a ($i)" "$on_a"
     (( dead )) && break
 done
-(( failed == before )) && echo "PASS a fullscreen window on $b: the shell lives through focus onto it and back, no tab over it, and the tab back in $a's bar at $on_a"
+for i in $(seq 1 100); do
+    (( dead )) && break
+    focus "$b"
+    sleep 0.1
+    focus "$a"
+    sleep 0.1
+    (( i % 25 == 0 )) && { shell_lives "fullscreen window on $b, $(( 2 * i )) focus switches" || break; }
+done
+tab_rests "$a" "fullscreen window on $b, back on $a after 200 focus switches" "$on_a"
+(( failed == before )) && echo "PASS a fullscreen window on $b: the shell lives through focus onto it and back, then 200 switches, no tab over it, and the tab back under $a's bar at $on_a"
 
-# every ~30 ms from the call to a second after it: the tab's layer, and the island's with the time it first showed
+# every ~30 ms from the call to a second after it: how many island layers, and the island's
 sample() {
     local t0 now call
     t0=$(date +%s%N)
@@ -188,7 +208,7 @@ sample() {
     while :; do
         now=$(( ($(date +%s%N) - t0) / 1000000 ))
         (( now > 1000 )) && break
-        printf '%s|%s|%s\n' "$now" "$(layer_on "$a" islandTab)" "$(layer_on "$a" island)"
+        printf '%s|%s|%s\n' "$now" "$(island_layers "$a")" "$(layer_on "$a" island)"
         sleep 0.03
     done
     wait "$call"
@@ -199,24 +219,25 @@ if shell_lives "open on $a"; then
     sleep 0.5
     for step in open close; do
         frames="$(sample qs -c koompi ipc call island "$step")"
-        moved="$(awk -F'|' -v want="$on_a" '$2 != want { print $1 "ms " ($2 == "" ? "none" : $2) }' <<< "$frames" | head -3 | tr '\n' ';')"
-        [[ -z $moved ]] || fail "$step on $a: the tab's layer is not $on_a in every sample: $moved"
-        first="$(awk -F'|' '$3 != "" { print $1; exit }' <<< "$frames")"
+        many="$(awk -F'|' '$2 != 1 { print $1 "ms " $2 " layers" }' <<< "$frames" | head -3 | tr '\n' ';')"
+        [[ -z $many ]] || fail "$step on $a: not one island layer in every sample: $many"
+        loose=""
+        while IFS='|' read -r ms _ got; do
+            why=""
+            [[ -n $got ]] && why="$(hangs "$a" "$got")" || loose+="${ms}ms ${got:-none} ${why};"
+        done <<< "$frames"
+        [[ -z $loose ]] || fail "$step on $a: the island does not hang from the bar's lower edge in every sample: $(cut -d';' -f1-3 <<< "$loose")"
+        tall="$(awk -F'|' '{ split($3, g, "x"); if (g[2] > m) m = g[2] } END { print m + 0 }' <<< "$frames")"
         if [[ $step == open ]]; then
-            [[ -n $first ]] || { fail "open on $a: no island layer within a second"; continue; }
-            during="$(awk -F'|' -v f="$first" '$1 >= f && $1 <= f + 400' <<< "$frames" | wc -l)"
-            (( during >= 5 )) || fail "open on $a: only $during samples in the island's first 400 ms, too few to see its reveal"
-            edge="$(bar_edge "$a")"
-            off="$(awk -F'|' -v y="$edge" '$3 != "" { split($3, g, /[, ]/); if (g[2] != y) print $1 "ms " $3 }' <<< "$frames" | head -3 | tr '\n' ';')"
-            [[ -z $off ]] || fail "open on $a: the island's layer is not at the bar's lower edge y $edge: $off"
-            echo "INFO open on $a: $(wc -l <<< "$frames") samples, the island's layer from ${first} ms, $during of them in its first 400 ms; the tab $on_a in each"
+            [[ "$(head -1 <<< "$frames" | cut -d'|' -f3)" == "$on_a" ]] || fail "open on $a: the first sample is not the tab: $(head -1 <<< "$frames")"
+            (( tall > 3 * tab_h )) || fail "open on $a: the island's layer never grew past the tab: $tall px at most"
+            echo "INFO open on $a: $(wc -l <<< "$frames") samples, one island layer in each at the bar's edge, from the tab ($on_a) to $tall px tall"
         else
-            last="$(tail -1 <<< "$frames")"
-            [[ -z ${last##*|} ]] || fail "close on $a: the island's layer is still there a second later: ${last##*|}"
+            last="$(tail -1 <<< "$frames" | cut -d'|' -f3)"
+            [[ $last == "$on_a" ]] || fail "close on $a: a second later the island's layer is not the tab again: '$last', the tab $on_a"
         fi
     done
-    shell_lives "after the open and close on $a" && tab_rests "$a" "after the open and close on $a" "$on_a"
-    (( failed == before )) && echo "PASS open and close on $a: the tab's layer at $on_a in every sample, at rest, through the reveal and open; the island at the bar's lower edge"
+    (( failed == before )) && echo "PASS open and close on $a: one island layer in every sample, hanging from the bar's lower edge, the tab growing into the island and the tab again after"
 fi
 
 before=$failed
@@ -228,16 +249,16 @@ if shell_lives "open over the fullscreen window on $b"; then
     for _ in $(seq 1 30); do got="$(layer_on "$b" island)"; [[ -n $got ]] && break; sleep 0.2; done
     y="${got%% *}"; y="${y#*,}"
     [[ -n $got && $y == "$(top_edge "$b")" ]] || fail "the island opened over the fullscreen window on $b is at '${got:-no island layer}', not at the screen's edge y $(top_edge "$b")"
-    [[ -z "$(layer_on "$b" islandTab)" ]] || fail "the island open over the fullscreen window on $b: a tab there: $(layer_on "$b" islandTab)"
     qs -c koompi ipc call island close > /dev/null 2>&1
     sleep 1
+    [[ -z "$(layer_on "$b" island)" ]] || fail "the island closed over the fullscreen window on $b: a tab there: $(layer_on "$b" island)"
     focus "$a"
     tab_rests "$a" "after the island opened and closed over the fullscreen window, back on $a" "$on_a"
-    (( failed == before )) && echo "PASS the island opened over the fullscreen window on $b takes the screen's edge, no tab there, and the tab back in $a's bar"
+    (( failed == before )) && echo "PASS the island opened over the fullscreen window on $b takes the screen's edge, leaves no tab there, and the tab is back under $a's bar"
 fi
 
 # the worst step across the join at row $2 in shot $1, down columns $3...: the change from the bar's last row to the
-# island's first, less the largest change between neighbouring rows in the 9 rows above and the 9 below; "worst x:step/
+# island's first, less the largest change between neighbouring rows in the 4 rows above and the 9 below; "worst x:step/
 # above/below ..."
 join_excess() {
     local img=$1 join=$2 worst=-255 details="" x got
@@ -245,11 +266,17 @@ join_excess() {
     for x in "$@"; do
         got="$(magick "$img" -crop "1x20+$x+$(( join - 10 ))" +repage -depth 8 txt:- | awk -F'[()]' 'NR > 1 { split($2, c, ","); r[NR-2] = c[1]; g[NR-2] = c[2]; b[NR-2] = c[3] }
             function d(i,  m, v) { m = r[i] - r[i+1]; if (m < 0) m = -m; v = g[i] - g[i+1]; if (v < 0) v = -v; if (v > m) m = v; v = b[i] - b[i+1]; if (v < 0) v = -v; if (v > m) m = v; return m }
-            END { a = 0; for (i = 0; i < 9; i++) if (d(i) > a) a = d(i); u = 0; for (i = 10; i < 19; i++) if (d(i) > u) u = d(i); print d(9) - (a > u ? a : u), d(9) "/" a "/" u }')"
+            END { a = 0; for (i = 6; i < 9; i++) if (d(i) > a) a = d(i); u = 0; for (i = 10; i < 19; i++) if (d(i) > u) u = d(i); print d(9) - (a > u ? a : u), d(9) "/" a "/" u }')"
         (( ${got%% *} > worst )) && worst=${got%% *}
         details+=" $x:${got#* }"
     done
     echo "$worst$details"
+}
+# the star's size for a tab $1 px tall, as IslandMetrics makes it: odd, with a quarter of it above and below
+star_for() {
+    local s
+    for s in $(seq 5 2 41); do (( s + 2 * ((s + 2) / 4) == $1 )) && { echo "$s"; return; }; done
+    echo 0
 }
 before=$failed
 if [[ -z ${ISLAND_SHELLD:-} ]] || ! command -v grim > /dev/null 2>&1 || ! command -v magick > /dev/null 2>&1; then
@@ -261,47 +288,67 @@ elif shell_lives "the join"; then
     printf '#!/usr/bin/env bash\nexport DBUS_SYSTEM_BUS_ADDRESS=unix:path=%q\njq -c --unbuffered %q | %q\n' "$HOME/no-system-bus" \
         'if .cmd == "subscribe" then .services |= map(select(. == "hyprland")) else . end' "$ISLAND_SHELLD" > "$HOME/stubs/koompi-shelld-real"
     chmod +x "$HOME/stubs/koompi-shelld-real"
-    size="$(hyprctl -j monitors | jq -r --arg m "$a" '.[] | select(.name == $m) | "\(.width)x\(.height)"')"
+    size="$(mon "$a" '"\(.width)x\(.height)"')"
     wide="${size%x*}"
     magick -size "$size" xc:'#6a7080' "$HOME/flat.png"
-    # the bar's strip and a hundred rows under it one way, the rest the other: the band under the island is not the bar's
+    # the bar's strip and a hundred rows under it one way, the rest the other: the band under the island is not the bar's;
+    # busy, it is stripes across the band, calm it is one colour
     magick -size "$size" xc:'#d0d4dc' -fill '#1a1d24' -draw "rectangle 0,0 $(( wide - 1 )),139" "$HOME/dark-top.png"
     magick -size "$size" xc:'#20232a' -fill '#e4e6ea' -draw "rectangle 0,0 $(( wide - 1 )),139" "$HOME/light-top.png"
+    magick -size "$size" xc:'#d0d4dc' \( -size "${wide}x140" xc:'#1a1d24' xc:'#e4c070' -fx 'i%29<13 ? u : v' \) -geometry +0+0 -composite "$HOME/busy-top.png"
+    gen="$HOME/.local/state/quickshell/user/generated"
+    mkdir -p "$gen"
     focus "$a"
     KOOMPI_SHELLD="$HOME/stubs/koompi-shelld-real" qs -c koompi >> "$HOME/qs.log" 2>&1 &
     QS=$!
     for _ in $(seq 1 120); do qs -c koompi ipc show > /dev/null 2>&1 && break; sleep 0.5; done
     sleep 2
-    for spec in "glass dark-top" "glass light-top" "glass flat" "solid dark-top"; do
-        bar="${spec%% *}" wall="$HOME/${spec#* }.png" name="${spec#* } $bar"
+    cx=$(( $(mon "$a" .x) + wide / 2 ))
+    star="$(star_for "$tab_h")"
+    tab_w=$(( 4 * star + 1 ))
+    (( star > 0 )) || fail "the join: a tab $tab_h px tall is not one IslandMetrics makes"
+    for spec in "dark glass dark-top" "dark glass light-top" "dark glass busy-top" "dark solid busy-top" "light glass dark-top" "light glass busy-top" "light solid flat"; do
+        read -r mode bar wall <<< "$spec"
+        name="$mode $bar over ${wall%-top}"
         shell_lives "the join, $name" || break
-        jq --arg w "$wall" --argjson g "$([[ $bar == glass ]] && echo true || echo false)" \
+        jq ".$mode | del(.source_color)" "$SHELL_ROOT/scripts/colors/palette.json" > "$gen/colors.json"
+        jq --arg w "$HOME/$wall.png" --argjson g "$([[ $bar == glass ]] && echo true || echo false)" \
             '.background.wallpaperPath = $w | .bar.smartTransparency = $g' "$HOME/.config/koompi/config.json" > "$HOME/config.tmp" \
             && mv "$HOME/config.tmp" "$HOME/.config/koompi/config.json"
         sleep 4
+        # at rest: the tab, through its body beside the star, either side
+        got="$(tab_hangs "$a")" || { fail "the join, $name: the tab does not hang from the bar's lower edge: $got"; continue; }
+        edge="$(bar_edge "$a")"
+        grim -o "$a" "$HOME/join-$mode-$bar-$wall-rest.png"
+        seam="$(join_excess "$HOME/join-$mode-$bar-$wall-rest.png" "$edge" $(( cx - tab_w / 2 + 4 )) $(( cx - star / 2 - 4 )) $(( cx + star / 2 + 4 )) $(( cx + tab_w / 2 - 4 )))"
+        (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the tab, a step ${seam%% *} levels past the rows either side (column:step/above/below${seam#* })"
+        echo "INFO the join, $name, the tab: worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
         qs -c koompi ipc call island page day > /dev/null 2>&1
         sleep 1.5
         got="$(layer_on "$a" island)"
-        [[ -n $got ]] || { fail "the join, $name: no island layer on $a"; continue; }
-        x="${got%%,*}" y="${got%% *}" w="${got#* }"
-        y="${y#*,}" w="${w%x*}"
-        [[ $y == "$(bar_edge "$a")" ]] || fail "the join, $name: the island's layer at y $y, not the bar's lower edge $(bar_edge "$a")"
-        grim -o "$a" "$HOME/join-${spec// /-}.png"
+        why="$(hangs "$a" "$got" "" $(( 3 * tab_h )))" || { fail "the join, $name: the open island $why"; qs -c koompi ipc call island close > /dev/null 2>&1; continue; }
+        grim -o "$a" "$HOME/join-$mode-$bar-$wall-open.png"
         qs -c koompi ipc call island close > /dev/null 2>&1
-        # through the body, inside the fillets, either side of the bar's centre and away from it
+        # through the open island's body, inside the fillets, either side of the bar's centre and away from it; its span
+        # is where the open shot differs from the one at rest, a row under the bar's edge
+        span="$(magick "$HOME/join-$mode-$bar-$wall-open.png" "$HOME/join-$mode-$bar-$wall-rest.png" -compose difference -composite \
+            -crop "${wide}x1+$(mon "$a" .x)+$(( edge + 2 ))" +repage -colorspace gray -threshold 2% txt:- \
+            | awk -F'[,:]' 'NR > 1 && /#FFFFFF/ { if (l == "") l = $1; r = $1 } END { print l + 0, r + 0 }')"
+        x=$(( $(mon "$a" .x) + ${span% *} )) w=$(( ${span#* } - ${span% *} + 1 ))
+        (( w >= 3 * tab_w )) || { fail "the join, $name: the open island not found in the shot (columns $span)"; continue; }
         m=24
-        seam="$(join_excess "$HOME/join-${spec// /-}.png" "$y" $(( x + m + 8 )) $(( x + m + (w - 2 * m) / 8 )) $(( x + w - m - (w - 2 * m) / 8 )) $(( x + w - m - 8 )))"
-        (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the island, a step ${seam%% *} levels past the rows either side (column:step/above/below${seam#* })"
-        echo "INFO the join, $name: worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
+        seam="$(join_excess "$HOME/join-$mode-$bar-$wall-open.png" "$edge" $(( x + m + 8 )) $(( x + m + (w - 2 * m) / 8 )) $(( x + w - m - (w - 2 * m) / 8 )) $(( x + w - m - 8 )))"
+        (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the open island, a step ${seam%% *} levels past the rows either side (column:step/above/below${seam#* })"
+        echo "INFO the join, $name, open ${w} px wide: worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
         sleep 1
     done
-    # glass is the wallpaper through the bar: over the same split wallpaper the bar is not the solid one
-    glass="$(magick "$HOME/join-glass-dark-top.png" -crop "1x1+$(( wide / 4 ))+30" -depth 8 txt:- 2> /dev/null | tail -1 | grep -o '#[0-9A-F]\{6\}')"
-    solid="$(magick "$HOME/join-solid-dark-top.png" -crop "1x1+$(( wide / 4 ))+30" -depth 8 txt:- 2> /dev/null | tail -1 | grep -o '#[0-9A-F]\{6\}')"
+    # glass is the wallpaper through the bar: over the same busy band the bar is not the solid one
+    glass="$(magick "$HOME/join-dark-glass-busy-top-rest.png" -crop "1x1+$(( wide / 4 ))+30" -depth 8 txt:- 2> /dev/null | tail -1 | grep -o '#[0-9A-F]\{6\}')"
+    solid="$(magick "$HOME/join-dark-solid-busy-top-rest.png" -crop "1x1+$(( wide / 4 ))+30" -depth 8 txt:- 2> /dev/null | tail -1 | grep -o '#[0-9A-F]\{6\}')"
     [[ -n $glass && $glass != "$solid" ]] || fail "the join: the glass bar is the solid one ($glass and $solid), the glass cases measured nothing"
-    (( failed == before )) && echo "PASS no line between the bar and the open island, glass over a wallpaper split under the bar either way and flat, and solid"
+    (( failed == before )) && echo "PASS no line where the tab and the open island meet the bar: dark and light, glass and solid, over a calm band, a busy one and a flat wallpaper"
 fi
 
 shell_lives "the end" || true
 (( failed )) && { echo "shell log tail:"; tail -15 "$HOME/qs.log"; exit 1; }
-echo "ok   island two outputs: the tab in the bar at the top edge on both outputs, still through every open and close, gone over a fullscreen window and back after it, the shell alive; the island under the bar's edge, at the screen's over a fullscreen window, and no line where it meets the bar"
+echo "ok   island two outputs: the tab hangs from the bar's lower edge on both outputs, follows focus, is gone over a fullscreen window and back after it through 200 switches, the shell alive; one island layer growing from the tab and back, never in the bar's strip, at the screen's edge over a fullscreen window, and no line where the tab or the island meets the bar"

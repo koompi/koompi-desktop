@@ -4,9 +4,9 @@ import qs.services
 import qs.modules.common.widgets
 import "../cheatsheet/cheatsheet-binds.js" as CheatsheetBinds
 
-// The island's tab: the KOOMPI star in the bar, cut on its centre line by the screen's edge, so its lower half shows
-// (its upper half under a bottom bar). It is the star alone, in the bar's text colour, on the bar's own surface. A click
-// toggles the island as its key does, at rest and open alike; the tooltip is that key's chord, read from the bind.
+// The island's tab: the KOOMPI star whole, in the bar's text colour, at the top of the island's shape, which at rest is
+// the tab itself under the bar. A click toggles the island as its key does, at rest and open alike; the tooltip is that
+// key's chord, read from the bind.
 Item {
     id: root
 
@@ -14,12 +14,15 @@ Item {
     required property var island
     property bool flipped: false
     property color ink: "transparent"
+    // 1 at rest, 0 open: the star fades as the page comes in
+    property real rest: 1
+    property real hitHeight: IslandMetrics.tabHeight
     readonly property bool hovered: hover.hovered
-    // the half that shows is the whole input region: a bar control beside or under it keeps its own clicks
+    // the window's input region at rest
     readonly property Item hit: hit
 
-    implicitWidth: IslandMetrics.tabStar
-    implicitHeight: IslandMetrics.tabHeight
+    width: IslandMetrics.tabWidth
+    height: IslandMetrics.tabHeight
 
     function chord(): string {
         const bind = HyprlandKeybinds.keybinds.find(b => (b.expr ?? "").includes("quickshell:islandToggle") || b.arg === "quickshell:islandToggle");
@@ -37,7 +40,9 @@ Item {
         width: IslandMetrics.tabStar
         height: IslandMetrics.tabStar
         x: Math.round((root.width - star.width) / 2)
-        y: Math.round(root.flipped ? root.height - star.height / 2 : -star.height / 2)
+        y: Math.round((root.height - star.height) / 2)
+        visible: root.rest > 0
+        opacity: root.rest
         source: "koompi-symbolic.svg"
         colorize: true
         color: root.ink
@@ -46,7 +51,9 @@ Item {
     Item {
         id: hit
         objectName: "islandTabHit"
-        anchors.fill: parent
+        width: root.width
+        height: root.hitHeight
+        y: root.flipped ? root.height - hit.height : 0
 
         HoverHandler {
             id: hover
@@ -60,7 +67,7 @@ Item {
         id: tip
         objectName: "islandTabTip"
         // read on hover, so the binds are asked for only when someone looks; no bind, no tip, and none over the open
-        // island hanging under it
+        // island that grew out of the tab
         text: root.hovered && !root.island.opened ? root.chord() : ""
         extraVisibleCondition: tip.text.length > 0
     }

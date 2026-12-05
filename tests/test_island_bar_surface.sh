@@ -4,19 +4,22 @@
 # StyledText and MaterialSymbol there sets its own colour; the scan is run on a fixture first, so a scan that finds
 # nothing has been seen to find something.
 # Runtime: the real Island in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
-# BarSurface whose glass is flipped. At rest there is the tab and no island shown: the tab's own window at the screen's
-# edge as deep as the bar, its input region the half-star that shows, the half-star in the bar's text colour cut by
-# the screen's edge with nothing drawn behind it, a tooltip that is the repo bind's chord in words ("Super+M", no
-# private-use glyph) and none with no bind, hover that does not open it, and a click that does, then closes it. Every
-# frame of the open, the close and a peek, the tab and its half-star hold still, the island's window is up with the
-# card under the bar before it moves, and the card comes out whole from under the bar's edge and goes back under it,
-# one way, on its own curve, its first step no further than its curve's first two frames. Open and attached, the island's fill is the
-# bar's surface, colour and alpha. Every frame of the bar going glass to solid and back, the island's fill is still the
-# bar's surface, and its text and every coloured item in it move on the bar's one progress, land inside 200 ms (100 with
-# Reduce Motion) and keep 0.2 alpha. Every frame of a detach and a reattach the morph runs on the reveal's role
-# (none with Reduce Motion), the colours ride it and the fill keeps 0.2 alpha. Ask's route label fades its old words out
-# and its new ones in, in 200 ms (100 with Reduce Motion). A bottom bar shows the star's upper half at the screen's
-# lower edge; detached, or with island.tab off, there is no tab.
+# BarSurface whose glass is flipped. At rest the island is its tab: its one window keeps to no zone, spans the screen
+# from the bar's lower edge and is no taller than the tab; the tab hangs from that edge at the centre, square at the
+# top and round at the bottom, in the bar's own fill, its input region the tab, the KOOMPI star whole inside it in the
+# bar's text colour and nothing else drawn; a tooltip that is the repo bind's chord in words ("Super+M", no private-use
+# glyph) comes out of its lower edge, and none with no bind; hover does not open it, a click does, then closes it.
+# Every frame of the open, the close and a peek the island is one shape in its one window, its top on the bar's edge,
+# centred: it grows from the tab to the face and back, width and height on the reveal's one progress, one way, never
+# smaller than the tab, the star and the page on one weight, on its own curve, its first step no further than its
+# curve's first two frames. With Reduce Motion the shape is the tab or the face, never between, and only the page and
+# the star fade, in 100 ms. Open and attached, the island's fill is the bar's surface, colour and alpha. Every frame of
+# the bar going glass to solid and back, the island's fill is still the bar's surface, and its text and every coloured
+# item in it move on the bar's one progress, land inside 200 ms (100 with Reduce Motion) and keep 0.2 alpha. Every
+# frame of a detach and a reattach the morph runs on the reveal's role (none with Reduce Motion), the colours ride it
+# and the fill keeps 0.2 alpha. Ask's route label fades its old words out and its new ones in, in 200 ms (100 with
+# Reduce Motion). Detached there is no tab and the island comes out whole from under the edge and goes back under it.
+# A bottom bar stands the tab on the bar's upper edge; with island.tab off nothing shows at rest.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -142,9 +145,8 @@ ShellRoot {
     id: probe
     property string work: Quickshell.env("PROBE_WORK")
     property int failures: 0
-    // the island's window once it opens, and the tab's, built at rest
+    // the island's one window, built and shown at rest as its tab
     property var win: null
-    property var tabWin: null
     property var shape: null
     property var tab: null
     property var items: []
@@ -221,7 +223,7 @@ ShellRoot {
         return null;
     }
     function named(name) {
-        return probe.find(probe.tabWin?.contentItem ?? null, i => i.objectName === name) ?? probe.find(probe.win?.contentItem ?? null, i => i.objectName === name);
+        return probe.find(probe.win?.contentItem ?? null, i => i.objectName === name);
     }
     function walk(item, out) {
         if (!item || !item.visible || item.opacity === 0)
@@ -389,41 +391,31 @@ ShellRoot {
         });
     }
 
-    // the island's card and window, the reveal, and the tab's window and half-star where they are drawn
+    // the island's one window and its shape: where the card is, its drawn body, the body it is going to, the reveal,
+    // the window's edge, and the star's and the page's weights
     function outline() {
-        const w = island.window, t = probe.tabWin, s = probe.star(), card = w?.tipSurface ?? null;
-        const at = s ? s.mapToItem(null, 0, 0) : null;
-        return { "shown": !!w && w.visible && !!card, "reveal": w?.reveal ?? 0, "y": card ? card.y : 0, "h": card ? card.height : 0,
-                 "x": card ? card.x : 0, "w": card ? card.width : 0, "bodyH": w?.bodyHeight ?? 0, "winW": w?.width ?? 0, "winH": w?.height ?? 0,
-                 "tab": t ? [t.visible, t.width, t.height, t.screen?.name ?? "", t.exclusionMode].join(" ") : "none",
-                 "star": s ? [s.visible, s.opacity, at.x, at.y, s.width, s.height, probe.vec(s.color).map(c => c.toFixed(4))].join(" ") : "none" };
+        const w = island.window, card = w?.tipSurface ?? null, s = probe.star(), t = probe.tab, content = probe.named("islandContent");
+        return { "shown": !!w && w.visible && !!card, "reveal": w?.reveal ?? 0, "x": card ? card.x : 0, "y": card ? card.y : 0,
+                 "w": card ? card.width : 0, "h": card ? card.height : 0, "bw": w?.drawnWidth ?? 0, "bh": w?.drawnHeight ?? 0,
+                 "bodyW": w?.bodyWidth ?? 0, "bodyH": w?.bodyHeight ?? 0, "winW": w?.width ?? 0, "winH": w?.height ?? 0,
+                 "off": w?.offset ?? 0, "tabbed": w?.tabbed ?? false, "edge": w ? (w.anchors.bottom ? w.margins.bottom : w.margins.top) : -1,
+                 "star": s && t && t.visible && s.visible ? s.opacity : 0, "page": content ? content.opacity : 0, "starIn": probe.starInside() };
     }
-    // `opening`: the card comes out from under the bar's edge to rest against it; else it goes back under it
-    function analyseSlide(label, opening, budget) {
-        const frames = probe.frames.map(f => f.v);
-        const tab = frames.findIndex(f => f.tab !== frames[0].tab || f.star !== frames[0].star);
-        probe.verdict(frames[0].tab.startsWith("true ") && frames[0].star.startsWith("true 1 ") && tab < 0, label + ": the tab and its half-star hold still every frame ("
-            + frames[0].tab + "; star " + frames[0].star + ")" + (tab < 0 ? "" : ", not at frame " + tab + " (" + frames[tab].tab + "; star " + frames[tab].star + ")"));
-        const shown = frames.filter(f => f.shown);
-        probe.verdict(shown.length > 0, label + ": the island shows in " + shown.length + " of " + frames.length + " frames");
-        if (shown.length === 0)
-            return;
-        const tol = 0.5;
-        // the window is made for each open: it comes up with the card under the bar, and the card moves from its first frame
-        const out = shown.filter(f => f.reveal > 0);
-        probe.verdict(!opening || (shown[0].reveal === 0 && out.length > 0), label + ": the window is up with the card under the bar before it moves ("
-            + (shown.length - out.length) + " frames)");
-        const whole = shown.findIndex(f => Math.abs(f.h - f.bodyH) > tol);
-        probe.verdict(whole < 0, label + ": the card is whole every frame, it moves and does not grow" + (whole < 0 ? "" : ", not at frame " + whole + " (" + shown[whole].h + " of " + shown[whole].bodyH + ")"));
-        const back = out.findIndex((f, i) => i > 0 && (opening ? f.y < out[i - 1].y - tol : f.y > out[i - 1].y + tol));
-        probe.verdict(back < 0, label + ": it moves one way" + (back < 0 ? "" : ", not at frame " + back));
-        const cut = out.findIndex(f => f.x < 0 || f.x + f.w > f.winW + tol || f.y + f.h > f.winH + tol);
-        probe.verdict(cut < 0, label + ": never cut by its window but at the bar's edge" + (cut < 0 ? "" : ", not at frame " + cut));
-        const last = frames[frames.length - 1], first = shown[0];
-        probe.verdict(opening ? last.shown && Math.abs(last.y) <= tol && first.y <= -first.h + tol + 1 : !last.shown || last.y <= -last.h + tol,
-            label + ": " + (opening ? "from under the bar (y " + first.y.toFixed(1) + " of " + first.h.toFixed(1) + ") to its edge (y " + last.y.toFixed(1) + ")"
-                                    : "back under the bar (" + (last.shown ? "y " + last.y.toFixed(1) : "hidden") + ")"));
-        const frame = probe.frameMs();
+    // the star whole inside the tab, and the tab inside the shape's body
+    function starInside() {
+        const s = probe.star(), t = probe.tab, body = t?.parent ?? null;
+        if (!s || !t || !body)
+            return false;
+        const at = t.mapToItem(body, 0, 0);
+        return s.x >= 0 && s.y >= 0 && s.x + s.width <= t.width && s.y + s.height <= t.height
+            && at.x >= -0.5 && at.y >= -0.5 && at.x + t.width <= body.width + 0.5 && at.y + t.height <= body.height + 0.5;
+    }
+    function say(f) {
+        return "x" + f.x.toFixed(1) + " y" + f.y.toFixed(1) + " " + f.bw.toFixed(1) + "x" + f.bh.toFixed(1) + " r" + f.reveal.toFixed(3);
+    }
+    // how long the reveal took and on what curve
+    function timing(label, opening, budget) {
+        const frames = probe.frames.map(f => f.v), frame = probe.frameMs(), last = frames[frames.length - 1];
         const still = Math.max(1, frames.findIndex(f => Math.abs(f.reveal - frames[0].reveal) > 1e-6) - 1);
         const t0 = probe.frames[still].t;
         if (still > 1)
@@ -451,9 +443,91 @@ ShellRoot {
         const allowed = budget + Math.max(frame, startFrame);
         probe.verdict(took <= allowed, label + ": settled " + took + " ms after its last still frame, budget " + budget
             + " ms and the frame it started in (" + Math.max(frame, startFrame) + " ms)");
-        if (took > allowed || cut >= 0 || back >= 0 || Quickshell.env("PROBE_TRACE") === "1")
-            console.log("TRACE " + label + " | " + probe.frames.map((f, i) => i + ":" + (f.t - probe.t0) + "ms y" + f.v.y.toFixed(1) + " h" + f.v.h.toFixed(1)
-                + " r" + f.v.reveal.toFixed(3) + " win " + f.v.winW + "x" + f.v.winH).join("  "));
+        if (took > allowed || Quickshell.env("PROBE_TRACE") === "1")
+            console.log("TRACE " + label + " | " + probe.frames.map((f, i) => i + ":" + (f.t - probe.t0) + "ms " + probe.say(f.v) + " win " + f.v.winW + "x" + f.v.winH).join("  "));
+    }
+    // one shape in the island's one window, its top on the bar's edge and centred, every frame
+    function oneShape(label, frames) {
+        const unshown = frames.findIndex(f => !f.shown || !f.tabbed);
+        probe.verdict(unshown < 0, label + ": one window, the tab's own, shown every frame" + (unshown < 0 ? "" : ", not at frame " + unshown));
+        if (unshown >= 0)
+            return false;
+        const loose = frames.findIndex(f => Math.abs(f.y) > 0.5 || Math.abs(f.x + f.w / 2 - f.winW / 2) > 1 || f.edge !== frames[0].edge);
+        probe.verdict(loose < 0, label + ": its top on the bar's edge (the window at " + frames[0].edge + "), centred, every frame"
+            + (loose < 0 ? "" : ", not at frame " + loose + " (" + probe.say(frames[loose]) + ", the window at " + frames[loose].edge + ")"));
+        return true;
+    }
+    function isTab(f) { return Math.abs(f.bw - IslandMetrics.tabWidth) <= 0.5 && Math.abs(f.bh - IslandMetrics.tabHeight) <= 0.5; }
+    function isFace(f) { return Math.abs(f.bw - f.bodyW) <= 0.5 && Math.abs(f.bh - f.bodyH) <= 0.5; }
+    // tabbed, the island is one shape from the tab to the face: `opening` grows it, else it shrinks back into the tab
+    function analyseGrow(label, opening, budget) {
+        const frames = probe.frames.map(f => f.v), tol = 0.5, tw = IslandMetrics.tabWidth, th = IslandMetrics.tabHeight;
+        if (!probe.oneShape(label, frames))
+            return;
+        const tab = opening ? frames[0] : frames[frames.length - 1], face = opening ? frames[frames.length - 1] : frames[0];
+        probe.verdict(probe.isTab(tab) && tab.star === 1 && tab.page === 0, label + ": " + (opening ? "from" : "back to") + " the tab, " + tw + "x" + th
+            + " with the star (" + probe.say(tab) + ", star " + tab.star + ", page " + tab.page + ")");
+        probe.verdict(probe.isFace(face) && face.star === 0 && face.page === 1, label + ": " + (opening ? "to" : "from") + " the face, "
+            + face.bodyW.toFixed(1) + "x" + face.bodyH.toFixed(1) + " (" + probe.say(face) + ")");
+        // the width and the height ride the reveal together, one way, never smaller than the tab
+        const part = (v, a, b) => b === a ? 1 : (v - a) / (b - a);
+        const apart = frames.findIndex(f => Math.abs(part(f.bw, tw, f.bodyW) - f.reveal) > 0.02 || Math.abs(part(f.bh, th, f.bodyH) - f.reveal) > 0.02);
+        probe.verdict(apart < 0, label + ": width and height on the reveal's one progress" + (apart < 0 ? ""
+            : ", not at frame " + apart + " (" + probe.say(frames[apart]) + " of " + frames[apart].bodyW + "x" + frames[apart].bodyH + ")"));
+        const back = frames.findIndex((f, i) => i > 0 && (opening ? f.bw < frames[i - 1].bw - tol || f.bh < frames[i - 1].bh - tol
+                                                                  : f.bw > frames[i - 1].bw + tol || f.bh > frames[i - 1].bh + tol));
+        probe.verdict(back < 0, label + ": it " + (opening ? "grows" : "shrinks") + " one way" + (back < 0 ? "" : ", not at frame " + back));
+        const small = frames.findIndex(f => f.bw < tw - tol || f.bh < th - tol);
+        const cut = frames.findIndex(f => f.x < 0 || f.x + f.w > f.winW + tol || f.y + f.h > f.winH + tol);
+        probe.verdict(small < 0 && cut < 0, label + ": never smaller than the tab and never cut by its window" + (small < 0 ? "" : ", small at frame " + small)
+            + (cut < 0 ? "" : ", cut at frame " + cut + " (" + probe.say(frames[cut]) + " in " + frames[cut].winW + "x" + frames[cut].winH + ")"));
+        // the star and the page are one weight, and the star is whole inside the shape whenever it shows
+        const ink = frames.findIndex(f => Math.abs(f.star + f.page - 1) > 0.01 || (f.star > 0 && !f.starIn));
+        probe.verdict(ink < 0, label + ": the star and the page on one weight, the star whole inside the shape" + (ink < 0 ? ""
+            : ", not at frame " + ink + " (star " + frames[ink].star.toFixed(3) + ", page " + frames[ink].page.toFixed(3) + ", inside " + frames[ink].starIn + ")"));
+        probe.timing(label, opening, budget);
+    }
+    // Reduce Motion: the shape is the tab or the face at once, and only the page and the star fade, in 100 ms or less
+    function analyseFadeOnly(label, opening) {
+        const frames = probe.frames.map(f => f.v), frame = probe.frameMs();
+        if (!probe.oneShape(label, frames))
+            return;
+        const between = frames.findIndex(f => !probe.isTab(f) && !probe.isFace(f));
+        probe.verdict(between < 0, label + ": the shape is the tab or the face, never between" + (between < 0 ? "" : ", not at frame " + between + " (" + probe.say(frames[between]) + ")"));
+        const ink = frames.findIndex(f => Math.abs(f.star + f.page - 1) > 0.01);
+        probe.verdict(ink < 0, label + ": the star and the page on one weight" + (ink < 0 ? "" : ", not at frame " + ink));
+        const end = opening ? 1 : 0;
+        const snap = frames.findIndex(f => opening ? probe.isFace(f) && f.bw > IslandMetrics.tabWidth + 0.5 : probe.isTab(f));
+        const moves = frames.findIndex(f => Math.abs(f.page - frames[0].page) > 1e-6);
+        probe.verdict(snap >= 0 && moves >= snap, label + ": the shape " + (opening ? "takes the face" : "goes back to the tab") + " at frame " + snap
+            + ", and the page's fade starts at frame " + moves);
+        const still = Math.max(0, moves - 1);
+        const land = frames.findIndex((f, i) => frames.slice(i).every(g => Math.abs(g.page - end) < 1e-6));
+        const fading = frames.filter(f => f.page > 1e-6 && f.page < 1 - 1e-6).length;
+        const took = land < 0 ? -1 : probe.frames[land].t - probe.frames[still].t;
+        probe.verdict(fading > 0 && took >= 0 && took <= 100 + frame, label + ": the page and the star fade over " + fading + " frames and land "
+            + took + " ms after their last still frame, budget 100 ms and one frame (" + frame + " ms)");
+    }
+    // `opening`: the card comes out from under the edge to hang one offset from it; else it goes back under it
+    function analyseSlide(label, opening, budget) {
+        const frames = probe.frames.map(f => f.v);
+        const shown = frames.filter(f => f.shown && !f.tabbed && (f.reveal > 0 || f.y > -f.h));
+        probe.verdict(shown.length > 0, label + ": the island shows, with no tab, in " + shown.length + " of " + frames.length + " frames");
+        if (shown.length === 0)
+            return;
+        const tol = 0.5;
+        const out = shown.filter(f => f.reveal > 0);
+        const whole = shown.findIndex(f => Math.abs(f.h - f.bodyH) > tol);
+        probe.verdict(whole < 0, label + ": the card is whole every frame, it moves and does not grow" + (whole < 0 ? "" : ", not at frame " + whole + " (" + shown[whole].h + " of " + shown[whole].bodyH + ")"));
+        const back = out.findIndex((f, i) => i > 0 && (opening ? f.y < out[i - 1].y - tol : f.y > out[i - 1].y + tol));
+        probe.verdict(back < 0, label + ": it moves one way" + (back < 0 ? "" : ", not at frame " + back));
+        const cut = out.findIndex(f => f.x < 0 || f.x + f.w > f.winW + tol || f.y + f.h > f.winH + tol);
+        probe.verdict(cut < 0, label + ": never cut by its window but at the edge" + (cut < 0 ? "" : ", not at frame " + cut));
+        const last = frames[frames.length - 1], first = out[0] ?? shown[0];
+        probe.verdict(opening ? last.shown && Math.abs(last.y - last.off) <= tol && first.y < last.off : last.reveal === 0 && last.y <= last.off - last.h + tol,
+            label + ": " + (opening ? "from under the edge (y " + first.y.toFixed(1) + " of " + first.h.toFixed(1) + ") to one offset from it (y " + last.y.toFixed(1) + ", offset " + last.off.toFixed(1) + ")"
+                                    : "back under the edge (y " + last.y.toFixed(1) + ")"));
+        probe.timing(label, opening, budget);
     }
 
     function morphRead() {
@@ -480,20 +554,34 @@ ShellRoot {
     }
 
     function atRest() {
-        const t = probe.tabWin, s = probe.star(), w = island.window;
-        probe.verdict(island.state === "rest" && t.visible && probe.tab.visible && (!w || !w.visible), "at rest, attached: the tab shows and no island window ("
-            + island.state + ", tab " + t.visible + ", island " + (w ? w.visible : "not built") + ")");
-        probe.verdict(t.width === IslandMetrics.tabWidth && t.height === Appearance.sizes.barHeight && t.exclusionMode === ExclusionMode.Ignore && t.anchors.top && !t.anchors.bottom,
-            "the tab's window at the screen's edge, the bar's depth, keeping to no zone: " + t.width + "x" + t.height + ", exclusion " + t.exclusionMode);
-        const region = t.mask?.item ?? null;
-        probe.verdict(region === probe.hit() && region.width === IslandMetrics.tabStar && region.height === IslandMetrics.tabHeight,
-            "its input region is the half-star that shows: " + (region ? region.width + "x" + region.height : "none"));
-        probe.verdict(s.visible && s.opacity === 1 && probe.dist(probe.vec(s.color), probe.vec(standIn.barScheme.fg)) <= 1e-4 && probe.tab.y === 0 && s.y < 0 && s.y + s.height > 0,
-            "the half-star in the bar's text colour, cut by the screen's edge (y " + s.y + ", " + s.height + " high)");
+        const w = island.window, s = probe.star(), t = probe.tab, card = w?.tipSurface ?? null, b = probe.shape?.body ?? null;
+        probe.verdict(island.state === "rest" && !!w && w.visible && t.visible && w.tabbed, "at rest, attached: the island's window shows its tab ("
+            + island.state + ", window " + (w ? w.visible : "not built") + ", tab " + t.visible + ")");
+        if (!w || !card || !b)
+            return;
+        probe.verdict(w.exclusionMode === ExclusionMode.Ignore && w.anchors.top && w.anchors.left && w.anchors.right && !w.anchors.bottom
+            && w.margins.top === island.edge && island.edge === Appearance.sizes.barHeight,
+            "its window keeps to no zone, spans the screen and starts at the bar's lower edge: exclusion " + w.exclusionMode + ", margin "
+            + w.margins.top + " of the bar's " + Appearance.sizes.barHeight);
+        probe.verdict(w.height === IslandMetrics.tabHeight && card.y === 0 && probe.isTab({ "bw": w.drawnWidth, "bh": w.drawnHeight })
+            && Math.abs(card.x + card.width / 2 - w.width / 2) <= 1,
+            "the tab, " + IslandMetrics.tabWidth + "x" + IslandMetrics.tabHeight + ", hangs from the window's top at the screen's centre, and the window is no taller: "
+            + w.drawnWidth + "x" + w.drawnHeight + " at " + card.x + "," + card.y + " in " + w.width + "x" + w.height);
+        probe.verdict(probe.shape.f === 0 && b.topLeftRadius === 0 && b.topRightRadius === 0 && b.bottomLeftRadius === IslandMetrics.tabRadius
+            && b.bottomRightRadius === IslandMetrics.tabRadius,
+            "square where it meets the bar, round below: fillet " + probe.shape.f + ", corners " + [b.topLeftRadius, b.topRightRadius, b.bottomRightRadius, b.bottomLeftRadius].join(" "));
+        const region = w.mask?.item ?? null;
+        probe.verdict(region === probe.hit() && region.width === IslandMetrics.tabWidth && region.height === IslandMetrics.tabHeight,
+            "its input region is the tab: " + (region ? region.width + "x" + region.height : "none"));
+        probe.verdict(s.visible && s.opacity === 1 && s.width === IslandMetrics.tabStar && s.height === IslandMetrics.tabStar && probe.starInside()
+            && probe.dist(probe.vec(s.color), probe.vec(standIn.barScheme.fg)) <= 1e-4,
+            "the star whole in the tab, " + s.width + " px, in the bar's text colour (at " + s.x + "," + s.y + " in " + t.width + "x" + t.height + ")");
+        probe.verdict(probe.dist(probe.vec(probe.shape.drawn), probe.vec(standIn.barSurface)) <= 1e-4, "the tab's fill is the bar's surface, colour and alpha ("
+            + probe.vec(probe.shape.drawn).map(c => c.toFixed(3)) + " against " + probe.vec(standIn.barSurface).map(c => c.toFixed(3)) + ")");
         const drawn = [];
-        probe.walk(t.contentItem, drawn);
-        const other = drawn.filter(i => i !== s && !probe.find(s, x => x === i) && i.color.a > 0);
-        probe.verdict(other.length === 0, "the tab draws the star alone, nothing behind it: " + (other.map(probe.name).join(", ") || "nothing else"));
+        probe.walk(w.contentItem, drawn);
+        const other = drawn.filter(i => i !== s && !probe.find(s, x => x === i) && i !== b && i.color.a > 0);
+        probe.verdict(other.length === 0, "the tab draws its shape and the star alone: " + (other.map(probe.name).join(", ") || "nothing else"));
     }
 
     // a Lua bind as the recorder leaves it
@@ -530,12 +618,16 @@ ShellRoot {
 
     function run() {
         probe.tab = probe.named("islandTab");
-        probe.verdict(probe.tab !== null && probe.star() !== null && probe.hit() !== null, "the tab, its half-star and its input");
-        if (!probe.tab || !probe.star() || !probe.hit())
+        probe.verdict(probe.tab !== null && probe.star() !== null && probe.hit() !== null && probe.shape !== null, "the tab, its star and its input");
+        if (!probe.tab || !probe.star() || !probe.hit() || !probe.shape)
             return probe.done();
+        probe.verdict(probe.find(probe.shape.parent, i => i === probe.tab) !== null,
+            "the tab is in the island's card, one shape with it, not a window of its own");
         probe.atRest();
         probe.binds("M");
         const tip = probe.named("islandTabTip");
+        probe.verdict(tip.outside === probe.win.tipSurface && tip.anchorEdges === Edges.Bottom,
+            "the tab's tip comes out of the island's lower edge, which at rest is the tab's, below it and never over it");
         probe.verdict(/\+M$/.test(probe.tab.chord()), "the tab's chord is the bind's: " + probe.tab.chord());
         probe.binds("I");
         probe.verdict(/\+I$/.test(probe.tab.chord()), "a new bind, a new chord: " + probe.tab.chord());
@@ -561,7 +653,7 @@ ShellRoot {
             HyprlandKeybinds.merge();
             probe.verdict(tip.text === "" && !tip.internalVisibleCondition,
                 "no bind, no tip, under the pointer: " + JSON.stringify(tip.text) + ", shown " + tip.internalVisibleCondition);
-            events.mouseMove(probe.tabWin.contentItem, 1, probe.tabWin.height - 1, -1, Qt.NoButton, Qt.NoModifier);
+            events.mouseMove(probe.win.contentItem, 1, 1, -1, Qt.NoButton, Qt.NoModifier);
             probe.later(300, probe.opening);
         });
     }
@@ -570,12 +662,7 @@ ShellRoot {
         probe.window = 900;
         probe.capture(probe.outline, () => probe.verdict(probe.click(), "a click on the tab"), () => {
             probe.verdict(island.state === "open" && island.page === island.defaultPage(), "the click opens it on its default page: " + island.state + " " + island.page);
-            probe.win = island.window;
-            probe.shape = probe.win ? probe.find(probe.win.contentItem, i => i.toString().startsWith("IslandShape_QMLTYPE")) : null;
-            probe.verdict(probe.shape !== null, "the island's window and its shape, shown on the open");
-            if (!probe.shape)
-                return probe.done();
-            probe.analyseSlide("open under the tab", true, Appearance.animation.elementMoveEnter.duration);
+            probe.analyseGrow("open from the tab", true, Appearance.animation.elementMoveEnter.duration);
             const fill = probe.shape.drawn, bar = standIn.barSurface;
             probe.verdict(probe.dist(probe.vec(fill), probe.vec(bar)) <= 1e-4,
                 "open and attached, the island's fill is the bar's surface, colour and alpha (" + probe.vec(fill).map(c => c.toFixed(3)) + " against "
@@ -626,12 +713,30 @@ ShellRoot {
 
     function closing() {
         probe.window = 500;
-        probe.capture(probe.outline, () => probe.verdict(probe.click(), "a second click on the tab"), () => {
+        probe.capture(probe.outline, () => probe.verdict(probe.click(), "a second click where the tab was"), () => {
             probe.verdict(island.state === "rest", "the second click closes it: " + island.state);
-            probe.analyseSlide("close under the tab", false, Appearance.animation.elementMoveExit.duration);
+            probe.analyseGrow("close into the tab", false, Appearance.animation.elementMoveExit.duration);
             probe.later(600, () => {
                 probe.atRest();
-                probe.peeking();
+                probe.withoutMotion();
+            });
+        });
+    }
+
+    // Reduce Motion: the click opens and closes it with no growing, only a fade
+    function withoutMotion() {
+        Config.options.appearance.reduceMotion = true;
+        probe.later(300, () => {
+            probe.window = 600;
+            probe.capture(probe.outline, () => probe.click(), () => {
+                probe.verdict(island.state === "open", "Reduce Motion: the click opens it: " + island.state);
+                probe.analyseFadeOnly("Reduce Motion: open from the tab", true);
+                probe.later(600, () => probe.capture(probe.outline, () => probe.click(), () => {
+                    probe.verdict(island.state === "rest", "Reduce Motion: a second click closes it: " + island.state);
+                    probe.analyseFadeOnly("Reduce Motion: close into the tab", false);
+                    Config.options.appearance.reduceMotion = false;
+                    probe.later(600, probe.peeking);
+                }));
             });
         });
     }
@@ -639,15 +744,40 @@ ShellRoot {
     function peeking() {
         probe.window = 600;
         probe.capture(probe.outline, () => island.peek({ "id": "probe", "icon": "volume_up", "text": "Volume 40%", "progress": 0.4, "duration": 1500 }), () => {
-            probe.verdict(island.state === "peek" && (probe.win.mask?.item ?? null) === null, "a peek under the tab takes no input: " + island.state);
-            probe.analyseSlide("peek under the tab", true, Appearance.animation.elementMoveEnter.duration);
+            probe.verdict(island.state === "peek" && (probe.win.mask?.item ?? null) === null, "a peek out of the tab takes no input: " + island.state);
+            probe.analyseGrow("a peek grows out of the tab", true, Appearance.animation.elementMoveEnter.duration);
             probe.window = 2200;
             probe.capture(probe.outline, () => {}, () => {
-                const frames = probe.frames.map(f => f.v);
-                const tab = frames.findIndex(f => f.tab !== frames[0].tab || f.star !== frames[0].star);
-                probe.verdict(island.state === "rest" && !frames[frames.length - 1].shown && tab < 0,
-                    "the peek goes back under the bar, the tab still all the while: " + island.state + (tab < 0 ? "" : ", the tab moved at frame " + tab));
-                probe.later(300, probe.bottom);
+                const frames = probe.frames.map(f => f.v), last = frames[frames.length - 1];
+                const one = probe.oneShape("the peek going", frames);
+                const back = frames.findIndex((f, i) => i > 0 && (f.bw > frames[i - 1].bw + 0.5 || f.bh > frames[i - 1].bh + 0.5));
+                probe.verdict(one && island.state === "rest" && back < 0 && probe.isTab(last) && last.star === 1 && probe.win.mask?.item === probe.hit(),
+                    "the peek goes back into the tab, one way, and the tab comes back with its star and its input: " + island.state + " " + probe.say(last) + ", star " + last.star);
+                probe.later(300, probe.detached);
+            });
+        });
+    }
+
+    // with no bar to hang from the island has no tab, and comes out whole from under the edge and goes back under it
+    function detached() {
+        GlobalStates.barOpen = false;
+        probe.later(900, () => {
+            probe.verdict(!probe.tab.visible && (probe.win.mask?.item ?? null) === null && !probe.win.tabbed,
+                "detached at rest: no tab, no input, nothing drawn (tab " + probe.tab.visible + ", input " + (probe.win.mask?.item ?? null) + ")");
+            probe.window = 900;
+            probe.capture(probe.outline, () => island.open(), () => {
+                probe.analyseSlide("detached, open", true, Appearance.animation.elementMoveEnter.duration);
+                probe.later(600, () => {
+                    probe.window = 500;
+                    probe.capture(probe.outline, () => island.close(), () => {
+                        probe.analyseSlide("detached, close", false, Appearance.animation.elementMoveExit.duration);
+                        GlobalStates.barOpen = true;
+                        probe.later(900, () => {
+                            probe.verdict(probe.win.visible && probe.tab.visible && probe.win.mask?.item === probe.hit(), "attached again: the tab is back, with its input");
+                            probe.bottom();
+                        });
+                    });
+                });
             });
         });
     }
@@ -655,25 +785,19 @@ ShellRoot {
     function bottom() {
         Config.options.bar.bottom = true;
         probe.later(900, () => {
-            const s = probe.star(), t = probe.tabWin;
-            probe.verdict(probe.tab.flipped && t.anchors.bottom && !t.anchors.top && probe.tab.y + probe.tab.height === t.height && s.y >= 0 && s.y < probe.tab.height && s.y + s.height > probe.tab.height,
-                "a bottom bar shows the star's upper half at the screen's lower edge (y " + s.y + " in a tab " + probe.tab.height + " high, at " + probe.tab.y + " in its window)");
+            const w = probe.win, card = w.tipSurface, t = probe.tab;
+            probe.verdict(t.flipped && w.anchors.bottom && !w.anchors.top && w.margins.bottom === island.edge && Math.abs(card.y + card.height - w.height) <= 0.5
+                && w.height === IslandMetrics.tabHeight && probe.starInside(),
+                "a bottom bar: the tab stands on the bar's upper edge, the star whole in it (the tab at " + card.y + ", " + card.height + " high, in a window "
+                + w.height + " high, margin " + w.margins.bottom + ")");
             Config.options.bar.bottom = false;
-            GlobalStates.barOpen = false;
             probe.later(900, () => {
-                // the tab's window stays for a bar that is only hidden, empty and taking no input
-                probe.verdict(!probe.tab.visible && (probe.tabWin.mask?.item ?? null) === null && !island.window?.visible,
-                    "detached at rest: no half-star, no input, nothing shown (star " + probe.tab.visible + ", input " + (probe.tabWin.mask?.item ?? null) + ")");
-                GlobalStates.barOpen = true;
-                probe.later(600, () => {
-                    probe.verdict(probe.tabWin.visible && probe.tab.visible && probe.tabWin.mask?.item === probe.hit(), "attached again: the tab is back, with its input");
-                    Config.options.island.tab = false;
-                    probe.later(900, () => {
-                        const w = island.window;
-                        probe.verdict(!island.tabWanted && island.tab === null && (!w || !w.visible), "island.tab off: no tab, nothing shown at rest");
-                        Config.options.island.tab = true;
-                        probe.done();
-                    });
+                Config.options.island.tab = false;
+                probe.later(900, () => {
+                    const w = island.window;
+                    probe.verdict(!island.tabWanted && (!w || !w.visible), "island.tab off: nothing shown at rest");
+                    Config.options.island.tab = true;
+                    probe.done();
                 });
             });
         });
@@ -706,17 +830,17 @@ ShellRoot {
             }
             if (BarTone.tones[probe.work + "/bright.png"] === undefined)
                 return;
-            if (!island.tab) {
+            if (!island.window?.visible) {
                 if (probe.ticks > 40) {
-                    probe.verdict(false, "a bar: the tab's window is built at rest");
+                    probe.verdict(false, "a bar: the island's window is built and shown at rest, as its tab");
                     probe.done();
                 }
                 return;
             }
-            // the tab keeps the island's window built at rest, as when it was in it, and the window is shown only open
-            probe.verdict(island.built && !island.window.visible, "a bar: the tab's window is built at rest, the island's built and not shown ("
-                + island.built + ", shown " + island.window?.visible + ")");
-            probe.tabWin = island.tab;
+            probe.verdict(island.built && island.window.visible && island.state === "rest", "a bar: the island's window is built and shown at rest, as its tab ("
+                + island.built + ", shown " + island.window.visible + ", " + island.state + ")");
+            probe.win = island.window;
+            probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("IslandShape_QMLTYPE"));
             probe.started = true;
             probe.later(1200, probe.run);
         }
@@ -752,5 +876,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable
     echo "$errors" >&2
     fail "the island logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   island on the bar: a tab in the bar at rest and no island window (its window at the screen's edge, its input region the half-star, the bar's text, nothing behind it, a tooltip that is the bind's chord in words and none with no bind, a click opens and closes), the tab still while the island comes out whole from under the bar and goes back, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), the upper half at a bottom bar's edge, no tab detached or with island.tab off"
+(( failed )) || echo "ok   island on the bar: at rest the island is its tab under the bar's centre (one window keeping to no zone from the bar's lower edge, the tab square on the bar and round below in the bar's fill, the star whole in the bar's text, its input the tab, a tooltip under it that is the bind's chord in words and none with no bind, a click opens and closes), one shape growing from the tab to the face and back on the reveal and for a peek, a fade alone with Reduce Motion, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), detached no tab and the card out whole from under the edge, a bottom bar's tab on its upper edge, nothing with island.tab off"
 exit $failed
