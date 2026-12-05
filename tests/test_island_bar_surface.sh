@@ -5,21 +5,22 @@
 # nothing has been seen to find something.
 # Runtime: the real Island in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
 # BarSurface whose glass is flipped. At rest the island is its tab: its one window keeps to no zone, spans the screen
-# from the bar's lower edge and is no taller than the tab; the tab hangs from that edge at the centre, square at the
-# top and round at the bottom, in the bar's own fill, its input region the tab, the KOOMPI star whole inside it in the
-# bar's text colour and nothing else drawn; a tooltip that is the repo bind's chord in words ("Super+M", no private-use
-# glyph) comes out of its lower edge, and none with no bind; hover does not open it, a click does, then closes it.
-# Every frame of the open, the close and a peek the island is one shape in its one window, its top on the bar's edge,
-# centred: it grows from the tab to the face and back, width and height on the reveal's one progress, one way, never
-# smaller than the tab, the star and the page on one weight, on its own curve, its first step no further than its
-# curve's first two frames. With Reduce Motion the shape is the tab or the face, never between, and only the page and
-# the star fade, in 100 ms. Open and attached, the island's fill is the bar's surface, colour and alpha. Every frame of
-# the bar going glass to solid and back, the island's fill is still the bar's surface, and its text and every coloured
-# item in it move on the bar's one progress, land inside 200 ms (100 with Reduce Motion) and keep 0.2 alpha. Every
-# frame of a detach and a reattach the morph runs on the reveal's role (none with Reduce Motion), the colours ride it
-# and the fill keeps 0.2 alpha. Ask's route label fades its old words out and its new ones in, in 200 ms (100 with
-# Reduce Motion). Detached there is no tab and the island comes out whole from under the edge and goes back under it.
-# A bottom bar stands the tab on the bar's upper edge; with island.tab off nothing shows at rest.
+# from the bar's lower edge, one clear row taller than the tab, and after an open keeps the height it grew to; the tab
+# hangs from that edge at the centre, square at the top and round at the bottom, in the bar's own fill, its input region
+# the tab, the KOOMPI star whole inside it in the bar's text colour and nothing else drawn; a tooltip that is the repo
+# bind's chord in words ("Super+M", no private-use glyph) comes out of its lower edge, and none with no bind; hover does
+# not open it, a click does, then closes it. Every frame of the open, the close and a peek the island is one shape in
+# its one window, its top on the bar's edge, centred, and its window never shrinks: it grows from the tab to the face
+# and back, width and height on the reveal's one progress, one way, never smaller than the tab, the star and the page on
+# one weight, on its own curve, its first step no further than its curve's first two frames. With Reduce Motion the
+# shape is the tab or the face, never between, and only the page and the star fade, in 100 ms. Open and attached, the
+# island's fill is the bar's surface, colour and alpha. Every frame of the bar going glass to solid and back, the
+# island's fill is still the bar's surface, and its text and every coloured item in it move on the bar's one progress,
+# land inside 200 ms (100 with Reduce Motion) and keep 0.2 alpha. Every frame of a detach and a reattach the morph runs
+# on the reveal's role (none with Reduce Motion), the colours ride it and the fill keeps 0.2 alpha. Ask's route label
+# fades its old words out and its new ones in, in 200 ms (100 with Reduce Motion). Detached there is no tab and the
+# island comes out whole from under the edge and goes back under it. A bottom bar stands the tab on the bar's upper
+# edge; with island.tab off nothing shows at rest.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -455,6 +456,10 @@ ShellRoot {
         const loose = frames.findIndex(f => Math.abs(f.y) > 0.5 || Math.abs(f.x + f.w / 2 - f.winW / 2) > 1 || f.edge !== frames[0].edge);
         probe.verdict(loose < 0, label + ": its top on the bar's edge (the window at " + frames[0].edge + "), centred, every frame"
             + (loose < 0 ? "" : ", not at frame " + loose + " (" + probe.say(frames[loose]) + ", the window at " + frames[loose].edge + ")"));
+        // a window that shrinks has its old frame drawn squashed once, the tab torn
+        const shrink = frames.findIndex((f, i) => i > 0 && f.winH < frames[i - 1].winH);
+        probe.verdict(shrink < 0, label + ": its window never shrinks (" + frames[0].winH + " to " + frames[frames.length - 1].winH + ")"
+            + (shrink < 0 ? "" : ", not at frame " + shrink + " (" + frames[shrink - 1].winH + " to " + frames[shrink].winH + ")"));
         return true;
     }
     function isTab(f) { return Math.abs(f.bw - IslandMetrics.tabWidth) <= 0.5 && Math.abs(f.bh - IslandMetrics.tabHeight) <= 0.5; }
@@ -553,7 +558,8 @@ ShellRoot {
         probe.verdict(took <= budget + frame, label + ": settled " + took + " ms after its first frame, budget " + budget + " ms and one frame (" + frame + " ms)");
     }
 
-    function atRest() {
+    // `grown`: the height the window grew to while the island was out, which it keeps; none before the first open
+    function atRest(grown) {
         const w = island.window, s = probe.star(), t = probe.tab, card = w?.tipSurface ?? null, b = probe.shape?.body ?? null;
         probe.verdict(island.state === "rest" && !!w && w.visible && t.visible && w.tabbed, "at rest, attached: the island's window shows its tab ("
             + island.state + ", window " + (w ? w.visible : "not built") + ", tab " + t.visible + ")");
@@ -563,9 +569,11 @@ ShellRoot {
             && w.margins.top === island.edge && island.edge === Appearance.sizes.barHeight,
             "its window keeps to no zone, spans the screen and starts at the bar's lower edge: exclusion " + w.exclusionMode + ", margin "
             + w.margins.top + " of the bar's " + Appearance.sizes.barHeight);
-        probe.verdict(w.height === IslandMetrics.tabHeight && card.y === 0 && probe.isTab({ "bw": w.drawnWidth, "bh": w.drawnHeight })
+        const tall = grown === undefined ? IslandMetrics.tabHeight + 1 : grown;
+        probe.verdict(w.height === tall && card.y === 0 && probe.isTab({ "bw": w.drawnWidth, "bh": w.drawnHeight })
             && Math.abs(card.x + card.width / 2 - w.width / 2) <= 1,
-            "the tab, " + IslandMetrics.tabWidth + "x" + IslandMetrics.tabHeight + ", hangs from the window's top at the screen's centre, and the window is no taller: "
+            "the tab, " + IslandMetrics.tabWidth + "x" + IslandMetrics.tabHeight + ", hangs from the window's top at the screen's centre, in a window "
+            + (grown === undefined ? "one clear row taller" : "that keeps the " + grown + " px it grew to") + ": "
             + w.drawnWidth + "x" + w.drawnHeight + " at " + card.x + "," + card.y + " in " + w.width + "x" + w.height);
         probe.verdict(probe.shape.f === 0 && b.topLeftRadius === 0 && b.topRightRadius === 0 && b.bottomLeftRadius === IslandMetrics.tabRadius
             && b.bottomRightRadius === IslandMetrics.tabRadius,
@@ -716,8 +724,9 @@ ShellRoot {
         probe.capture(probe.outline, () => probe.verdict(probe.click(), "a second click where the tab was"), () => {
             probe.verdict(island.state === "rest", "the second click closes it: " + island.state);
             probe.analyseGrow("close into the tab", false, Appearance.animation.elementMoveExit.duration);
+            const grown = probe.frames[0].v.winH;
             probe.later(600, () => {
-                probe.atRest();
+                probe.atRest(grown);
                 probe.withoutMotion();
             });
         });
@@ -787,7 +796,7 @@ ShellRoot {
         probe.later(900, () => {
             const w = probe.win, card = w.tipSurface, t = probe.tab;
             probe.verdict(t.flipped && w.anchors.bottom && !w.anchors.top && w.margins.bottom === island.edge && Math.abs(card.y + card.height - w.height) <= 0.5
-                && w.height === IslandMetrics.tabHeight && probe.starInside(),
+                && w.height >= IslandMetrics.tabHeight + 1 && probe.starInside(),
                 "a bottom bar: the tab stands on the bar's upper edge, the star whole in it (the tab at " + card.y + ", " + card.height + " high, in a window "
                 + w.height + " high, margin " + w.margins.bottom + ")");
             Config.options.bar.bottom = false;

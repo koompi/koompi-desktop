@@ -90,6 +90,12 @@ PanelWindow {
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
     readonly property real bloom: win.still ? win.fadeIn : win.reveal
+    // the height the window asks for: at rest the tab and one clear row under it, else the island's room. It keeps the
+    // most it has asked on this screen: hyprland draws a resized layer's old frame once, squashed into a smaller window
+    // and its last row smeared down a taller one, and that frame would show the tab torn
+    readonly property real asked: win.resting ? IslandMetrics.tabHeight + 1 : Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
+    property real kept: 0
+    onAskedChanged: win.kept = Math.max(win.kept, win.asked)
 
     // attached, the island is the bar's own surface grown down: what the bar draws, every frame of its fades, never a
     // tint of its own, so where the two meet there is no edge
@@ -156,7 +162,7 @@ PanelWindow {
     }
     // the width asked for is only the room the reveal waits on; the window spans the screen
     implicitWidth: Math.ceil(win.resize.roomWidth) + 2 * win.margin
-    implicitHeight: win.resting ? IslandMetrics.tabHeight : Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
+    implicitHeight: Math.max(win.kept, win.asked)
     mask: Region {
         id: inputRegion
         // at rest the tab alone; a peek lets the pointer through, but a notice, which a click opens
@@ -218,6 +224,10 @@ PanelWindow {
     }
     Connections {
         target: win.island
+        // a new screen is a new surface, with no old frame to draw
+        function onScreenChanged() {
+            win.kept = 0;
+        }
         function onStateChanged() {
             if (win.island.state !== "rest")
                 win.face = win.island.state;

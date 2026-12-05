@@ -5,13 +5,14 @@
 # follows focus at rest and keeps to no zone. Each case reads `hyprctl layers` against the output's edge and its reserved
 # top (the bar's lower edge):
 #   start, and moves between the outputs with no fullscreen window: one island layer, at the bar's lower edge and never
-#     inside the bar's strip, across the output, as tall as the tab; the same geometry every time on the same output; no
-#     layer of the old half logo (quickshell:islandTab)
+#     inside the bar's strip, across the output, the tab and one clear row under it; the same geometry every time on the
+#     same output; no layer of the old half logo (quickshell:islandTab)
 #   a fullscreen window on the second output, focus onto it and back, three times, then 200 switches: the shell lives
 #     through it (quickshell 0.3.2 crashed rebuilding the island's window when its visibility read the window's own
 #     screen), there is no tab over the fullscreen window, and the tab comes back on the first output
 #   open and close on the first output: in every sample from the call to a second after it there is one island layer,
-#     the tab's own, its top on the bar's lower edge, never in the strip; it grows from the tab and is the tab again after
+#     the tab's own, its top on the bar's lower edge, never in the strip; it grows from the tab, and it never shrinks
+#     (hyprland draws a shrunk layer's old frame squashed once, the tab torn), on the close too
 #   the island opened over the fullscreen window takes the screen's edge, and leaves no tab there when it closes
 #   no line where the tab and the open island meet the bar: the shell again with koompi-shelld (glass needs its window
 #     list), dark and light, glass and solid, over a calm band, a busy band and a flat wallpaper; down columns through the
@@ -61,6 +62,8 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
 printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; esac\nexec %q "$@"\n' "$(command -v pidof)" > "$HOME/stubs/pidof"
 chmod +x "$HOME/stubs"/*
 export PATH="$HOME/stubs:$PATH" KOOMPI_SHELLD="$HOME/stubs/koompi-shelld"
+# no system bus: the nested shell would otherwise offer the host's polkit an authentication agent
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$HOME/no-system-bus"
 crashes="$XDG_CACHE_HOME/quickshell/crashes"
 
 QS=""
@@ -123,12 +126,13 @@ hangs() {
     [[ -z ${3:-} ]] || (( h <= $3 )) || { echo "taller than the tab: $h"; return 1; }
     [[ -z ${4:-} ]] || (( h >= $4 )) || { echo "shorter than an open island: $h"; return 1; }
 }
-# waits up to 6 s for the tab on output $1: one island layer hanging from the bar's lower edge, tab-tall; prints it
+# waits up to 6 s for the tab on output $1: one island layer hanging from the bar's lower edge, $2 px tall at most when
+# given; prints it
 tab_hangs() {
     local got="" why=""
     for _ in $(seq 1 30); do
         got="$(layer_on "$1" island)"
-        [[ -n $got ]] && (( $(island_layers "$1") == 1 )) && why="$(hangs "$1" "$got" 24)" && { echo "$got"; return 0; }
+        [[ -n $got ]] && (( $(island_layers "$1") == 1 )) && why="$(hangs "$1" "$got" "${2:-}")" && { echo "$got"; return 0; }
         sleep 0.2
     done
     echo "${got:-no island layer} ${why}"
@@ -138,7 +142,7 @@ tab_hangs() {
 tab_rests() {
     local got
     shell_lives "$2" || return 1
-    got="$(tab_hangs "$1")" || { fail "$2: the tab on $1 does not hang from the bar's lower edge y $(bar_edge "$1"): $got"; return 1; }
+    got="$(tab_hangs "$1" 24)" || { fail "$2: the tab on $1 does not hang from the bar's lower edge y $(bar_edge "$1"): $got"; return 1; }
     [[ -z ${3:-} || $got == "$3" ]] || fail "$2: the tab on $1 moved: $got, at start $3"
     [[ -z "$(layer_on "$1" islandTab)" ]] || fail "$2: the half logo's layer is still on $1: $(layer_on "$1" islandTab)"
     rest_geometry="$got"
@@ -149,7 +153,8 @@ for _ in $(seq 1 40); do [[ -n "$(layer_on "$a" island)" ]] && break; sleep 0.5;
 rest_geometry=""
 tab_rests "$a" "start with focus on $a"
 on_a="$rest_geometry"
-tab_h="${on_a##*x}"
+# the window at rest is the tab and one clear row under it
+tab_h=$(( ${on_a##*x} - 1 ))
 
 before=$failed
 on_b=""
@@ -227,17 +232,16 @@ if shell_lives "open on $a"; then
             [[ -n $got ]] && why="$(hangs "$a" "$got")" || loose+="${ms}ms ${got:-none} ${why};"
         done <<< "$frames"
         [[ -z $loose ]] || fail "$step on $a: the island does not hang from the bar's lower edge in every sample: $(cut -d';' -f1-3 <<< "$loose")"
+        shrink="$(awk -F'|' '{ split($3, g, "x"); h = g[2] + 0 } h > 0 && h < m { print $1 "ms " m " to " h; exit } h > m { m = h }' <<< "$frames")"
+        [[ -z $shrink ]] || fail "$step on $a: the island's layer shrank, and hyprland draws its old frame squashed once: $shrink"
         tall="$(awk -F'|' '{ split($3, g, "x"); if (g[2] > m) m = g[2] } END { print m + 0 }' <<< "$frames")"
         if [[ $step == open ]]; then
             [[ "$(head -1 <<< "$frames" | cut -d'|' -f3)" == "$on_a" ]] || fail "open on $a: the first sample is not the tab: $(head -1 <<< "$frames")"
             (( tall > 3 * tab_h )) || fail "open on $a: the island's layer never grew past the tab: $tall px at most"
             echo "INFO open on $a: $(wc -l <<< "$frames") samples, one island layer in each at the bar's edge, from the tab ($on_a) to $tall px tall"
-        else
-            last="$(tail -1 <<< "$frames" | cut -d'|' -f3)"
-            [[ $last == "$on_a" ]] || fail "close on $a: a second later the island's layer is not the tab again: '$last', the tab $on_a"
         fi
     done
-    (( failed == before )) && echo "PASS open and close on $a: one island layer in every sample, hanging from the bar's lower edge, the tab growing into the island and the tab again after"
+    (( failed == before )) && echo "PASS open and close on $a: one island layer in every sample, hanging from the bar's lower edge, the tab growing into the island, and the layer never shrinking"
 fi
 
 before=$failed
