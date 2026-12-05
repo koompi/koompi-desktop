@@ -51,16 +51,6 @@ Row {
             color: root.scheme.fg
             text: play.playing ? "pause" : "play_arrow"
         }
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -Appearance.spacing.small
-            visible: play.visualFocus
-            radius: Appearance.rounding.full
-            color: "transparent"
-            border.width: Appearance.spacing.hairline
-            border.color: root.scheme.accent
-        }
     }
 
     IslandIconButton {
