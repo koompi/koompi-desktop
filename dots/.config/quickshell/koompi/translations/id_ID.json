@@ -1471,5 +1471,7 @@
   "Which apps are open?": "Aplikasi apa yang terbuka?",
   "+%1": "+%1",
   "Wallpaper": "Wallpaper",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "Cari aplikasi",
+  "No apps match “%1”": "Tidak ada aplikasi yang cocok dengan “%1”"
 }

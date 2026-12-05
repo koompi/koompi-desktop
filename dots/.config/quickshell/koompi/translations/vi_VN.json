@@ -1478,5 +1478,7 @@
   "Which apps are open?": "Ứng dụng nào đang mở?",
   "+%1": "+%1",
   "Wallpaper": "Hình nền",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "Tìm ứng dụng",
+  "No apps match “%1”": "Không có ứng dụng nào khớp với “%1”"
 }

@@ -1478,5 +1478,7 @@
   "Which apps are open?": "Какие приложения открыты?",
   "+%1": "+%1",
   "Wallpaper": "Обои",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "Поиск приложений",
+  "No apps match “%1”": "Нет приложений по запросу «%1»"
 }

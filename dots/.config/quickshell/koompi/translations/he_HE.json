@@ -1478,5 +1478,7 @@
   "Which apps are open?": "אילו יישומים פתוחים?",
   "+%1": "+%1",
   "Wallpaper": "טפט",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "חיפוש יישומים",
+  "No apps match “%1”": "אין יישומים התואמים ל־”%1”"
 }

@@ -1471,5 +1471,7 @@
   "Which apps are open?": "¿Qué aplicaciones están abiertas?",
   "+%1": "+%1",
   "Wallpaper": "Fondo de pantalla",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "Buscar aplicaciones",
+  "No apps match “%1”": "Ninguna aplicación coincide con «%1»"
 }

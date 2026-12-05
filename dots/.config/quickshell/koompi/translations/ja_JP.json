@@ -1478,5 +1478,7 @@
   "Which apps are open?": "開いているアプリは?",
   "+%1": "+%1",
   "Wallpaper": "壁紙",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "アプリを検索",
+  "No apps match “%1”": "「%1」に一致するアプリはありません"
 }

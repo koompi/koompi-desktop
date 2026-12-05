@@ -1478,5 +1478,7 @@
   "Which apps are open?": "打开了哪些应用?",
   "+%1": "+%1",
   "Wallpaper": "壁纸",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "搜索应用",
+  "No apps match “%1”": "没有与“%1”匹配的应用"
 }

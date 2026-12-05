@@ -1478,5 +1478,7 @@
   "Which apps are open?": "Які програми відкрито?",
   "+%1": "+%1",
   "Wallpaper": "Шпалери",
-  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on."
+  "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
+  "Search apps": "Пошук застосунків",
+  "No apps match “%1”": "Немає застосунків за запитом «%1»"
 }

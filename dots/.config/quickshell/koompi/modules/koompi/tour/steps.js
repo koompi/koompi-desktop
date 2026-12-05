@@ -47,7 +47,7 @@ const steps = [
     {
         icon: "apps",
         title: "Everything installed",
-        body: "A page of every program on the machine, in case you would rather look than type.\n\nOpen it by putting four fingers on the touchpad and spreading them apart.",
+        body: "Every program on the machine, in a card at the top left, in case you would rather look than type.\n\nClick the KOOMPI logo at the left end of the bar, or put four fingers on the touchpad and spread them apart. Type to narrow it down; Escape puts it away.",
         keys: [],
         demo: "launchpadOpen"
     },
@@ -61,7 +61,7 @@ const steps = [
     {
         icon: "auto_awesome",
         title: "The assistant",
-        body: "Press Super and A, or click the KOOMPI star, and the assistant opens over your desktop. Ask it anything about this computer. Escape puts it away.\n\nFor a quick question, press Super and O: a one-line field opens under the bar. Tab there turns it into a translator.",
+        body: "Press Super and A and the assistant opens over your desktop. Ask it anything about this computer. Escape puts it away.\n\nFor a quick question, press Super and O: a one-line field opens under the bar. Tab there turns it into a translator.",
         keys: ["Super", "A"],
         demo: ""
     },
