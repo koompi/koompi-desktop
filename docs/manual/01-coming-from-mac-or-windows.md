@@ -21,7 +21,7 @@ You are not expected to remember any of this from reading.
 There is neither.
 There is a strip along the top of the screen, and it never moves.
 
-On the left is the KOOMPI star and the name of the program you are in.
+On the left is the KOOMPI star, which opens your apps, and the name of the program you are in.
 In the middle are your desks.
 On the right are the clock, sound, network, battery, and anything asking for your attention.
 

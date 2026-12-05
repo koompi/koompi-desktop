@@ -44,14 +44,15 @@ A single character at the front of your query tells Search where to look.
 Without a prefix everything answers at once, which is usually what you want.
 The prefixes are for when it is not: they keep Search to one kind of answer and show all of it.
 
-## Everything installed, on one page
+## All your apps
 
-Put four fingers on the touchpad and spread them apart.
-Every program on the machine appears, laid out to be looked at rather than typed at.
-Bring the four fingers back together to close it.
+Click the KOOMPI star at the left end of the strip, or put four fingers on the touchpad and spread them apart.
+Your apps come out from the left edge of the screen, on a card that hangs from the strip, the ones you use most on the first page.
+Type to narrow them; the arrow keys move, Enter opens, and Page Up and Page Down turn the page, as does a sideways swipe.
+Click the star again, bring the four fingers back together, press Escape or click anywhere else to put the card away.
 
 This one has no keyboard shortcut, and that is deliberate.
-Search is the keyboard's launcher; this is the touchpad's.
+Search is the keyboard's launcher; this is the one you look at.
 
 ## Keys for the programs you open all day
 

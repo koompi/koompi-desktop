@@ -9,7 +9,7 @@ None of them depend on the ones before.
 | Chapter | About |
 | --- | --- |
 | [01 Coming from Mac or Windows](01-coming-from-mac-or-windows.md) | the Super key, the missing taskbar, tiling, the lid, installing things |
-| [02 Opening things](02-opening-things.md) | Search, the page of everything installed, the app keys |
+| [02 Opening things](02-opening-things.md) | Search, all your apps, the app keys |
 | [03 Desks](03-desks.md) | ten desks, moving between them, sending windows across |
 | [04 Windows](04-windows.md) | how they share the screen, and how to make one behave |
 | [05 The strip along the top](05-the-strip-along-the-top.md) | what every part of it is, and notifications |

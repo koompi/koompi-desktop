@@ -2,7 +2,7 @@
 
 ## Where it is
 
-`Super+A` opens the assistant in a window in the middle of the screen, or click the KOOMPI star at the top left.
+`Super+A` opens the assistant in a window in the middle of the screen.
 The desktop dims behind it.
 `Super+A`, `Escape` or a click outside the window puts it away.
 

@@ -16,7 +16,7 @@ Five roles, and nothing else may claim a primary gesture or a bare `Super` chord
 | Search | "take me to a thing" | `SearchPanel.qml` | `Super` release | `searchOpen` |
 | Overview | "where are my windows" | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
-| Launchpad | "show me everything installed" | `Launchpad.qml` | 4-finger spread only | `launchpadOpen` |
+| Launchpad | "show me my apps" | `Launchpad.qml`, a card at the screen's top left under the bar's logo | the KOOMPI logo at the bar's left end, 4-finger spread | `launchpadOpen` |
 | Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
 Search is the primary app launcher, and one ranked list.
@@ -33,13 +33,13 @@ The action scope (`/`) with nothing typed after it lists every command under its
 On the selected app row the desktop entry's actions are labelled buttons; unselected rows show none.
 Groups are headings, not levels, so there is no drilling and no back key, and a command the machine cannot run is absent rather than greyed — a laptop with no fingerprint reader never sees the enrolment row.
 An empty query with no prefix still answers with recent apps, under one Recent heading drawn by the same mechanism as a command group's, not a label on each row.
-Launchpad is deliberately gesture-only and takes no keyboard binding, so the two never compete for the same reflex.
+Launchpad takes no keyboard binding, by decision, so the two never compete for the same reflex: the logo and the gesture open it.
 Phase 2 changes several of these surfaces; what is decided but not yet built is in "Decided for Phase 2, not yet built" below, and the tables here change as each piece ships.
 
 The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window, a card centred in the space the bar leaves, over a dimmed desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
 The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one column of 720 px at most: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes, on a rail of icons at the card's left (`Ctrl+B` spells them out).
 Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
-`Super+A` or the KOOMPI star at the bar's left end opens and closes the window, and `Escape` or a click on the dim outside the card closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
+`Super+A` opens and closes the window, and `Escape` or a click on the dim outside the card closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
 The bar's clock shows the date directly above, so the header does not repeat it.
@@ -78,6 +78,18 @@ When a pomodoro phase ends the island peeks the phase that began (focus, break o
 A notification peeks in the island as one line: the app's picture and name and its summary, the newest only, with +1, +2 for the others waiting behind it. Nothing stacks. It leaves after `notifications.timeout`, stays while the pointer is on it, and a click does its default or only action, else its `--exec`, else opens the right panel. A critical one stays; a low one goes to the list only; under Do Not Disturb only a critical one peeks. It waits while the island is open and behind the shell's own peeks (`island/peek/Notices.qml`, `services/notice-rules.js`).
 Its pages, in the order the page row shows them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
 
+**Launchpad** is one card at the screen's top left, flush against the bar's lower edge and the screen's left edge (`modules/koompi/launchpad/`, layer `quickshell:launchpad`).
+The KOOMPI logo at the bar's left end is its button, whatever `policies.ai` says: a click opens the card on that logo's screen and draws the logo toggled; a click again closes it, and a click on another screen's logo moves it there.
+The four-finger spread and close (the shortcuts `launchpadOpen` and `launchpadClose`), the `launchpadToggle` shortcut and IPC open the same card on the focused screen; every door goes through `LaunchpadState`, which takes the screen before the window is shown, so the window is never moved while it is built.
+It holds the search field (focused on open, "Search apps"), a grid of 6 by 4 apps (5 by 3 on a screen under 1000 px tall or 1400 px wide) with the most used first, and the page dots, nothing else, and it keeps that size whatever a search leaves.
+A name takes two lines before it elides; arrows move, `Enter` launches, `PageUp` and `PageDown` turn the page, typing filters, and a swipe or the wheel pages; the selected app sits on the bar's neutral plate, with a ring in the text colour when a key put it there.
+Attached, it is the bar's own surface grown down at the left: its fill is the bar's `barSurface` every frame, a fillet where its right side meets the bar and where its foot meets the screen's edge, and over the bar's hug corner it draws only the round the hug leaves, reaching a fraction of a pixel past their shared arc so the two soft edges add up to one surface (`LaunchpadShape.qml`, `seal`); there is no line at the join.
+It slides out of the screen's left edge on the right panel's entry and exit roles (`elementMoveEnter`, `elementMoveExit`), its top on the bar's edge every frame and its icons fading in behind the moving edge; with Reduce Motion it fades in 100 ms where it stands.
+With a floating, hidden, bare or vertical bar, on a screen without a bar, or over a fullscreen window, it is a floating card one gap in from the corner, in the theme's colours.
+`Escape` (after clearing a query), a click outside, the logo again, launching an app, and opening the island or the right panel each close it, and opening it closes them: one surface hangs from the bar at a time (`GlobalStates.qml`; a pinned right panel is tiled, not hanging, and stays).
+Its window's screen and visibility come from `LaunchpadState` and the bar there, never from the window's own `screen` (the quickshell 0.3.2 crash the island's tab hit).
+IPC target `launchpad`: `toggle`, `open`, `close`, and the readable `opened`, `screen`, `attached`, `reveal`, `card`, `grid`, `searching` and `query` that `tests/test_launcher_card.sh` reads.
+
 ## Entry points
 
 A surface gets one keyboard binding, at most one pointer target, and at most one gesture.
@@ -88,11 +100,11 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 
 | Surface | Keyboard | Bar | Corner | Gesture | IPC |
 | --- | --- | --- | --- | --- | --- |
-| Assistant window | `Super+A`, again or `Escape` to close | the KOOMPI star, hidden when `policies.ai` is 0; a dot on it when an answer lands while neither the window nor the island is open | none | none | yes, `intelligence` |
+| Assistant window | `Super+A`, again or `Escape` to close | none | none | none | yes, `intelligence` |
 | Right panel (quick settings and notifications) | `Super+N` | the clock (date and time), drawn toggled while open; a dot after the time while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Search | `Super` | none | none | none | yes |
-| Launchpad | none, by decision | none | none | 4-finger spread and close | yes |
+| Launchpad | none, by decision | the KOOMPI logo at the left end, always there, drawn toggled while the card is open on its screen | none | 4-finger spread and close | yes, `launchpad`: `toggle`, `open`, `close` |
 | Cheatsheet | `Super+/` | none | none | none | yes |
 | Window actions | none, by decision | left-click the app identity in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
@@ -475,7 +487,7 @@ Conformance as of 2026-07-30:
 | Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open; each menu layer `OnDemand` |
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
-| Launchpad | none needed, see below | gated on `launchpadOpen`, `Exclusive` |
+| Launchpad | dismissable once its window is mapped | `OnDemand` while open (`launchpadOpen`), else `None` |
 | Intelligence window | none: its scrim takes every click outside the card and closes it, and `Escape` closes it too | gated on `intelligenceOpen`, `Exclusive` |
 | Region selector | none, modal capture surface | unconditional `OnDemand` |
 | Screen translator | none, modal capture surface | unconditional `OnDemand` |
@@ -486,8 +498,8 @@ An unconditional `OnDemand` is not by itself a bug: a layer surface whose `visib
 `OnDemand` is also the correct value rather than `Exclusive`, because since Hyprland 0.49 `Exclusive` breaks click-outside-to-close.
 
 `GlobalFocusGrab` is only meaningful for a surface a click can land beside.
-Launchpad and the modal capture surfaces cover the whole screen and dismiss themselves from their own input, so their absence from the grab is correct rather than missing.
-Launchpad closes on a click anywhere on its background and on `Escape`, and the region selector and screen translator close on `Escape`.
+The modal capture surfaces cover the whole screen and dismiss themselves from their own input, so their absence from the grab is correct rather than missing.
+The region selector and screen translator close on `Escape`.
 The snap preview and the first-run workspace hint are absent for the same reason read the other way: the preview accepts no input at all, and the hint is masked to its own rectangle, so a click beside either lands on whatever is underneath and neither has anything to dismiss.
 
 A surface that is fullscreen but masked to a smaller item, like the cheatsheet, is the case that does need the grab: outside the mask the click reaches the window beneath, and the grab is the only thing that notices.
