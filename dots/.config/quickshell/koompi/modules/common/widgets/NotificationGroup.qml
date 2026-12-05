@@ -151,7 +151,7 @@ MouseArea { // Notification group area
         
         clip: true
         border.width: root.clearable && root.activeFocus && (!root.scheme || root.Window.active) ? 2 : 0
-        border.color: root.scheme ? root.scheme.fg : Appearance.colors.colPrimary
+        border.color: root.scheme ? root.scheme.fg : Appearance.colors.colOnLayer0
         implicitHeight: root.expanded ? 
             row.implicitHeight + padding * 2 :
             Math.min(80, row.implicitHeight + padding * 2)
@@ -238,20 +238,13 @@ MouseArea { // Notification group area
                         buttonRadius: Appearance.rounding.full
                         colBackground: expandButton.colBackground
                         colBackgroundHover: expandButton.colBackgroundHover
+                        focusScheme: root.scheme
                         onClicked: root.clearGroup()
                         contentItem: MaterialSymbol {
                             horizontalAlignment: Text.AlignHCenter
                             iconSize: Appearance.font.pixelSize.normal
                             color: root.scheme ? root.scheme.fg : Appearance.colors.colOnLayer2
                             text: "close"
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: !!root.scheme && clearButton.activeFocus && clearButton.Window.active
-                            radius: height / 2
-                            color: "transparent"
-                            border.width: 2
-                            border.color: root.scheme?.fg ?? "transparent"
                         }
                         StyledToolTip {
                             text: Translation.tr("Clear these")

@@ -35,6 +35,13 @@ RadioButton {
             border.width: 2
             color: "transparent"
 
+            // round the dot, a step out from its own outline
+            FocusRing {
+                control: root
+                anchors.margins: -4
+                radius: Appearance?.rounding.full
+            }
+
             // Checked indicator
             Rectangle {
                 anchors.centerIn: parent

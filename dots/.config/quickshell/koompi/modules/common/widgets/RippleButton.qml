@@ -29,6 +29,9 @@ Button {
     property color colBackgroundToggledHover: Appearance?.colors.colSelectedHover ?? "#3f4143"
     property color colRipple: Appearance?.colors.colLayer1Active ?? "#D6CEE2"
     property color colRippleToggled: Appearance?.colors.colSelectedActive ?? "#4a4c4e"
+    // keyboard focus wears the shared ring; a scheme the button is given colours it, else its window's or the theme's
+    property bool focusRing: true
+    property var focusScheme: null
 
     opacity: root.enabled ? 1 : 0.4
     property color buttonColor: ColorUtils.transparentize(root.toggled ? 
@@ -183,5 +186,14 @@ Button {
 
     PressOnEnter {
         button: root
+    }
+
+    FocusRing {
+        objectName: "focusRing"
+        // over what a part draws inside the button
+        z: 1
+        active: root.focusRing
+        scheme: root.focusScheme
+        radius: root.buttonEffectiveRadius
     }
 }

@@ -32,6 +32,11 @@ ComboBox {
             acceptedButtons: Qt.NoButton
             cursorShape: Qt.PointingHandCursor
         }
+
+        FocusRing {
+            control: root
+            radius: root.buttonRadius
+        }
     }
 
     indicator: MaterialSymbol {

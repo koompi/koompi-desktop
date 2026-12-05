@@ -95,6 +95,10 @@ Slider {
         cursorShape: root.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor 
     }
 
+    FocusRing {
+        radius: Appearance.rounding.full
+    }
+
     background: Item {
         id: background
         anchors.verticalCenter: parent.verticalCenter

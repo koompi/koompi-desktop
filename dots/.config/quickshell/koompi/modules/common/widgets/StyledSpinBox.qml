@@ -19,6 +19,11 @@ SpinBox {
     background: Rectangle {
         color: Appearance.colors.colLayer2
         radius: root.radius
+
+        FocusRing {
+            control: root
+            radius: root.radius
+        }
     }
 
     contentItem: Item {

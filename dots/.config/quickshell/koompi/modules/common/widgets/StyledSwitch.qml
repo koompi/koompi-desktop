@@ -30,6 +30,13 @@ Switch {
         Behavior on border.color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
         }
+
+        // round the track, a step out from its own outline
+        FocusRing {
+            control: root
+            anchors.margins: -3
+            radius: Appearance?.rounding.full ?? 9999
+        }
     }
 
     // Custom thumb styling

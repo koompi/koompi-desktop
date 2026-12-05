@@ -41,6 +41,12 @@ TextArea {
                 animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
             }
         }
+
+        FocusRing {
+            control: root
+            topLeftRadius: 4
+            topRightRadius: 4
+        }
     }
 
     font {

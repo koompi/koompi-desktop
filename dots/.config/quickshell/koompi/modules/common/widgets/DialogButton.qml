@@ -23,15 +23,7 @@ RippleButton {
     colBackgroundHover: root.scheme ? root.scheme.target.element : Appearance.colors.colLayer3Hover
     colRipple: root.scheme ? root.scheme.target.elementActive : Appearance.colors.colLayer3Active
     property alias colText: buttonTextWidget.color
-
-    Rectangle {
-        anchors.fill: parent
-        visible: !!root.scheme && root.activeFocus && root.Window.active
-        radius: root.buttonEffectiveRadius
-        color: "transparent"
-        border.width: 2
-        border.color: root.scheme?.fg ?? "transparent"
-    }
+    focusScheme: root.scheme
 
     contentItem: StyledText {
         id: buttonTextWidget

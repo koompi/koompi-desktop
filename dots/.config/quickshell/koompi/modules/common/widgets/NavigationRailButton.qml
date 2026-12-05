@@ -92,6 +92,11 @@ TabButton {
             Behavior on color {
                 animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
             }
+
+            FocusRing {
+                control: root
+                radius: Appearance.rounding.full
+            }
         }
 
         Item {

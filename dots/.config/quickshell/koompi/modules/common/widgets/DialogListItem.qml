@@ -24,12 +24,5 @@ RippleButton {
     colBackgroundHover: active ? colBackground : root.scheme ? root.scheme.target.element : Appearance.colors.colLayer3Hover
     colRipple: root.scheme ? root.scheme.target.elementActive : Appearance.colors.colLayer3Active
     buttonRadius: 0
-
-    Rectangle {
-        anchors.fill: parent
-        visible: !!root.scheme && root.activeFocus && root.Window.active
-        color: "transparent"
-        border.width: 2
-        border.color: root.scheme?.fg ?? "transparent"
-    }
+    focusScheme: root.scheme
 }

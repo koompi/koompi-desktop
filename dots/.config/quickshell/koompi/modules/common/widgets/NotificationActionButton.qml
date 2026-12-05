@@ -24,15 +24,7 @@ RippleButton {
     // the colour of what the button holds, its text or its glyph
     readonly property color colContent: button.scheme ? button.scheme.fg
         : button.critical ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3onSurface
-
-    Rectangle {
-        anchors.fill: parent
-        visible: !!button.scheme && button.activeFocus && button.Window.active
-        radius: button.buttonRadius
-        color: "transparent"
-        border.width: 2
-        border.color: button.scheme?.fg ?? "transparent"
-    }
+    focusScheme: button.scheme
 
     contentItem: StyledText {
         horizontalAlignment: Text.AlignHCenter

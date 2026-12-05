@@ -21,15 +21,7 @@ RippleButton { // Expand button
     colBackground: root.scheme ? root.scheme.target.element : ColorUtils.mix(Appearance?.colors.colLayer2, Appearance?.colors.colLayer2Hover, 0.5)
     colBackgroundHover: root.scheme ? root.scheme.target.elementActive : Appearance?.colors.colLayer2Hover ?? "#E5DFED"
     colRipple: root.scheme ? root.scheme.target.elementActive : Appearance?.colors.colLayer2Active ?? "#D6CEE2"
-
-    Rectangle {
-        anchors.fill: parent
-        visible: !!root.scheme && root.activeFocus && root.Window.active
-        radius: height / 2
-        color: "transparent"
-        border.width: 2
-        border.color: root.scheme?.fg ?? "transparent"
-    }
+    focusScheme: root.scheme
 
     contentItem: Item {
         anchors.centerIn: parent

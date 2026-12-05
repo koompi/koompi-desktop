@@ -4,6 +4,7 @@ import qs.modules.common.functions
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 
 /**
  * Material 3 button with expressive bounciness. 
@@ -42,7 +43,8 @@ Button {
     property color colBackgroundToggled: Appearance?.colors.colSelected ?? "#333537"
     property color colBackgroundToggledHover: Appearance?.colors.colSelectedHover ?? "#3f4143"
     property color colBackgroundToggledActive: Appearance?.colors.colPrimaryActive ?? "#D6CEE2"
-    property color colFocus: Appearance.colors.colSecondary
+    // the focus ring's colour: the text colour of the surface under the button, never the accent
+    property color colFocus: root.QsWindow.window?.scheme?.fg ?? Appearance.colors.colOnLayer0
 
     property real radius: root.down ? root.buttonRadiusPressed : root.buttonRadius
     property real leftRadius: root.down ? root.buttonRadiusPressed : root.buttonRadius
@@ -118,7 +120,6 @@ Button {
         };
     }
 
-    property bool tabbedTo: root.focus && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason)
     background: Rectangle {
         id: buttonBackground
         topLeftRadius: root.leftRadius
@@ -131,9 +132,6 @@ Button {
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
         }
-
-        border.width: root.tabbedTo ? 2 : 0
-        border.color: root.colFocus
     }
 
     contentItem: StyledText {
@@ -142,5 +140,16 @@ Button {
 
     PressOnEnter {
         button: root
+    }
+
+    // keyed on active focus, so it does not stay lit on a button whose focus scope has lost the keyboard
+    FocusRing {
+        objectName: "focusRing"
+        z: 1
+        topLeftRadius: root.leftRadius
+        bottomLeftRadius: root.leftRadius
+        topRightRadius: root.rightRadius
+        bottomRightRadius: root.rightRadius
+        border.color: visible ? root.colFocus : "transparent"
     }
 }
