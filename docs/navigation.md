@@ -40,6 +40,12 @@ The assistant is a utility surface, not a role, and it comes in two sizes on one
 The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one column of 720 px at most: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes, on a rail of icons at the card's left (`Ctrl+B` spells them out).
 Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
 `Super+A` opens and closes the window, and `Escape` or a click on the dim outside the card closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
+On the Chat pane `Tab` and `Shift+Tab` walk one loop: the composer, send (Stop while an answer comes) and the status pill's fixes, attach, the model's name (`Enter` or `Space` opens the picker), the starters of an empty chat or the conversation, the rail's icons, New chat, Close, and round to the composer.
+Qt hands `Tab` to the focused control, which walks the item tree (the rail first, the composer last) before any parent sees the key, so the pane takes the two keys as window shortcuts and orders the walk itself (`aiChat/focus.js`, `IntelligenceContent.stepFocus`); text being typed keeps `Tab` and hands it on, and the other panes keep Qt's order.
+The conversation is one stop: the current message wears the ring round its words, `Up` and `Down` move between messages and keep the one with the keys in view, and `Tab` goes on into that message's own controls (a code block's Copy and Save, an approval's Reject and Allow, Copy, Edit and Delete).
+A code block or an answer's words pass `Tab` on; a code block being edited indents with it.
+`Escape` in the conversation goes back to the composer and closes the window anywhere else; a message deleted by key hands the keys to the one in its place, and a card answered by key leaves them on its message.
+`tests/test_keyboard_assistant.sh` drives this with real keys.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
 The bar's clock shows the date directly above, so the header does not repeat it.
@@ -513,7 +519,15 @@ The focused control wears a 2 px ring in the text colour of the surface it sits 
 A part that marks focus its own way turns it off: Search's selected row and the session menu's raised tile.
 `Enter` and keypad `Enter` press a focused button as `Space` does, and the key stops at the button, so the surface around it (a notification group, the wallpaper grid, the assistant) does not act on it as well; with the focus on the surface itself, its own `Enter` stands (`PressOnEnter.qml`).
 `Tab` and `Shift+Tab` leave a MaterialTextArea; no value in it is meant to hold a tab.
+`Enter` in one ends the edit, as in a text field, and types no newline; a value of several lines says `multiline` and keeps it, and the system prompt is the only one.
+A ConfigSwitch is one stop: the row wears the ring and answers `Enter` and `Space`, and the switch in it only shows its state.
 `tests/test_keyboard_foundation.sh` drives all of this with real keys.
+
+Settings opens with the keys on the current page in its list, which is one stop: `Up`, `Down`, `Home` and `End` show each page, and `Enter`, `Space` or `Right` go into the page's first control.
+`Tab` walks the page in reading order and comes round by the title bar's rail toggle and Close to the list; `Shift+Tab` is the same loop backwards.
+`Escape` in a value being typed goes back to the list and closes Settings anywhere else; `Ctrl+PageDown`, `Ctrl+PageUp` and `Ctrl+Tab` turn the pages from anywhere.
+A control that goes with the keys on it (a row removed, a confirmation answered) hands them to the control now in its place, and a remove asked by key puts them on Cancel first (`modules/settings/SettingsKeys.qml`).
+`tests/test_keyboard_settings.sh` drives this with real keys.
 
 The right panel pinned with its pin button is docked, not a popup.
 It leaves the grab, so a click outside does not close it; `Escape` inside it closes nothing and unpins nothing; and it asks for no keyboard (`None`) until it is clicked, which gives it `OnDemand` until it is unpinned or closed.

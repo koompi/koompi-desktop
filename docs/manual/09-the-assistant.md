@@ -16,6 +16,16 @@ Its title is at the top of the window; "New chat" next to it starts another.
 The icons down the left side are the assistant's other pages.
 Point at one for its name; the top one spells them all out.
 
+## Without the mouse
+
+`Tab` goes round the whole window: from the box where you type to the send arrow, the paperclip, the model's name, the conversation, the icons down the left, "New chat", the close button, and back to the box.
+Shift with `Tab` goes round the other way.
+The conversation is one stop: the message you are on gets a ring, `Up` and `Down` move to the message above or below, and `Tab` goes on to that message's own buttons, such as Copy on a block of code.
+`Enter` or `Space` presses whatever has the ring.
+In the box, `Enter` sends and Shift with `Enter` starts a new line.
+`Escape` in the conversation goes back to the box; anywhere else it puts the window away.
+`F1` in the box lists every key.
+
 ## Reading an answer
 
 The model that answers is named once, in the box where you type, next to the paperclip.
