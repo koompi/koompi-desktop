@@ -84,7 +84,7 @@ hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(
     { locked = true, repeating = true, description = "Media: Volume down" })
 
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"),
-    { description = "Utilities: Switch keyboard layout (EN/KM)" })
+    { locked = true, description = "Utilities: Switch keyboard layout (EN/KM)" })
 
 hl.bind("CTRL + SUPER + T", hl.dsp.global("quickshell:wallpaperSelectorToggle"),
     { description = "Shell: Change wallpaper" })
