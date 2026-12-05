@@ -217,7 +217,7 @@ backtab
 keys -k Return
 for _ in $(seq 1 40); do [[ "$(lines "$WORK/requests.jsonl")" -ge 2 ]] && break; sleep 0.25; done
 sleep 1.5
-note reject_enter "$(call probe pending) $(lines "$WORK/requests.jsonl")"
+note reject_enter "$(call probe pending) $(lines "$WORK/requests.jsonl") $(call probe focused) $(call probe ring)"
 note pend2 "$(call probe pend)"
 sleep 1.5
 keys -k Escape
@@ -351,7 +351,8 @@ expect reject_focus '^Reject ' "Tab reaches Reject"
 ring reject_focus "Reject"
 expect allow_focus '^(Always allow|Allow once) ' "Tab reaches Allow"
 ring allow_focus "Allow"
-expect reject_enter '^false 2$' "Enter on Reject answers the card and the turn goes on"
+expect reject_enter '^false 2 message:2 ' "Enter on Reject answers the card, the turn goes on and the keys stay on its message"
+ring reject_enter "the message whose card was answered"
 expect pend2 '^true$' "setup: a second message waits for a decision"
 expect reject_space '^false 3$' "Space on Reject answers the card"
 expect first_message '^message:0$' "Up walks back to the first message"

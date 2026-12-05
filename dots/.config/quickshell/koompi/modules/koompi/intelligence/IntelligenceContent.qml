@@ -129,24 +129,33 @@ FocusScope {
     readonly property Item focusedItem: root.Window.activeFocusItem
     property bool keysInMessage: false
     property bool keysByMouse: false
+    // where the keys rest when the control they were on went: nowhere, the list, or what held the control in its
+    // message (the approval card's Loader), which is neither the message, a stop nor text
+    function resting(item, list): bool {
+        if (!item || item === list || item === list?.contentItem || item === root)
+            return true;
+        for (let at = item; at && list && at !== list; at = at.parent)
+            if (at.parent === list.contentItem)
+                return at !== item && !item.activeFocusOnTab && item.cursorPosition === undefined;
+        return false;
+    }
     onFocusedItemChanged: {
         const item = root.focusedItem;
         const list = paneLoader.item?.chatItem?.transcriptItem?.listView ?? null;
+        const fell = root.keysInMessage && root.resting(item, list);
+        const reason = root.keysByMouse ? Qt.MouseFocusReason : Qt.OtherFocusReason;
         let inMessage = false;
         for (let at = item; at && list && at !== list; at = at.parent)
             inMessage = inMessage || at.parent === list.contentItem;
-        if (inMessage) {
+        if (inMessage && !fell) {
             root.keysInMessage = true;
             root.keysByMouse = item.focusReason === Qt.MouseFocusReason;
             return;
         }
-        const fell = root.keysInMessage && (!item || item === list || item === list?.contentItem || item === root);
-        const reason = root.keysByMouse ? Qt.MouseFocusReason : Qt.OtherFocusReason;
         root.keysInMessage = false;
         if (fell)
             Qt.callLater(() => {
-                const now = root.focusedItem;
-                if (list && (!now || now === list || now === list.contentItem || now === root))
+                if (list && root.resting(root.focusedItem, list))
                     list.takeFocus(reason);
             });
     }
