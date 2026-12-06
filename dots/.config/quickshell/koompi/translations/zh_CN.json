@@ -1446,7 +1446,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "联网时，问题及随附的记忆会发送到 OpenAI。",
   "Background apps": "后台应用",
   "Menu": "菜单",
-  "Show the KOOMPI mark under the bar": "在栏下方显示 KOOMPI 标志",
+  "Show the island's tab under the bar": "在栏下方显示 Island 标签",
   "A lookup ran for this answer and found nothing to back it.": "已为此回答进行查找，但未找到可支持它的内容。",
   "Asked the agent: %1": "已询问代理：%1",
   "Changed a setting: %1": "已更改设置：%1",

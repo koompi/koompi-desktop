@@ -44,7 +44,7 @@ Click it and the island grows out of it, on what is playing or on your day; clic
 When the island shows a volume or brightness change for a moment, it grows out of the tab the same way and folds back after.
 Over a program in full screen the strip is hidden, and so is the tab; `Super+M` still opens the island there.
 Rest the pointer on the tab to see its shortcut.
-To hide it, turn off **Show the KOOMPI mark under the bar** in Settings, Interface, Island.
+To hide it, turn off **Show the island's tab under the bar** in Settings, Interface, Island.
 
 ## The right end
 

@@ -1446,7 +1446,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "שאלות, והזיכרון שנשלח איתן, נשלחים ל-OpenAI כשאתה מחובר.",
   "Background apps": "אפליקציות ברקע",
   "Menu": "תפריט",
-  "Show the KOOMPI mark under the bar": "הצגת סמל KOOMPI מתחת לסרגל",
+  "Show the island's tab under the bar": "הצגת הלשונית של Island מתחת לסרגל",
   "A lookup ran for this answer and found nothing to back it.": "בוצע חיפוש עבור תשובה זו ולא נמצא דבר שתומך בה.",
   "Asked the agent: %1": "נשאל הסוכן: %1",
   "Changed a setting: %1": "הגדרה שונתה: %1",
