@@ -26,8 +26,13 @@ RippleButton {
     colRipple: Appearance.colors.colLayer2Active
     Accessible.name: Translation.tr("Scroll to Bottom")
 
-    // on the click, not the press: Enter and Space press it too
-    onClicked: root.target.positionViewAtEnd()
+    // on the click, not the press: Enter and Space press it too. Pressed by key, the keys go to the newest message,
+    // since the button goes away under them.
+    onClicked: {
+        if (root.activeFocus && root.target.takeMessageFocus)
+            root.target.takeMessageFocus(root.target.count - 1);
+        root.target.positionViewAtEnd();
+    }
 
     contentItem: MaterialSymbol {
         anchors.centerIn: parent
