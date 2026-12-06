@@ -13,7 +13,10 @@
 #   - an approval card's Reject and Allow are reached by Tab and Reject answers Enter and Space
 #   - a rail icon answers Enter, New chat answers Space, a message deleted by key hands the keys to the next one
 #   - scrolled up, Scroll to Bottom is reached by Tab and answers Enter and Space, leaving the keys on the newest message
+#   - in the model picker Down past the last model reaches Add a provider, ringed, and Up goes back; Enter and Space on
+#     it open Settings on the AI page (koompi-settings is a stub that writes down the page) and close the picker
 #   - the ring is in the card's text colour, dark and light; Escape leaves the conversation, then closes the window
+# KA_SHOTS=<dir> keeps crops of the nested output, light and dark.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -91,6 +94,10 @@ printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/secret-tool"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/systemctl"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/easyeffects"
 chmod +x "$WORK/bin"/*
+# Settings, as the picker's Add a provider opens it: the page asked for is written down, no window opens
+mkdir -p "$HOME_DIR/.local/bin"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> %q\n' "$WORK/settings-opened" > "$HOME_DIR/.local/bin/koompi-settings"
+chmod +x "$HOME_DIR/.local/bin/koompi-settings"
 
 cat > "$WORK/inner.sh" <<'SH'
 #!/usr/bin/env bash
@@ -286,6 +293,29 @@ keys -M ctrl -k 1 -m ctrl
 sleep 1
 note back_on_chat "$(call probe state) $(call probe focused)"
 
+# the model picker: Down past the last model reaches Add a provider; Enter, then Space, on it open Settings on AI
+downs() { local args=() _; for _ in $(seq 1 "$1"); do args+=(-k Down); done; wtype -d 120 -k Shift_R "${args[@]}"; sleep 0.8; }
+for press in Return space; do
+    tab_to routeModel 6
+    keys -k Return
+    sleep 0.5
+    note "picker_open_$press" "$(call probe picker) $(call probe focused)"
+    downs "$(( $(call probe picker | cut -d' ' -f3) + 1 ))"
+    note "picker_add_$press" "$(call probe focused) $(call probe ring) $(call probe picker)"
+    if [[ $press == Return ]]; then
+        keys -k Down
+        note picker_add_stays "$(call probe focused) $(call probe picker)"
+        keys -k Up
+        note picker_up "$(call probe focused) $(call probe picker)"
+        keys -k Down
+    fi
+    keys -k "$press"
+    sleep 1
+    note "picker_$press" "$(call probe picker) $(paste -sd' ' "$WORK/settings-opened" 2> /dev/null)"
+done
+keys -M ctrl -k 1 -m ctrl
+sleep 1
+
 # the same ring in the light palette
 call probe light "$(jq -c '.light | del(.source_color)' "$REPO_ROOT/dots/.config/quickshell/koompi/scripts/colors/palette.json")"
 sleep 1.5
@@ -307,6 +337,29 @@ note new_chat "$(call probe messages) $(call probe state)"
 # Escape outside the conversation closes the window
 keys -k Escape
 note escape_closes "$(call probe state)"
+
+# with KA_SHOTS=<dir>, crops of the nested output round Add a provider with the keys, light then dark
+if [[ -n ${KA_SHOTS:-} ]] && command -v grim > /dev/null 2>&1; then
+    mkdir -p "$KA_SHOTS"
+    for scheme in light dark; do
+        if [[ $scheme == dark ]]; then
+            call probe light "$(jq -c '.dark | del(.source_color)' "$REPO_ROOT/dots/.config/quickshell/koompi/scripts/colors/palette.json")"
+            sleep 1.5
+        fi
+        call intelligence open > /dev/null
+        sleep 1.5
+        tab_to routeModel 8
+        keys -k Return
+        sleep 0.5
+        downs "$(( $(call probe picker | cut -d' ' -f3) + 1 ))"
+        read -r x y w h < <(call probe rect)
+        y=$(( y - 200 < 0 ? 0 : y - 200 ))
+        grim -g "$(( x - 24 )),$y $(( w + 48 ))x$(( h + 224 ))" "$KA_SHOTS/picker-add-$scheme.png" 2>> "$WORK/grim.err"
+        keys -k Escape
+        call intelligence close > /dev/null
+        sleep 1
+    done
+fi
 
 kill "$qs_pid" 2> /dev/null
 hyprctl dispatch 'hl.dsp.exit()' > /dev/null 2>&1
@@ -403,6 +456,18 @@ expect rail_focus '^rail:Threads ' "Shift+Tab from the composer walks Close, New
 ring rail_focus "a rail icon"
 expect rail_enter '^true 1$' "Enter on a rail icon opens its pane"
 expect back_on_chat '^true 0 composer$' "Ctrl+1 is back on Chat with the keys in the composer"
+for press in Return space; do
+    expect "picker_open_$press" '^true [0-9]+ [1-9][0-9]* ModelPicker$' "setup: Enter on the model opens the picker with the keys in it ($press)"
+    [[ "$(reading "picker_add_$press")" =~ ^addProvider\ .*\ true\ ([0-9]+)\ ([0-9]+)$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] \
+        || bad "Down past the last model puts the keys on Add a provider, the list's highlight off its rows ($press): picker_add_$press read '$(reading "picker_add_$press")'"
+    ring "picker_add_$press" "Add a provider ($press)"
+done
+[[ "$(reading picker_add_stays)" =~ ^addProvider\ true\ ([0-9]+)\ ([0-9]+)$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] \
+    || bad "Down on Add a provider stays there: picker_add_stays read '$(reading picker_add_stays)'"
+[[ "$(reading picker_up)" =~ ^ModelPicker\ true\ ([0-9]+)\ ([0-9]+)$ && $(( BASH_REMATCH[1] + 1 )) == "${BASH_REMATCH[2]}" ]] \
+    || bad "Up from Add a provider gives the keys back to the list, on the last model: picker_up read '$(reading picker_up)'"
+expect picker_Return '^false [-0-9]+ [0-9]+ ai$' "Enter on Add a provider opens Settings on AI once and closes the picker"
+expect picker_space '^false [-0-9]+ [0-9]+ ai ai$' "Space on Add a provider opens Settings on AI once more and closes the picker"
 expect light_close '^closeButton ' "light: Shift+Tab reaches Close"
 ring light_close "light: Close"
 expect light_model '^routeModel ' "light: Tab reaches the model"
@@ -415,6 +480,6 @@ plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|module .* is not installed' <<< "$plain" | grep -E 'aiChat|intelligence|probe' | head -5)"
 [[ -z "$errors" ]] || bad "the window logged errors: $errors"
 (( failed )) && { dump; exit 1; }
-echo "ok   assistant window by keyboard: one Tab loop both ways, Enter and Shift+Enter in the composer, the conversation one stop with Up and Down, code blocks and answers pass Tab, Copy, Reject, a rail icon and New chat answer Enter or Space, a deleted message hands the keys on, Scroll to Bottom answers Enter and Space, the ring dark and light, Escape"
+echo "ok   assistant window by keyboard: one Tab loop both ways, Enter and Shift+Enter in the composer, the conversation one stop with Up and Down, code blocks and answers pass Tab, Copy, Reject, a rail icon and New chat answer Enter or Space, a deleted message hands the keys on, Scroll to Bottom answers Enter and Space, the model picker's Add a provider by Down, Enter and Space, the ring dark and light, Escape"
 echo "     Tab, empty chat: composer,$EMPTY"
 echo "     Tab, with a conversation: composer,$CONVO"
