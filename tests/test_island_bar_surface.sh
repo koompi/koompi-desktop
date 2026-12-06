@@ -863,7 +863,8 @@ ShellRoot {
         return { "bar": standIn.barSurface.a, "fill": probe.shape.drawn.a, "reveal": w?.reveal ?? 0, "bloom": w?.bloom ?? 0,
                  "same": probe.dist(probe.vec(probe.shape.drawn), probe.vec(standIn.barSurface)) <= 1e-4 };
     }
-    // a value's move: the frame before it first changes, the frame it lands and stays, and the time between
+    // a value's move: the frame before it first changes, the frame it lands and stays, and the time between; that is
+    // the move's duration and up to a frame either side, so a budget is checked with two frames' grace
     function span(key) {
         const f = probe.frames, end = f[f.length - 1].v[key];
         const from = Math.max(0, f.findIndex(x => Math.abs(x.v[key] - f[0].v[key]) > 1e-4) - 1);
@@ -890,16 +891,16 @@ ShellRoot {
             const frame = probe.frameMs();
             if (timed) {
                 const bar = probe.span("bar"), surface = probe.span(fade);
-                probe.verdict(standIn.barSurface.a > own + 0.01 && bar.ms >= 0 && bar.ms <= budget + frame && Math.abs(bar.from - surface.from) <= 1
+                probe.verdict(standIn.barSurface.a > own + 0.01 && bar.ms >= 0 && bar.ms <= budget + 2 * frame && Math.abs(bar.from - surface.from) <= 1
                     && Math.abs(bar.land - surface.land) <= 1, "the floor, " + tag + ": the bar rises " + own.toFixed(2) + " to " + standIn.barSurface.a.toFixed(2)
-                    + " in " + bar.ms + " ms (budget " + budget + " and a frame of " + frame + "), frames " + bar.from + ".." + bar.land
+                    + " in " + bar.ms + " ms (budget " + budget + " and two frames of " + frame + "), frames " + bar.from + ".." + bar.land
                     + ", with the island's " + fade + " on frames " + surface.from + ".." + surface.land);
             }
             probe.later(600, () => probe.capture(probe.floorRead, () => island.close(), () => {
                 probe.verdict(probe.frames.every(f => f.v.same || f.v.reveal <= 0), "the floor, " + tag + ": the island is the bar's surface on every frame of the close");
                 if (timed) {
                     const bar = probe.span("bar"), surface = probe.span(fade);
-                    probe.verdict(Math.abs(standIn.barSurface.a - own) <= 1e-3 && bar.ms >= 0 && bar.ms <= budget + probe.frameMs()
+                    probe.verdict(Math.abs(standIn.barSurface.a - own) <= 1e-3 && bar.ms >= 0 && bar.ms <= budget + 2 * probe.frameMs()
                         && Math.abs(bar.from - surface.from) <= 1, "the floor, " + tag + ": the bar falls back to " + standIn.barSurface.a.toFixed(2) + " in "
                         + bar.ms + " ms, frames " + bar.from + ".." + bar.land + ", from the frame the island's " + fade + " starts (" + surface.from + ".." + surface.land + ")");
                 }
