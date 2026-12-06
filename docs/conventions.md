@@ -10,7 +10,7 @@ This governs `dots/.config/quickshell/koompi`, the Quickshell shell.
 
 | Kind | Convention | Example |
 | --- | --- | --- |
-| QML component | PascalCase, one component per file, filename is the type name | `SearchPanel.qml`, `StyledText.qml` |
+| QML component | PascalCase, one component per file, filename is the type name | `LaunchpadRow.qml`, `StyledText.qml` |
 | QML singleton | PascalCase, same rule | `modules/common/Appearance.qml`, `services/HyprlandXkb.qml` |
 | Directory | lowerCamelCase | `modules/koompi/sidebarRight`, `modules/koompi/wallpaperSelector` |
 | Shell script | kebab-case | `recognize-music.sh`, `manage-translations.sh` |
