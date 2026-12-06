@@ -84,23 +84,26 @@ hl 'hl.dsp.exec_cmd("kitty --class delta")'
 await has_clients 4
 sleep 1
 hl 'hl.dsp.focus({ workspace = 1 })'
-sleep 1
+sleep 0.5
+hl 'hl.dsp.focus({ window = "class:alpha" })'
+sleep 0.5
 
 toggle
 await open_state
 ov > "$WORK/state-open.json"
 note ws_before "$(active_ws)"
 
-# keyboard: two Rights from the active desk, Enter goes there
-wtype -k Right
-sleep 0.3
-wtype -k Right
-sleep 0.3
-ov > "$WORK/state-moved.json"
+# keyboard: the arrows go to the window, or the desk with none, that way. From alpha, on the left of desk 1: Right to
+# the window beside it, Right to the empty next desk, Right to desk 3's window; Enter goes there
+for i in 1 2 3; do
+    wtype -k Right
+    sleep 0.3
+    ov > "$WORK/state-right-$i.json"
+done
 wtype -k Return
 await closed_state
 sleep 0.5
-note after_enter "$(active_ws)"
+note after_enter "$(active_ws) $(active_class)"
 
 # Escape closes
 hl 'hl.dsp.focus({ workspace = 1 })'
@@ -195,11 +198,14 @@ check state-open.json '[.tiles[] | select(.w >= 320 and (.live | not))] | length
 check state-open.json '[.tiles[] | select(.w >= 320)] | length > 0' "true" "setup: no tile is wide enough to prove the live side of the rule"
 echo "ok   overview: desks 1, next free 2, 3; three tiles on desk 1 that do not overlap, one on desk 3; live only at 320 px and up"
 
-check state-moved.json '[.desks[] | select(.selected) | .id] | join(",")' "3" "two Rights did not select desk 3"
+check state-open.json '[.tiles[] | select(.selected) | .class] | join(",")' "alpha" "the overview did not open on the focused window, alpha"
+check state-right-1.json '[.tiles[] | select(.selected) | .class] | join(",")' "$(jq -r '[.tiles[] | select(.desk == 1 and .class != "alpha")] | min_by(.y) | .class' "$WORK/state-open.json")" "Right from alpha did not go to the upper window beside it"
+check state-right-2.json '[.desks[] | select(.selected) | .id] | join(",")' "2" "the second Right did not go to the empty next desk"
+check state-right-3.json '[.tiles[] | select(.selected) | .class + "@" + (.desk | tostring)] | join(",")' "delta@3" "the third Right did not go to desk 3's window"
 [[ "$(reading ws_before)" == 1 ]] || { dump; fail "setup: desk 1 was not active"; }
-[[ "$(reading after_enter)" == 3 ]] || { dump; fail "Right, Right, Enter left desk '$(reading after_enter)' active, wanted 3"; }
+[[ "$(reading after_enter)" == "3 delta" ]] || { dump; fail "Enter on delta left '$(reading after_enter)' active, wanted desk 3 and delta"; }
 [[ "$(reading escape_closed)" == yes ]] || { dump; fail "Escape did not close the overview"; }
-echo "ok   keys: Right, Right selects desk 3 and Enter goes there; Escape closes"
+echo "ok   keys: Right goes to the window beside, the empty next desk, then desk 3's window; Enter goes there; Escape closes"
 
 check state-filtered.json '[.tiles[] | select(.visible) | .class] | join(",")' "bravo" "typing bravo did not leave exactly the bravo tile"
 [[ "$(reading after_filter)" == bravo ]] || { dump; fail "Enter after typing bravo focused '$(reading after_filter)'"; }

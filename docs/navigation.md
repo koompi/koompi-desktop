@@ -557,7 +557,7 @@ The item with the keys wears the shared ring in the bar's text colour (`BarKeyRi
 | the pomodoro | the island on the timer | |
 | a pinned tray icon | what its click does: the app, or its menu for a menu-only app | its menu |
 | the tray's arrow | the list of the rest | the same |
-| a mode light | turn that mode off | |
+| a mode light | what its click does: stop the recording or the dictation, unmute the mic, turn keep awake or Do Not Disturb off; mic in use opens the sound settings | |
 | the update glyph | its popup, first button focused | |
 | the input source | the next layout | |
 | Wi-Fi, the battery, the clock | the right panel on the network list, on the battery page, or as it opens | |
@@ -567,9 +567,11 @@ In the app's menus and the window's actions, which read as one menubar, `Left` a
 `Escape` from a menu's top level brings the keys back to its item; taking an entry, or a click away, gives them back to the app.
 In the tray's list, `Up` and `Down` choose a row, `Tab` reaches its Pin and Menu buttons, `Right` opens the app's menu beside the list, and `Enter` does what a click on the focused part does.
 A tray icon's own menu is a popup of the bar with no keyboard of its own, so the bar keeps the keys and hands them to it.
+A click on the empty bar closes that menu, whether a click or a key opened it.
 A surface an item opens (the right panel, the island, the apps card, an update popup) takes the keys with its own grab, which ends the bar's.
 There is no type-ahead anywhere in these menus.
 `tests/test_keyboard_bar_search_overview.sh` drives the bar, Search's actions and the overview with real keys typed into the KWin the nested Hyprland runs in (`tests/kwin_fake_keys.py`), because Hyprland fires no bind for wtype's virtual keyboard.
+Its items part puts every item on the bar at once and presses each in turn; the two microphone lights are left out, because they need PipeWire and the nested session runs none.
 
 In Search, the hover is not the keys: the pointer over a row gives it a lighter plate and shows its actions to click, and `Enter` still opens the current row.
 On the current row, `Right` (from the end of what you typed, or from the row) reaches its first action, `Right` and `Tab` go on, `Left` and `Shift+Tab` go back and past the first come back to the row, `Up`, `Down` and `Escape` come back to the row too; `Enter` presses the focused action, which wears the ring in the row's text colour.
