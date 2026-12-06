@@ -12,6 +12,10 @@
 #   shell quits; nothing is written outside the runtime dir.
 #   Layer rules: quickshell:island at ignore_alpha 0.2, kiri-voice blurred at 0.2.
 # Headless: KWin's virtual backend with two outputs, on a private bus; Hyprland's state faked.
+#   A floating window moved against the bar, nested in Hyprland with the real daemon
+#   (tests/bar-float-session.sh): solid within 1.5 s, and glass again within 1.5 s when it is moved away,
+#   five times; Hyprland keeps the window where it was put, under the bar's zone. It sends no event for
+#   a floating move, so the bar asks for the windows itself while one floats (BarUnder).
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -310,5 +314,7 @@ elif [[ -s "$WORK/after-exit" ]]; then
 else
     echo "PASS the shell quit: no koompi-bar-surface file left anywhere"
 fi
-(( failed )) || echo "ok   bar surface: two bars in the registry and out again; the runtime file's shape, pid, changes, atomic writes and removal; the layer rules"
+# a floating window against the bar, nested
+bash "$REPO_ROOT/tests/bar-float-session.sh" || fail "a floating window moved against the bar does not turn it solid, or away does not turn it glass"
+(( failed )) || echo "ok   bar surface: two bars in the registry and out again; the runtime file's shape, pid, changes, atomic writes and removal; the layer rules; a floating window against the bar turns it solid and away turns it glass"
 exit $failed

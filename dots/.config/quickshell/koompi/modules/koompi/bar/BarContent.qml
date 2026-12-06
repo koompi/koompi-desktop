@@ -46,21 +46,13 @@ Item { // Bar content region
     readonly property string wallpaper: root.monitorData ? Wallpapers.forWorkspace(root.workspaceId) : ""
     onWallpaperChanged: BarTone.measure(root.wallpaper)
     Component.onCompleted: BarTone.measure(root.wallpaper)
-    readonly property bool windowUnderBar: {
-        const mon = root.monitorData;
-        if (!mon)
-            return true;
-        const shown = [root.workspaceId, mon.specialWorkspace?.id].filter(id => id !== undefined && id !== 0);
-        const height = mon.height / (mon.scale || 1);
-        const bar = Appearance.sizes.barHeight;
-        return HyprlandData.windowList.some(win => {
-            if (!shown.includes(win.workspace?.id) || win.hidden || win.mapped === false)
-                return false;
-            const top = (win.at?.[1] ?? 0) - mon.y;
-            const bottom = top + (win.size?.[1] ?? 0);
-            return Config.options.bar.bottom ? bottom > height - bar : top < bar;
-        });
+    // a window under the bar on a shown desk takes the glass solid; a floating one is asked after (BarUnder)
+    readonly property BarUnder under: BarUnder {
+        monitor: root.monitorData
+        workspaceId: root.workspaceId
+        watching: Config.options.bar.showBackground && Config.options.bar.smartTransparency
     }
+    readonly property bool windowUnderBar: root.under.under
     BarScheme { id: themeProbe }
     BarScheme { id: flippedProbe; flipped: true }
     readonly property var glassChoice: {
