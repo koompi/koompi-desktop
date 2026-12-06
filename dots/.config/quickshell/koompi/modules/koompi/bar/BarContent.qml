@@ -116,9 +116,11 @@ Item { // Bar content region
         return out;
     }
 
-    // the menus up and the entry chosen in each, for the tests (IPC bar keys)
+    // the menus up and the entry chosen in each, and whether the updates card is open, for the tests (IPC bar keys)
     function menuReport(): var {
-        return Object.assign(activeWindow.menuReport(), sysTray.menuReport());
+        return Object.assign(activeWindow.menuReport(), sysTray.menuReport(), {
+            "updates": updateBadge.keyButton.toggled
+        });
     }
 
     BarKeys {
@@ -131,6 +133,11 @@ Item { // Bar content region
             activeWindow.closeMenus();
             sysTray.closeAll();
         }
+    }
+    // a click on the empty bar, which no item takes, closes a tray icon's menu opened by key (SysTray)
+    TapHandler {
+        acceptedButtons: Qt.AllButtons
+        onTapped: sysTray.closeKeyedMenu()
     }
 
     // Background shadow

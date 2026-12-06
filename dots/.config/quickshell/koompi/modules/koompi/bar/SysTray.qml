@@ -155,10 +155,18 @@ Item {
         };
     }
 
+    // An icon's menu opened by a click holds the grab alone, so a click on the bar beside it closes it. Opened by key,
+    // the bar is in the grab too, as it holds the keys for it; a click on the empty bar closes it then (BarContent).
+    readonly property bool menuKeyed: root.activeMenu?.keyOpened ?? false
+    function closeKeyedMenu(): void {
+        if (root.menuKeyed && !root.menuFromList)
+            root.closeAll();
+    }
+
     HyprlandFocusGrab {
         id: focusGrab
         active: root.listOpen ? root.listWindow !== null : root.activeMenu !== null
-        windows: (root.listOpen ? [root.listWindow, root.QsWindow.window, root.activeMenu] : [root.QsWindow.window, root.activeMenu]).filter(w => !!w)
+        windows: (root.listOpen ? [root.listWindow, root.QsWindow.window, root.activeMenu] : root.menuKeyed ? [root.QsWindow.window, root.activeMenu] : [root.activeMenu]).filter(w => !!w)
         onCleared: root.closeAll()
     }
 
