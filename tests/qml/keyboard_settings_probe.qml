@@ -1,3 +1,5 @@
+//@ pragma UseQApplication
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -110,6 +112,9 @@ ShellRoot {
             if (glyph === "close")
                 return "close";
         }
+        // a link in a page's words
+        if (item.url !== undefined && item.hoveredLink !== undefined)
+            return "link:" + item.url;
         if (type === "StyledSwitch" && probe.within(item, "ConfigSwitch"))
             return "inner-switch:" + probe.label(item.parent);
         if (item.placeholderText !== undefined && item.cursorPosition !== undefined)
@@ -195,8 +200,12 @@ ShellRoot {
     // show a hand
     function pointerControls(root): var {
         return probe.walk(root, i => {
-            if (!i.visible || !i.enabled || i.width <= 0 || i.height <= 0 || i.opacity === 0)
+            if (!i.visible || i.width <= 0 || i.height <= 0 || i.opacity === 0)
                 return false;
+            // a control in a disabled row or button is out of reach for the pointer too
+            for (let at = i; at; at = at.parent)
+                if (at.enabled === false)
+                    return false;
             const type = probe.typeOf(i);
             if (type === "QQuickMouseArea")
                 return i.cursorShape === Qt.PointingHandCursor && i.acceptedButtons !== Qt.NoButton;

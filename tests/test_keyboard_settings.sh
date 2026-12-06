@@ -11,6 +11,8 @@
 #   - Enter in a one-line value commits it with no newline; the system prompt keeps Enter for its newlines
 #   - Escape leaves a value being typed for the list, then closes; opened again, the keys are on the list
 #   - after a remove by key the keys land on the safe answer, then on the control now in the removed row's place
+#   - About's links are Tab stops that open on Enter and Space (the openers are shims that log); the Shortcuts search
+#     field wears the ring
 #   - the ring is in the window's text colour, dark and light
 set -uo pipefail
 
@@ -58,6 +60,10 @@ for tool in koompi-shelld curl secret-tool systemctl nmcli bluetoothctl; do
     printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/$tool"
 done
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/easyeffects"
+# About's links open a page: every opener Qt may pick writes to a log instead
+for opener in xdg-open kde-open kde-open5 kde-open6 gio gnome-open; do
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s"\n' "$WORK/opened" > "$WORK/bin/$opener"
+done
 chmod +x "$WORK/bin"/*
 
 cat > "$WORK/inner.sh" <<'SH'
@@ -179,6 +185,27 @@ keys -k Return
 sleep 1
 note revoked "$(call probe rules) $(call probe focused) $(call probe ring)"
 
+# About: each link in the page's words is a stop with the ring, and opens on Enter and on Space; Shortcuts: the
+# search field, the page's first stop, wears the ring. The keys are on a page control, so a page turned to puts them on
+# its first control.
+call probe open about
+sleep 2
+note about_links "$(call probe stops | grep -o 'link:[^ |]*' | tr '\n' ' ')"
+note about_first "$(call probe focused)"
+for _ in $(seq 1 12); do [[ "$(call probe focused)" == link:https://github.com/koompi/koompi-desktop ]] && break; keys -k Tab; done
+sleep 0.8
+note link_focus "$(call probe focused) $(call probe ring)"
+keys -k Return
+sleep 1
+keys -k space
+sleep 1
+note link_open "$(tr '\n' ' ' < "$WORK/opened" 2> /dev/null)"
+call probe open shortcuts
+sleep 2
+note search_focus "$(call probe focused) $(call probe ring)"
+call probe open ai
+sleep 2
+
 # the same ring in the light palette, on the list and on a page control
 call probe light "$(jq -c '.light | del(.source_color)' "$REPO_ROOT/dots/.config/quickshell/koompi/scripts/colors/palette.json")"
 sleep 1.5
@@ -269,6 +296,14 @@ ring removed "the control after a remove"
 expect revoke_focus '^Revoke 1$' "setup: the keys on a command's Revoke"
 expect revoked '^0 [A-Za-z]' "a revoke by key leaves the keys on the control now in the row's place"
 ring revoked "the control after a revoke"
+expect about_links 'link:https://github.com/koompi/koompi-desktop link:https://github.com/end-4/dots-hyprland$' "About's links in its words are Tab stops"
+# the first stop is the distribution's home page from /etc/os-release, or Documentation where it names none
+expect about_first '^(link:|Documentation$)' "turned to from a page control, About puts the keys on its first control"
+expect link_focus '^link:https://github.com/koompi/koompi-desktop ' "Tab reaches a link on About"
+ring link_focus "a link on About"
+expect link_open '^https://github.com/koompi/koompi-desktop https://github.com/koompi/koompi-desktop$' "Enter, then Space, on a link opens it once each, and nothing else opened"
+expect search_focus '^field:Search shortcuts ' "turned to from a page control, Shortcuts puts the keys in its search field"
+ring search_focus "the Shortcuts search field"
 expect light_list '^list:AI ' "light: Escape in a value leaves it for the list"
 ring light_list "light: the list"
 ring light_page "light: the page's first control"
@@ -277,5 +312,5 @@ plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|module .* is not installed' <<< "$plain" | grep -E 'modules/settings|ks_probe' | head -5)"
 [[ -z "$errors" ]] || bad "Settings logged errors: $errors"
 (( failed )) && { dump; exit 1; }
-echo "ok   Settings by keyboard: opening on the list, Up and Down, Enter into the page, one Tab loop in reading order through the page, the title bar and the list, a switch row one stop with Space and Enter, the rail toggle, Ctrl+PageDown, Enter in one-line values and in the system prompt, Escape, the keys after a remove, the ring dark and light"
+echo "ok   Settings by keyboard: opening on the list, Up and Down, Enter into the page, one Tab loop in reading order through the page, the title bar and the list, a switch row one stop with Space and Enter, the rail toggle, Ctrl+PageDown, Enter in one-line values and in the system prompt, Escape, the keys after a remove, About's links by Tab, Enter and Space, the Shortcuts search field's ring, the ring dark and light"
 echo "     Tab on Interface: $(reading interface_stops) | railToggle | close | list:Interface"
