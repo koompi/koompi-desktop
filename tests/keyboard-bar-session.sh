@@ -592,6 +592,89 @@ PY
     note i_modes_log "$(tr '\n' '|' < "$KB_OUT/modes.log" 2> /dev/null)"
 fi
 
+# ---------------------------------------------------------------------------------------------- the microphone lights
+# The two microphone lights, lit by stand-ins for the services they read. The shell is the repo's with Privacy.qml and
+# Audio.qml swapped: Privacy says an app uses the microphone while the test says so, and Audio's default source is an
+# object the test mutes; the rest of Audio is the repo's. PipeWire is looked for in this session's runtime dir, where
+# none runs, so no sound device is opened. The keys stop on each light with one ring; Enter on each does its click.
+if [[ $part == mics ]]; then
+    overlay="$HOME/shell"
+    mkdir -p "$overlay/services"
+    for entry in "$SHELL_ROOT"/*; do [[ ${entry##*/} == services ]] || ln -s "$entry" "$overlay/${entry##*/}"; done
+    for entry in "$SHELL_ROOT"/services/*; do
+        case ${entry##*/} in Privacy.qml | Audio.qml) ;; *) ln -s "$entry" "$overlay/services/${entry##*/}" ;; esac
+    done
+    cat > "$overlay/services/Privacy.qml" << 'QML'
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// the test's stand-in: an app uses the microphone while the test says so
+Singleton {
+    id: root
+    property bool screenSharing: false
+    property bool micActive: false
+
+    IpcHandler {
+        target: "micstub"
+        function inUse(on: bool): void { root.micActive = on; }
+        function mute(on: bool): void { Audio.source.audio.muted = on; }
+        function state(): string { return `${root.micActive} ${Audio.source.audio.muted}`; }
+    }
+}
+QML
+    sed -e 's|^    property PwNode source: Pipewire.defaultAudioSource$|    property QtObject source: QtObject { property string description: "Probe microphone"; property QtObject audio: QtObject { property bool muted: false; property real volume: 0.5 } }|' \
+        -e 's|objects: \[sink, source\]|objects: [sink]|' "$SHELL_ROOT/services/Audio.qml" > "$overlay/services/Audio.qml"
+    note m_stub "$(grep -c 'Probe microphone' "$overlay/services/Audio.qml")"
+    rm "$HOME/.config/quickshell/koompi"
+    ln -s "$overlay" "$HOME/.config/quickshell/koompi"
+    export PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+    unset PIPEWIRE_REMOTE PULSE_SERVER
+    kitty_as alpha
+    await clients_are 1
+    start_shell
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    call micstub inUse true > /dev/null
+    call micstub mute true > /dev/null
+    await stops_have mode:modeMicInUse
+    await stops_have mode:modeMicMuted
+    sleep 1
+    note m_lit "$(call micstub state) $(bk | jq -c .stops)"
+    kk super+b home
+    for name in mode:modeMicInUse mode:modeMicMuted; do
+        to_stop "$name"
+        note "m_stop_${name#mode:}" "$(bk | jq -c '{stop, rings, fg}')"
+    done
+    shot bar-mics-dark "$((MW - 700)),0 700x48"
+    palette light
+    sleep 2
+    to_stop mode:modeMicInUse
+    note m_light "$(bk | jq -c '{stop, rings, fg}')"
+    shot bar-mics-light "$((MW - 700)),0 700x48"
+    palette dark
+    sleep 2
+    kk escape
+    stop_gone() { ! stops_have "$1"; }
+    panel() { hyprctl layers -j | jq '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length'; }
+    # Enter on the stop named $1, the bar given the keys first
+    press() {
+        bk | jq -e '.on and .focus' > /dev/null || kk super+b
+        kk home
+        to_stop "$1" || return 1
+        kk enter
+        sleep 0.4
+    }
+    press mode:modeMicMuted
+    await stop_gone mode:modeMicMuted
+    note m_muted "$(call micstub state) $(stops_have mode:modeMicMuted && echo lit || echo out)"
+    press mode:modeMicInUse
+    sleep 0.6
+    note m_in_use "$(panel) $(bk | jq -c '{on}') $(stops_have mode:modeMicInUse && echo lit || echo out)"
+    kk escape
+    call sidebarRight close > /dev/null
+fi
+
 # ------------------------------------------------------------------------------------------------------- search
 if [[ $part == search ]]; then
     printf '[Desktop Entry]\nType=Application\nName=Zebrafinch Probe\nExec=true\nIcon=application-x-executable\nActions=window;private;\n\n[Desktop Action window]\nName=New Window\nExec=true window\n\n[Desktop Action private]\nName=Private Mode\nExec=true private\n' \

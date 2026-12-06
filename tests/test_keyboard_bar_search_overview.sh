@@ -13,6 +13,9 @@
 #     Enter on the clock opens the right panel; in light the ring is the light bar's text
 #   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
 #     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does
+#   mics: the two microphone lights, lit by stand-ins for Privacy and Audio (no PipeWire, no sound device): Right stops
+#     on each with one ring, dark and light; Enter on the muted light unmutes, Enter on the in-use light opens the
+#     right panel
 #   search: Right from the field reaches the current result's first action, Tab the next, Left back; the focused action
 #     wears the ring in the row's text colour; Enter runs it; the pointer over another row shows its actions on a
 #     lighter plate and is not the keys: Enter still opens the current row
@@ -70,7 +73,7 @@ finish() {
     clean_run "$1"
     if (( failed > before )); then dump "$1"; echo "kept $OUT" >&2; elif [[ -n ${KB_KEEP:-} ]]; then echo "kept $OUT"; else rm -rf "$OUT"; fi
 }
-parts="${KB_PARTS:-bar items search overview}"
+parts="${KB_PARTS:-bar items mics search overview}"
 
 if [[ " $parts " == *" bar "* ]]; then
     before=$failed
@@ -158,6 +161,23 @@ if [[ " $parts " == *" items "* ]]; then
     done
     (( failed == before )) && echo "ok   items: a full bar's $(jq length <<< "$stops") stops ($(jq -r 'join(" ")' <<< "$stops")) each take one ring in the bar's text colour, dark and light; Enter on each does its click: the launchpad, the window's and the app's menus, the media page, the desk (Down: the overview), the hint dismissed, the timer page, the tray app and list, recording, keep awake, Do Not Disturb and dictation off, the updates card, the next layout, the right panel from the network, the battery and the clock"
     finish items
+fi
+
+if [[ " $parts " == *" mics "* ]]; then
+    before=$failed
+    run_part mics
+    expect m_stub '^1$' "setup: the stand-in Audio has its own default source"
+    expect m_lit '^true true \[.*"mode:modeMicInUse","mode:modeMicMuted"' "both microphone lights show, in-use then muted, and are stops on the bar"
+    for name in modeMicInUse modeMicMuted; do
+        want "m_stop_$name" ".stop == \"mode:$name\" and (.rings | length) == 1 and .rings[0] == .fg" \
+            "Right stops on the $name light with one ring in the bar's text colour"
+    done
+    want m_light '.stop == "mode:modeMicInUse" and (.rings | length) == 1 and .rings[0] == .fg' "light: the ring in the light bar's text colour"
+    [[ "$(reading m_light | jq -r .fg)" != "$(reading m_stop_modeMicInUse | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
+    expect m_muted '^true false out$' "Enter on the muted light unmutes the microphone and the light goes out"
+    expect m_in_use '^1 \{"on":false\} lit$' "Enter on the in-use light opens the right panel, which takes the keys, and the light stays"
+    (( failed == before )) && echo "ok   mics: both microphone lights are stops with one ring in the bar's text colour, dark and light; Enter unmutes, Enter opens the right panel"
+    finish mics
 fi
 
 if [[ " $parts " == *" search "* ]]; then
