@@ -82,6 +82,9 @@ card_probe() {
     echo '{"windows": {"workspaceHelp": false}}' > "$work/xdg/config/koompi/config.json"
     printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$work/bin/koompi-shelld"
     chmod +x "$work/bin/koompi-shelld"
+    # the probe's shell must not start the real easyeffects or reach the host's system bus (test_shell_off_host_services)
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$work/bin/easyeffects"
+    chmod +x "$work/bin/easyeffects"
     magick -size 640x400 xc:'#a8a8a8' -fill '#888888' -draw 'rectangle 0,0 639,59' "$work/band.png"
     magick -size 640x400 xc:'#e8e8e8' -fill '#585858' -draw 'rectangle 0,0 639,59' "$work/split.png"
     local name
@@ -399,7 +402,7 @@ QML
     chmod +x "$work/inner.sh"
     env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
         PATH="$work/bin:$PATH" KOOMPI_SHELLD="$work/bin/koompi-shelld" PROBE_WORK="$work" PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" \
-        QT_QPA_PLATFORM=wayland HOME="$work/home" XDG_RUNTIME_DIR="$work/rt" XDG_DATA_HOME="$work/xdg/data" \
+        QT_QPA_PLATFORM=wayland HOME="$work/home" XDG_RUNTIME_DIR="$work/rt" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$work/no-system-bus" XDG_DATA_HOME="$work/xdg/data" \
         XDG_CONFIG_HOME="$work/xdg/config" XDG_STATE_HOME="$work/xdg/state" XDG_CACHE_HOME="$work/xdg/cache" KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         timeout 160 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts \
             --exit-with-session "$work/inner.sh" > "$work/kwin.log" 2>&1
