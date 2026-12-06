@@ -50,6 +50,9 @@ Item {
 
     readonly property real nameLine: Math.ceil(nameMetrics.height * 1.3)
     readonly property real detailLine: Math.ceil(detailMetrics.height * 1.3)
+    // the quiet colour of the second line, the marks and the keycaps. On the current row's plate it is the text's own:
+    // over glass the plate lifts the ground until the quiet one reads under 4.5:1 (3.9:1 on a flat gray wallpaper)
+    readonly property color quiet: root.current ? root.scheme.fg : root.scheme.subtext
     // a clipboard entry's text runs on to the second line, which is otherwise the detail's
     readonly property real secondLine: root.clipboard ? root.nameLine : root.detailLine
     // a name too long for one line takes a second of its own before it elides (a German compound, a window's title);
@@ -75,7 +78,7 @@ Item {
         const middle = body.mapToItem(null, body.width / 2, body.height / 2);
         return { "name": root.entry?.name ?? "", "heading": root.heading, "detail": root.detail, "selected": root.current, "ring": ring.visible, "pointed": root.pointed,
             "cut": nameText.truncated, "detailCut": detailText.visible && detailText.truncated, "lines": nameText.lineCount, "w": Math.round(body.width), "h": Math.round(body.height),
-            "actions": actionKeys.count, "focus": actionKeys.report(), "text": String(root.scheme.fg), "x": Math.round(middle.x), "y": Math.round(middle.y) };
+            "actions": actionKeys.count, "focus": actionKeys.report(), "text": String(root.scheme.fg), "quiet": String(root.quiet), "x": Math.round(middle.x), "y": Math.round(middle.y) };
     }
 
     // the name with the typed letters heavier: the run it contains if it has one, else each letter in turn
@@ -195,7 +198,7 @@ Item {
                 MaterialSymbol {
                     text: root.image ? "image" : /^\s*https?:\/\/\S+\s*$/.test(root.entry?.name ?? "") ? "link" : "notes"
                     iconSize: Appearance.font.pixelSize.larger
-                    color: root.scheme.subtext
+                    color: root.quiet
                 }
             }
             Component {
@@ -230,7 +233,7 @@ Item {
                 visible: root.stateText !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.stateText
-                color: root.scheme.subtext
+                color: root.quiet
                 font.pixelSize: Appearance.font.pixelSize.smaller
             }
             MaterialSymbol {
@@ -238,7 +241,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "check"
                 iconSize: Appearance.font.pixelSize.normal
-                color: root.scheme.subtext
+                color: root.quiet
             }
             Repeater {
                 model: root.caps
@@ -248,7 +251,7 @@ Item {
                     anchors.verticalCenter: parent?.verticalCenter
                     key: modelData
                     pixelSize: Appearance.font.pixelSize.smaller
-                    borderColor: root.scheme.subtext
+                    borderColor: root.quiet
                     keyColor: root.scheme.element
                     textColor: root.scheme.fg
                 }
@@ -290,7 +293,7 @@ Item {
             y: nameText.y + root.nameLines * root.nameLine
             height: root.detailLine
             text: root.detail
-            color: root.scheme.subtext
+            color: root.quiet
             font.pixelSize: Appearance.font.pixelSize.smaller
             elide: Text.ElideMiddle
         }

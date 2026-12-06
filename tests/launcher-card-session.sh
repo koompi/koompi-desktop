@@ -206,14 +206,15 @@ list_contrast() {
     lx=$(( lx - $(mon "$a" .x) )); ly=$(( ly - $(mon "$a" .y) ))
     fg="$(jq -r .fg <<< "$state")"; sub="$(jq -r .subtext <<< "$state")"
     grim -o "$a" "$shot"
-    while IFS=$'\t' read -r name x y w; do
+    while IFS=$'\t' read -r name x y w quiet; do
         px="$(magick "$shot" -crop "1x1+$(( lx + x + w / 2 - 4 ))+$(( ly + y ))" -depth 8 txt:- | tail -1 | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)"
-        for c in "$fg" "$sub"; do
+        # the second line's colour is the row's own: the current row's is its text's
+        for c in "$fg" "${quiet:-$sub}"; do
             got="$(contrast "$c" "$px")"
             awk -v g="$got" 'BEGIN { exit !(g < 4.5) }' && fail "$1: '$name' reads $got:1 ($c on $px), under 4.5:1"
             awk -v g="$got" -v w="$worst" 'BEGIN { exit !(g < w) }' && { worst=$got; at="$name ($c on $px)"; }
         done
-    done < <(jq -r '.rows[] | select(. != null) | [.name, .x, .y, .w] | @tsv' <<< "$state")
+    done < <(jq -r '.rows[] | select(. != null) | [.name, .x, .y, .w, .quiet] | @tsv' <<< "$state")
     [[ -n $at ]] || fail "$1: no row to measure"
     echo "INFO $1: text and second line on every row, worst $worst:1 at $at"
 }
@@ -692,9 +693,9 @@ if [[ $part == join ]]; then
             (( ${seam%% *} <= 2 )) || fail "the join, $name: with $(rows | jq length) rows listed, a line between the bar and the column, a step ${seam%% *} (column:step/above/below${seam#* })"
             echo "INFO the join, $name: with $(rows | jq length) rows listed, worst ${seam%% *} (column:step/above/below${seam#* })"
         done
-        # solid, the column's own fill is what the text is on. Glass is the wallpaper through it, and these wallpapers are
-        # split under the bar to show a seam, so under the column they are not what the bar's ink was chosen for: read, not judged
-        if [[ $bar == solid ]]; then list_contrast "the join, $name"; else (list_contrast "the join, $name (read only)" | grep '^INFO'); fi
+        # solid, the column's own fill is what the text is on; glass is the wallpaper through it, held to 4.5:1 by the bar's
+        # floor under the column and by the current row's second line taking the text's colour on its plate
+        list_contrast "the join, $name"
         cp "$HOME/contrast.png" "$HOME/join-list-${spec// /-}.png"
         call launchpad close
         # through the body, right of the bar's hug corner and left of the far fillet
