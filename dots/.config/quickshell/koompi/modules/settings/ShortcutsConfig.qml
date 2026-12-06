@@ -79,10 +79,6 @@ ContentPage {
         Layout.fillWidth: true
         placeholderText: Translation.tr("Search shortcuts")
         onTextChanged: root.searchText = text
-        // where the keys are, as on every other stop of the page
-        FocusRing {
-            radius: 4
-        }
     }
 
     Repeater {
