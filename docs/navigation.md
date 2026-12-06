@@ -41,6 +41,7 @@ The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one col
 Ask's Open in window hands the thread to it, on the Chat pane at the newest message.
 `Super+A` opens and closes the window, and `Escape` or a click on the dim outside the card closes it; its IPC target is `intelligence`: `toggle`, `open`, `close`, `pane <name>`.
 On the Chat pane `Tab` and `Shift+Tab` walk one loop: the composer, send (Stop while an answer comes) and the status pill's fixes, attach, the model's name (`Enter` or `Space` opens the picker), the starters of an empty chat or the conversation, the rail's icons, New chat, Close, and round to the composer.
+In the picker `Up` and `Down` move the highlight over the models and `Enter` takes it; `Down` past the last model reaches Add a provider, which takes the keys and the ring from the list's highlight and opens Settings on AI on `Enter` or `Space`, as a click does; `Up` goes back to the last model.
 Qt hands `Tab` to the focused control, which walks the item tree (the rail first, the composer last) before any parent sees the key, so the pane takes the two keys as window shortcuts and orders the walk itself (`aiChat/focus.js`, `IntelligenceContent.stepFocus`); text being typed keeps `Tab` and hands it on, and the other panes keep Qt's order.
 The conversation is one stop: the current message wears the ring round its words, `Up` and `Down` move between messages and keep the one with the keys in view, and `Tab` goes on into that message's own controls (a code block's Copy and Save, an approval's Reject and Allow, Copy, Edit and Delete).
 A code block or an answer's words pass `Tab` on; a code block being edited indents with it.
@@ -518,17 +519,20 @@ Every layer surface asks for the keyboard only while its own flag is open, as `f
 The few windows that exist only while shown (modal dialogs, capture overlays, the session menu, the screensaver, the polkit prompt) are named in that test with the reason.
 
 Inside a surface that has the keys, the shared controls answer them one way.
-The focused control wears a 2 px ring in the text colour of the surface it sits on: its window's scheme on the bar's glass, the island and the right panel, the theme's text colour elsewhere; never the accent, only while its window has the keys, and never for a click (`modules/common/widgets/FocusRing.qml`, in every RippleButton, GroupButton, rail button, Styled control and MaterialTextArea).
+The focused control wears a 2 px ring in the text colour of the surface it sits on: its window's scheme on the bar's glass, the island and the right panel, the theme's text colour elsewhere; never the accent, only while its window has the keys, and never for a click (`modules/common/widgets/FocusRing.qml`, in every RippleButton, GroupButton, rail button, Styled control, MaterialTextField and MaterialTextArea).
 A part that marks focus its own way turns it off: Search's selected row and the session menu's raised tile.
 `Enter` and keypad `Enter` press a focused button as `Space` does, and the key stops at the button, so the surface around it (a notification group, the wallpaper grid, the assistant) does not act on it as well; with the focus on the surface itself, its own `Enter` stands (`PressOnEnter.qml`).
 `Tab` and `Shift+Tab` leave a MaterialTextArea; no value in it is meant to hold a tab.
 `Enter` in one ends the edit, as in a text field, and types no newline; a value of several lines says `multiline` and keeps it, and the system prompt is the only one.
 A ConfigSwitch is one stop: the row wears the ring and answers `Enter` and `Space`, and the switch in it only shows its state.
-`tests/test_keyboard_foundation.sh` drives all of this with real keys, `tests/test_keyboard_settings.sh` the values and switch rows of Settings, and `tests/test_keyboard_welcome.sh` the first-run window's locale value.
+A row of choices (ConfigSelectionArray: the bar's position, the time format, the Super key's symbol) is one stop, as a group of radio buttons is: `Tab` lands on the selected choice, `Left` and `Right` move along the row and select as they go, and once the row wraps `Up` and `Down` go to the nearest choice on the line above or below; at the row's end the key goes on to the page.
+A text value (MaterialTextField, MaterialTextArea) wears one mark: given the keys, the ring alone, in place of its outline or underline; clicked into, no ring, the outline keeps its resting colour and the caret, in the text colour, shows where typing goes; neither ever wears the accent.
+A drop-down list lights the row the keys are on as the pointer lights a row, and a slider moves by its own step (the night light's colour temperature by 100 K, gamma by one point).
+`tests/test_keyboard_foundation.sh` drives all of this with real keys, `tests/test_keyboard_settings.sh` the values and switch rows of Settings, `tests/test_keyboard_settings_choices.sh` its rows of choices, text values, list, sliders and Page keys, and `tests/test_keyboard_welcome.sh` the first-run window's locale value.
 
 Settings opens with the keys on the current page in its list, which is one stop: `Up`, `Down`, `Home` and `End` show each page, and `Enter`, `Space` or `Right` go into the page's first control.
 `Tab` walks the page in reading order and comes round by the title bar's rail toggle and Close to the list; `Shift+Tab` is the same loop backwards.
-`Escape` in a value being typed goes back to the list and closes Settings anywhere else; `Ctrl+PageDown`, `Ctrl+PageUp` and `Ctrl+Tab` turn the pages from anywhere.
+`Escape` in a value being typed goes back to the list and closes Settings anywhere else; `Ctrl+PageDown`, `Ctrl+PageUp` and `Ctrl+Tab` turn the pages from anywhere, and `PageDown` and `PageUp` alone scroll the page shown, so a page of words with no control among them (Shortcuts, About) reads by key.
 A control that goes with the keys on it (a row removed, a confirmation answered) hands them to the control now in its place, and a remove asked by key puts them on Cancel first (`modules/settings/SettingsKeys.qml`).
 A link in a page's words (About's) is a stop with the ring and opens on `Enter` or `Space`, as a click does; the Shortcuts search field wears the ring as every other stop does.
 `tests/test_keyboard_settings.sh` drives this with real keys.
@@ -571,7 +575,7 @@ A click on the empty bar closes that menu, whether a click or a key opened it.
 A surface an item opens (the right panel, the island, the apps card, an update popup) takes the keys with its own grab, which ends the bar's.
 There is no type-ahead anywhere in these menus.
 `tests/test_keyboard_bar_search_overview.sh` drives the bar, Search's actions and the overview with real keys typed into the KWin the nested Hyprland runs in (`tests/kwin_fake_keys.py`), because Hyprland fires no bind for wtype's virtual keyboard.
-Its items part puts every item on the bar at once and presses each in turn; the two microphone lights are left out, because they need PipeWire and the nested session runs none.
+Its items part puts every item on the bar at once and presses each in turn; the two microphone lights need PipeWire, which the nested session does not run, so its mics part lights them with stand-ins for `services/Privacy.qml` and `services/Audio.qml` and presses those.
 
 In Search, the hover is not the keys: the pointer over a row gives it a lighter plate and shows its actions to click, and `Enter` still opens the current row.
 On the current row, `Right` (from the end of what you typed, or from the row) reaches its first action, `Right` and `Tab` go on, `Left` and `Shift+Tab` go back and past the first come back to the row, `Up`, `Down` and `Escape` come back to the row too; `Enter` presses the focused action, which wears the ring in the row's text colour.
