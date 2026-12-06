@@ -196,13 +196,17 @@ QtObject {
     // inactive colour) keeps 4.5:1 over the blurred wallpaper's worst column: one spread
     // brighter under light text, one darker under dark text. 1 when nothing short of solid will.
     function tintOver(columns: var, floor: real): real {
-        const wall = lightText ? Math.max(...columns.map(c => Math.min(1, c.mean + c.sd)))
+        return scheme.tintUnder(columns, floor, [scheme.target.inactive]);
+    }
+    // the same for any set of text colours, each held to 4.5:1 (BarFloor asks it for fg and subtext)
+    function tintUnder(columns: var, floor: real, inks: var): real {
+        const wall = scheme.lightText ? Math.max(...columns.map(c => Math.min(1, c.mean + c.sd)))
             : Math.min(...columns.map(c => Math.max(0, c.mean - c.sd)));
-        const faint = scheme.target.inactive;
+        const glass = scheme.glass;
         for (let step = Math.round(floor * 20); step <= 20; step++) {
             const a = step / 20;
             const under = Qt.rgba(a * glass.r + (1 - a) * wall, a * glass.g + (1 - a) * wall, a * glass.b + (1 - a) * wall, 1);
-            if (contrast(faint, under) >= 4.5)
+            if (inks.every(ink => scheme.contrast(ink, under) >= 4.5))
                 return a;
         }
         return 1;

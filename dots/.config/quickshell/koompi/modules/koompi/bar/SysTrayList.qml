@@ -43,6 +43,8 @@ PanelWindow {
         id: cut
         screen: list.screen
         flush: true
+        top: list.placedY
+        bottom: list.placedY + list.implicitHeight
     }
     readonly property BarScheme scheme: cut.scheme
     readonly property color surface: cut.color

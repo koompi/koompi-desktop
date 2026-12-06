@@ -77,6 +77,8 @@ Scope {
                 readonly property color barSurface: barContent.scheme.surface
                 readonly property color barSurfaceTarget: barContent.surfaceColor
                 readonly property string barWallpaper: barContent.wallpaper
+                // what holds the glass's tint up while a surface hangs flush from the bar (BarHang)
+                readonly property var barFloor: barContent.floor
                 // the bar by keyboard (Super+B, BarKeys), for the rings on its items and its popups'
                 readonly property var barKeys: barContent.keys
                 function barMenus(): var {
