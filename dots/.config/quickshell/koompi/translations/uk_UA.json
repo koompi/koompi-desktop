@@ -817,7 +817,6 @@
   "AI Memory — 1 entry": "AI Memory — 1 entry",
   "Source %1, match %2: %3. %4": "Source %1, match %2: %3. %4",
   "Restart now": "Restart now",
-  "Back to the composer": "Back to the composer",
   "Delete for good?": "Delete for good?",
   "Left click": "Left click",
   "**Assistant**: %1\n**Owner**: %2\n**Login user**: %3": "**Assistant**: %1\n**Owner**: %2\n**Login user**: %3",
@@ -1033,7 +1032,6 @@
   "Restart it": "Restart it",
   "More settings…": "More settings…",
   "Revoke all": "Revoke all",
-  "Take the highlighted suggestion, or step into the messages": "Take the highlighted suggestion, or step into the messages",
   "Unknown network": "Unknown network",
   "Pomodoro": "Pomodoro",
   "Work safety": "Work safety",
@@ -1480,5 +1478,8 @@
   "Wallpaper": "Шпалери",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
   "Search apps": "Пошук застосунків",
-  "No apps match “%1”": "Немає застосунків за запитом «%1»"
+  "No apps match “%1”": "Немає застосунків за запитом «%1»",
+  "Take the highlighted suggestion, or go to the next control": "Прийняти виділену підказку або перейти до наступного елемента",
+  "Go to the previous control": "Перейти до попереднього елемента",
+  "In the messages: the message above or below": "У повідомленнях: повідомлення вище або нижче"
 }

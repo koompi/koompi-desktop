@@ -515,7 +515,6 @@
   "Show all %1": "Show all %1",
   "Save & remember": "Save & remember",
   "(nothing quoted)": "(nothing quoted)",
-  "Back to the composer": "Back to the composer",
   "Delete for good?": "Delete for good?",
   "%1 (+%2 more lines)": "%1 (+%2 more lines)",
   "Description font size": "Description font size",
@@ -1137,7 +1136,6 @@
   "Revoke all": "Revoke all",
   "Delete (Del)": "Delete (Del)",
   "Work safety": "Work safety",
-  "Take the highlighted suggestion, or step into the messages": "Take the highlighted suggestion, or step into the messages",
   "Remote model set to **%1**": "Remote model set to **%1**",
   "Fingerprint not recognized. Use your password.": "Fingerprint not recognized. Use your password.",
   "Content region": "Content region",
@@ -1480,5 +1478,8 @@
   "Wallpaper": "壁紙",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
   "Search apps": "アプリを検索",
-  "No apps match “%1”": "「%1」に一致するアプリはありません"
+  "No apps match “%1”": "「%1」に一致するアプリはありません",
+  "Take the highlighted suggestion, or go to the next control": "強調表示された候補を採用、または次の項目へ移動",
+  "Go to the previous control": "前の項目へ移動",
+  "In the messages: the message above or below": "メッセージ内：上または下のメッセージ"
 }

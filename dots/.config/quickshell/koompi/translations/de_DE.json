@@ -558,7 +558,6 @@
   "Yesterday": "Yesterday",
   "Could not reach Google Calendar": "Could not reach Google Calendar",
   "Source %1, match %2: %3. %4": "Source %1, match %2: %3. %4",
-  "Back to the composer": "Back to the composer",
   "Restart now": "Restart now",
   "Open the command palette": "Open the command palette",
   "Delete for good?": "Delete for good?",
@@ -1055,7 +1054,6 @@
   "Restore a forked session.": "Restore a forked session.",
   "Title font": "Title font",
   "No shortcuts match your search": "No shortcuts match your search",
-  "Take the highlighted suggestion, or step into the messages": "Take the highlighted suggestion, or step into the messages",
   "Scroll": "Scroll",
   "recalled %1×": "recalled %1×",
   "Jump to the newest message (empty composer)": "Jump to the newest message (empty composer)",
@@ -1473,5 +1471,8 @@
   "Wallpaper": "Hintergrundbild",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
   "Search apps": "Apps suchen",
-  "No apps match “%1”": "Keine Apps für „%1“"
+  "No apps match “%1”": "Keine Apps für „%1“",
+  "Take the highlighted suggestion, or go to the next control": "Den markierten Vorschlag übernehmen oder zum nächsten Element gehen",
+  "Go to the previous control": "Zum vorherigen Element gehen",
+  "In the messages: the message above or below": "In den Nachrichten: die Nachricht darüber oder darunter"
 }

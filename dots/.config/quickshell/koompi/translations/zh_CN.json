@@ -603,7 +603,6 @@
   "Yesterday": "Yesterday",
   "Could not reach Google Calendar": "Could not reach Google Calendar",
   "Source %1, match %2: %3. %4": "Source %1, match %2: %3. %4",
-  "Back to the composer": "Back to the composer",
   "Restart now": "Restart now",
   "Open the command palette": "Open the command palette",
   "Delete for good?": "Delete for good?",
@@ -950,7 +949,6 @@
   "Screen sharing": "Screen sharing",
   "The correct fact": "The correct fact",
   "Copy tool output": "Copy tool output",
-  "Take the highlighted suggestion, or step into the messages": "Take the highlighted suggestion, or step into the messages",
   "Press again to %1": "Press again to %1",
   "Attach a file by path": "Attach a file by path",
   "Remote model set to **%1**": "Remote model set to **%1**",
@@ -1480,5 +1478,8 @@
   "Wallpaper": "壁纸",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
   "Search apps": "搜索应用",
-  "No apps match “%1”": "没有与“%1”匹配的应用"
+  "No apps match “%1”": "没有与“%1”匹配的应用",
+  "Take the highlighted suggestion, or go to the next control": "采用高亮的建议，或转到下一个控件",
+  "Go to the previous control": "转到上一个控件",
+  "In the messages: the message above or below": "在消息中：上一条或下一条消息"
 }
