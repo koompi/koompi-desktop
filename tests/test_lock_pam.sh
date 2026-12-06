@@ -63,37 +63,63 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/probe" "$WORK/self-contained" "$WORK/bare" "$WORK/control" "$WORK/home" "$WORK/rt"
 chmod 700 "$WORK/rt"
 
+# Each "[probe]" line goes to the file LOCK_PAM_OUT names, written through before the probe goes on and before it quits,
+# so a line the log loses on the way out cannot fail a check; the log keeps them too, beside Quickshell's PAM lines.
 cat > "$WORK/probe/probe.qml" <<'QML'
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pam
 
 ShellRoot {
+    id: root
+    property string said: ""
+    function say(line) {
+        console.log("[probe] " + line);
+        root.said += "[probe] " + line + "\n";
+        out.setText(root.said);
+    }
+    FileView {
+        id: out
+        path: Quickshell.env("LOCK_PAM_OUT")
+        blockWrites: true
+        preload: false
+        printErrors: false
+    }
     PamContext {
         id: ctx
         configDirectory: Quickshell.env("LOCK_PAM_DIR")
         config: Quickshell.env("LOCK_PAM_CONFIG")
         onPamMessage: {
-            console.log("[probe] message=" + JSON.stringify(this.message) + " responseRequired=" + this.responseRequired);
+            root.say("message=" + JSON.stringify(this.message) + " responseRequired=" + this.responseRequired);
             if (this.responseRequired) this.respond("");
         }
-        onCompleted: r => { console.log("[probe] completed=" + r + " success=" + (r === PamResult.Success)); Qt.callLater(Qt.quit); }
+        onCompleted: r => { root.say("completed=" + r + " success=" + (r === PamResult.Success)); Qt.callLater(Qt.quit); }
     }
     Component.onCompleted: {
         const started = ctx.start();
-        console.log("[probe] start=" + started);
+        root.say("start=" + started);
         // quit() before the event loop runs is dropped; callLater lands inside it.
         if (!started) Qt.callLater(Qt.quit);
     }
 }
 QML
 
-# Runs the probe and prints its "[probe]" lines, colour stripped.
+# probe NAME DIR CONFIG: runs the probe and prints the "[probe]" lines it wrote to $WORK/NAME.out, then "[qs] exit=N in
+# S s": a probe the timeout stopped reads as one, not as a line gone missing. Its log, with Quickshell's PAM lines, is
+# $WORK/NAME.log.
 probe() {
+    local start=$SECONDS rc
+    rm -f -- "$WORK/$1.out"
     env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
-        LOCK_PAM_DIR="$1" LOCK_PAM_CONFIG="$2" timeout 20 qs -p "$WORK/probe/probe.qml" 2>&1 \
-        | sed 's/\x1b\[[0-9;]*m//g' | grep -o '\[probe\].*'
+        QT_LOGGING_RULES="quickshell.service.pam*=true" LOCK_PAM_DIR="$2" LOCK_PAM_CONFIG="$3" LOCK_PAM_OUT="$WORK/$1.out" \
+        timeout 20 qs -p "$WORK/probe/probe.qml" > "$WORK/$1.log" 2>&1
+    rc=$?
+    cat -- "$WORK/$1.out" 2> /dev/null
+    echo "[qs] exit=$rc in $((SECONDS - start)) s"
 }
+# probe_log NAME: the end of that probe's log, for a failure
+probe_log() { sed 's/\x1b\[[0-9;]*m//g' "$WORK/$1.log" | grep -vE 'qmlscanner|^\s*$' | tail -12; }
 
 # The shipped stack with pam_fprintd replaced by a module that cannot be
 # loaded: the shape the lock screen runs when the module is missing.
@@ -110,23 +136,23 @@ cp "$PAM/other" "$WORK/control/other"
 journal_since="$(date '+%Y-%m-%d %H:%M:%S')"
 sleep 1
 
-out="$(probe "$WORK/self-contained" "missing.conf")"
+out="$(probe missing "$WORK/self-contained" "missing.conf")"
 grep -q '^\[probe\] start=false' <<< "$out" || fail "missing config: PamContext.start() should return false, got: $out"
 grep -q 'completed=' <<< "$out" && fail "missing config: PamContext completed anyway: $out"
 echo "ok   missing config: start() is false and nothing completes"
 
-out="$(probe "$WORK/self-contained" "fprintd.conf")"
-grep -q '^\[probe\] start=true' <<< "$out" || fail "unloadable module: PamContext did not start: $out"
-grep -q 'completed=.*success=false' <<< "$out" || fail "unloadable module: expected a non-success completion, got: $out"
+out="$(probe unloadable "$WORK/self-contained" "fprintd.conf")"
+grep -q '^\[probe\] start=true' <<< "$out" || fail "unloadable module: PamContext did not start: $out; its log: $(probe_log unloadable)"
+grep -q 'completed=.*success=false' <<< "$out" || fail "unloadable module: expected a non-success completion, got: $out; its log: $(probe_log unloadable)"
 grep -q 'finger' <<< "$out" && fail "unloadable module: the probe reached fprintd: $out"
 echo "ok   shipped stack with an unloadable pam_fprintd: completes without success ($(grep -o 'completed=[0-9]*' <<< "$out"))"
 
-out="$(probe "$WORK/bare" "fprintd.conf")"
-grep -q 'completed=.*success=false' <<< "$out" || fail "bare sufficient-only stack: expected a non-success completion, got: $out"
+out="$(probe bare "$WORK/bare" "fprintd.conf")"
+grep -q 'completed=.*success=false' <<< "$out" || fail "bare sufficient-only stack: expected a non-success completion, got: $out; its log: $(probe_log bare)"
 echo "ok   sufficient-only stack with an unloadable module: libpam's own fallback also denies ($(grep -o 'completed=[0-9]*' <<< "$out"))"
 
-out="$(probe "$WORK/control" "permit.conf")"
-grep -q 'completed=0 success=true' <<< "$out" || fail "positive control: pam_permit should succeed, got: $out"
+out="$(probe control "$WORK/control" "permit.conf")"
+grep -q 'completed=0 success=true' <<< "$out" || fail "positive control: pam_permit should succeed, got: $out; its log: $(probe_log control)"
 echo "ok   positive control: the probe reports success when libpam grants it"
 
 # only this run's probes: their command line names $WORK, so another suite's lock test running at the same time does not count
