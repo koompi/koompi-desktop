@@ -313,27 +313,30 @@ ShellRoot {
         LaunchpadState.open(host.screen);
         probe.later(1200, () => {
             const content = probe.find(pad.window.contentItem, i => i.toString().startsWith("LaunchpadContent_QMLTYPE"));
-            content.query = "zebrafinch";
-            probe.later(600, () => {
-                const cells = probe.cells();
-                const long = cells.find(x => x.entry?.name === probe.longName), short = cells.find(x => x.entry?.name === "Zebrafinch Notes");
-                probe.verdict(cells.length === 4 && !!long && !!short, "tips: the four fixture apps on the card: " + cells.map(x => x.entry?.name).join(", "));
+            // the grid as it stands, every app on it: a query is the list now (the one search), which has no cells and
+            // no tips, so the long name is chosen where it lies and the grid turns to its page
+            content.select(content.apps.findIndex(a => a.name === probe.longName));
+            probe.later(900, () => {
+                const card = probe.rect(pad.window.tipSurface);
+                const cells = probe.cells().filter(x => { const r = probe.rect(x); return r.x >= card.x - 1 && r.x + r.w <= card.x + card.w + 1; });
+                const label = x => probe.find(x, i => i.objectName === "launchpadName");
+                const long = cells.find(x => x.entry?.name === probe.longName), short = cells.find(x => x !== long && !label(x).truncated);
+                probe.verdict(content.mode === "grid" && content.query === "" && cells.length >= 2 && !!long && !!short,
+                    "tips: the long name's page of the whole grid on the card, nothing typed: " + cells.length + " apps, " + cells.map(x => x.entry?.name).join(", "));
                 if (!long || !short)
                     return probe.done();
-                const label = x => probe.find(x, i => i.objectName === "launchpadName");
-                probe.verdict(label(long).truncated && !label(short).truncated, "tips: the long name is cut on its two lines, the short one is not");
-                content.select(content.apps.findIndex(a => a.name === probe.longName));
-                probe.later(900, () => {
+                probe.verdict(label(long).truncated && !label(short).truncated, "tips: the long name is cut on its two lines, " + short.entry?.name + " is not");
+                probe.later(100, () => {
                     const tip = probe.find(long, i => i.objectName === "launchpadTip"), popup = probe.popupOf(tip);
                     probe.verdict(!!popup && popup.visible && tip.text === probe.longName, "tips: chosen by key, the cut name's tip shows the whole name: "
                         + (popup ? JSON.stringify(tip.text) : "no tip"));
                     if (popup) {
-                        const s = pad.window.scheme, r = probe.tipRect(popup), card = probe.rect(pad.window.tipSurface), cell = probe.rect(long);
+                        const s = pad.window.scheme, r = probe.tipRect(popup), cell = probe.rect(long);
                         // every other cell's icon and name (the engine has no flatMap)
                         const others = [].concat(...cells.filter(x => x !== long).map(x => [Array.from(x.children).find(k => k.width === x.iconSize && k.height === x.iconSize), label(x)]));
                         const hits = others.filter(k => !!k && probe.meets(probe.rect(k), r)).map(k => k.toString());
-                        probe.verdict(others.length === 6 && others.every(k => !!k) && hits.length === 0 && Math.abs(r.x - (card.x + card.w)) <= 1 && r.y < cell.y + cell.h && r.y + r.h > cell.y,
-                            "tips: it comes out of the card's far edge, at it, level with its cell, after a filter moved the cell, and lies over no other app's icon or name: tip " + [r.x, r.y, r.w, r.h].map(Math.round).join(",")
+                        probe.verdict(others.length === 2 * (cells.length - 1) && others.every(k => !!k) && hits.length === 0 && Math.abs(r.x - (card.x + card.w)) <= 1 && r.y < cell.y + cell.h && r.y + r.h > cell.y,
+                            "tips: it comes out of the card's far edge, at it, level with its cell, and lies over no other app's icon or name: tip " + [r.x, r.y, r.w, r.h].map(Math.round).join(",")
                             + ", card " + [card.x, card.y, card.w, card.h].map(Math.round).join(",") + ", cell y " + Math.round(cell.y) + ", " + others.filter(k => !!k).length + " icons and names checked"
                             + (hits.length ? ", over " + hits.join(" ") : ""));
                         probe.verdict(probe.same(tip.contentItem.fillColor, s.worstCase) && probe.same(tip.contentItem.textColor, s.fg),
