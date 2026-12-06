@@ -159,7 +159,7 @@ Item {
             anchors.fill: plate
             radius: plate.radius
             // one ring at a time: on the row, or on the action the keys went on to
-            visible: root.current && !actionKeys.activeFocus
+            visible: root.current && !actionKeys.keyed
             color: "transparent"
             border.width: 2
             border.color: root.scheme.fg
@@ -296,21 +296,32 @@ Item {
         }
 
         // the current row and the row under the pointer offer their other actions, kept by their names so results that
-        // arrive again with the same row do not rebuild them under the key
-        LaunchpadRowActions {
+        // arrive again with the same row do not rebuild them under the key. Made only for a row that offers some: most
+        // rows never do, and the list comes in on the first key.
+        Loader {
             id: actionKeys
             readonly property string names: root.offered ? (root.entry?.actions ?? []).slice(0, 4).map(a => a.name).join("\n") : ""
+            readonly property int count: actionKeys.item?.count ?? 0
+            readonly property bool keyed: actionKeys.item?.activeFocus ?? false
+            function enter(): bool {
+                return actionKeys.item?.enter() ?? false;
+            }
+            function report(): var {
+                return actionKeys.item?.report() ?? null;
+            }
             anchors.left: nameText.left
             anchors.right: parent.right
             anchors.rightMargin: Appearance.spacing.normal
             y: nameText.y + root.nameLines * root.nameLine + (root.secondLine - height) / 2
-            visible: root.offered
-            scheme: root.scheme
-            model: actionKeys.names.length > 0 ? actionKeys.names.split("\n") : []
-            textSize: Appearance.font.pixelSize.smaller
-            onTriggered: index => root.actionTriggered(index)
-            onBackToField: typed => root.backToField(typed)
-            onStepRow: by => root.stepRow(by)
+            active: actionKeys.names.length > 0
+            sourceComponent: LaunchpadRowActions {
+                scheme: root.scheme
+                model: actionKeys.names.split("\n")
+                textSize: Appearance.font.pixelSize.smaller
+                onTriggered: index => root.actionTriggered(index)
+                onBackToField: typed => root.backToField(typed)
+                onStepRow: by => root.stepRow(by)
+            }
         }
 
         Loader {
