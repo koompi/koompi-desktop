@@ -65,7 +65,7 @@ It opens on the focused screen, which `SidebarRight` takes before the window sho
 Unpinned it is on the overlay layer, as the apps card is, so it shows over a fullscreen window; pinned it is on the top layer, with the bar.
 Pinned, it keeps its own 436 px clear from its inner edge to the screen's right edge and no more (the old zone was 410 px: the card's 405 and the 5 px strip of wallpaper at its right that is gone); tiled windows end one `gaps_out` short of the card, the bar still spans the screen above it, and under a card shorter than the screen the column stays empty.
 One surface hangs from the bar at a time: the island and the apps card each close an unpinned panel, and it closes each of them (`SidebarRight.qml` for the island, `GlobalStates.qml` for the apps card); a pinned panel is docked, not hanging, and stays.
-`SidebarRightWindow.hang` is the one place that says the panel is out and flush on a screen: the bar it hangs from (null while it floats), `out` from the frame the slide starts, and the band of the screen it covers, the four a `BarHang` takes for the bar's tint floor.
+`SidebarRightWindow.hang` is the one place that says the panel is out and flush on a screen: the bar it hangs from (null while it floats), `out` from the frame the slide starts, and the band of the screen it covers. It is a `BarHang`: while the panel is out, pinned too, the bar's tint keeps the floor its text asks over that band.
 IPC target `sidebarRight` also has the readable `opened`, `pinned`, `screen`, `attached`, `reveal`, `card` and `heights` (asked for/given) that `tests/test_right_panel_flush.sh` reads.
 
 **Island** hangs under the bar's centre (`modules/koompi/island/`), on the focused screen.
