@@ -90,16 +90,23 @@ PanelWindow {
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
     readonly property real bloom: win.still ? win.fadeIn : win.reveal
-    // the height the window asks for: at rest the tab and one clear row under it, else the island's room. It keeps the
+    // the height the window asks for: at rest the tab's pointer target, else the island's room. It keeps the
     // most it has asked on this screen: hyprland draws a resized layer's old frame once, squashed into a smaller window
     // and its last row smeared down a taller one, and that frame would show the tab torn
-    readonly property real asked: win.resting ? IslandMetrics.tabHeight + 1 : Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
+    readonly property real asked: win.resting ? Math.max(IslandMetrics.tabHeight + 1, IslandMetrics.tabTarget) : Math.ceil(win.resize.roomHeight) + win.gap + Appearance.sizes.elevationMargin
     property real kept: 0
     onAskedChanged: win.kept = Math.max(win.kept, win.asked)
 
     // attached, the island is the bar's own surface grown down: what the bar draws, every frame of its fades, never a
     // tint of its own, so where the two meet there is no edge
     readonly property color barFill: win.bar?.barSurface ?? "transparent"
+    // and while it is out, it holds the bar's tint up to what its band asks (BarFloor), from the frame the reveal starts
+    readonly property BarHang hang: BarHang {
+        bar: win.attached ? win.bar : null
+        out: win.wanted && revealMotion.targetValue > 0
+        top: win.bottomBar ? (win.screen?.height ?? 0) - win.island.edge - win.bodyHeight : win.island.edge
+        bottom: win.bottomBar ? (win.screen?.height ?? 0) - win.island.edge : win.island.edge + win.bodyHeight
+    }
 
     function pageAvailable(id: string): bool {
         return stack.isAvailable(id);
@@ -299,7 +306,8 @@ PanelWindow {
                 x: shape.f
                 width: win.drawnWidth
                 height: win.drawnHeight
-                clip: true
+                // at rest the tab's target reaches past it, and a clip would keep the pointer from it there
+                clip: !win.resting
 
                 IslandTab {
                     id: tab
@@ -309,7 +317,7 @@ PanelWindow {
                     ink: win.scheme.fg
                     rest: 1 - win.bloom
                     // open, only the padding where the tab was, so the page keeps every click of its own
-                    hitHeight: win.resting ? IslandMetrics.tabHeight : win.pad
+                    hitHeight: win.resting ? IslandMetrics.tabTarget : win.pad
                     z: 1
                     x: Math.round((body.width - tab.width) / 2)
                     y: win.bottomBar ? body.height - tab.height : 0

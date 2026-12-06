@@ -5,9 +5,10 @@
 # nothing has been seen to find something.
 # Runtime: the real Island in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
 # BarSurface whose glass is flipped. At rest the island is its tab: its one window keeps to no zone, spans the screen
-# from the bar's lower edge, one clear row taller than the tab, and after an open keeps the height it grew to; the tab
+# from the bar's lower edge, as tall as the tab's 24 px target, and after an open keeps the height it grew to; the tab
 # hangs from that edge at the centre, square at the top and round at the bottom, in the bar's own fill, its input region
-# the tab, the KOOMPI star whole inside it in the bar's text colour and nothing else drawn; a tooltip that is the repo
+# the tab's width and 24 px down from the bar's edge (the drawn tab is 17), and a pointer past the drawn tab is on it,
+# the KOOMPI star whole inside it in the bar's text colour and nothing else drawn; a tooltip that is the repo
 # bind's chord in words ("Super+M", no private-use glyph) comes out of its lower edge, and none with no bind; hover does
 # not open it, a click does, then closes it. Every frame of the open, the close and a peek the island is one shape in
 # its one window, its top on the bar's edge, centred, and its window never shrinks: it grows from the tab to the face
@@ -21,6 +22,10 @@
 # fades its old words out and its new ones in, in 200 ms (100 with Reduce Motion). Detached there is no tab and the
 # island comes out whole from under the edge and goes back under it. A bottom bar stands the tab on the bar's upper
 # edge; with island.tab off nothing shows at rest.
+# The floor (BarFloor): under the theme's own glass over band and split, dark and light, the open island's fg and subtext
+# keep 4.5:1 on the worst of the wallpaper under it; over split the bar's tint rises from the frame the reveal starts
+# and lands with it, falls from the frame the close starts, each inside the effects role (100 ms with Reduce Motion,
+# landing with the page's fade) and a frame, and the island is the bar's surface on every frame.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -114,7 +119,7 @@ for want in 'opacity: root.route.opacity' 'text: root.route.shown?.[0]' 'text: r
 done
 (( failed )) || echo "ok   static: the island's only theme colours are the card's two, every text and symbol in it has a colour (the scans find what they should on a fixture first), Ask's route labels fade"
 
-for tool in qs kwin_wayland dbus-run-session magick; do
+for tool in qs kwin_wayland dbus-run-session magick jq; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit $failed; }
 done
 
@@ -131,6 +136,9 @@ printf '{"windows": {"workspaceHelp": false}}\n' > "$WORK/xdg/config/koompi/conf
 printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 chmod +x "$WORK/bin/koompi-shelld"
 magick -size 640x400 xc:'#ececec' "$WORK/bright.png"
+# test_bar_menu_glass.sh's: the strip under the bar one gray and the band under it brighter, a little and far
+magick -size 640x400 xc:'#a8a8a8' -fill '#888888' -draw 'rectangle 0,0 639,59' "$WORK/band.png"
+magick -size 640x400 xc:'#e8e8e8' -fill '#585858' -draw 'rectangle 0,0 639,59' "$WORK/split.png"
 cat > "$WORK/shell/probe.qml" <<'QML'
 import Quickshell
 import QtQuick
@@ -180,19 +188,29 @@ ShellRoot {
         }
     }
 
-    // a bar as BarSurface describes one: its glass flipped over a bright wallpaper, solid with its own colours
+    // a bar as BarSurface describes one: its glass flipped over a bright wallpaper, solid with its own colours; `own`, the
+    // theme's tone at the least tint its strip asks, as BarContent picks it; and its floor, as Bar.qml's window carries it
     QtObject {
         id: standIn
         property bool glass: true
+        property bool own: false
+        property string wall: probe.work + "/bright.png"
         readonly property BarScheme barScheme: BarScheme {
             animated: true
-            flipped: standIn.glass
+            flipped: standIn.glass && !standIn.own
             surfaceTarget: standIn.barSurfaceTarget
         }
-        readonly property var barGlass: standIn.glass ? ({ "flipped": true, "tint": 0.6 }) : null
+        readonly property real tint: standIn.own && BarTone.tones[standIn.wall] ? standIn.barScheme.tintOver(BarTone.tones[standIn.wall], 0.3) : 0.6
+        readonly property var barGlass: standIn.glass ? ({ "flipped": !standIn.own, "tint": standIn.tint }) : null
+        readonly property BarFloor barFloor: BarFloor {
+            scheme: standIn.barScheme
+            wallpaper: standIn.wall
+            screenHeight: Quickshell.screens[0]?.height ?? 0
+            own: standIn.glass ? standIn.tint : 0
+        }
         readonly property color barSurface: standIn.barScheme.surface
-        readonly property color barSurfaceTarget: standIn.glass ? ColorUtils.applyAlpha(standIn.barScheme.glass, 0.6) : Appearance.colors.colBarBackground
-        readonly property string barWallpaper: probe.work + "/bright.png"
+        readonly property color barSurfaceTarget: standIn.glass ? ColorUtils.applyAlpha(standIn.barScheme.glass, standIn.barFloor.tint) : Appearance.colors.colBarBackground
+        readonly property string barWallpaper: standIn.wall
     }
 
     function verdict(ok, text) {
@@ -569,18 +587,21 @@ ShellRoot {
             && w.margins.top === island.edge && island.edge === Appearance.sizes.barHeight,
             "its window keeps to no zone, spans the screen and starts at the bar's lower edge: exclusion " + w.exclusionMode + ", margin "
             + w.margins.top + " of the bar's " + Appearance.sizes.barHeight);
-        const tall = grown === undefined ? IslandMetrics.tabHeight + 1 : grown;
+        const tall = grown === undefined ? Math.max(IslandMetrics.tabHeight + 1, 24) : grown;
         probe.verdict(w.height === tall && card.y === 0 && probe.isTab({ "bw": w.drawnWidth, "bh": w.drawnHeight })
             && Math.abs(card.x + card.width / 2 - w.width / 2) <= 1,
             "the tab, " + IslandMetrics.tabWidth + "x" + IslandMetrics.tabHeight + ", hangs from the window's top at the screen's centre, in a window "
-            + (grown === undefined ? "one clear row taller" : "that keeps the " + grown + " px it grew to") + ": "
+            + (grown === undefined ? "as tall as the tab's target" : "that keeps the " + grown + " px it grew to") + ": "
             + w.drawnWidth + "x" + w.drawnHeight + " at " + card.x + "," + card.y + " in " + w.width + "x" + w.height);
         probe.verdict(probe.shape.f === 0 && b.topLeftRadius === 0 && b.topRightRadius === 0 && b.bottomLeftRadius === IslandMetrics.tabRadius
             && b.bottomRightRadius === IslandMetrics.tabRadius,
             "square where it meets the bar, round below: fillet " + probe.shape.f + ", corners " + [b.topLeftRadius, b.topRightRadius, b.bottomRightRadius, b.bottomLeftRadius].join(" "));
         const region = w.mask?.item ?? null;
-        probe.verdict(region === probe.hit() && region.width === IslandMetrics.tabWidth && region.height === IslandMetrics.tabHeight,
-            "its input region is the tab: " + (region ? region.width + "x" + region.height : "none"));
+        const at = region ? region.mapToItem(w.contentItem, 0, 0) : null;
+        probe.verdict(region === probe.hit() && region.width === IslandMetrics.tabWidth && region.height === 24 && at.y === 0
+            && Math.abs(at.x + region.width / 2 - w.width / 2) <= 1,
+            "its input region is the tab's width and 24 px from the bar's edge, past the drawn " + IslandMetrics.tabHeight + ": "
+            + (region ? region.width + "x" + region.height + " at " + at.x + "," + at.y : "none"));
         probe.verdict(s.visible && s.opacity === 1 && s.width === IslandMetrics.tabStar && s.height === IslandMetrics.tabStar && probe.starInside()
             && probe.dist(probe.vec(s.color), probe.vec(standIn.barScheme.fg)) <= 1e-4,
             "the star whole in the tab, " + s.width + " px, in the bar's text colour (at " + s.x + "," + s.y + " in " + t.width + "x" + t.height + ")");
@@ -644,6 +665,9 @@ ShellRoot {
         probe.repoBinds();
         probe.verdict(/^Super\+M$/.test(probe.tab.chord()), "the repo's bind (" + probe.repoBind + ") in words: " + probe.tab.chord());
         const h = probe.hit();
+        events.mouseMove(h, h.width / 2, IslandMetrics.tabHeight + 4, -1, Qt.NoButton, Qt.NoModifier);
+        probe.verdict(probe.tab.hovered, "a pointer 4 px under the drawn tab is on it: hovered " + probe.tab.hovered);
+        events.mouseMove(probe.win.contentItem, 1, 1, -1, Qt.NoButton, Qt.NoModifier);
         events.mouseMove(h, h.width / 2, h.height / 2, -1, Qt.NoButton, Qt.NoModifier);
         const seen = [];
         for (let ms = 50; ms < 900; ms += 50)
@@ -806,10 +830,92 @@ ShellRoot {
                     const w = island.window;
                     probe.verdict(!island.tabWanted && (!w || !w.visible), "island.tab off: nothing shown at rest");
                     Config.options.island.tab = true;
-                    probe.done();
+                    probe.later(900, () => probe.floors(probe.done));
                 });
             });
         });
+    }
+
+    // the floor: the theme's own glass over band and split, dark then light
+    function floors(then) {
+        const cases = [["split", false, false], ["split", false, true], ["band", false, false], ["band", true, false], ["split", true, false]];
+        const next = i => {
+            if (i >= cases.length) {
+                Config.options.appearance.reduceMotion = false;
+                return then();
+            }
+            const [wall, light, reduce] = cases[i];
+            if (light && Appearance.m3colors.darkmode)
+                probe.light();
+            Config.options.appearance.reduceMotion = reduce;
+            standIn.wall = probe.work + "/" + wall + ".png";
+            standIn.own = true;
+            probe.later(900, () => {
+                probe.win = island.window;
+                probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("IslandShape_QMLTYPE"));
+                probe.floorOpen(wall + (light ? ", light" : ", dark") + (reduce ? ", Reduce Motion" : ""), wall === "split" && !light, reduce, () => next(i + 1));
+            });
+        };
+        next(0);
+    }
+    function floorRead() {
+        const w = island.window;
+        return { "bar": standIn.barSurface.a, "fill": probe.shape.drawn.a, "reveal": w?.reveal ?? 0, "bloom": w?.bloom ?? 0,
+                 "same": probe.dist(probe.vec(probe.shape.drawn), probe.vec(standIn.barSurface)) <= 1e-4 };
+    }
+    // a value's move: the frame before it first changes, the frame it lands and stays, and the time between
+    function span(key) {
+        const f = probe.frames, end = f[f.length - 1].v[key];
+        const from = Math.max(0, f.findIndex(x => Math.abs(x.v[key] - f[0].v[key]) > 1e-4) - 1);
+        const land = f.findIndex((x, i) => f.slice(i).every(g => Math.abs(g.v[key] - end) <= 1e-4));
+        return { "from": from, "land": land, "ms": land < 0 ? -1 : f[land].t - f[from].t };
+    }
+    // open: fg and subtext on the worst under the island; `timed`, the rise and the fall against the island's own fade
+    function floorOpen(tag, timed, reduce, then) {
+        const own = standIn.tint, budget = reduce ? 100 : Appearance.animation.elementMoveFast.duration;
+        const fade = reduce ? "bloom" : "reveal";
+        probe.window = 600;
+        probe.capture(probe.floorRead, () => island.open(), () => {
+            const w = island.window, s = w.scheme, h = w.screen.height;
+            const tiles = BarTone.under(standIn.wall, island.edge / h, (island.edge + w.bodyHeight) / h);
+            const lightText = standIn.barScheme.lightText;
+            const worst = lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+            const fill = probe.shape.drawn;
+            const under = Qt.rgba(fill.a * fill.r + (1 - fill.a) * worst, fill.a * fill.g + (1 - fill.a) * worst, fill.a * fill.b + (1 - fill.a) * worst, 1);
+            console.log("INFO the floor, " + tag + ": the bar's own tint " + own.toFixed(2) + ", drawn at " + standIn.barSurface.a.toFixed(2) + " while the island is out");
+            for (const token of ["fg", "subtext"])
+                probe.verdict(standIn.barScheme.contrast(s[token], under) >= 4.5, "the floor, " + tag + ": the open island's " + token + " "
+                    + standIn.barScheme.contrast(s[token], under).toFixed(2) + ":1 on the wallpaper's worst under it");
+            probe.verdict(probe.frames.every(f => f.v.same), "the floor, " + tag + ": the island is the bar's surface on every frame of the open");
+            const frame = probe.frameMs();
+            if (timed) {
+                const bar = probe.span("bar"), surface = probe.span(fade);
+                probe.verdict(standIn.barSurface.a > own + 0.01 && bar.ms >= 0 && bar.ms <= budget + frame && Math.abs(bar.from - surface.from) <= 1
+                    && Math.abs(bar.land - surface.land) <= 1, "the floor, " + tag + ": the bar rises " + own.toFixed(2) + " to " + standIn.barSurface.a.toFixed(2)
+                    + " in " + bar.ms + " ms (budget " + budget + " and a frame of " + frame + "), frames " + bar.from + ".." + bar.land
+                    + ", with the island's " + fade + " on frames " + surface.from + ".." + surface.land);
+            }
+            probe.later(600, () => probe.capture(probe.floorRead, () => island.close(), () => {
+                probe.verdict(probe.frames.every(f => f.v.same || f.v.reveal <= 0), "the floor, " + tag + ": the island is the bar's surface on every frame of the close");
+                if (timed) {
+                    const bar = probe.span("bar"), surface = probe.span(fade);
+                    probe.verdict(Math.abs(standIn.barSurface.a - own) <= 1e-3 && bar.ms >= 0 && bar.ms <= budget + probe.frameMs()
+                        && Math.abs(bar.from - surface.from) <= 1, "the floor, " + tag + ": the bar falls back to " + standIn.barSurface.a.toFixed(2) + " in "
+                        + bar.ms + " ms, frames " + bar.from + ".." + bar.land + ", from the frame the island's " + fade + " starts (" + surface.from + ".." + surface.land + ")");
+                }
+                probe.later(600, then);
+            }));
+        });
+    }
+    // palette.json's light set, onto the theme as MaterialThemeLoader puts colors.json there
+    function light() {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE")).light;
+        const m = Appearance.m3colors;
+        m.darkmode = false;
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
     }
 
     property int ticks: 0
@@ -821,7 +927,7 @@ ShellRoot {
         repeat: true
         onTriggered: {
             probe.ticks++;
-            if (probe.ticks > 400) {
+            if (probe.ticks > 640) {
                 console.log("FAIL probe timed out");
                 Qt.quit();
                 return;
@@ -833,11 +939,14 @@ ShellRoot {
                     return;
                 probe.verdict(!island.built, "no bar: nothing built at rest, as before the tab");
                 BarTone.measure(probe.work + "/bright.png");
+                BarTone.measure(probe.work + "/band.png");
+                BarTone.measure(probe.work + "/split.png");
                 BarSurface.register(Quickshell.screens[0].name, standIn);
                 probe.registered = true;
                 return;
             }
-            if (BarTone.tones[probe.work + "/bright.png"] === undefined)
+            if (BarTone.tones[probe.work + "/bright.png"] === undefined || BarTone.tones[probe.work + "/band.png"] === undefined
+                || BarTone.tones[probe.work + "/split.png"] === undefined)
                 return;
             if (!island.window?.visible) {
                 if (probe.ticks > 40) {
@@ -861,7 +970,7 @@ cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash
 cd "$WORK/shell"
 unset HYPRLAND_INSTANCE_SIGNATURE
-timeout 110 qs -p "$WORK/shell/probe.qml" > "$WORK/qs.log" 2>&1
+timeout 175 qs -p "$WORK/shell/probe.qml" > "$WORK/qs.log" 2>&1
 SH
 chmod +x "$WORK/inner.sh"
 
@@ -870,10 +979,10 @@ island_bind="$(grep -oP 'hl\.bind\("\K[^"]+(?=", hl\.dsp\.global\("quickshell:is
 [[ -n "$island_bind" ]] || fail "no quickshell:islandToggle bind in hyprland/keybinds.lua"
 
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
-    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" PROBE_WORK="$WORK" PROBE_ISLAND_BIND="$island_bind" \
+    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" PROBE_WORK="$WORK" PROBE_ISLAND_BIND="$island_bind" PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" \
     QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
-    timeout 140 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts \
+    timeout 210 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log")"
 grep -E '^ DEBUG qml: (PASS|FAIL|INFO|TRACE|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
@@ -885,5 +994,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable
     echo "$errors" >&2
     fail "the island logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   island on the bar: at rest the island is its tab under the bar's centre (one window keeping to no zone from the bar's lower edge, the tab square on the bar and round below in the bar's fill, the star whole in the bar's text, its input the tab, a tooltip under it that is the bind's chord in words and none with no bind, a click opens and closes), one shape growing from the tab to the face and back on the reveal and for a peek, a fade alone with Reduce Motion, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), detached no tab and the card out whole from under the edge, a bottom bar's tab on its upper edge, nothing with island.tab off"
+(( failed )) || echo "ok   island on the bar: at rest the island is its tab under the bar's centre (one window keeping to no zone from the bar's lower edge, the tab square on the bar and round below in the bar's fill, the star whole in the bar's text, its input the tab's width and 24 px tall, a tooltip under it that is the bind's chord in words and none with no bind, a click opens and closes), one shape growing from the tab to the face and back on the reveal and for a peek, a fade alone with Reduce Motion, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), detached no tab and the card out whole from under the edge, a bottom bar's tab on its upper edge, nothing with island.tab off; on the bar's floor its fg and subtext 4.5:1 over band and split, dark and light, the floor rising and falling with the reveal"
 exit $failed

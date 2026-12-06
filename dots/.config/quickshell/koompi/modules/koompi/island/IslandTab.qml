@@ -16,9 +16,9 @@ Item {
     property color ink: "transparent"
     // 1 at rest, 0 open: the star fades as the page comes in
     property real rest: 1
-    property real hitHeight: IslandMetrics.tabHeight
+    property real hitHeight: IslandMetrics.tabTarget
     readonly property bool hovered: hover.hovered
-    // the window's input region at rest
+    // the window's input region at rest: the tab, and on past its edge to a full pointer target
     readonly property Item hit: hit
 
     width: IslandMetrics.tabWidth

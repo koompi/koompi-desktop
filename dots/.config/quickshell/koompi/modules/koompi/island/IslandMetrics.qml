@@ -36,6 +36,9 @@ Singleton {
     readonly property real tabHeight: root.tabStar + 2 * Math.round(root.tabStar / 4)
     readonly property real tabWidth: 4 * root.tabStar + 1
     readonly property real tabRadius: Appearance.rounding.verysmall
+    // the tab's click and hover target: its width, and 24 px tall from the bar's edge, the least a pointer target is
+    // (WCAG 2.5.8); the drawn tab is 17
+    readonly property real tabTarget: Math.max(root.tabHeight, 24)
 
     // the theme's colours, for a part whose window has no scheme
     readonly property IslandScheme theme: IslandScheme {}
