@@ -81,7 +81,8 @@ sleep 3
 
 click() { python3 "$REPO_ROOT/tests/wl_virtual_click.py" 1920 1200 "$1" "$2" >> "$WORK/click.log" 2>&1; sleep 1.5; }
 
-# click points: inside the panel, and on empty desktop
+# click points: inside the panel, which is as tall as what it holds and so ends well above the screen's foot, and on
+# empty desktop
 call sidebarRight open > /dev/null; sleep 2
 log "right unpinned open: $(call probe state)"
 call probe pin true; sleep 1
@@ -90,7 +91,7 @@ call probe esc; sleep 1
 log "right pinned after Esc: $(call probe state)"
 click 1000 1150
 log "right pinned after click outside: $(call probe state)"
-click 1700 600
+click 1700 300
 log "right pinned after click inside: $(call probe state)"
 call probe pin false; sleep 1
 log "right unpinned again: $(call probe state)"

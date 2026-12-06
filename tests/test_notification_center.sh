@@ -5,8 +5,9 @@
 #   - one collapsed System group whose row reads "Memory shortage avoided ×6", from two senders
 #   - no quick toggles or sliders in the panel, and no widget cards: calendar, to-do and timer are island pages
 #   - Tab reaches a group, Enter expands it, Delete clears it, Escape closes the panel
-#   - in KWin at 1920x1200 and 1366x768, with twelve tiles or more: the notifications get half the panel, and at the
-#     smaller size three of them are whole in view
+#   - in KWin at 1920x1200 and 1366x768, with twelve tiles or more: the notifications get half the panel, or all the
+#     room they ask for where the panel, as tall as what it holds, stops short of the screen; at the smaller size
+#     three of them are whole in view
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -349,10 +350,12 @@ done
 room() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print }' "$WORK/room" 2> /dev/null; }
 roomdump() { echo "--- room ---" >&2; cat -- "$WORK/room" "$WORK/room-writes" >&2 2> /dev/null; grep -vE 'qmlscanner|^\s*$' "$WORK/room-qs.log" 2> /dev/null | tail -20 >&2; }
 big="$(room 1920x1200)"
-[[ $big =~ tiles=([0-9]+)\ panel=([0-9]+)\ notes=([0-9]+) ]] || { roomdump; fail "the room at 1920x1200: no reading"; }
-(( BASH_REMATCH[1] >= 12 && BASH_REMATCH[3] * 2 >= BASH_REMATCH[2] )) \
-    || { roomdump; fail "at 1920x1200 with twelve tiles or more the notifications get half the panel or more: $big"; }
-echo "ok   room: at 1920x1200 the notifications get half the panel or more ($big)"
+[[ $big =~ tiles=([0-9]+)\ panel=([0-9]+)\ notes=([0-9]+)\ groups=([0-9]+)\ whole=([0-9]+) ]] || { roomdump; fail "the room at 1920x1200: no reading"; }
+# the panel is as tall as what it holds: where it stops short of the screen the notifications have all they ask for,
+# every group whole in view and nothing to scroll; where it is cut to the screen they keep half of it
+(( BASH_REMATCH[1] >= 12 && (BASH_REMATCH[3] * 2 >= BASH_REMATCH[2] || (BASH_REMATCH[4] > 0 && BASH_REMATCH[5] == BASH_REMATCH[4])) )) \
+    || { roomdump; fail "at 1920x1200 with twelve tiles or more the notifications get half the panel or more, or every group whole in view: $big"; }
+echo "ok   room: at 1920x1200 the notifications get half the panel or more, or every group whole in view ($big)"
 small="$(room 1366x768)"
 [[ $small =~ whole=([0-9]+) ]] || { roomdump; fail "the room at 1366x768: no reading"; }
 (( BASH_REMATCH[1] >= 3 )) || { roomdump; fail "at 1366x768 three notifications are whole in view: $small"; }
