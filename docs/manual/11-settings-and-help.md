@@ -11,9 +11,10 @@ Settings opens with a ring on the page you are on in the list.
 `Up` and `Down` show the page above or below; `Enter` goes into the page.
 `Tab` then moves through the page from top to bottom and comes back round to the list; Shift with `Tab` goes the other way.
 `Enter` or `Space` presses whatever has the ring.
+A row of choices, such as the bar's position, is one stop: the arrow keys move along it and choose as they go.
 `Enter` in a box you type in keeps what you typed; only the system prompt, under AI, takes more than one line.
 `Escape` in such a box goes back to the list, and `Escape` again closes Settings.
-Ctrl with Page Down or Page Up turns to the next or the previous page from anywhere.
+Page Down and Page Up scroll the page; with Ctrl they turn to the next or the previous page, from anywhere.
 
 Go straight to one from a terminal:
 

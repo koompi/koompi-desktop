@@ -2,7 +2,7 @@ import qs.modules.common.models
 
 /**
  * A Search row that came out of the command tree. It is a LauncherSearchResult,
- * so SearchItem and the panel's keyboard handling treat it exactly like an app
+ * so LaunchpadRow and the apps column's keyboard handling treat it exactly like an app
  * or a window row; the two extra fields are the only thing a leaf draws that
  * the other providers do not.
  *

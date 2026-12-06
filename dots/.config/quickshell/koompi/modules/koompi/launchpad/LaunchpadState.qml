@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs
+import qs.services
 import qs.modules.common
 
 // Where the apps card is and how big, for every door: the bar's logo asks for its own screen, the gesture, the
@@ -19,6 +20,8 @@ Singleton {
     property var _requested: null
     // asked for on another screen while open: the card goes back first, then comes out there
     property var _next: null
+    // what the field holds as the column comes out: a scope's sigil (Super+V, Super+.), else nothing
+    property string query: ""
 
     // as big as choosing an app needs, as a column: 4 icons wide on every screen, the right panel's mirror (436 px to
     // its 420), and 5 tall, 4 on a screen under 1000 px tall so it ends well above the bottom of a 768 px one
@@ -30,7 +33,7 @@ Singleton {
         return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
     }
 
-    function open(screen: var): void {
+    function open(screen: var, query = ""): void {
         if (GlobalStates.launchpadOpen) {
             if (screen && screen.name !== root.screen?.name) {
                 root._next = screen;
@@ -39,6 +42,7 @@ Singleton {
             return;
         }
         root._requested = screen ?? null;
+        root.query = query;
         GlobalStates.launchpadOpen = true;
     }
 
@@ -55,6 +59,21 @@ Singleton {
             root.open(screen);
     }
 
+    // a tap of Super, and Search's old toggle: on the focused screen, as the logo there would
+    function tap(): void {
+        root.toggle(root.focusedScreen());
+    }
+
+    // Super+V and Super+.: the column on that scope, or that scope closed; the other one switches scope in place
+    function toggleScope(prefix: string): void {
+        if (GlobalStates.launchpadOpen && LauncherSearch.query.startsWith(prefix))
+            root.close();
+        else if (GlobalStates.launchpadOpen)
+            LauncherSearch.query = prefix;
+        else
+            root.open(root.focusedScreen(), prefix);
+    }
+
     // the window is gone from the old screen: come out on the one asked for, unless another surface came out meanwhile
     function gone(): void {
         const next = root._next;
@@ -69,6 +88,8 @@ Singleton {
             if (GlobalStates.launchpadOpen) {
                 root.screen = root._requested ?? root.focusedScreen();
                 root._requested = null;
+            } else {
+                root.query = "";
             }
             root._wanted = GlobalStates.launchpadOpen;
         }

@@ -11,7 +11,8 @@ import QtQuick.Controls
 TextArea {
     id: root
     Material.theme: Material.System
-    Material.accent: Appearance.m3colors.m3primary
+    // focus wears no accent: the caret is in the text colour, and the keys' mark is the shared ring alone
+    Material.accent: Appearance.m3colors.m3onSurface
     Material.primary: Appearance.m3colors.m3primary
     Material.background: Appearance.m3colors.m3surface
     Material.foreground: Appearance.m3colors.m3onSurface
@@ -34,8 +35,8 @@ TextArea {
                 bottom: parent.bottom
             }
             height: 1
-            color: root.focus ? Appearance.m3colors.m3primary : 
-                root.hovered ? Appearance.m3colors.m3outline : Appearance.m3colors.m3outlineVariant
+            // a field focused by the pointer shows its caret, not a coloured line; the keys' ring covers this one
+            color: root.hovered ? Appearance.m3colors.m3outline : Appearance.m3colors.m3outlineVariant
 
             Behavior on color {
                 animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The bar, search's result actions and the overview by keyboard (job Z1; the founder, 2026-12-05: "everything on this
+# The bar, the apps column's search and the overview by keyboard (job Z1; the founder, 2026-12-05: "everything on this
 # desktop must have keyboard shortcuts to all things"). Each part runs the repo's Hyprland config and the whole shell
 # nested in a headless KWin: tests/keyboard-bar-session.sh through tests/with-nested-hyprland.sh, with real keys typed
 # into the KWin (tests/kwin_fake_keys.py), so Super+B fires as Hyprland's own bind. It reads back:
@@ -13,9 +13,15 @@
 #     Enter on the clock opens the right panel; in light the ring is the light bar's text
 #   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
 #     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does
-#   search: Right from the field reaches the current result's first action, Tab the next, Left back; the focused action
-#     wears the ring in the row's text colour; Enter runs it; the pointer over another row shows its actions on a
-#     lighter plate and is not the keys: Enter still opens the current row
+#   mics: the two microphone lights, lit by stand-ins for Privacy and Audio (no PipeWire, no sound device): Right stops
+#     on each with one ring, dark and light; Enter on the muted light unmutes, Enter on the in-use light opens the
+#     right panel
+#   search: a tap of Super (the real key) opens the apps column and a second closes it, a chord does not; Super+V and
+#     Super+. open its clipboard and emoji scopes, switch between them and close on the same chord, the old shortcut
+#     and IPC names too; a copied line shows in the clipboard scope and never in a plain query; in the list Right from
+#     the field reaches the current row's first action, Tab the next, Left back and past the first to the field; the
+#     focused action wears the ring in the row's text colour; Enter runs it; the pointer over another row shows its
+#     actions on a lighter plate and is not the keys: Enter still opens the current row; Escape clears, then closes
 #   overview: it opens on the focused window, one ring in the theme's text colour; arrows move to the window in that
 #     direction, Tab and Shift+Tab in reading order; Delete closes the selected window and the overview stays; Alt+Right
 #     and Alt+5 move it to another desk with the keys still on it; Enter focuses it
@@ -60,8 +66,8 @@ run_part() {
 # a script error in what this job changed, and no fetch
 clean_run() {
     local errors
-    errors="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" 2> /dev/null | grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable to assign|is not a type' | grep -E 'koompi/(bar|overview)/' | head -5)"
-    [[ -z $errors ]] || fail "$1: the bar or the overview logged a script error: $errors"
+    errors="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" 2> /dev/null | grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable to assign|is not a type' | grep -E 'koompi/(bar|overview|launchpad)/' | head -5)"
+    [[ -z $errors ]] || fail "$1: the bar, the apps column or the overview logged a script error: $errors"
     if [[ -s "$OUT/net.log" ]] && grep -vqE '(^|[^0-9.])127\.0\.0\.1' "$OUT/net.log"; then
         fail "$1: something asked the network: $(tr '\n' ' ' < "$OUT/net.log")"
     fi
@@ -70,7 +76,7 @@ finish() {
     clean_run "$1"
     if (( failed > before )); then dump "$1"; echo "kept $OUT" >&2; elif [[ -n ${KB_KEEP:-} ]]; then echo "kept $OUT"; else rm -rf "$OUT"; fi
 }
-parts="${KB_PARTS:-bar items search overview}"
+parts="${KB_PARTS:-bar items mics search overview}"
 
 if [[ " $parts " == *" bar "* ]]; then
     before=$failed
@@ -160,25 +166,65 @@ if [[ " $parts " == *" items "* ]]; then
     finish items
 fi
 
+if [[ " $parts " == *" mics "* ]]; then
+    before=$failed
+    run_part mics
+    expect m_stub '^1$' "setup: the stand-in Audio has its own default source"
+    expect m_lit '^true true \[.*"mode:modeMicInUse","mode:modeMicMuted"' "both microphone lights show, in-use then muted, and are stops on the bar"
+    for name in modeMicInUse modeMicMuted; do
+        want "m_stop_$name" ".stop == \"mode:$name\" and (.rings | length) == 1 and .rings[0] == .fg" \
+            "Right stops on the $name light with one ring in the bar's text colour"
+    done
+    want m_light '.stop == "mode:modeMicInUse" and (.rings | length) == 1 and .rings[0] == .fg' "light: the ring in the light bar's text colour"
+    [[ "$(reading m_light | jq -r .fg)" != "$(reading m_stop_modeMicInUse | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
+    expect m_muted '^true false out$' "Enter on the muted light unmutes the microphone and the light goes out"
+    expect m_in_use '^1 \{"on":false\} lit$' "Enter on the in-use light opens the right panel, which takes the keys, and the light stays"
+    (( failed == before )) && echo "ok   mics: both microphone lights are stops with one ring in the bar's text colour, dark and light; Enter unmutes, Enter opens the right panel"
+    finish mics
+fi
+
 if [[ " $parts " == *" search "* ]]; then
     before=$failed
     run_part search
-    probe='.rows[] | select(.name == "Zebrafinch Probe")'
-    want s_typed "(.rows | length) >= 2 and .rows[.current].name == \"Zebrafinch Probe\" and .rows[.current].actions == 2 and (.hints | index(\"→ Actions\")) != null" \
-        "the result with two actions is current, and the hints name Right for them"
+    only='\["quickshell:launchpad"\]'
+    expect t_tap "^true grid \[\] $only\$" "a tap of Super opens the apps column on its grid, and no other search layer"
+    want t_tap_keys '.mode == "grid" and .field' "the tap leaves the keys in the column's field"
+    expect t_tap_again '^false [a-z]* \[\] \[\]$' "a second tap of Super closes the column, its layer gone"
+    expect t_chord '^false ' "Super+Tab, a chord, does not open the column when Super is let go"
+    expect t_clip '^true list \[;\]$' "Super+V opens the column on the clipboard scope"
+    want t_clip_rows 'index("zebrafinch-secret-pass") != null' "the clipboard scope lists what was copied"
+    expect t_clip_emoji '^true emoji \[:\]$' "Super+. from the clipboard scope switches to the emoji scope in place"
+    expect t_emoji_again '^false ' "Super+. again closes the column"
+    expect t_clip_again '^false ' "Super+V again closes the column"
+    expect t_alias_searchToggle '^true grid \[\]$' "the old searchToggle shortcut opens the column"
+    expect t_alias_searchToggle_again '^false ' "the old searchToggle shortcut closes the column"
+    expect t_alias_overviewClipboardToggle '^true list \[;\]$' "the old overviewClipboardToggle shortcut opens the clipboard scope"
+    expect t_alias_overviewClipboardToggle_again '^false ' "the old overviewClipboardToggle shortcut closes it"
+    expect t_alias_overviewEmojiToggle '^true emoji \[:\]$' "the old overviewEmojiToggle shortcut opens the emoji scope"
+    expect t_alias_overviewEmojiToggle_again '^false ' "the old overviewEmojiToggle shortcut closes it"
+    expect t_ipc_search '^true grid \[\]$' "the old IPC target search toggle opens the column"
+    expect t_ipc_search_close '^false ' "the old IPC target search close closes it"
+    probe='.rows[] | select(. != null and .name == "Zebrafinch Probe")'
+    want s_typed "([.rows[] | select(. != null)] | length) >= 2 and .mode == \"list\" and .field and .rows[.current].name == \"Zebrafinch Probe\" and .rows[.current].actions == 2 and .rows[.current].ring" \
+        "typed after a tap of Super, the result with two actions is current under the ring, its two actions shown, the keys still in the field"
+    want s_secret 'length == 0' "a copied line never shows in a query without the clipboard's sigil"
     want s_right "($probe | .selected and .focus.action == \"New Window\" and .focus.ring and .focus.colour == .text)" \
         "Right from the field reaches the first action, ring in the row's text colour"
     want s_tab "($probe | .focus.action == \"Private Mode\" and .focus.ring)" "Tab goes on to the next action"
     want s_left "($probe | .focus.action == \"New Window\")" "Left goes back one action"
-    want s_row "($probe | .selected and .row and .focus == null)" "Left from the first action comes back to the row"
+    want s_row ".field and ($probe | .selected and .focus == null)" "Left from the first action comes back to the field, the row still current"
     expect s_launched '^--registered --id zebrafinch-probe(\.desktop)? -- true private\|$' "Enter on the focused action runs that action, once"
+    expect s_closed '^false ' "running an action closes the column"
     other="$(reading s_hover_row)"
-    want s_hover "(.rows[] | select(.name == \"$other\") | .pointed and (.selected | not) and .actions == 1) and .rows[.current].name == \"Zebrafinch Probe\" and ($probe | .selected and (.pointed | not))" \
+    [[ -n $other ]] || fail "no second row to point at"
+    want s_hover "(.rows[] | select(. != null and .name == \"$other\") | .pointed and (.selected | not) and .actions == 1) and .rows[.current].name == \"Zebrafinch Probe\" and ($probe | .selected and (.pointed | not))" \
         "the pointer over another row shows its action and is not the keys"
     expect s_hover_enter '^--registered --id zebrafinch-probe(\.desktop)? -- true\|$' "Enter with the pointer over another row still opens the current one"
     [[ "$(reading s_hover_enter)" != *notes* ]] || fail "Enter opened the row under the pointer: $(reading s_hover_enter)"
+    expect s_escape_1 '^true grid \[\]$' "Escape with a query clears it and the grid is back"
+    expect s_escape_2 '^false ' "a second Escape closes the column"
     want s_light "($probe | .focus.action == \"New Window\" and .focus.ring and .focus.colour == .text)" "light: the action's ring is in the row's text colour"
-    (( failed == before )) && echo "ok   search: Right and Tab reach the current result's actions, ring in the row's text colour; Enter runs the focused one; Left comes back; the pointer shows another row's action and is not the keys"
+    (( failed == before )) && echo "ok   search: a tap of Super opens and closes the apps column and a chord does not; Super+V and Super+. open, switch and close its scopes, the old shortcut and IPC names too; a copied line shows only in the clipboard scope; Right and Tab reach the current row's actions, ring in the row's text colour; Enter runs the focused one; Left comes back to the field; the pointer shows another row's action and is not the keys; Escape clears, then closes"
     finish search
 fi
 

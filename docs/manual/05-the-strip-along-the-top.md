@@ -4,9 +4,9 @@ It is always there, and everything the desktop wants to tell you is on it.
 
 ## The left end
 
-Click the KOOMPI star and your apps come out from the left edge, on a card under the strip, the ones you use most first.
-Type to narrow them, then click one or press Enter.
-Click the star again, press Escape or click anywhere else to put the card away.
+Click the KOOMPI star, or tap Super, and your apps come out from the left edge, in a column under the strip, the ones you use most first.
+Click one or press Enter, or type to find anything else ([Opening things](02-opening-things.md)).
+Click the star again, press Escape or click anywhere else to put the column away.
 
 Next to it is the program you are in: its name, and underneath, what it has open.
 With nothing open it reads Desktop, and nothing under it.
@@ -14,7 +14,7 @@ Click that name for the window's own actions.
 When you start a program, its icon and name appear there at once with "Opening…" under them, and pulse until its window arrives.
 It gives up after eight seconds, so a program that never shows a window does not hold the strip.
 To the right of it, the program's menus - File, Edit, View - if it has them.
-Dolphin, Okular, Konsole and Ark put them there when you open them from Search, from your apps, or with their key.
+Dolphin, Okular, Konsole and Ark put them there when you open them from your apps or with their key.
 Some other programs keep theirs inside their own window instead.
 
 Scroll anywhere on the left half of the strip to change screen brightness.
@@ -39,12 +39,12 @@ Click the pomodoro, or press `Super+Alt+T`, and the island opens on the timer: S
 `Super+Alt+C` opens the same page with the month in focus.
 When a focus spell or a break ends, the island shows for a moment which one begins.
 
-Under the middle of the strip hangs a small tab with the KOOMPI star in it: the island, folded up.
+Under the middle of the strip hangs a small tab with a down arrow in it: the island, folded up.
 Click it and the island grows out of it, on what is playing or on your day; click the same spot again, or press Escape, and it folds back into the tab.
 When the island shows a volume or brightness change for a moment, it grows out of the tab the same way and folds back after.
 Over a program in full screen the strip is hidden, and so is the tab; `Super+M` still opens the island there.
 Rest the pointer on the tab to see its shortcut.
-To hide it, turn off **Show the KOOMPI mark under the bar** in Settings, Interface, Island.
+To hide it, turn off **Show the island's tab under the bar** in Settings, Interface, Island.
 
 ## The right end
 

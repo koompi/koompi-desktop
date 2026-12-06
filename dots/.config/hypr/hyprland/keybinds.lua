@@ -30,8 +30,8 @@ hl.bind = function(keys, dispatcher, opts)
     return keybind
 end
 
-hl.bind("SUPER + SUPER_L", hl.dsp.global("quickshell:searchToggleRelease"), { description = "Shell: Toggle search" })
-hl.bind("SUPER + SUPER_R", hl.dsp.global("quickshell:searchToggleRelease")) -- # [hidden] right-Super twin
+hl.bind("SUPER + SUPER_L", hl.dsp.global("quickshell:launchpadToggleRelease"), { description = "Shell: Apps and search" })
+hl.bind("SUPER + SUPER_R", hl.dsp.global("quickshell:launchpadToggleRelease")) -- # [hidden] right-Super twin
 hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(qsIsAlive .. " || pkill fuzzel || fuzzel")) -- # [hidden] fallback
 hl.bind("SUPER + SUPER_R", hl.dsp.exec_cmd(qsIsAlive .. " || pkill fuzzel || fuzzel")) -- # [hidden] fallback
 
@@ -42,8 +42,8 @@ hl.bind("SUPER_L", hl.dsp.global("quickshell:workspaceNumber"),
 hl.bind("SUPER_R", hl.dsp.global("quickshell:workspaceNumber"),
     { ignore_mods = true, transparent = true, release = true }) -- # [hidden]
 hl.bind("SUPER + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Toggle overview" })
-hl.bind("SUPER + V", hl.dsp.global("quickshell:overviewClipboardToggle"), { description = "Utilities: Clipboard history" })
-hl.bind("SUPER + Period", hl.dsp.global("quickshell:overviewEmojiToggle"), { description = "Utilities: Emoji picker" })
+hl.bind("SUPER + V", hl.dsp.global("quickshell:launchpadClipboard"), { description = "Utilities: Clipboard history" })
+hl.bind("SUPER + Period", hl.dsp.global("quickshell:launchpadEmoji"), { description = "Utilities: Emoji picker" })
 hl.bind("SUPER + A", hl.dsp.global("quickshell:intelligenceToggle"), { description = "Shell: Toggle the assistant" })
 hl.bind("SUPER + SHIFT + W", app("brave", "brave"), { description = "App: Brave browser" })
 -- Okular has no plugin API, so enrolment cannot live in its menus; a global

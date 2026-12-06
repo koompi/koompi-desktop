@@ -33,7 +33,7 @@ A site you use every day does not have to live in a browser tab.
 koompi webapp install "Khan Academy" https://khanacademy.org
 ```
 
-It gets its own window, its own icon, and its own entry in Search, with no tabs and no address bar around it.
+It gets its own window and its own icon among your apps, with no tabs and no address bar around it.
 
 ```sh
 koompi webapp remove "Khan Academy"

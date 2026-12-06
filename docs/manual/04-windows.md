@@ -68,5 +68,5 @@ Click it again to put the menu away.
 
 Just to the right of the name sit the program's own menus: File, Edit, View.
 They live in the top strip rather than inside the window.
-Dolphin, Okular, Konsole and Ark do this when you open them from Search, from your apps, or with their key.
+Dolphin, Okular, Konsole and Ark do this when you open them from your apps or with their key.
 Some other programs keep their menus inside their own window instead.

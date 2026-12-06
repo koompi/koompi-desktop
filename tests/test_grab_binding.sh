@@ -59,7 +59,6 @@ ShellRoot {
 
     Cheatsheet { id: sheet }
     Launchpad { id: pad }
-    SearchPanel { id: search }
     SidebarRight { id: right }
     Island { id: island }
 
@@ -145,7 +144,6 @@ ShellRoot {
             if (on) { holder.visible = true; GlobalFocusGrab.addDismissable(holder); }
             else { GlobalFocusGrab.removeDismissable(holder); holder.visible = false; }
         }
-        function openSearch(): void { search.open(); }
         function flag(name: string, on: bool): void { GlobalStates[name] = on; }
         function flagOf(name: string): string { return String(GlobalStates[name]); }
     }
@@ -199,9 +197,10 @@ call probe hold false; sleep 1
 log "STATS holder $(call probe stats)"
 call probe reset
 
-open_surface() { case $1 in search) call probe openSearch ;; *) call "$1" open ;; esac; }
-close_surface() { case $1 in search) call probe flag searchOpen false ;; *) call "$1" close ;; esac; }
-for s in cheatsheet search sidebarRight; do
+# the apps column holds the one search field now, so it stands where Search stood
+open_surface() { call "$1" open; }
+close_surface() { call "$1" close; }
+for s in cheatsheet launchpad sidebarRight; do
     for pass in open reopen; do
         open_surface "$s" > /dev/null; sleep 2
         log "$s $pass $(call probe verdict)"
@@ -228,7 +227,6 @@ call island open > /dev/null; sleep 1.5
 log "COLD island state=$(qs -p grab_probe.qml ipc prop get island state 2> /dev/null < /dev/null)"
 call island close > /dev/null; sleep 1
 click_out cheatsheet cheatsheetOpen 40 1150
-click_out search searchOpen 40 1150
 click_out sidebarRight sidebarRightOpen 40 1150
 click_out launchpad launchpadOpen 40 1150
 click_out island islandOpen 40 1150
@@ -259,7 +257,7 @@ total() { grep -E '^STATS ' "$WORK/readings" | sed -E 's/ first.*//' | sed -E "s
 grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: the nested Hyprland did not start"; }
 grep -q '^done$' "$WORK/readings" 2> /dev/null || { dump; fail "setup: the probe session did not finish"; }
 grep -qE '^holder (ok|MISMATCH) inside=true' "$WORK/readings" || { dump; fail "setup: the window with the nested focused item never held the keyboard"; }
-for s in cheatsheet search sidebarRight; do
+for s in cheatsheet launchpad sidebarRight; do
     for branch in open inside outside; do
         (( $(field "^STATS $s " "$branch") > 0 )) || { dump; fail "setup: no sample of $s met '$branch', so that branch of its list was never compared"; }
     done
@@ -273,7 +271,7 @@ bad=$(grep -E '^STATS ' "$WORK/readings" | grep -vE 'mismatches=0( |$)')
 if [[ -n $bad ]]; then
     miss "the grab's window list differs from the keyboard rule: $bad"
 else
-    echo "ok   list: the grab held what the keyboard rule says in $(total samples) samples over the cheatsheet, Search, the right panel and a nested focused item"
+    echo "ok   list: the grab held what the keyboard rule says in $(total samples) samples over the cheatsheet, the apps column, the right panel and a nested focused item"
     grep -E '^STATS ' "$WORK/readings" | sed 's/^STATS /       /'
 fi
 
@@ -294,7 +292,7 @@ else
     miss "the island's first open closed itself, the grab taking its new window for a click away: $(grep -E '^COLD island' "$WORK/readings" || echo 'no reading')"
 fi
 
-for s in cheatsheet search sidebarRight launchpad island; do
+for s in cheatsheet sidebarRight launchpad island; do
     if grep -qE "^CLICK $s before=true after=false\$" "$WORK/readings"; then
         echo "ok   click: a click outside dismissed the $s"
     else

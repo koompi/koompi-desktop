@@ -63,8 +63,8 @@ Singleton {
 
     Connections {
         target: GlobalStates
-        function onSearchOpenChanged() {
-            if (!GlobalStates.searchOpen)
+        function onLaunchpadOpenChanged() {
+            if (!GlobalStates.launchpadOpen)
                 root.closeQuicklook();
         }
     }

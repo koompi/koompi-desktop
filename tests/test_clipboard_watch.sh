@@ -87,7 +87,7 @@ if [[ "$mode" == default ]]; then
     sleep 1.5
     note lists_while_closed "$(lists)"
     note closed_has_one "$(yesno has 'probe entry one')"
-    ipc flag searchOpen true
+    ipc flag launchpadOpen true
     await 6 has "probe entry one"
     note open_has_one "$(yesno has 'probe entry one')"
     store "probe entry two"
@@ -97,14 +97,14 @@ if [[ "$mode" == default ]]; then
     note lists_settled_a "$(lists)"
     sleep 1.5
     note lists_settled_b "$(lists)"
-    ipc flag searchOpen false
+    ipc flag launchpadOpen false
     store "probe entry three"
     sleep 1.5
     note lists_after_closed_store "$(lists)"
-    ipc flag searchOpen true
+    ipc flag launchpadOpen true
     await 6 has "probe entry three"
     note reopen_has_three "$(yesno has 'probe entry three')"
-    ipc flag searchOpen false
+    ipc flag launchpadOpen false
     for surface in intelligenceOpen wallpaperSelectorOpen; do
         store "probe entry $surface"
         sleep 1
@@ -114,7 +114,7 @@ if [[ "$mode" == default ]]; then
         ipc flag "$surface" false
     done
 else
-    ipc flag searchOpen true
+    ipc flag launchpadOpen true
     store "configured entry"
     await 6 has "configured entry"
     note configured_has "$(yesno has 'configured entry')"

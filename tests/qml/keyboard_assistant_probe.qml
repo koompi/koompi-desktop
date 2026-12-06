@@ -232,6 +232,11 @@ ShellRoot {
             const button = root.items().find(i => root.typeOf(i) === "ScrollToBottomButton");
             return `${root.listView()?.atYEnd} ${button?.wanted}`;
         }
+        // the model picker: shown, the row its highlight is on (one past the models: Add a provider), how many models
+        function picker(): string {
+            const p = root.items().find(i => root.typeOf(i) === "ModelPicker");
+            return p ? `${p.visible} ${p.selectedIndex} ${p.rowCount}` : "missing";
+        }
         // the theme's light palette, applied as the shell applies its colours
         function light(json: string): void {
             MaterialThemeLoader.applyColors(json);

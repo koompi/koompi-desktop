@@ -9,6 +9,10 @@
 # landing is inside the effects role's budget (200 ms, 100 with Reduce Motion), give or take one
 # frame; the drawn surface stays at 0.2 alpha or more throughout. Before the switches, the same
 # reading with nothing switched is taken, and anything that moves by itself is left out (and named).
+# The floor (BarFloor): over a wallpaper dark under the bar and bright below it, with nothing hanging the bar keeps its
+# own tint; a surface hung flush from it (BarHang) raises the tint to what fg and subtext need over that band, 4.5:1, and
+# its going lowers it back to the bar's own; each in one move of the surface alone, the hug corners with it, inside the
+# effects role (200 ms, 100 with Reduce Motion) and a frame.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,6 +37,8 @@ printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 chmod +x "$WORK/bin/koompi-shelld"
 magick -size 640x400 xc:'#ececec' "$WORK/bright.png"
 magick -size 640x400 xc:'#1c1c1c' "$WORK/dark.png"
+# dark under the bar, bright below it: what test_bar_menu_glass.sh calls split
+magick -size 640x400 xc:'#e8e8e8' -fill '#585858' -draw 'rectangle 0,0 639,59' "$WORK/split.png"
 
 cat > "$WORK/shell/fade_probe.qml" <<'QML'
 import Quickshell
@@ -215,6 +221,77 @@ ShellRoot {
         }));
     }
 
+    // the floor: the surface alone moves, the corners with it, from where it was to `want`, inside the budget and a frame
+    function floorStep(label, budget, go, want, next) {
+        probe.later(900, () => probe.capture(go, () => {
+            const frames = probe.frames, ref = "background";
+            const a = f => f.v[ref][3], last = frames[frames.length - 1];
+            const corners = Object.keys(frames[0].v).filter(k => k.includes("RoundCorner"));
+            const text = ["scheme.fg", "scheme.subtext"].filter(k => probe.dist(frames[0].v[k], last.v[k]) > 1e-4);
+            const moved = frames.findIndex(f => Math.abs(a(f) - a(frames[0])) > 1e-4);
+            const rest = frames.findIndex((f, i) => frames.slice(i).every(g => Math.abs(a(g) - a(last)) <= 1e-4));
+            const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t).sort((x, y) => x - y);
+            const frame = gaps[Math.floor(gaps.length / 2)];
+            const took = rest < 0 ? -1 : frames[rest].t - probe.t0;
+            probe.verdict(Math.abs(a(last) - want) <= 1e-3 && moved > 0 && text.length === 0, label + ": the surface goes from "
+                + a(frames[0]).toFixed(2) + " to " + a(last).toFixed(2) + " alpha (" + want.toFixed(2) + " wanted), the text unmoved"
+                + (text.length ? ", but " + text.join(", ") + " moved" : ""));
+            probe.verdict(took >= 0 && took <= budget + frame && rest - moved >= (budget >= 200 ? 2 : 1), label + ": at rest " + took
+                + " ms after the hang changed, budget " + budget + " ms and one frame (" + frame + " ms); " + (rest - moved) + " frames in motion");
+            const apart = frames.findIndex(f => corners.some(k => probe.dist(f.v[k], f.v["barSurface"]) > 1e-4) || probe.dist(f.v[ref], f.v["barSurface"]) > 1e-4);
+            probe.verdict(corners.length === 2 && apart < 0, label + ": the background and the hug corners are the bar's surface on every frame"
+                + (apart < 0 ? "" : ", not at frame " + apart));
+            next();
+        }));
+    }
+    // fg and subtext over the band from the bar's edge to `bottom`, through the bar's surface as drawn
+    function floorText(label, bottom) {
+        const s = probe.win.barScheme, h = probe.win.screen.height, surface = probe.win.barSurface;
+        const tiles = BarTone.under(probe.content.wallpaper, 40 / h, bottom / h);
+        const w = s.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+        const under = Qt.rgba(surface.a * surface.r + (1 - surface.a) * w, surface.a * surface.g + (1 - surface.a) * w, surface.a * surface.b + (1 - surface.a) * w, 1);
+        for (const token of ["fg", "subtext"])
+            probe.verdict(s.contrast(s[token], under) >= 4.5, label + ": " + token + " " + s.contrast(s[token], under).toFixed(2) + ":1 on the band's worst under it");
+    }
+    // the least tint, own..1 in twentieths, at which the scheme's fg and subtext keep 4.5:1 over the band's worst: worked
+    // out here, apart from the bar's own sum
+    function needed(s, tiles, own) {
+        const wall = s.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+        for (let step = Math.round(own * 20); step <= 20; step++) {
+            const a = step / 20, g = s.glass;
+            const under = Qt.rgba(a * g.r + (1 - a) * wall, a * g.g + (1 - a) * wall, a * g.b + (1 - a) * wall, 1);
+            if (s.contrast(s.target.fg, under) >= 4.5 && s.contrast(s.target.subtext, under) >= 4.5)
+                return a;
+        }
+        return 1;
+    }
+    function floors(then) {
+        Config.options.background.wallpaperPath = probe.work + "/split.png";
+        probe.later(900, () => {
+            const glass = probe.content.glassChoice, own = glass?.tint ?? -1, floor = probe.content.floor;
+            probe.verdict(!!glass && !glass.flipped && !!floor && floor.hangers.length === 0 && floor.tint === own
+                && Math.abs(probe.win.barSurfaceTarget.a - own) <= 1e-3, "split, nothing hanging: the bar as it was, its own glass at " + own.toFixed(2)
+                + " (floor " + (floor ? floor.tint.toFixed(2) : "none") + ", surface " + probe.win.barSurfaceTarget.a.toFixed(2) + ")");
+            const hang = Qt.createQmlObject("import qs.modules.koompi.bar; BarHang { top: 40; bottom: 200 }", probe);
+            hang.bar = probe.win;
+            const need = probe.needed(probe.win.barScheme, BarTone.under(probe.content.wallpaper, 0.1, 0.5), own);
+            console.log("INFO split: the bar's own tint " + own.toFixed(2) + ", what the band under a surface hung to 200 px asks " + need.toFixed(2));
+            const rise = (label, budget, next) => probe.floorStep(label + "a surface hangs, the floor rises", budget, () => hang.out = true, need, () => {
+                probe.floorText(label + "risen", 200);
+                next();
+            });
+            const fall = (label, budget, next) => probe.floorStep(label + "it goes, the bar's own tint again", budget, () => hang.out = false, own, next);
+            rise("", 200, () => fall("", 200, () => {
+                Config.options.appearance.reduceMotion = true;
+                rise("Reduce Motion: ", 100, () => fall("Reduce Motion: ", 100, () => {
+                    Config.options.appearance.reduceMotion = false;
+                    hang.destroy();
+                    then();
+                }));
+            }));
+        });
+    }
+
     function run() {
         probe.content = probe.find(probe.win.contentItem, "BarContent_QMLTYPE");
         probe.background = probe.content ? Array.from(probe.content.children).find(c => c.toString().startsWith("QQuickRectangle")) ?? null : null;
@@ -250,8 +327,10 @@ ShellRoot {
                 probe.step("Reduce Motion: flipped glass to solid", 100, () => probe.show(true), true, () =>
                 probe.step("Reduce Motion: solid to flipped glass", 100, () => probe.show(false), false, () => {
                     Config.options.appearance.reduceMotion = false;
-                    console.log("PROBE DONE " + probe.failures);
-                    Qt.quit();
+                    probe.floors(() => {
+                        console.log("PROBE DONE " + probe.failures);
+                        Qt.quit();
+                    });
                 }));
             }))));
         });
@@ -262,7 +341,7 @@ ShellRoot {
         interval: 250; running: true; repeat: true
         onTriggered: {
             probe.ticks++;
-            if (probe.ticks > 160) {
+            if (probe.ticks > 400) {
                 console.log("FAIL probe timed out");
                 Qt.quit();
                 return;
@@ -272,11 +351,13 @@ ShellRoot {
             if (probe.ticks === 2) {
                 BarTone.measure(probe.work + "/bright.png");
                 BarTone.measure(probe.work + "/dark.png");
+                BarTone.measure(probe.work + "/split.png");
                 Config.options.background.wallpaperPath = probe.work + "/bright.png";
                 probe.show(false);
             }
             const win = bar.focusedBarWindow();
-            if (!win || BarTone.tones[probe.work + "/bright.png"] === undefined || BarTone.tones[probe.work + "/dark.png"] === undefined)
+            if (!win || BarTone.tones[probe.work + "/bright.png"] === undefined || BarTone.tones[probe.work + "/dark.png"] === undefined
+                || BarTone.tones[probe.work + "/split.png"] === undefined)
                 return;
             probe.win = win;
             probe.later(1200, probe.run);
@@ -289,7 +370,7 @@ cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash
 cd "$WORK/shell"
 unset HYPRLAND_INSTANCE_SIGNATURE
-timeout 70 qs -p "$WORK/shell/fade_probe.qml" > "$WORK/qs.log" 2>&1
+timeout 110 qs -p "$WORK/shell/fade_probe.qml" > "$WORK/qs.log" 2>&1
 SH
 chmod +x "$WORK/inner.sh"
 
@@ -297,7 +378,7 @@ env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
     PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" PROBE_WORK="$WORK" \
     QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" \
-    timeout 100 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 400 --no-lockscreen --no-global-shortcuts \
+    timeout 140 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 400 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log")"
 grep -E '^ DEBUG qml: (PASS|FAIL|INFO|TRACE|PROBE)' <<< "$out" | sed 's/^ DEBUG qml: //'
@@ -309,5 +390,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|is not
     echo "$errors" >&2
     fail "the bar logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   tone fade: glass to solid, back, and a tone flip move every colour of the bar on one progress, inside 200 ms (100 with Reduce Motion), the surface at 0.2 alpha or more"
+(( failed )) || echo "ok   tone fade: glass to solid, back, and a tone flip move every colour of the bar on one progress, inside 200 ms (100 with Reduce Motion), the surface at 0.2 alpha or more; a surface hung from the bar raises its tint to what that surface's text needs and its going lowers it, each inside the same budget, and with nothing hanging the bar keeps its own"
 exit $failed

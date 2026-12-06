@@ -220,7 +220,13 @@ ShellRoot {
             probe.check("down: highlight moves to 2", picker.selectedIndex, 2);
             probe.check("down: Accessible.selected follows", [0, 1, 2].map(i => picker.rowAt(i).Accessible.selected), [false, false, true]);
             picker.moveSelection(1);
-            probe.check("down: stops at the last row", picker.selectedIndex, 2);
+            probe.check("down: past the last row the highlight goes on to Add a provider", [picker.selectedIndex, [0, 1, 2].map(i => picker.rowAt(i).Accessible.selected)], [3, [false, false, false]]);
+            picker.moveSelection(1);
+            probe.check("down: stops at Add a provider", picker.selectedIndex, 3);
+            picker.activateSelected();
+            probe.check("enter on Add a provider: asks for Settings and picks nothing", [probe.providerAsks, probe.picks.length], [1, 0]);
+            picker.moveSelection(-1);
+            probe.check("up: from Add a provider back to the last row", picker.selectedIndex, 2);
             picker.activateSelected();
             probe.check("enter: picked carries the highlighted id", probe.picks, ["gamma"]);
 
@@ -240,7 +246,7 @@ ShellRoot {
             probe.check("reopen: highlight follows currentId", picker.selectedIndex, 2);
             probe.check("nothing dismissed it", probe.dismissals, 0);
             picker.providersRow.clicked();
-            probe.check("add a provider: asks for Settings and picks nothing", [probe.providerAsks, probe.picks.length], [1, 2]);
+            probe.check("add a provider: asks for Settings and picks nothing", [probe.providerAsks, probe.picks.length], [2, 2]);
 
             // hover selects on pointer movement only
             tall.visible = true;

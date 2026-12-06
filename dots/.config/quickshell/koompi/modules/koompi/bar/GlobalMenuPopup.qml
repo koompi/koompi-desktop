@@ -38,6 +38,8 @@ PanelWindow {
         id: cut
         screen: popup.screen
         flush: true
+        top: popup.placedY
+        bottom: popup.placedY + popup.implicitHeight
     }
     readonly property BarScheme scheme: cut.scheme
     readonly property color surface: cut.color

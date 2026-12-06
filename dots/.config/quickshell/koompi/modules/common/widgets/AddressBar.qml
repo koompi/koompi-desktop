@@ -35,7 +35,7 @@ Rectangle {
 
         RippleButton {
             id: parentDirButton
-            downAction: () => root.navigateToDirectory(FileUtils.parentDirectory(root.directory))
+            onClicked: root.navigateToDirectory(FileUtils.parentDirectory(root.directory))
             contentItem: MaterialSymbol {
                 text: "drive_folder_upload"
                 iconSize: Appearance.font.pixelSize.larger
@@ -108,7 +108,7 @@ Rectangle {
             colBackgroundToggled: Appearance.colors.colSelected
             colBackgroundToggledHover: Appearance.colors.colSelectedHover
             colRippleToggled: Appearance.colors.colSelectedActive
-            downAction: () => root.showBreadcrumb = !root.showBreadcrumb
+            onClicked: root.showBreadcrumb = !root.showBreadcrumb
             contentItem: MaterialSymbol {
                 text: "edit"
                 iconSize: Appearance.font.pixelSize.larger

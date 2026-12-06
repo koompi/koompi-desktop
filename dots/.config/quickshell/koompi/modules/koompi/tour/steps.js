@@ -31,11 +31,11 @@ const steps = [
         demo: ""
     },
     {
-        icon: "search",
-        title: "Search finds anything",
-        body: "Tap Super on its own and start typing. Programs, files, sums, the web. This is the fastest way to open anything, and it is the one thing worth remembering from this tour.",
+        icon: "apps",
+        title: "Tap Super to find anything",
+        body: "Tap Super on its own, or click the KOOMPI logo at the left end of the strip, and your programs come out in a column at the top left, the ones you use most first.\n\nStart typing and the column finds anything: programs, open windows, settings, files, sums, the web. This is the fastest way to open anything, and it is the one thing worth remembering from this tour.",
         keys: ["Super"],
-        demo: "searchOpen"
+        demo: "launchpadOpen"
     },
     {
         icon: "select_window",
@@ -43,13 +43,6 @@ const steps = [
         body: "When you lose a window, this shows your desks side by side, each one tiled the way you left it. Click a desk or a window to go there, drag a window onto another desk to move it, or just type its name.",
         keys: ["Super", "Tab"],
         demo: "overviewOpen"
-    },
-    {
-        icon: "apps",
-        title: "Everything installed",
-        body: "Every program on the machine, in a card at the top left, in case you would rather look than type.\n\nClick the KOOMPI logo at the left end of the bar, or put four fingers on the touchpad and spread them apart. Type to narrow it down; Escape puts it away.",
-        keys: [],
-        demo: "launchpadOpen"
     },
     {
         icon: "notifications",

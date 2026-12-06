@@ -17,7 +17,11 @@
 #   Attention: an app asking for it puts a dot on the button, on the plate and off the line of
 #   the chevron's arm, so the two never read as a check. Every app pinned: no button.
 #   The chevron is drawn as wide as the bell beside it, measured on the four bars' screenshots.
-#   Contrast: every name 4.5:1 on the list's glass, dark and light, flipped and not.
+#   Contrast: every name 4.5:1 on the list's glass, dark and light, flipped and not. Over band and
+#   split (the strip under the bar one gray, the band under it brighter, a little and far), dark and
+#   light, under the theme's own glass at the tint its strip asks: the list is the bar's surface and
+#   its names, the bar's fg and its subtext keep 4.5:1 on the band's worst, the bar's tint held up by
+#   its floor while the list hangs (BarFloor), and back to its own once the list is closed.
 #   An app's menu beside the list is the list's glass, dense enough for its faintest text over
 #   any window (a popup is blurred through the window under it), in the bar's colours, the bar
 #   menus' corner, no shadow; the row's tips open beside the row, outside the list.
@@ -99,6 +103,8 @@ printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 chmod +x "$WORK/bin/koompi-shelld"
 
 magick -size 640x400 xc:'#808080' "$WORK/flat.png"
+magick -size 640x400 xc:'#a8a8a8' -fill '#888888' -draw 'rectangle 0,0 639,59' "$WORK/band.png"
+magick -size 640x400 xc:'#e8e8e8' -fill '#585858' -draw 'rectangle 0,0 639,59' "$WORK/split.png"
 # 64 px pictures, as an app sends them: glyphs, and plates with a coloured mark
 magick -size 64x64 xc:none -fill none -stroke white -strokewidth 6 -draw "circle 32,32 32,10" "$WORK/fcitx.png"
 magick -size 64x64 xc:none -fill '#1f2a44' -draw "roundrectangle 0,0 63,63 14,14" \
@@ -607,13 +613,47 @@ ShellRoot {
                     return probe.toneFade(false, () => probe.toneFade(true, () => probe.contrast(mode, true)));
                 if (!flipped)
                     return probe.contrast(mode, true);
-                if (mode === "dark") {
-                    probe.light();
-                    return probe.later(300, () => probe.contrast("light", false));
-                }
-                probe.quits();
+                if (mode === "dark")
+                    return probe.bands("dark", 0, () => {
+                        probe.light();
+                        probe.later(300, () => probe.contrast("light", false));
+                    });
+                probe.bands("light", 0, probe.quits);
             })));
         });
+    }
+
+    // 9a: over band and split under the theme's own glass, the list's text on the bar's floor
+    function bands(mode, index, then) {
+        const walls = ["band", "split"];
+        if (index >= walls.length) {
+            probe.wall = probe.work + "/flat.png";
+            return then();
+        }
+        probe.flipped = false;
+        probe.wall = probe.work + "/" + walls[index] + ".png";
+        probe.glass = { "flipped": false, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
+        const tag = walls[index] + ", " + mode, own = probe.glass.tint;
+        probe.open(() => probe.later(300, () => {
+            const list = probe.list(), s = host.barScheme, h = list.screen.height;
+            const tiles = BarTone.under(probe.wall, list.placedY / h, (list.placedY + list.implicitHeight) / h);
+            const wall = s.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+            const under = probe.under(list.surface, wall);
+            const names = probe.findAll(list.contentItem, "rowName");
+            probe.verdict(probe.same(list.surface, host.barSurface), tag + ": the list is the bar's surface, " + list.surface + " and the bar " + host.barSurface);
+            console.log("INFO " + tag + ": the bar's own tint " + own.toFixed(2) + ", drawn at " + host.barSurface.a.toFixed(2) + " while the list hangs");
+            const worst = Math.min(...names.map(n => s.contrast(n.color, under)));
+            probe.verdict(names.length > 0 && worst >= 4.5, tag + ": every name on the list " + worst.toFixed(2) + ":1 on the band's worst");
+            for (const token of ["fg", "subtext"])
+                probe.verdict(s.contrast(s[token], under) >= 4.5, tag + ": the bar's " + token + " " + s.contrast(s[token], under).toFixed(2) + ":1 on the band's worst under the list");
+            probe.run(["grim", probe.work + "/list-" + walls[index] + "-" + mode + ".png"], () => {
+                tray.closeAll();
+                probe.later(500, () => {
+                    probe.verdict(Math.abs(host.barSurface.a - own) <= 1e-3, tag + ": closed, the bar's own tint again, " + host.barSurface.a.toFixed(2));
+                    probe.bands(mode, index + 1, then);
+                });
+            });
+        }));
     }
 
     // every text and glyph drawn in an item, with its colour
@@ -767,8 +807,14 @@ ShellRoot {
         }
         readonly property var barGlass: probe.glass
         readonly property color barSurface: host.barScheme.surface
-        readonly property color barSurfaceTarget: probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
+        readonly property color barSurfaceTarget: probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, host.barFloor.tint) : Appearance.colors.colBarBackground
         readonly property string barWallpaper: probe.wall
+        readonly property BarFloor barFloor: BarFloor {
+            scheme: host.barScheme
+            wallpaper: probe.wall
+            screenHeight: host.screen?.height ?? 800
+            own: probe.glass?.tint ?? 0
+        }
 
         Rectangle {
             width: parent.width
@@ -801,13 +847,17 @@ ShellRoot {
         running: true
         onTriggered: {
             probe.waited++;
-            if (probe.waited === 1)
+            if (probe.waited === 1) {
                 BarTone.measure(probe.wall);
+                BarTone.measure(probe.work + "/band.png");
+                BarTone.measure(probe.work + "/split.png");
+            }
             if (probe.waited > 600) {
                 console.log("FAIL setup: the six apps never reached the tray: " + JSON.stringify(probe.fixtures.map(i => i.id)));
                 return probe.finish();
             }
-            if (!Config.ready || BarTone.tones[probe.wall] === undefined || probe.fixtures.length < 6)
+            if (!Config.ready || BarTone.tones[probe.wall] === undefined || BarTone.tones[probe.work + "/band.png"] === undefined
+                || BarTone.tones[probe.work + "/split.png"] === undefined || probe.fixtures.length < 6)
                 return;
             running = false;
             // what is cut from the bar finds it here, as it finds Bar.qml's window
@@ -844,7 +894,7 @@ if nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log";
     trap cleanup EXIT
     echo ready > "$WORK/monitor"
     cd "$WORK/shell" || exit 1
-    QT_QPA_PLATFORM=wayland timeout 150 qs -p tray_probe.qml > "$WORK/qs.log" 2>&1 &
+    QT_QPA_PLATFORM=wayland timeout 190 qs -p tray_probe.qml > "$WORK/qs.log" 2>&1 &
     qs_pid=$!
     fixture Fcitx "Fcitx" "Input Method" fcitx none
     fixture easyeffects "Easy Effects" "" easyeffects menu
@@ -868,7 +918,7 @@ run_session() {
         HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$HOME_DIR/.config" \
         XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" \
         PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \
-        timeout 240 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1480 --height 1000 \
+        timeout 280 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1480 --height 1000 \
             --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1 || true
     reap_session
     rm -rf "$RUN"
@@ -934,4 +984,4 @@ while read -r file ink cx cy cw ch bx by bw bh; do
 done <<< "$geoms"
 
 (( failed )) && exit 1
-echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot clear of the chevron, which is the bell's width; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases; an app that quits just leaves"
+echo "ok   tray: the bar shows Fcitx and one button; the list names the five in their own colours; rows activate, open menus, pin and unpin; keys; attention dot clear of the chevron, which is the bell's width; no button with nothing to list; motion on the bar's roles; names 4.5:1 in four cases, and with fg and subtext over band and split, dark and light, on the bar's floor; an app that quits just leaves"

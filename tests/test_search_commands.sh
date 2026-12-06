@@ -19,12 +19,14 @@ CONDITIONS="$SHELL_ROOT/services/commandTree/Conditions.qml"
 RESULT="$SHELL_ROOT/services/commandTree/CommandResult.qml"
 BASE="$SHELL_ROOT/modules/common/models/LauncherSearchResult.qml"
 LAUNCHER="$SHELL_ROOT/services/LauncherSearch.qml"
-ITEM="$SHELL_ROOT/modules/koompi/overview/SearchItem.qml"
-WIDGET="$SHELL_ROOT/modules/koompi/overview/SearchWidget.qml"
+# the apps column draws the list now: a row, the list and the keys that drive it
+ITEM="$SHELL_ROOT/modules/koompi/launchpad/LaunchpadRow.qml"
+WIDGET="$SHELL_ROOT/modules/koompi/launchpad/LaunchpadResults.qml"
+KEYS="$SHELL_ROOT/modules/koompi/launchpad/LaunchpadKeys.qml"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$BASE" "$LAUNCHER" "$ITEM" "$WIDGET"; do
+for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$BASE" "$LAUNCHER" "$ITEM" "$WIDGET" "$KEYS"; do
     [[ -f "$f" ]] || fail "missing $f"
 done
 
@@ -39,7 +41,7 @@ grep -q 'CommandTree.blended(query)' "$LAUNCHER" || fail "LauncherSearch.qml doe
 grep -q 'return root.apps.recent();' "$LAUNCHER" || fail "the empty unprefixed query no longer answers with recents"
 echo "ok   static: LauncherSearch.qml is $lines lines, wired to the command tree in two calls, still answers an empty query with recents"
 
-for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$ITEM" "$WIDGET"; do
+for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$ITEM" "$WIDGET" "$KEYS"; do
     lines="$(wc -l < "$f")"
     (( lines <= 400 )) || fail "$(basename -- "$f") is $lines lines, cap is 400"
 done
@@ -59,26 +61,27 @@ echo "ok   static: no timer anywhere, one one-shot probe, nothing spawned per ke
 grep -q '^LauncherSearchResult {' "$RESULT" || fail "CommandResult.qml is not a LauncherSearchResult"
 for prop in group stateText; do
     grep -q "property string $prop" "$RESULT" || fail "CommandResult.qml has no $prop"
-    grep -q "$prop" "$ITEM" || fail "SearchItem.qml does not read $prop"
+    grep -q "command?.$prop" "$ITEM" || fail "LaunchpadRow.qml does not read $prop"
 done
-# heading is on every Search row, so the recent apps draw it too
+# heading is on every row of the list, so any section draws it the same way
 grep -q 'property string heading' "$BASE" || fail "LauncherSearchResult.qml has no heading"
 grep -q 'property string heading' "$RESULT" && fail "CommandResult.qml redeclares heading"
-grep -q 'entry?.heading' "$ITEM" || fail "SearchItem.qml does not read heading"
-grep -q 'Qt.Key_Return' "$ITEM" || fail "SearchItem.qml lost its Enter handling"
+grep -q 'entry?.heading' "$ITEM" || fail "LaunchpadRow.qml does not read heading"
+grep -q 'Qt.Key_Return' "$KEYS" || fail "LaunchpadKeys.qml lost its Enter handling"
+grep -q 'r.run(r.currentIndex)' "$KEYS" || fail "Enter in the list does not run the current row"
 echo "ok   static: a leaf is a LauncherSearchResult with group and state, heading is on the base row; Enter is unchanged"
 
 QMLLINT=/usr/lib/qt6/bin/qmllint
 if [[ -x "$QMLLINT" ]]; then
     LINT="$(mktemp -d)"
     ln -s "$SHELL_ROOT" "$LINT/qs"
-    for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$LAUNCHER" "$ITEM" "$WIDGET"; do
+    for f in "$TREE" "$ENTRIES" "$CONDITIONS" "$RESULT" "$LAUNCHER" "$ITEM" "$WIDGET" "$KEYS"; do
         out="$("$QMLLINT" -I "$LINT" -I /usr/lib/qt6/qml "$f" 2>&1)" \
             || { echo "$out" | head -20 >&2; fail "qmllint rejects $(basename -- "$f")"; }
         grep -qE '^Error' <<< "$out" && { echo "$out" | grep -A3 '^Error' >&2; fail "qmllint error in $(basename -- "$f")"; }
     done
     rm -rf "$LINT"
-    echo "ok   qmllint: the seven touched files parse without errors"
+    echo "ok   qmllint: the eight touched files parse without errors"
 else
     echo "skip: no Qt 6 qmllint at $QMLLINT"
 fi

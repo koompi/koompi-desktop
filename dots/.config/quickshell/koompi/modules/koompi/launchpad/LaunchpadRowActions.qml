@@ -1,25 +1,27 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
-import QtQuick.Layouts
 
-// A result's other actions, each by name (SearchItem): shown on the current row and on the row under the pointer.
-// By key: Right from the row reaches the first; Right and Tab go on, Left and Shift+Tab go back, Left from the first
-// comes back to the row; Up, Down and Escape come back to the row, Up and Down moving it as they would there. Enter
-// or Space presses the focused one, which wears the shared ring in the row's text colour.
+// A row's other actions, each by name (LaunchpadRow): shown on the current row and on the row under the pointer.
+// By key: Right or Tab from the field reaches the first; Right and Tab go on, Left and Shift+Tab go back, Left from the
+// first comes back to the field; Up, Down and Escape come back too, Up and Down moving the current row as they would
+// there; a letter goes back to the field and is typed. Enter or Space presses the focused one, which wears the shared
+// ring in the column's text colour.
 FocusScope {
     id: actions
 
+    required property var scheme
     // the actions' names: the buttons are rebuilt only when these change, not each time the results arrive again with
     // the same row, so the keys stay on the action they are on
     property var model: []
     property int textSize: 12
     readonly property int count: repeater.count
 
-    // the action at this place was pressed (SearchItem runs it)
+    // the action at this place was pressed (the row runs it)
     signal triggered(int index)
-    signal backToRow
-    // Up or Down from an action: the row the keys go back to moves by one
+    // back to the field, with what was typed on an action if anything
+    signal backToField(string typed)
+    // Up or Down from an action: the current row moves by one
     signal stepRow(int by)
 
     implicitWidth: actionRow.implicitWidth
@@ -41,7 +43,7 @@ FocusScope {
         return -1;
     }
 
-    // for the tests (SearchWidget.keyState): the focused action's name and its ring
+    // for the tests (LaunchpadResults.keyState): the focused action's name and its ring
     function report(): var {
         const button = repeater.itemAt(actions.focusedAt());
         const ring = button ? Array.from(button.children).find(c => c.objectName === "focusRing") : null;
@@ -55,24 +57,25 @@ FocusScope {
         if (back || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
             const next = at + (back ? -1 : 1);
             if (next < 0)
-                actions.backToRow();
+                actions.backToField("");
             else if (next < repeater.count)
                 repeater.itemAt(next).forceActiveFocus(Qt.TabFocusReason);
         } else if (event.key === Qt.Key_Escape) {
-            actions.backToRow();
+            actions.backToField("");
         } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
-            actions.backToRow();
+            actions.backToField("");
             actions.stepRow(event.key === Qt.Key_Up ? -1 : 1);
+        } else if (event.text.length === 1 && event.text.charCodeAt(0) > 0x20 && !(event.modifiers & Qt.ControlModifier)) {
+            actions.backToField(event.text);
         } else {
             return;
         }
         event.accepted = true;
     }
 
-    RowLayout {
+    Row {
         id: actionRow
-        anchors.fill: parent
-        spacing: 4
+        spacing: Appearance.spacing.small
 
         Repeater {
             id: repeater
@@ -81,22 +84,22 @@ FocusScope {
                 id: actionButton
                 required property var modelData
                 required property int index
-                implicitHeight: 30
-                implicitWidth: actionLabel.implicitWidth + 20
+                implicitHeight: actionLabel.implicitHeight + 2 * Appearance.spacing.hairline
+                implicitWidth: Math.min(actionLabel.implicitWidth + 2 * Appearance.spacing.normal, actions.width / Math.max(1, repeater.count) - actionRow.spacing)
                 buttonRadius: Appearance.rounding.full
-                colBackground: Appearance.colors.colSecondaryContainer
-                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                colRipple: Appearance.colors.colSecondaryContainerActive
-                // the ring in the row's text colour, on the plate it sits on
-                focusScheme: ({ "fg": Appearance.colors.colOnPrimaryContainer })
+                colBackground: actions.scheme.element
+                colBackgroundHover: actions.scheme.hover
+                colRipple: actions.scheme.pressed
+                focusScheme: actions.scheme
                 Keys.onPressed: event => actions.handle(event)
 
                 contentItem: StyledText {
                     id: actionLabel
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                     font.pixelSize: actions.textSize
-                    color: Appearance.colors.colOnSecondaryContainer
+                    color: actions.scheme.fg
                     text: actionButton.modelData
                 }
 

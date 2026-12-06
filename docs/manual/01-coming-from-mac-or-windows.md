@@ -9,7 +9,7 @@ Once these are in your hands, the rest of the manual is ordinary.
 The key between Ctrl and Alt, the one printed with a Windows logo or a Command symbol, is called **Super** here.
 It is the one key you have to learn.
 
-Tap it on its own and let go, and Search opens.
+Tap it on its own and let go, and your apps come out, ready for you to type the name of anything.
 Hold it and press another key, and you have given a command.
 
 `Super+/` puts every shortcut on the screen.
@@ -70,7 +70,7 @@ A website can become a program of its own:
 koompi webapp install "HEY" https://hey.com
 ```
 
-It gets an icon, an entry in Search, and a window with no browser wrapped around it.
+It gets an icon among your apps and a window with no browser wrapped around it.
 `koompi webapp remove HEY` takes it away again.
 
 ## What closing the lid does

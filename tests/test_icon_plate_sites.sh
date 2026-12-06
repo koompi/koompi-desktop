@@ -12,7 +12,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 SITES=(
     modules/koompi/launchpad/LaunchpadItem.qml
-    modules/koompi/overview/SearchItem.qml
+    modules/koompi/launchpad/LaunchpadRow.qml
     modules/koompi/overview/OverviewWindow.qml
     modules/koompi/bar/Workspaces.qml
     modules/koompi/bar/ActiveWindow.qml
@@ -29,8 +29,6 @@ for site in "${SITES[@]}"; do
     [[ -f "$file" ]] || fail "$site is gone; update the site list"
     grep -qE 'AppIconPlate|plated: true' "$file" || fail "$site draws an app icon without AppIconPlate"
     around='IconImage|tryCustomIcon: false|Quickshell\.iconPath\('
-    # a search result's action button (open, copy...) is a verb icon, not an app icon
-    [[ $site == */SearchItem.qml ]] && around='"image-missing"'
     if grep -nE "$around" "$file"; then
         fail "$site still draws an app icon around the plate"
     fi

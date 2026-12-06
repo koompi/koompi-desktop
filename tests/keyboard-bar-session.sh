@@ -4,7 +4,7 @@
 # and reads what it writes to $KB_OUT/readings. The repo's Hyprland config and the whole shell run there. Keys are
 # real: typed into the KWin through tests/kwin_fake_keys.py, so Hyprland reads them from its own keyboard and fires
 # its binds, which wtype's virtual keyboard never does. Each part reads the shell's own report of where the keys are
-# (`qs ipc call bar keys`, `search keys`, `overview state`), the fixtures' logs and hyprctl. With KB_SHOTS=<dir> it
+# (`qs ipc call bar keys`, `launchpad keys`, `overview state`), the fixtures' logs and hyprctl. With KB_SHOTS=<dir> it
 # also leaves crops of the nested output, dark and light.
 set -uo pipefail
 
@@ -592,20 +592,149 @@ PY
     note i_modes_log "$(tr '\n' '|' < "$KB_OUT/modes.log" 2> /dev/null)"
 fi
 
+# ---------------------------------------------------------------------------------------------- the microphone lights
+# The two microphone lights, lit by stand-ins for the services they read. The shell is the repo's with Privacy.qml and
+# Audio.qml swapped: Privacy says an app uses the microphone while the test says so, and Audio's default source is an
+# object the test mutes; the rest of Audio is the repo's. PipeWire is looked for in this session's runtime dir, where
+# none runs, so no sound device is opened. The keys stop on each light with one ring; Enter on each does its click.
+if [[ $part == mics ]]; then
+    overlay="$HOME/shell"
+    mkdir -p "$overlay/services"
+    for entry in "$SHELL_ROOT"/*; do [[ ${entry##*/} == services ]] || ln -s "$entry" "$overlay/${entry##*/}"; done
+    for entry in "$SHELL_ROOT"/services/*; do
+        case ${entry##*/} in Privacy.qml | Audio.qml) ;; *) ln -s "$entry" "$overlay/services/${entry##*/}" ;; esac
+    done
+    cat > "$overlay/services/Privacy.qml" << 'QML'
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// the test's stand-in: an app uses the microphone while the test says so
+Singleton {
+    id: root
+    property bool screenSharing: false
+    property bool micActive: false
+
+    IpcHandler {
+        target: "micstub"
+        function inUse(on: bool): void { root.micActive = on; }
+        function mute(on: bool): void { Audio.source.audio.muted = on; }
+        function state(): string { return `${root.micActive} ${Audio.source.audio.muted}`; }
+    }
+}
+QML
+    sed -e 's|^    property PwNode source: Pipewire.defaultAudioSource$|    property QtObject source: QtObject { property string description: "Probe microphone"; property QtObject audio: QtObject { property bool muted: false; property real volume: 0.5 } }|' \
+        -e 's|objects: \[sink, source\]|objects: [sink]|' "$SHELL_ROOT/services/Audio.qml" > "$overlay/services/Audio.qml"
+    note m_stub "$(grep -c 'Probe microphone' "$overlay/services/Audio.qml")"
+    rm "$HOME/.config/quickshell/koompi"
+    ln -s "$overlay" "$HOME/.config/quickshell/koompi"
+    export PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+    unset PIPEWIRE_REMOTE PULSE_SERVER
+    kitty_as alpha
+    await clients_are 1
+    start_shell
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    call micstub inUse true > /dev/null
+    call micstub mute true > /dev/null
+    await stops_have mode:modeMicInUse
+    await stops_have mode:modeMicMuted
+    sleep 1
+    note m_lit "$(call micstub state) $(bk | jq -c .stops)"
+    kk super+b home
+    for name in mode:modeMicInUse mode:modeMicMuted; do
+        to_stop "$name"
+        note "m_stop_${name#mode:}" "$(bk | jq -c '{stop, rings, fg}')"
+    done
+    shot bar-mics-dark "$((MW - 700)),0 700x48"
+    palette light
+    sleep 2
+    to_stop mode:modeMicInUse
+    note m_light "$(bk | jq -c '{stop, rings, fg}')"
+    shot bar-mics-light "$((MW - 700)),0 700x48"
+    palette dark
+    sleep 2
+    kk escape
+    stop_gone() { ! stops_have "$1"; }
+    panel() { hyprctl layers -j | jq '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length'; }
+    # Enter on the stop named $1, the bar given the keys first
+    press() {
+        bk | jq -e '.on and .focus' > /dev/null || kk super+b
+        kk home
+        to_stop "$1" || return 1
+        kk enter
+        sleep 0.4
+    }
+    press mode:modeMicMuted
+    await stop_gone mode:modeMicMuted
+    note m_muted "$(call micstub state) $(stops_have mode:modeMicMuted && echo lit || echo out)"
+    press mode:modeMicInUse
+    sleep 0.6
+    note m_in_use "$(panel) $(bk | jq -c '{on}') $(stops_have mode:modeMicInUse && echo lit || echo out)"
+    kk escape
+    call sidebarRight close > /dev/null
+fi
+
 # ------------------------------------------------------------------------------------------------------- search
 if [[ $part == search ]]; then
     printf '[Desktop Entry]\nType=Application\nName=Zebrafinch Probe\nExec=true\nIcon=application-x-executable\nActions=window;private;\n\n[Desktop Action window]\nName=New Window\nExec=true window\n\n[Desktop Action private]\nName=Private Mode\nExec=true private\n' \
         > "$XDG_DATA_HOME/applications/zebrafinch-probe.desktop"
     printf '[Desktop Entry]\nType=Application\nName=Zebrafinch Notes\nExec=true notes\nIcon=application-x-executable\nActions=compose;\n\n[Desktop Action compose]\nName=Compose\nExec=true compose\n' \
         > "$XDG_DATA_HOME/applications/zebrafinch-notes.desktop"
+    # a fixture clipboard history under this session's own cache: one line that must never show unscoped
+    printf 'zebrafinch-secret-pass' | cliphist store 2>> "$KB_OUT/keys.err"
     kitty_as alpha
     await clients_are 1
     start_shell
-    sk() { call search keys; }
-    probe_row() { sk | jq -r '[.rows[].name] | index("Zebrafinch Probe") // -1'; }
+    sk() { call launchpad keys; }
+    pad() { qs -c koompi ipc prop get launchpad "$1" 2> /dev/null; }
+    door() { printf '%s %s [%s]' "$(pad opened)" "$(pad mode)" "$(pad query)"; }
+    layers() { hyprctl layers -j | jq -c '[.[].levels[][] | .namespace | select(test("launchpad|search|overview"))] | unique'; }
+
+    # a tap of Super is the logo's click: the same column, and the same tap closes it; a chord is not a tap
+    kk super
+    note t_tap "$(door) $(layers)"
+    note t_tap_keys "$(sk | jq -c '{mode, field}')"
+    kk super
+    sleep 0.6
+    note t_tap_again "$(door) $(layers)"
+    kk super+tab
+    note t_chord "$(door)"
+    kk super+tab
+    sleep 0.6
+    kk super+v
+    sleep 0.6
+    note t_clip "$(door)"
+    note t_clip_rows "$(sk | jq -c '[.rows[] | select(. != null) | .name]')"
+    kk super+period
+    sleep 0.6
+    note t_clip_emoji "$(door)"
+    kk super+period
+    sleep 0.6
+    note t_emoji_again "$(door)"
+    kk super+period
+    sleep 0.4
+    kk super+v
+    sleep 0.4
+    kk super+v
+    sleep 0.6
+    note t_clip_again "$(door)"
+    # the old names, for binds written before
+    for name in searchToggle overviewClipboardToggle overviewEmojiToggle; do
+        hl "hl.dsp.global(\"quickshell:$name\")"; sleep 0.6
+        note "t_alias_$name" "$(door)"
+        hl "hl.dsp.global(\"quickshell:$name\")"; sleep 0.6
+        note "t_alias_${name}_again" "$(door)"
+    done
+    call search toggle > /dev/null; sleep 0.6
+    note t_ipc_search "$(door)"
+    call search close > /dev/null; sleep 0.6
+    note t_ipc_search_close "$(door)"
+
+    probe_row() { sk | jq -r '[.rows[] | select(. != null) | .name] | index("Zebrafinch Probe") // -1'; }
     search_with() {
-        call search open > /dev/null
-        sleep 1
+        kk super
+        sleep 0.6
         kt z e b r a f i n c h
         sleep 1
         local at i
@@ -614,9 +743,10 @@ if [[ $part == search ]]; then
     }
     search_with
     note s_typed "$(sk)"
+    note s_secret "$(sk | jq -c '[.rows[] | select(. != null) | .name | select(test("secret"))]')"
     kk right
     note s_right "$(sk)"
-    shot search-action-dark "$((MW / 2 - 450)),0 900x520"
+    shot search-action-dark "0,0 560x760"
     kk tab
     note s_tab "$(sk)"
     kk left
@@ -626,34 +756,42 @@ if [[ $part == search ]]; then
     kk right tab enter
     sleep 1
     note s_launched "$(tr '\n' '|' < "$KB_OUT/launched" 2> /dev/null)"
-    note s_closed "$(sk)"
+    note s_closed "$(door)"
     rm -f "$KB_OUT/launched"
 
     # the pointer over the other row: its actions show, its plate is lighter, and it is not the keys
     search_with
-    other="$(sk | jq -r '[.rows[].name] | map(select(. != "Zebrafinch Probe")) | first // ""')"
-    read -r lx ly < <(hyprctl layers -j | jq -r '[.[].levels[][] | select(.namespace == "quickshell:overview")] | first | "\(.x) \(.y)"')
-    read -r rx ry < <(sk | jq -r --arg n "$other" '.rows[] | select(.name == $n) | "\(.x) \(.y)"')
+    other="$(sk | jq -r '[.rows[] | select(. != null) | .name] | map(select(. != "Zebrafinch Probe" and test("Zebrafinch"))) | first // ""')"
+    read -r lx ly < <(hyprctl layers -j | jq -r '[.[].levels[][] | select(.namespace == "quickshell:launchpad")] | first | "\(.x) \(.y)"')
+    read -r rx ry < <(sk | jq -r --arg n "$other" '.rows[] | select(. != null and .name == $n) | "\(.x) \(.y)"')
     if [[ -n ${rx:-} && -n ${lx:-} ]]; then
         point "$((lx + rx))" "$((ly + ry))"
         sleep 0.6
     fi
     note s_hover_row "$other"
     note s_hover "$(sk)"
-    shot search-hover-dark "$((MW / 2 - 450)),0 900x520"
+    shot search-hover-dark "0,0 560x760"
     kk enter
     sleep 1
     note s_hover_enter "$(tr '\n' '|' < "$KB_OUT/launched" 2> /dev/null)"
     rm -f "$KB_OUT/launched"
 
+    # Escape twice from a query: the first clears it and the grid is back, the second closes
+    point "$((MW - 5))" "$((MH - 5))"
+    search_with
+    kk escape
+    note s_escape_1 "$(door)"
+    kk escape
+    sleep 0.6
+    note s_escape_2 "$(door)"
+
     palette light
     sleep 2
-    point 5 "$((MH - 5))"
     search_with
     kk right
     note s_light "$(sk)"
-    shot search-action-light "$((MW / 2 - 450)),0 900x520"
-    kk escape escape
+    shot search-action-light "0,0 560x760"
+    kk escape escape escape
 fi
 
 # ----------------------------------------------------------------------------------------------------- overview

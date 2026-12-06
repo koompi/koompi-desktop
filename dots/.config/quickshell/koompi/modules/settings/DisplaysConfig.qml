@@ -340,6 +340,8 @@ ContentPage {
             usePercentTooltip: false
             from: 1000
             to: 6500
+            // an arrow key moves it by 100 K
+            stepSize: 100
             value: Config.options?.light?.night?.colorTemperature ?? 5000
             onValueChanged: {
                 Config.options.light.night.colorTemperature = Math.round(value);
@@ -350,6 +352,8 @@ ContentPage {
             buttonIcon: "brightness_medium"
             from: Hyprsunset.gammaLowerLimit
             to: 100
+            // an arrow key moves it by one point
+            stepSize: 1
             value: Hyprsunset.gamma
             onValueChanged: {
                 if (Math.round(value) !== Hyprsunset.gamma)

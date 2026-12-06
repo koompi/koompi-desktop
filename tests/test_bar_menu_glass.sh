@@ -13,10 +13,13 @@
 #   The join: in every shot, down columns through the menu, the step from the bar's last row to the
 #   menu's first is no more than 2 levels past the largest step between neighbouring rows either
 #   side: no line where they meet.
-#   A band under the menu brighter than the bar's strip: the menu keeps the bar's surface, no tint
-#   of its own (which drew a line there), and its text still keeps 4.5:1 on the band's brightest.
-#   Over a band far brighter than the strip, no line either; its text's contrast there at the
-#   bar's tint is printed, not asserted: the bar's tint is chosen for its strip.
+#   A band under the menu brighter than the bar's strip, a little (band) and far (split), dark and
+#   light: the menu keeps the bar's surface, no tint of its own (which drew a line there), and its
+#   fg and subtext keep 4.5:1 on the band's worst, because while it hangs the bar's tint has a floor
+#   at what the band asks (BarFloor). The fixture's bar carries the floor as Bar.qml's window does.
+#   The floor's rise as the menu opens over split and its fall as it closes: the bar's surface alone
+#   moves, on its fade, inside the effects role (200 ms, 100 with Reduce Motion) and a frame; the
+#   menu is the bar's surface on every frame and lands with it; closed, the bar's own tint again.
 #   A solid bar, or one drawn with no background: the bar's solid colour.
 #   Placement: flush under the title (over it, for a bar along the bottom), a submenu beside its
 #   entry, turned left at the screen's edge.
@@ -36,7 +39,7 @@ for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq magick grim wty
 done
 
 # the fixture bar stands in for Bar.qml's window: it has to carry the same names
-for name in barScheme barGlass barSurface barSurfaceTarget barWallpaper; do
+for name in barScheme barGlass barSurface barSurfaceTarget barWallpaper barFloor; do
     grep -q "readonly property [a-zA-Z]* $name: barContent\." "$SHELL_ROOT/modules/koompi/bar/Bar.qml" \
         || fail "Bar.qml's window no longer carries $name, which the bar's menus read"
 done
@@ -122,6 +125,20 @@ ShellRoot {
     property bool showBackground: true
     property real menuX: 200
     readonly property var chain: globalMenu.popupWindows
+    // the worst of a band for the bar's text: its brightest under light text, its darkest under dark
+    function worst(tiles) {
+        return host.barScheme.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
+    }
+    // palette.json's light set, onto the theme as MaterialThemeLoader puts colors.json there
+    function light() {
+        const set = JSON.parse(Quickshell.env("PROBE_PALETTE")).light;
+        const m = Appearance.m3colors;
+        m.darkmode = false;
+        for (const key in set) {
+            const name = "m3" + key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+            if (m[name] !== undefined) m[name] = set[key];
+        }
+    }
 
     function verdict(ok, text) {
         console.log((ok ? "PASS " : "FAIL ") + text);
@@ -308,32 +325,76 @@ ShellRoot {
 
     // C: a band under the menu brighter than the bar's strip, a little and then far
     function band(shot, then) {
+        const mode = Appearance.m3colors.darkmode ? "" : "light";
         probe.wall = probe.work + "/" + shot + ".png";
         probe.glass = { "flipped": false, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
         probe.open(0, () => {
-            const top = probe.chain[0], scheme = host.barScheme;
-            const brightest = tiles => Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd)));
+            const top = probe.chain[0], scheme = host.barScheme, tag = shot + (mode ? ", light" : ", dark");
             const tiles = BarTone.under(probe.wall, top.placedY / 800, (top.placedY + top.implicitHeight) / 800);
-            const wall = brightest(tiles), strip = brightest(BarTone.tones[probe.wall]);
-            probe.verdict(wall >= strip + 0.1, shot + ": the band under the menu is brighter than the bar's strip, " + wall.toFixed(2) + " to " + strip.toFixed(2));
-            probe.verdict(probe.same(top.surface, host.barSurface), shot + ": the menu is the bar's surface at the bar's tint, no tint of its own: "
+            const wall = probe.worst(tiles), strip = probe.worst(BarTone.tones[probe.wall]);
+            if (!mode)
+                probe.verdict(wall >= strip + 0.1, tag + ": the band under the menu is brighter than the bar's strip, " + wall.toFixed(2) + " to " + strip.toFixed(2));
+            probe.verdict(probe.same(top.surface, host.barSurface), tag + ": the menu is the bar's surface at the bar's tint, no tint of its own: "
                 + top.surface + " and the bar " + host.barSurface + " (a tint of its own was " + scheme.tintOver(tiles, probe.glass.tint).toFixed(2) + ")");
             const under = probe.over(top.surface, Qt.rgba(wall, wall, wall, 1));
-            for (const token of ["fg", "subtext"]) {
-                const ratio = scheme.contrast(scheme[token], under).toFixed(2) + ":1";
-                if (shot === "band")
-                    probe.verdict(scheme.contrast(scheme[token], under) >= 4.5, shot + ": its " + token + " keeps 4.5:1 on the band's brightest, " + ratio);
-                else
-                    console.log("INFO " + shot + ": its " + token + " on the band's brightest at the bar's tint " + probe.glass.tint.toFixed(2) + ", " + ratio);
-            }
-            probe.shoot(shot, top, then);
+            console.log("INFO " + tag + ": the bar's own tint " + probe.glass.tint.toFixed(2) + ", drawn at " + host.barSurface.a.toFixed(2) + " while the menu hangs");
+            for (const token of ["fg", "subtext"])
+                probe.verdict(scheme.contrast(scheme[token], under) >= 4.5, tag + ": its " + token + " keeps 4.5:1 on the band's worst, "
+                    + scheme.contrast(scheme[token], under).toFixed(2) + ":1");
+            probe.shoot(shot + mode, top, then);
         });
     }
     function brighterBand() {
-        probe.band("band", () => probe.band("split", () => {
+        probe.band("band", () => probe.band("split", () => probe.floorFade(false, () => probe.floorFade(true, () => {
             probe.wall = probe.work + "/flat.png";
             probe.solid();
-        }));
+        }))));
+    }
+
+    // C2: over split, the floor rises as the menu opens and falls as it closes, on the bar's one fade
+    function floorFade(reduce, then) {
+        Config.options.appearance.reduceMotion = reduce;
+        probe.wall = probe.work + "/split.png";
+        probe.glass = { "flipped": false, "tint": host.barScheme.tintOver(BarTone.tones[probe.wall], 0.3) };
+        globalMenu.closeMenu();
+        const tag = "split, the floor" + (reduce ? ", Reduce Motion: " : ": "), limit = reduce ? 100 : Appearance.animation.elementMoveFast.duration;
+        const own = probe.glass.tint;
+        let top = null;
+        probe.sample = () => {
+            top = probe.chain[0] ?? null;
+            return { "bar": host.barSurface.a.toFixed(4), "menu": top ? top.surface.a.toFixed(4) : "none", "flush": !top || probe.same(top.surface, host.barSurface) };
+        };
+        const judge = (what, frames, want) => {
+            const bar = probe.motion(frames, "bar"), end = Number(frames[frames.length - 1].bar);
+            probe.verdict(bar.count >= (reduce ? 1 : 2) && bar.ms <= limit + bar.frame && Math.abs(end - want) <= 1e-3,
+                tag + what + ", the bar's surface " + Number(frames[0].bar).toFixed(2) + " to " + end.toFixed(2) + " (" + want.toFixed(2) + " wanted), "
+                + bar.count + " frames of " + bar.frame + " ms");
+            probe.verdict(frames.every(f => f.flush), tag + what + ", the menu is the bar's surface on every frame it is up");
+            return bar;
+        };
+        probe.later(500, () => {
+            probe.verdict(host.barFloor.hangers.length === 0 && Math.abs(host.barSurface.a - own) <= 1e-3,
+                tag + "with nothing hanging the bar keeps its own tint, " + host.barSurface.a.toFixed(2) + " for " + own.toFixed(2));
+            probe.frames = [];
+            probe.sampled = frames => {
+                const bar = judge("it rises as the menu opens", frames, host.barFloor.tint);
+                const menu = probe.motion(frames.filter(f => f.menu !== "none"), "menu");
+                probe.verdict(host.barFloor.tint > own && menu.land >= 0, tag + "the floor " + host.barFloor.tint.toFixed(2) + " over the bar's own "
+                    + own.toFixed(2) + ", and the menu lands with the bar, on its frame " + menu.land);
+                probe.frames = [];
+                probe.sampled = frames => {
+                    judge("it falls as the menu closes", frames, own);
+                    Config.options.appearance.reduceMotion = false;
+                    then();
+                };
+                probe.t0 = Date.now();
+                globalMenu.closeMenu();
+                sampler.running = true;
+            };
+            probe.t0 = Date.now();
+            globalMenu.switchTopLevel(0);
+            sampler.running = true;
+        });
     }
 
     // D: a solid bar, then a bar drawn with no background
@@ -406,8 +467,14 @@ ShellRoot {
             const barTop = top.screen.height - 40;
             probe.verdict(top.placedY + top.implicitHeight === barTop, "bottom bar: the menu ends flush on the bar's top edge, at " + (top.placedY + top.implicitHeight) + " for " + barTop);
             Config.options.bar.bottom = false;
-            probe.finish();
+            probe.lightBands();
         }));
+    }
+
+    // H: band and split again in light mode
+    function lightBands() {
+        probe.light();
+        probe.later(400, () => probe.band("band", () => probe.band("split", probe.finish)));
     }
 
     function finish() {
@@ -457,8 +524,14 @@ ShellRoot {
         readonly property var barGlass: probe.glass
         readonly property color barSurface: host.barScheme.surface
         readonly property color barSurfaceTarget: !probe.showBackground ? "transparent"
-            : probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, probe.glass.tint) : Appearance.colors.colBarBackground
+            : probe.glass ? ColorUtils.applyAlpha(host.barScheme.glass, host.barFloor.tint) : Appearance.colors.colBarBackground
         readonly property string barWallpaper: probe.wall
+        readonly property BarFloor barFloor: BarFloor {
+            scheme: host.barScheme
+            wallpaper: probe.wall
+            screenHeight: 800
+            own: probe.glass?.tint ?? 0
+        }
 
         Rectangle {
             y: host.surfaceY
@@ -526,22 +599,23 @@ if nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log";
     trap cleanup EXIT
     echo ready > "$WORK/monitor"
     cd "$WORK/shell" || exit 1
-    QT_QPA_PLATFORM=wayland timeout 100 qs -p menu_glass_probe.qml > "$WORK/qs.log" 2>&1
+    QT_QPA_PLATFORM=wayland timeout 150 qs -p menu_glass_probe.qml > "$WORK/qs.log" 2>&1
 else
     echo missing > "$WORK/monitor"
 fi
 SH
 chmod +x "$WORK/inner.sh"
 
+palette="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")"
 run_session() {
     RUN="$(mktemp -d /tmp/hr.XXXXXX)"
     chmod 700 "$RUN"
     rm -f "$WORK/monitor" "$WORK/qs.log"
-    env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY -u QT_QPA_PLATFORM WORK="$WORK" REPO_ROOT="$REPO_ROOT" \
+    env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY -u QT_QPA_PLATFORM WORK="$WORK" REPO_ROOT="$REPO_ROOT" PROBE_PALETTE="$palette" \
         HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$HOME_DIR/.config" \
         XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" \
         PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \
-        timeout 200 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1480 --height 1000 \
+        timeout 250 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1480 --height 1000 \
             --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
     reap_session
     rm -rf "$RUN"
@@ -616,9 +690,9 @@ while read -r _ shot y xs; do
     echo "the join ($shot): worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
     joins=$(( joins + 1 ))
 done < <(grep -oE 'JOIN [a-z]+ [0-9]+( [0-9]+)+' <<< "$out")
-(( joins == 5 )) || fail "the join: measured in $joins shots, not the five (own, flipped, band, split, solid)"
+(( joins == 7 )) || fail "the join: measured in $joins shots, not the seven (own, flipped, band, split, solid, and band and split in light)"
 
 grep -q '^activate 11 ' "$WORK/daemon.log" 2> /dev/null || fail "keys: the daemon was not asked to activate the first entry: $(tr '\n' '|' < "$WORK/daemon.log" 2> /dev/null)"
 
 (( failed )) && exit 1
-echo "ok   bar menus: the bar's own surface, own tone or flipped, and the same on screen over a white window; the bar's surface over a brighter band too, its text still 4.5:1 over a little brighter; no line where the menu meets the bar, glass and solid; solid under a solid bar; flush under the title, submenus beside and turned at the edge; keys through the layers; BarTone reads the top strip"
+echo "ok   bar menus: the bar's own surface, own tone or flipped, and the same on screen over a white window; the bar's surface over a brighter band too, its fg and subtext 4.5:1 over a little and far brighter, dark and light, on the bar's floor, which rises with the menu and falls after it inside the effects role; no line where the menu meets the bar, glass and solid; solid under a solid bar; flush under the title, submenus beside and turned at the edge; keys through the layers; BarTone reads the top strip"
