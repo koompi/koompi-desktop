@@ -14,6 +14,8 @@ RowLayout {
     property string buttonIcon: ""
     property alias value: slider.value
     property alias stopIndicatorValues: slider.stopIndicatorValues
+    // what an arrow key moves the value by; left at 0, Qt moves it by 0.1
+    property alias stepSize: slider.stepSize
     property bool usePercentTooltip: true
     property real from: slider.from
     property real to: slider.to

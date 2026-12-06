@@ -1439,7 +1439,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Çevrimiçiyken sorular ve onlarla gönderilen bellek OpenAI'ye gider.",
   "Background apps": "Arka plan uygulamaları",
   "Menu": "Menü",
-  "Show the KOOMPI mark under the bar": "KOOMPI işaretini çubuğun altında göster",
+  "Show the island's tab under the bar": "Island sekmesini çubuğun altında göster",
   "A lookup ran for this answer and found nothing to back it.": "Bu yanıt için arama yapıldı ancak onu destekleyen bir şey bulunamadı.",
   "Asked the agent: %1": "Ajana soruldu: %1",
   "Changed a setting: %1": "Bir ayar değiştirildi: %1",

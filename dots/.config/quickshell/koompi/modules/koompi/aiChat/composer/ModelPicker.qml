@@ -10,7 +10,8 @@ import QtQuick.Layouts
  * through `models` and the choice goes out through `picked`, so the component
  * knows nothing about the Ai singleton and a probe can drive it with three
  * fake rows. Up/Down move the highlight, Enter takes it, Escape and a click
- * outside close it (the owner listens for `dismissed`).
+ * outside close it (the owner listens for `dismissed`). Down past the last
+ * model reaches "Add a provider", which takes the keys and the ring.
  */
 FocusScope {
     id: root
@@ -51,22 +52,30 @@ FocusScope {
         return rows.itemAt(index);
     }
 
+    // the rows, then Add a provider as one more: on it the keys and the ring leave the list's highlight for that row
     function moveSelection(step) {
-        if (root.models.length === 0)
-            return;
-        const next = Math.min(root.models.length - 1, Math.max(0, root.selectedIndex + step));
+        const next = Math.min(root.models.length, Math.max(0, root.selectedIndex + step));
         root.selectedIndex = next;
+        if (next === root.models.length) {
+            addProvider.forceActiveFocus(Qt.TabFocusReason);
+            return;
+        }
+        if (addProvider.activeFocus)
+            root.focusFirst(Qt.BacktabFocusReason);
         root.revealRow(next);
     }
 
     function activateSelected() {
-        if (root.selectedIndex < 0 || root.selectedIndex >= root.models.length)
-            return;
-        root.picked(root.models[root.selectedIndex].id);
+        if (root.selectedIndex === root.models.length)
+            root.providersRequested();
+        else if (root.selectedIndex >= 0 && root.selectedIndex < root.models.length)
+            root.picked(root.models[root.selectedIndex].id);
     }
 
-    function focusFirst() {
-        root.forceActiveFocus(Qt.TabFocusReason);
+    // the scope would hand the keys straight back to the add row if it were still its focus
+    function focusFirst(reason) {
+        addProvider.focus = false;
+        root.forceActiveFocus(reason ?? Qt.TabFocusReason);
     }
 
     // Keep the highlighted row inside the viewport when the list is taller than
@@ -104,6 +113,9 @@ FocusScope {
         if (point.x === root.lastPointer.x && point.y === root.lastPointer.y)
             return;
         root.lastPointer = point;
+        // the keys follow the highlight back from Add a provider, so there is one mark
+        if (addProvider.activeFocus)
+            root.focusFirst(Qt.MouseFocusReason);
         root.selectedIndex = index;
     }
 
@@ -289,6 +301,7 @@ FocusScope {
             // model has no way in from where people look for one.
             RippleButton {
                 id: addProvider
+                objectName: "addProvider"
                 Layout.fillWidth: true
                 implicitHeight: addContent.implicitHeight + 6 * 2
                 buttonRadius: Appearance.rounding.small

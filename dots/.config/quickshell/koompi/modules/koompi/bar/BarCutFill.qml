@@ -7,7 +7,7 @@ import qs.modules.common.functions
 // theme's under the same names where the screen has no bar).
 // Flush, the surface meets the bar's edge (a menu hanging from it): the bar's own surface as the bar draws it, every
 // frame of its fades, so where the two meet there is no line. A tint of its own showed one over wallpaper busier
-// than the bar's strip.
+// than the bar's strip; instead, over its band `top`..`bottom` it raises the bar's tint while it lives (BarHang).
 // Floating clear of the bar, over the band `top`..`bottom` (px from the screen's top): on glass the bar's glass at the
 // least tint the band's wallpaper asks, never under the bar's own; it fades to `target` on the effects role, from the
 // same frame as the bar's own fade.
@@ -37,6 +37,13 @@ QtObject {
 
     readonly property BarScheme _own: BarScheme {
         id: own
+    }
+    // flush, while it is out it holds the bar's tint up to what its band asks (BarFloor): its text is drawn on that tint
+    readonly property BarHang _hang: BarHang {
+        bar: root.flush ? root.bar : null
+        out: true
+        top: root.top
+        bottom: root.bottom
     }
     property bool _ready: false
     property real _progress: 1

@@ -1446,7 +1446,7 @@
   "Questions, and the memory sent with them, go to OpenAI when you're online.": "Khi bạn có mạng, câu hỏi và bộ nhớ gửi kèm sẽ được gửi tới OpenAI.",
   "Background apps": "Ứng dụng chạy nền",
   "Menu": "Menu",
-  "Show the KOOMPI mark under the bar": "Hiện biểu tượng KOOMPI dưới thanh",
+  "Show the island's tab under the bar": "Hiện thẻ Island dưới thanh",
   "A lookup ran for this answer and found nothing to back it.": "Đã tra cứu cho câu trả lời này nhưng không tìm thấy gì làm căn cứ.",
   "Asked the agent: %1": "Đã hỏi tác tử: %1",
   "Changed a setting: %1": "Đã đổi một cài đặt: %1",

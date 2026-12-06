@@ -14,6 +14,8 @@ Item {
     property bool ringed: false
     property bool launching: false
     property bool dimmed: false
+    // the card's pages are at rest (LaunchpadPager): a tip shows only then, so it is placed where it stays
+    property bool still: true
 
     signal activated
     signal hovered
@@ -89,6 +91,7 @@ Item {
     // Two lines before it elides, broken between words where it can: a long German compound or a Khmer name takes
     // the second line rather than an ellipsis.
     StyledText {
+        id: label
         objectName: "launchpadName"
         anchors {
             top: iconBox.bottom
@@ -105,6 +108,14 @@ Item {
         elide: Text.ElideRight
         color: root.scheme.fg
         font.pixelSize: Appearance.font.pixelSize.smaller
+    }
+
+    // the chosen app's whole name, when the two lines cut it
+    LaunchpadTip {
+        objectName: "launchpadTip"
+        text: root.entry?.name ?? ""
+        extraVisibleCondition: false
+        alternativeVisibleCondition: root.selected && label.truncated && root.still
     }
 
     MouseArea {

@@ -3,14 +3,26 @@
 CONFIG_FILE="$HOME/.config/koompi/config.json"
 JSON_PATH=".screenRecord.savePath"
 
-CUSTOM_PATH=$(jq -r "$JSON_PATH" "$CONFIG_FILE" 2>/dev/null)
+# a missing or null key reads as nothing, not as the word "null"
+CUSTOM_PATH=$(jq -r "$JSON_PATH // empty" "$CONFIG_FILE" 2>/dev/null)
+
+# the Videos folder, found as the settings find it (Qt's MoviesLocation): the XDG user dir, else ~/Videos
+videos_dir() {
+    local dir=""
+    command -v xdg-user-dir > /dev/null 2>&1 && dir="$(xdg-user-dir VIDEOS)"
+    if [[ -n "$dir" && "$dir" != "$HOME" ]]; then
+        printf '%s\n' "$dir"
+    else
+        printf '%s\n' "$HOME/Videos"
+    fi
+}
 
 RECORDING_DIR=""
 
 if [[ -n "$CUSTOM_PATH" ]]; then
     RECORDING_DIR="$CUSTOM_PATH"
 else
-    RECORDING_DIR="$HOME/Videos" # Use default path
+    RECORDING_DIR="$(videos_dir)"
 fi
 
 getdate() {

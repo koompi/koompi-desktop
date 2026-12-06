@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.koompi.bar
 import qs.modules.koompi.island
 
 // The apps card's window, at the screen's top left. It respects the bar's exclusive zone, so the compositor starts it
@@ -52,6 +53,17 @@ PanelWindow {
     }
     // attached, the card is the bar's surface: what the bar draws, every frame of its fades
     readonly property color barFill: win.bar?.barSurface ?? "transparent"
+    // and while it is out, it holds the bar's tint up to what its band asks (BarFloor), from the frame the reveal starts
+    readonly property BarHang hang: BarHang {
+        id: hang
+        readonly property real edge: win.bar?.exclusiveZone ?? 0
+        bar: win.attached ? win.bar : null
+        out: win.wanted && revealMotion.targetValue > 0
+        top: win.bottomBar ? (win.target?.height ?? 0) - hang.edge - win.cardHeight : hang.edge
+        bottom: hang.top + win.cardHeight
+    }
+    // what an app's tip points out of (LaunchpadTip)
+    readonly property Item tipSurface: card
     // the bar's hug corner, under the card's top left (LaunchpadShape says how the two meet)
     readonly property real hug: Config.options.bar.cornerStyle === 0 ? Appearance.rounding.screenRounding : 0
 

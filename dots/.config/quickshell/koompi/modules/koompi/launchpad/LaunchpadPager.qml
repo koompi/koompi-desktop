@@ -247,6 +247,7 @@ Item {
                             dimmed: pager.launchingId.length > 0 && pager.launchingId !== modelData.id
                             selected: pager.selectedIndex === at
                             ringed: pager.keyed
+                            still: !pager.dragging && !settleAnim.running
                             onActivated: pager.activated(modelData)
                             onHovered: pager.hovered(at)
                         }

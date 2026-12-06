@@ -12,9 +12,9 @@
 #   Each graphic 3:1 and each text 4.5:1 on the faintest ground the bar may sit on: the solid bar
 #   over the worst pixel, or glass at the least tint BarScheme.tintOver allows, where the inactive
 #   text is just 4.5:1. Dark and light, own tone and flipped.
-#   The recording light pulses, and at the pulse's trough it still keeps 3:1 on the solid bar, dark and
-#   light (on glass and flipped its trough is measured and logged as a NOTE); Reduce Motion, turned on
-#   mid-pulse, stops it lit in full.
+#   The recording light pulses, down to the trough its bar's scheme gives it (measured once, then read
+#   per case), and at that trough it still keeps 3:1 on the faintest ground in every case: solid, glass
+#   and flipped, dark and light; Reduce Motion, turned on mid-pulse, stops it lit in full.
 #   The scroll hint's tip opens away from the bar on all four edges.
 # The real widgets run in a fixture bar window in headless KWin (private bus, own HOME and runtime
 # dir). WIDGETS_SHOTS=<dir> keeps a grab of the fixture bar in each case.
@@ -245,12 +245,11 @@ ShellRoot {
             probe.verdict(probe.same(recording.iconColor, s.error) && probe.same(dictation.iconColor, s.error) && dictation.icon === "speech_to_text",
                 tag + ": recording and dictation are lit in the error colour, dictation by its own glyph (" + dictation.icon + ")");
             probe.graphic(tag, "recording and dictation", recording.iconColor, bg);
-            // the pulse's trough, sampled once in pulse(): what the light is at its dimmest over this ground
-            const dim = ColorUtils.mix(recording.iconColor, bg, probe.trough), what = "the recording light at its pulse's trough, " + probe.trough.toFixed(2);
-            if (probe.solid)
-                probe.graphic(tag, what, dim, bg);
-            else
-                console.log("NOTE " + tag + ": " + what + " " + probe.s.contrast(dim, bg).toFixed(2) + ":1, measured, held to 3:1 on the solid bar only");
+            // the pulse's trough for this scheme, the one the light pulses to (pulse() saw it do so); where the light gives
+            // none, the one sampled in pulse()
+            const trough = modes.trough ?? probe.trough;
+            const dim = ColorUtils.mix(recording.iconColor, bg, trough);
+            probe.graphic(tag, "the recording light at its pulse's trough, " + trough.toFixed(2), dim, bg);
         });
 
         probe.attempt(tag, "pomodoro", () => {
@@ -273,6 +272,8 @@ ShellRoot {
         probe.capture(() => ({ "a": glyph.opacity }), () => {}, 1500, frames => {
             probe.trough = Math.min(...frames.map(f => f.a));
             probe.verdict(probe.trough < 0.95, "pulse: the recording light pulses, from 1 down to " + probe.trough.toFixed(2) + " over 1.5 s");
+            probe.verdict(modes.trough !== undefined && Math.abs(probe.trough - modes.trough) <= 0.01,
+                "pulse: its trough is the one its bar's scheme gives it, " + (modes.trough ?? NaN).toFixed(2));
             probe.dimmed(glyph, 0);
         });
     }

@@ -46,28 +46,15 @@ Item { // Bar content region
     readonly property string wallpaper: root.monitorData ? Wallpapers.forWorkspace(root.workspaceId) : ""
     onWallpaperChanged: BarTone.measure(root.wallpaper)
     Component.onCompleted: BarTone.measure(root.wallpaper)
-    readonly property bool windowUnderBar: {
-        const mon = root.monitorData;
-        if (!mon)
-            return true;
-        const shown = [root.workspaceId, mon.specialWorkspace?.id].filter(id => id !== undefined && id !== 0);
-        const height = mon.height / (mon.scale || 1);
-        const bar = Appearance.sizes.barHeight;
-        return HyprlandData.windowList.some(win => {
-            if (!shown.includes(win.workspace?.id) || win.hidden || win.mapped === false)
-                return false;
-            const top = (win.at?.[1] ?? 0) - mon.y;
-            const bottom = top + (win.size?.[1] ?? 0);
-            return Config.options.bar.bottom ? bottom > height - bar : top < bar;
-        });
+    // a window under the bar on a shown desk takes the glass solid; a floating one is asked after (BarUnder)
+    readonly property BarUnder under: BarUnder {
+        monitor: root.monitorData
+        workspaceId: root.workspaceId
+        watching: Config.options.bar.showBackground && Config.options.bar.smartTransparency
     }
-    BarScheme {
-        id: themeProbe
-    }
-    BarScheme {
-        id: flippedProbe
-        flipped: true
-    }
+    readonly property bool windowUnderBar: root.under.under
+    BarScheme { id: themeProbe }
+    BarScheme { id: flippedProbe; flipped: true }
     readonly property var glassChoice: {
         const columns = BarTone.tones[root.wallpaper];
         if (!columns || root.windowUnderBar || !Config.options.bar.showBackground || !Config.options.bar.smartTransparency)
@@ -76,10 +63,7 @@ Item { // Bar content region
         const other = flippedProbe.tintOver(columns, root.glassFloor);
         const flip = other + 0.2 <= own;
         const tint = flip ? other : own;
-        return tint < Appearance.colors.colBarBackground.a ? {
-            "flipped": flip,
-            "tint": tint
-        } : null;
+        return tint < Appearance.colors.colBarBackground.a ? { "flipped": flip, "tint": tint } : null;
     }
     readonly property bool glass: root.glassChoice !== null
     // the colours and the surface fade as one: the background, the hug corners and every widget
@@ -88,9 +72,16 @@ Item { // Bar content region
         animated: true
         surfaceTarget: root.surfaceColor
     }
+    // while a surface hangs flush from the bar (BarHang), the glass's tint has a floor at what that surface's text asks
+    readonly property BarFloor floor: BarFloor {
+        scheme: root.scheme
+        wallpaper: root.wallpaper
+        screenHeight: root.screen?.height ?? 0
+        own: root.glassChoice?.tint ?? 0
+    }
     // where the bar's surface is going; scheme.surface is what is drawn
     readonly property color surfaceColor: !Config.options.bar.showBackground ? "transparent"
-        : root.glassChoice ? ColorUtils.applyAlpha(root.scheme.glass, root.glassChoice.tint) : Appearance.colors.colBarBackground
+        : root.glassChoice ? ColorUtils.applyAlpha(root.scheme.glass, root.floor.tint) : Appearance.colors.colBarBackground
 
     // the items the bar's keys walk, in the order they are drawn (BarKeys)
     function keyStops(): var {
