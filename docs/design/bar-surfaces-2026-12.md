@@ -106,6 +106,17 @@ The planner's default was to leave the panel's colours: it floats, and a light 4
 
 Accepted with it: in dark mode over a bright wallpaper the panel is light glass with dark text, as the bar and island are.
 
+### 5.1 Flush from the bar (job R1, 2026-12-06)
+
+The founder, 2026-12-06: "apply the island design like launcher to the right sidebar too", then "change the float design of the right sidebar to match the design of the launcher but longer in height to fit the contents and components in it".
+
+- **Surface.** Attached, the panel is the bar's own surface (`barSurface`, every frame of its fades), not a band tint of its own: flush against the bar's lower edge and the screen's right edge, no gap, no edge, no outline. This replaces the first bullet above while the panel hangs from a bar; `BarCutFill` with the panel's band, and a 1 px separator edge, remain its fill only where it floats (a floating, hidden, bare or vertical bar, no bar, a fullscreen window).
+- **Shape.** `modules/koompi/bar/BarHungShape.qml`, the apps card's shape for either side: square on the bar, on the screen's edge and over the bar's hug corner, a concave fillet where the inner side leaves the bar and where the foot meets the screen's edge, a round far corner. The apps card still draws through its own `LaunchpadShape.qml`, which is the same description unmirrored; moving it onto the shared file is one line in `LaunchpadWindow.qml`.
+- **Height.** What it holds asks for a height (`SidebarRightContent.natural`: the header, the quick settings, every notification; a drawer page when one is open and taller), and the card takes it, up to the window less the foot's fillet. Past that the notifications' room scrolls, never under a third of the card, as before. The content is laid out at the height the card is going to and the card's lower edge eases over it on `elementMove`, so nothing but that edge moves.
+- **Width.** 436 px, the apps card's, so left and right are a pair of the same column; the controls had 405 px inside the old floating card, and every tile, row and notification gains the 31 px. The cost is the pinned panel's: it takes 26 px more from the windows beside it.
+- **Pinned.** Docked on the top layer with the bar, flush too; it keeps exactly its own width from the screen's edge.
+- **The bar's tint.** The panel's text is drawn on the bar's tint, which is chosen for the strip under the bar; over a band busier than the strip it can fall under 4.5:1, as the island's and the apps card's did before the bar's floor. `SidebarRightWindow.hang` carries the four values a `BarHang` takes, so the floor is one object away.
+
 ## 6. Kiri's dictation pill (job C, blocked)
 
 - `theme.rs` reads the runtime file when the pill shows and watches it while it is up; with no file, a stale `pid` or an unknown `version`, it falls back to matugen as today.
