@@ -26,9 +26,10 @@ if [[ -f $WIN ]]; then
     grep -qE 'barFill: win\.bar\?\.barSurface' "$WIN" || fail "attached, the panel's fill is not the bar's own surface"
     grep -qE '^\s*flush: true' "$WIN" && fail "the panel takes its attached fill from a flush BarCutFill, which would hold the bar's floor whenever the window lives"
     # out and flush on a screen, said in one place, under the names a BarHang takes
-    block="$(awk '/readonly property QtObject hang: QtObject \{/, /^    \}/' "$WIN")"
+    block="$(awk '/readonly property BarHang hang: BarHang \{/, /^    \}/' "$WIN")"
+    (( $(grep -c 'BarHang {' "$WIN") == 1 )) || fail "the panel's window holds $(grep -c 'BarHang {' "$WIN") BarHangs; one surface, one hang"
     for name in bar out top bottom; do
-        grep -qE "readonly property [a-z]+ $name:" <<< "$block" || fail "the panel's hang does not say '$name'"
+        grep -qE "^ +$name: " <<< "$block" || fail "the panel's hang, a BarHang, does not say '$name'"
     done
     grep -qE 'anchors\.(leftMargin|margins)|elevationMargin \* 2' "$WIN" && fail "the panel's content still sits a margin inside its window"
 else

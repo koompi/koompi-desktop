@@ -54,13 +54,15 @@ PanelWindow {
     }
 
     // Out and flush on a screen, said once, here: the bar it hangs from (null while it floats), whether it is out, from
-    // the frame the reveal starts, and the band of that screen it covers, px from the screen's top. These are the four
-    // a BarHang takes (the bar's tint floor).
-    readonly property QtObject hang: QtObject {
-        readonly property var bar: win.attached ? win.bar : null
-        readonly property bool out: win.wanted && revealMotion.targetValue > 0
-        readonly property real top: win.edge + (win.bottomBar ? win.height - win.offset - win.wantHeight : win.offset)
-        readonly property real bottom: win.hang.top + win.wantHeight
+    // the frame the reveal starts, and the band of that screen it covers, px from the screen's top. While it is out it
+    // holds the bar's tint up to what that band asks (BarFloor): the panel's text is drawn on that tint. Pinned it is
+    // out for as long as it is shown, and so is the floor.
+    readonly property BarHang hang: BarHang {
+        id: hang
+        bar: win.attached ? win.bar : null
+        out: win.wanted && revealMotion.targetValue > 0
+        top: win.edge + (win.bottomBar ? win.height - win.offset - win.wantHeight : win.offset)
+        bottom: hang.top + win.wantHeight
     }
     // floating, the card is cut from the bar's glass over its own band; either way it reads the bar's colours
     BarCutFill {

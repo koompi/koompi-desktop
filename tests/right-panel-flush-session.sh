@@ -7,7 +7,7 @@
 #     notifications; a change of height is one move of the lower edge, frame by frame, with nothing else moving, and
 #     no move at all with Reduce Motion. Then the text's contrast on the card over a calm, a busy and a split
 #     wallpaper, dark and light, glass and solid: computed from the card's fill over the wallpaper's worst under it,
-#     4.5:1 or more but for glass over the split one, which is reported.
+#     4.5:1 or more in every one; over the split one the glass reaches it on the bar's tint floor (BarFloor).
 #   doors, pinned, screens, join: the repo's Hyprland config and the whole shell, nested in a headless KWin
 #     (tests/with-nested-hyprland.sh); each reads the shell's own report of the card (`qs ipc prop get sidebarRight`),
 #     `hyprctl layers` against the output's edges and its reserved top (the bar's lower edge), and grim.
@@ -114,8 +114,15 @@ ShellRoot {
             flipped: host.barGlass?.flipped ?? false
             surfaceTarget: host.barSurfaceTarget
         }
+        // while a surface hangs flush from the bar (BarHang), the glass's tint has a floor, as in BarContent
+        readonly property BarFloor barFloor: BarFloor {
+            scheme: host.barScheme
+            wallpaper: probe.wall
+            screenHeight: host.screen?.height ?? 0
+            own: host.barGlass?.tint ?? 0
+        }
         readonly property color barSurface: host.barScheme.surface
-        readonly property color barSurfaceTarget: host.barGlass ? ColorUtils.applyAlpha(host.barScheme.glass, host.barGlass.tint) : Appearance.colors.colBarBackground
+        readonly property color barSurfaceTarget: host.barGlass ? ColorUtils.applyAlpha(host.barScheme.glass, host.barFloor.tint) : Appearance.colors.colBarBackground
         readonly property string barWallpaper: probe.wall
     }
 
@@ -215,7 +222,8 @@ ShellRoot {
             const under = Qt.rgba(c.a * c.r + (1 - c.a) * wall, c.a * c.g + (1 - c.a) * wall, c.a * c.b + (1 - c.a) * wall, 1);
             const strip = BarTone.tones[probe.wall];
             return `fg=${s.contrast(s.fg, under).toFixed(2)} subtext=${s.contrast(s.subtext, under).toFixed(2)} alpha=${c.a.toFixed(2)}`
-                + ` glass=${host.barGlass !== null} flipped=${s.flipped} wall=${wall.toFixed(2)} attached=${w.attached}`;
+                + ` glass=${host.barGlass !== null} flipped=${s.flipped} wall=${wall.toFixed(2)} attached=${w.attached}`
+                + ` own=${(host.barGlass?.tint ?? 0).toFixed(2)} floor=${host.barFloor.floor.toFixed(2)} hangers=${host.barFloor.hangers.length}`;
         }
     }
 
@@ -294,6 +302,7 @@ SH
         PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \
         QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$WORK/home/.config" XDG_STATE_HOME="$WORK/home/.local/state" \
         XDG_CACHE_HOME="$WORK/home/.cache" XDG_DATA_HOME="$WORK/home/.local/share" KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
+        DBUS_SYSTEM_BUS_ADDRESS="unix:path=$WORK/no-system-bus" \
         timeout 200 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width "${size%x*}" --height "${size#*x}" \
             --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 
@@ -392,9 +401,9 @@ SH
     done
     (( failed == before )) && echo "PASS room $size: every frame of the slide keeps the card's top on the bar's edge and its right edge on the screen's, out and back"
 
-    # contrast: asserted over the calm and the busy wallpaper, glass and solid. Over the split one (the strip under the
-    # bar one tone, the band under the card another) the solid bar is asserted and the glass reported, as it is until
-    # the bar's tint floor takes the panel's band (SidebarRightWindow.hang)
+    # contrast: asserted over the calm, the busy and the split wallpaper (the strip under the bar one tone, the band
+    # under the card another), glass and solid, on the attached panel: over the split one the glass holds only because
+    # the panel is on the bar's tint floor (SidebarRightWindow.hang, a BarHang), and it is the one hanger there
     before=$failed
     for mode in dark light; do
         for surface in glass solid; do
@@ -402,15 +411,15 @@ SH
                 s="$(reading "contrast $mode $surface $wall")"
                 fg="$(field "$s" fg)"; sub="$(field "$s" subtext)"
                 [[ -n $fg && -n $sub ]] || { fail "room $size, contrast $mode $surface $wall: no reading ('$s')"; continue; }
-                if [[ $wall != split || $surface == solid ]]; then
-                    awk -v a="$fg" -v b="$sub" 'BEGIN { exit !(a >= 4.5 && b >= 4.5) }' \
-                        || fail "room $size, contrast $mode $surface $wall: text under 4.5:1 on the card ($s)"
-                fi
+                [[ $(field "$s" attached) == true ]] || fail "room $size, contrast $mode $surface $wall: the panel is not attached, so this is not the bar's tint"
+                [[ $(field "$s" hangers) == 1 ]] || fail "room $size, contrast $mode $surface $wall: $(field "$s" hangers) surfaces hold the bar's floor with the panel out; it is to be the one"
+                awk -v a="$fg" -v b="$sub" 'BEGIN { exit !(a >= 4.5 && b >= 4.5) }' \
+                    || fail "room $size, contrast $mode $surface $wall: text under 4.5:1 on the card ($s)"
                 echo "INFO room $size, contrast $mode $surface $wall: $s"
             done
         done
     done
-    (( failed == before )) && echo "PASS room $size: the card's text and subtext keep 4.5:1 over the calm and the busy wallpaper, glass and solid, and on the solid bar over the split one, dark and light"
+    (( failed == before )) && echo "PASS room $size: the attached card's text and subtext keep 4.5:1 over the calm, the busy and the split wallpaper, glass and solid, dark and light, the panel the one surface on the bar's floor"
 
     if errors="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" | grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable to assign|is not a type' | grep -E 'sidebarRight/|controlCenter/|bar/BarHungShape|flush_probe\.qml')"; then
         echo "$errors"
@@ -440,7 +449,9 @@ if [[ ${2:-} != --inner ]]; then
     export PANEL_SHELLD
     core=()
     command -v prlimit > /dev/null 2>&1 && core=(prlimit --core=1 --)
-    "${core[@]}" "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "${BASH_SOURCE[0]}" "$part" --inner
+    # the nested shell keeps off the host's system bus (test_shell_off_host_services); its stand-in easyeffects is
+    # at the head of its PATH below
+    DBUS_SYSTEM_BUS_ADDRESS="unix:path=${TMPDIR:-/tmp}/no-system-bus-$$" "${core[@]}" "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "${BASH_SOURCE[0]}" "$part" --inner
     rc=$?
     (( rc == 77 )) && { echo "skip: Hyprland or KWin not installed"; exit 0; }
     exit "$rc"
