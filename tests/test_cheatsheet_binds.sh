@@ -3,7 +3,7 @@
 # the key instead of Hyprland's raw name, and one row per action with every chord.
 # The parse and merge logic is modules/koompi/cheatsheet/cheatsheet-binds.js, run
 # here on the binds the shipped Lua config really declares: the recorder replays
-# keybinds.lua, keybinds_shell_extra.lua and custom/keybinds.lua, and each
+# the modules the sheet itself loads (HyprlandKeybinds.bindModules), and each
 # declaration becomes one bind the way `hyprctl binds` would list it.
 set -uo pipefail
 
@@ -30,7 +30,10 @@ command -v lua > /dev/null 2>&1 || { echo "skip: lua not installed, no recorder 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-lua "$RECORDER" "$HYPR" hyprland.keybinds hyprland.keybinds_shell_extra hyprland.keybinds_island hyprland.keybinds_groups hyprland.keybinds_bar custom.keybinds > "$WORK/binds.json" 2> "$WORK/rec.err" \
+# the modules the sheet itself loads (HyprlandKeybinds.bindModules), so a bind file it leaves out shows here
+mapfile -t MODULES < <(grep -m1 'property list<string> bindModules:' "$SHELL_ROOT/services/HyprlandKeybinds.qml" | grep -oE '"[a-z_.]+"' | tr -d '"')
+(( ${#MODULES[@]} > 0 )) || fail "could not read bindModules from services/HyprlandKeybinds.qml"
+lua "$RECORDER" "$HYPR" "${MODULES[@]}" > "$WORK/binds.json" 2> "$WORK/rec.err" \
     || { cat "$WORK/rec.err" >&2; fail "recorder could not replay the shipped keybinds"; }
 
 # QML-flavoured JS: drop the pragma, expose the functions.
@@ -118,6 +121,8 @@ for (const category of categories) {
 check("Workspace: Focus left keeps the arrow beside page and scroll keys", chordsOf("Workspace", "Focus left").includes("Super + Ctrl + ←") && chordsOf("Workspace", "Focus left").includes("Super + PgUp"));
 check("Shell: no bar popup chords; the bar keeps no popups to open", rowsOf("Shell").every(r => !/bar popup/i.test(r.text)), rowsOf("Shell").map(r => r.text).join("; "));
 check("Shell: Toggle search is Super alone", same(chordsOf("Shell", "Toggle search"), ["Super"]));
+check("Shell: the bar by keyboard is Super+B, and can be run from the sheet", same(chordsOf("Shell", "Bar - use it from the keyboard"), ["Super + B"]) && (row("Shell", "Bar - use it from the keyboard")?.runId ?? -1) >= 0,
+      JSON.stringify(row("Shell", "Bar - use it from the keyboard") ?? null));
 check("Kiri: the AI key alone", same(chordsOf("Kiri", "Voice transcription"), ["AI"]), JSON.stringify(chordsOf("Kiri", "Voice transcription")));
 check("Kiri: the two Khmer dictation binds are one row, the AI key with Alt first", same(chordsOf("Kiri", "Khmer dictation"), ["Alt + AI", "Super + Shift + K"]), JSON.stringify(chordsOf("Kiri", "Khmer dictation")));
 check("Kiri: Cancel dictation", same(chordsOf("Kiri", "Cancel dictation"), ["Super + Esc"]), JSON.stringify(chordsOf("Kiri", "Cancel dictation")));
