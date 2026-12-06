@@ -10,6 +10,8 @@ import Quickshell.Io
 Scope {
     id: launchpadScope
     readonly property bool built: surface.item !== null
+    // the card's window while it is built, for the tests (tests/test_launcher_card.sh's probe)
+    readonly property var window: surface.item
 
     LazySurface {
         id: surface

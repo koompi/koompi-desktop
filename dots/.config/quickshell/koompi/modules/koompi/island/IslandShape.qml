@@ -21,6 +21,9 @@ Item {
 
     readonly property real f: root.fillet * (1 - root.detach)
     readonly property real near: root.radius * root.detach
+    // a Rectangle holds a corner to half its shorter side, and the tab's is rounder than half its height: attached, the
+    // rectangle is drawn that much taller, out past the edge it hangs from, where the window cuts it
+    readonly property real lift: root.detach > 0 ? 0 : Math.max(0, 2 * root.radius - root.bodyHeight)
 
     implicitWidth: root.bodyWidth + 2 * root.f
     implicitHeight: root.bodyHeight
@@ -34,8 +37,9 @@ Item {
     Rectangle {
         id: card
         x: root.f
+        y: root.flipped ? 0 : -root.lift
         width: root.bodyWidth
-        height: root.bodyHeight
+        height: root.bodyHeight + root.lift
         radius: root.radius
         // detached it is today's card exactly: one radius, no corner of its own
         topLeftRadius: root.detach >= 1 ? undefined : root.flipped ? root.radius : root.near

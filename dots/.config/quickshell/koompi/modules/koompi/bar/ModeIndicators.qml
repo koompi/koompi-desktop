@@ -22,6 +22,11 @@ GridLayout {
         id: ownBarScheme
     }
 
+    // the dimmest the recording light pulses to: as dim as keeps its colour 3:1 on the faintest ground this bar's text is
+    // drawn on, solid or glass and either tone, and never under 0.65, past which the pulse reads as a blink
+    readonly property real trough: root.barScheme.trough(root.barScheme.target.error,
+        root.barScheme.faintest(!(root.QsWindow.window?.barGlass ?? null)), 0.65)
+
     property real realSpacing: Appearance.spacing.large
     property color color: root.barScheme.fg
     property bool vertical: false
@@ -96,8 +101,7 @@ GridLayout {
                 loops: Animation.Infinite
                 // stopped mid-pulse, by Reduce Motion or the light going out, it is lit in full again
                 onRunningChanged: if (!running) glyph.opacity = 1
-                // the dimmest it pulses to: the error light keeps 3:1 there on the solid bar, dark and light
-                NumberAnimation { to: 0.65; duration: 700; easing.type: Easing.InOutQuad }
+                NumberAnimation { to: root.trough; duration: 700; easing.type: Easing.InOutQuad }
                 NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutQuad }
             }
 

@@ -30,12 +30,21 @@ Singleton {
     readonly property real timerRing: Appearance.font.pixelSize.normal * 8
     readonly property real timerColumn: Appearance.font.pixelSize.normal * 12
 
-    // the tab, the island at rest: the star whole at the smaller text step, made odd so its cross falls on a pixel
-    // column and row; a quarter of it above and below, and four stars wide, so it is a pointer's width
-    readonly property real tabStar: Appearance.font.pixelSize.smaller % 2 ? Appearance.font.pixelSize.smaller : Appearance.font.pixelSize.smaller - 1
-    readonly property real tabHeight: root.tabStar + 2 * Math.round(root.tabStar / 4)
-    readonly property real tabWidth: 4 * root.tabStar + 1
-    readonly property real tabRadius: Appearance.rounding.verysmall
+    // the tab, the island at rest, in the open island's shape at its own scale: the bar let down, a concave fillet
+    // each side where it meets the bar (half the island's) and below it a corner as round as the height leaves, so the
+    // side is one curve and the foot is round. Its unit is the smaller text step made odd, so the tab's middle falls on
+    // a pixel column: a quarter of it above and below, and four wide, so it is a pointer's width
+    readonly property real tabUnit: Appearance.font.pixelSize.smaller % 2 ? Appearance.font.pixelSize.smaller : Appearance.font.pixelSize.smaller - 1
+    readonly property real tabHeight: root.tabUnit + 2 * Math.round(root.tabUnit / 4)
+    readonly property real tabWidth: 4 * root.tabUnit + 1
+    readonly property real tabFillet: Math.round(root.fillet / 2)
+    readonly property real tabRadius: root.tabHeight - root.tabFillet
+    // its glyph, a chevron that says it comes down, as tall as the tab less a row
+    readonly property string tabIcon: "keyboard_arrow_down"
+    readonly property real tabGlyph: root.tabHeight - 1
+    // the tab's click and hover target: its width, and 24 px tall from the bar's edge, the least a pointer target is
+    // (WCAG 2.5.8); the drawn tab is 17
+    readonly property real tabTarget: Math.max(root.tabHeight, 24)
 
     // the theme's colours, for a part whose window has no scheme
     readonly property IslandScheme theme: IslandScheme {}
