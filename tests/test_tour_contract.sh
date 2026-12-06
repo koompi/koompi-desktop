@@ -26,10 +26,12 @@ for flag in "${demos[@]}"; do
     grep -q "property bool $flag" "$STATES" \
         || fail "steps.js opens '$flag', which GlobalStates does not declare - it would open nothing, silently"
     # a LazySurface's open: is a gate too (the right panel's); only the waffle action center gated it with active:
-    # or through a state object that follows the flag once it has taken the screen (the apps card: LaunchpadState)
+    # or through a state object that follows the flag once it has taken the screen (the apps card: LaunchpadState),
+    # or through the surface's own `wanted`, set from the flag in the same file after its screen (the right panel)
     grep -rqE "(visible|active|open):.*GlobalStates\.$flag" "$SHELL_DIR/modules" \
         || { grep -rqE "_wanted = GlobalStates\.$flag" "$SHELL_DIR/modules" \
              && grep -rqE "open: [A-Za-z]+State\.wanted" "$SHELL_DIR/modules"; } \
+        || grep -rlE "const want = GlobalStates\.$flag( |;)" "$SHELL_DIR/modules" | xargs -r grep -lE "root\.wanted = want;" | xargs -r grep -qE "open: root\.wanted" \
         || fail "'$flag' gates no surface, so the step naming it demonstrates nothing"
 done
 
