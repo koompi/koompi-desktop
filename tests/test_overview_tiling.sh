@@ -94,9 +94,12 @@ ov > "$WORK/state-open.json"
 note ws_before "$(active_ws)"
 
 # keyboard: the arrows go to the window, or the desk with none, that way. From alpha, on the left of desk 1: Right to
-# the window beside it, Right to the empty next desk, Right to desk 3's window; Enter goes there
+# the window beside it, Right to the empty next desk, then toward desk 3 to its window (Right if the grid draws it
+# beside desk 2, Down if on the row under it, as three desks on this screen are); Enter goes there
+toward3="$(jq -r '[.desks[] | select(.id == 2 or .id == 3)] | if .[1].x >= .[0].x + .[0].w - 1 then "Right" else "Down" end' "$WORK/state-open.json")"
+note toward3 "$toward3"
 for i in 1 2 3; do
-    wtype -k Right
+    if (( i < 3 )); then wtype -k Right; else wtype -k "$toward3"; fi
     sleep 0.3
     ov > "$WORK/state-right-$i.json"
 done
@@ -201,11 +204,11 @@ echo "ok   overview: desks 1, next free 2, 3; three tiles on desk 1 that do not 
 check state-open.json '[.tiles[] | select(.selected) | .class] | join(",")' "alpha" "the overview did not open on the focused window, alpha"
 check state-right-1.json '[.tiles[] | select(.selected) | .class] | join(",")' "$(jq -r '[.tiles[] | select(.desk == 1 and .class != "alpha")] | min_by(.y) | .class' "$WORK/state-open.json")" "Right from alpha did not go to the upper window beside it"
 check state-right-2.json '[.desks[] | select(.selected) | .id] | join(",")' "2" "the second Right did not go to the empty next desk"
-check state-right-3.json '[.tiles[] | select(.selected) | .class + "@" + (.desk | tostring)] | join(",")' "delta@3" "the third Right did not go to desk 3's window"
+check state-right-3.json '[.tiles[] | select(.selected) | .class + "@" + (.desk | tostring)] | join(",")' "delta@3" "$(reading toward3) from the empty desk did not go to desk 3's window"
 [[ "$(reading ws_before)" == 1 ]] || { dump; fail "setup: desk 1 was not active"; }
 [[ "$(reading after_enter)" == "3 delta" ]] || { dump; fail "Enter on delta left '$(reading after_enter)' active, wanted desk 3 and delta"; }
 [[ "$(reading escape_closed)" == yes ]] || { dump; fail "Escape did not close the overview"; }
-echo "ok   keys: Right goes to the window beside, the empty next desk, then desk 3's window; Enter goes there; Escape closes"
+echo "ok   keys: Right goes to the window beside, then the empty next desk; $(reading toward3) from there to desk 3's window; Enter goes there; Escape closes"
 
 check state-filtered.json '[.tiles[] | select(.visible) | .class] | join(",")' "bravo" "typing bravo did not leave exactly the bravo tile"
 [[ "$(reading after_filter)" == bravo ]] || { dump; fail "Enter after typing bravo focused '$(reading after_filter)'"; }
