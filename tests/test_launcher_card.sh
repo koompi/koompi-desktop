@@ -210,7 +210,8 @@ ShellRoot {
         const gaps = probe.frames.slice(1).map((f, i) => f.t - probe.frames[i].t).sort((a, b) => a - b);
         return gaps[Math.floor(gaps.length / 2)];
     }
-    // a value's move: the frame before it first changes, the frame it lands and stays, and the time between
+    // a value's move: the frame before it first changes, the frame it lands and stays, and the time between; that is
+    // the move's duration and up to a frame either side, so a budget is checked with two frames' grace
     function span(key) {
         const f = probe.frames, end = f[f.length - 1].v[key];
         const from = Math.max(0, f.findIndex(x => Math.abs(x.v[key] - f[0].v[key]) > 1e-4) - 1);
@@ -253,14 +254,14 @@ ShellRoot {
             const frame = probe.frameMs();
             if (timed) {
                 const bar = probe.span("bar"), card = probe.span(fade);
-                probe.verdict(c.a > own + 0.01 && bar.ms >= 0 && bar.ms <= budget + frame && Math.abs(bar.from - card.from) <= 1 && Math.abs(bar.land - card.land) <= 1,
+                probe.verdict(c.a > own + 0.01 && bar.ms >= 0 && bar.ms <= budget + 2 * frame && Math.abs(bar.from - card.from) <= 1 && Math.abs(bar.land - card.land) <= 1,
                     "the card, " + tag + ": the bar rises " + own.toFixed(2) + " to " + c.a.toFixed(2) + " in " + bar.ms + " ms (budget " + budget
-                    + " and a frame of " + frame + "), frames " + bar.from + ".." + bar.land + ", with the card's " + fade + " on frames " + card.from + ".." + card.land);
+                    + " and two frames of " + frame + "), frames " + bar.from + ".." + bar.land + ", with the card's " + fade + " on frames " + card.from + ".." + card.land);
             }
             probe.later(300, () => probe.capture(probe.read, () => LaunchpadState.close(), () => {
                 if (timed) {
                     const bar = probe.span("bar"), card = probe.span(fade);
-                    probe.verdict(Math.abs(host.barSurface.a - own) <= 1e-3 && bar.ms >= 0 && bar.ms <= budget + probe.frameMs() && Math.abs(bar.from - card.from) <= 1,
+                    probe.verdict(Math.abs(host.barSurface.a - own) <= 1e-3 && bar.ms >= 0 && bar.ms <= budget + 2 * probe.frameMs() && Math.abs(bar.from - card.from) <= 1,
                         "the card, " + tag + ": the bar falls back to " + host.barSurface.a.toFixed(2) + " in " + bar.ms + " ms, frames " + bar.from + ".." + bar.land
                         + ", from the frame the card's " + fade + " starts (" + card.from + ".." + card.land + ")");
                 }
@@ -271,7 +272,7 @@ ShellRoot {
 
     // the cells on the card, and the drawn rects of their icons and names in the card's window
     function cells() {
-        return probe.all(pad.window.contentItem, i => i.toString().startsWith("LaunchpadItem_QMLTYPE") && i.visible, []);
+        return Array.from(probe.all(pad.window.contentItem, i => i.toString().startsWith("LaunchpadItem_QMLTYPE") && i.visible, []));
     }
     function rect(item) {
         const at = item.mapToItem(null, 0, 0);
@@ -309,11 +310,13 @@ ShellRoot {
                         + (popup ? JSON.stringify(tip.text) : "no tip"));
                     if (popup) {
                         const s = pad.window.scheme, r = probe.tipRect(popup), card = probe.rect(pad.window.tipSurface), cell = probe.rect(long);
-                        const hits = cells.filter(x => x !== long).flatMap(x => [x.children.find(k => k.width === x.iconSize && k.height === x.iconSize), label(x)])
-                            .filter(k => !!k && probe.meets(probe.rect(k), r)).map(k => k.toString());
-                        probe.verdict(hits.length === 0 && r.x >= card.x + card.w && r.y < cell.y + cell.h && r.y + r.h > cell.y,
-                            "tips: it comes out of the card's far edge level with its cell and lies over no other app's icon or name: tip " + [r.x, r.y, r.w, r.h].map(Math.round).join(",")
-                            + ", card " + [card.x, card.y, card.w, card.h].map(Math.round).join(",") + ", cell y " + Math.round(cell.y) + (hits.length ? ", over " + hits.join(" ") : ""));
+                        // every other cell's icon and name (the engine has no flatMap)
+                        const others = [].concat(...cells.filter(x => x !== long).map(x => [Array.from(x.children).find(k => k.width === x.iconSize && k.height === x.iconSize), label(x)]));
+                        const hits = others.filter(k => !!k && probe.meets(probe.rect(k), r)).map(k => k.toString());
+                        probe.verdict(others.length === 6 && others.every(k => !!k) && hits.length === 0 && Math.abs(r.x - (card.x + card.w)) <= 1 && r.y < cell.y + cell.h && r.y + r.h > cell.y,
+                            "tips: it comes out of the card's far edge, at it, level with its cell, after a filter moved the cell, and lies over no other app's icon or name: tip " + [r.x, r.y, r.w, r.h].map(Math.round).join(",")
+                            + ", card " + [card.x, card.y, card.w, card.h].map(Math.round).join(",") + ", cell y " + Math.round(cell.y) + ", " + others.filter(k => !!k).length + " icons and names checked"
+                            + (hits.length ? ", over " + hits.join(" ") : ""));
                         probe.verdict(probe.same(tip.contentItem.fillColor, s.worstCase) && probe.same(tip.contentItem.textColor, s.fg),
                             "tips: in the card's colours, " + tip.contentItem.fillColor + " under " + tip.contentItem.textColor);
                     }
@@ -356,7 +359,15 @@ ShellRoot {
                 return;
             probe.started = true;
             BarSurface.register(host.screen.name, host);
-            probe.later(1200, () => probe.cases(0));
+            // the first open builds the card's grid and icons, which holds the GUI thread for seconds here: open and
+            // close it once before any open is timed
+            probe.later(1200, () => {
+                LaunchpadState.open(host.screen);
+                probe.later(3000, () => {
+                    LaunchpadState.close();
+                    probe.later(1500, () => probe.cases(0));
+                });
+            });
         }
     }
 }

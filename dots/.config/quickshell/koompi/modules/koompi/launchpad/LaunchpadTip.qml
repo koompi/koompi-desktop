@@ -9,7 +9,28 @@ PopupToolTip {
 
     readonly property var card: tip.QsWindow.window
 
+    // PopupToolTip measures the card's edge from the cell when `outside` is set, and not as the cell moves: the grid
+    // places a cell after making it, and a filter or another page makes new ones. So it measures again each time the
+    // cell moves and each time the tip is wanted
+    property bool _measured: true
+    function measure(): void {
+        tip._measured = false;
+        tip._measured = true;
+        tip.updateAnchor();
+    }
+
     scheme: tip.card?.scheme ?? null
-    outside: tip.card?.tipSurface ?? null
+    outside: tip._measured ? (tip.card?.tipSurface ?? null) : null
     anchorEdges: Edges.Right
+    onAlternativeVisibleConditionChanged: tip.measure()
+
+    Connections {
+        target: tip.parent
+        function onXChanged(): void {
+            tip.measure();
+        }
+        function onYChanged(): void {
+            tip.measure();
+        }
+    }
 }

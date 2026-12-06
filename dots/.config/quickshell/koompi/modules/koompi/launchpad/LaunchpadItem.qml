@@ -14,6 +14,8 @@ Item {
     property bool ringed: false
     property bool launching: false
     property bool dimmed: false
+    // the card's pages are at rest (LaunchpadPager): a tip shows only then, so it is placed where it stays
+    property bool still: true
 
     signal activated
     signal hovered
@@ -113,7 +115,7 @@ Item {
         objectName: "launchpadTip"
         text: root.entry?.name ?? ""
         extraVisibleCondition: false
-        alternativeVisibleCondition: root.selected && label.truncated
+        alternativeVisibleCondition: root.selected && label.truncated && root.still
     }
 
     MouseArea {
