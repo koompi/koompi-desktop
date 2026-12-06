@@ -578,7 +578,7 @@ On the current row, `Right` (from the end of what you typed, or from the row) re
 The key hints name `→ Actions` while the current row has any.
 
 In the overview the keys go over the windows themselves, and over a desk only when it has none.
-It opens on the focused window, ringed in the theme's text colour; the arrows move to the window or empty desk in that direction, nearest edge first, and `Tab` and `Shift+Tab` go in reading order; `Enter` focuses the window or goes to the desk; `Delete` closes the window and the keys go on to the next; Alt with an arrow moves the window to the desk beside its own (above or below in the grid), Alt with a digit to that desk, `0` being 10, and the keys stay on it.
+It opens on the focused window, ringed in the theme's text colour; the arrows move to the window or empty desk in that direction, nearest edge first, and to another desk only when that desk lies that way (`Down` from a desk on the top row goes to the row under it, not to a window beside it), and `Tab` and `Shift+Tab` go in reading order; `Enter` focuses the window or goes to the desk; `Delete` closes the window and the keys go on to the next; Alt with an arrow moves the window to the desk beside its own (above or below in the grid), Alt with a digit to that desk, `0` being 10, and the keys stay on it.
 These are the overview's own keys, not a submap: none of them is a compositor chord (no bare Alt with an arrow or a digit is bound), so they reach it while it holds the keyboard, every global chord keeps working with it open, and a shell that dies with it open strands no keyboard in a submap.
 `Super+Alt` with a digit stays the chord that moves the focused window from anywhere.
 

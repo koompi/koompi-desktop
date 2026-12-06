@@ -85,6 +85,12 @@ eq("a second row is below the first", (() => {
     const two = targets([{ id: 1, x: 0, y: 0, w: 100, h: 60 }, { id: 2, x: 120, y: 0, w: 100, h: 60 }, { id: 3, x: 60, y: 80, w: 100, h: 60 }], []);
     return two[nearest(two, 0, "down")].key;
 })(), "d:3");
+eq("down from an empty desk goes to the desk under it, not to a window beside it on its row", (() => {
+    const rows = targets([{ id: 1, x: 0, y: 0, w: 100, h: 60 }, { id: 2, x: 120, y: 0, w: 100, h: 60 }, { id: 3, x: 60, y: 80, w: 100, h: 60 }],
+        [{ address: "a", desk: 1, x: 0, y: 0, w: 50, h: 60 }, { address: "b", desk: 1, x: 50, y: 0, w: 50, h: 30 },
+            { address: "c", desk: 1, x: 50, y: 30, w: 50, h: 30 }, { address: "d", desk: 3, x: 60, y: 80, w: 100, h: 60 }]);
+    return rows[nearest(rows, rows.findIndex(t => t.key === "d:2"), "down")].key;
+})(), "w:d");
 if (!bad) console.log("ok   overview grid: 1 to 12 desks fit, keep aspect, never overlap; arrows, the keys' targets in reading order and by direction, and the live rule");
 process.exit(bad);
 JS

@@ -55,16 +55,16 @@ function step(index, key, cols, n) {
 
 // What the keys walk when the overview is open: every window's tile, and every desk with no tile on it, in reading
 // order: desk by desk, and on a desk top to bottom, then left to right. desks: [{ id, x, y, w, h }] in the strip's
-// order; tiles: [{ address, desk, x, y, w, h }]. Each target is { key, desk, x, y, w, h }, its key "w:<address>" or
-// "d:<desk id>".
+// order; tiles: [{ address, desk, x, y, w, h }]. Each target is { key, desk, frame, x, y, w, h }, its key
+// "w:<address>" or "d:<desk id>", its frame the desk it is on.
 function targets(desks, tiles) {
     const out = [];
     for (const d of desks) {
         const mine = tiles.filter(t => t.desk === d.id).sort((a, b) => a.y - b.y || a.x - b.x);
         if (mine.length === 0)
-            out.push({ key: "d:" + d.id, desk: d.id, x: d.x, y: d.y, w: d.w, h: d.h });
+            out.push({ key: "d:" + d.id, desk: d.id, frame: d, x: d.x, y: d.y, w: d.w, h: d.h });
         for (const t of mine)
-            out.push({ key: "w:" + t.address, desk: d.id, x: t.x, y: t.y, w: t.w, h: t.h });
+            out.push({ key: "w:" + t.address, desk: d.id, frame: d, x: t.x, y: t.y, w: t.w, h: t.h });
     }
     return out;
 }
@@ -72,6 +72,8 @@ function targets(desks, tiles) {
 // An arrow from target `from`: the nearest target that starts past this one's middle that way. Distance across the
 // arrow counts double, and none at all while the two overlap across it, so Down from a tile goes to the one under it,
 // not to a taller one beside it; a tie goes to the first in reading order. With nothing that way it stays put.
+// Another desk's target counts only when that desk starts past the middle of this one's, so Down from a desk goes
+// to the row of desks under it, never to a window beside it on its own row.
 function nearest(rects, from, key) {
     const a = rects[from];
     if (!a)
@@ -86,6 +88,8 @@ function nearest(rects, from, key) {
     let best = from, bestScore = Infinity;
     for (let i = 0; i < rects.length; i++) {
         if (i === from || (near(rects[i]) - centre(a)) * sign < 0)
+            continue;
+        if (rects[i].desk !== a.desk && a.frame && rects[i].frame && (near(rects[i].frame) - centre(a.frame)) * sign < 0)
             continue;
         const along = (centre(rects[i]) - centre(a)) * sign;
         if (along <= 0.5)
