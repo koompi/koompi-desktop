@@ -158,9 +158,12 @@ PanelWindow {
     }
 
     // A pinned panel is not dismissable, so clicking away leaves it alone. A grab signed up before the surface is
-    // mapped is cleared at once, and that reads as a click away; so it waits for the mapped window.
+    // mapped is cleared at once, and that reads as a click away; so it waits for the mapped window. It stays signed up
+    // while it slides back in: the apps card closes the panel as it opens, and were the panel to leave at once the
+    // grab would be let go and taken again within one click, and the card would be left with none (a click on the
+    // bar's window name then opened its menu over an open card).
     function updateDismissable(): void {
-        if (win.backingWindowVisible && win.wanted && !win.pinned)
+        if (win.backingWindowVisible && !win.pinned)
             GlobalFocusGrab.addDismissable(win);
         else
             GlobalFocusGrab.removeDismissable(win);
