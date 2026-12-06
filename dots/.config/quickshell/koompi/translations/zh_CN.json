@@ -43,7 +43,6 @@
   "Save": "保存",
   "Save to Downloads": "保存到下载文件夹",
   "Search": "搜索",
-  "Search, calculate or run": "搜索、计算或运行",
   "Session": "会话",
   "Sleep": "睡眠",
   "System": "系统",
@@ -346,7 +345,6 @@
   "Exceeded max allowed": "已超过最高限制",
   "Please unplug the charger": "请拔掉充电器",
   "Enabled": "已打开",
-  "Recognize music": "识别音乐",
   "Audio input | Right-click for volume mixer & device selector": "音频输入 | 右键打开音量合成器与设备选择器",
   "Used for displaying numbers": "用于显示数字",
   "Music Recognized": "识别到歌曲",
@@ -672,7 +670,6 @@
   "Charge: %1%": "Charge: %1%",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "%1 / %2 tokens": "%1 / %2 tokens",
   "%1 now. Going back to %2 in %3 s": "%1 now. Going back to %2 in %3 s",
@@ -1477,10 +1474,9 @@
   "+%1": "+%1",
   "Wallpaper": "壁纸",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "搜索应用",
-  "No apps match “%1”": "没有与“%1”匹配的应用",
   "Take the highlighted suggestion, or go to the next control": "采用高亮的建议，或转到下一个控件",
   "Go to the previous control": "转到上一个控件",
   "In the messages: the message above or below": "在消息中：上一条或下一条消息",
-  "Actions": "操作"
+  "Nothing matches “%1”": "没有与“%1”匹配的结果",
+  "Nothing here yet": "这里还没有内容"
 }

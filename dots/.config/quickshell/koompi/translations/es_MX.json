@@ -36,7 +36,6 @@
   "Number show delay when pressing Super (ms)": "Retraso para mostrar número al presionar Super (ms)",
   "Base URL": "URL base",
   "Cheat sheet": "Hoja de trucos",
-  "Recognize music": "Reconocer música",
   "Region width": "Ancho de región",
   "Sounds": "Sonidos",
   "About": "Acerca de",
@@ -184,7 +183,6 @@
   "Make icons pinned by default": "Anclar iconos de forma predeterminada",
   "User agent (for services that require it)": "Agente de usuario (para servicios que lo requieren)",
   "Use varying shapes for password characters": "Usar formas variadas para los caracteres de contraseña",
-  "Search, calculate or run": "Buscar, calcular o ejecutar",
   "Tip: right-clicking a group\nalso expands it": "Consejo: hacer clic derecho en un grupo\ntambién lo expande",
   "Replace 󱕐   for \"Scroll ↓\", 󱕑   \"Scroll ↑\", L󰍽   \"LMB\", R󰍽   \"RMB\", 󱕒   \"Scroll ↑/↓\" and ⇞/⇟ for \"Page_↑/↓\"": "Reemplaza 󱕐   por \"Desplazar ↓\", 󱕑   \"Desplazar ↑\", L󰍽   \"Clic izq.\", R󰍽   \"Clic der.\", 󱕒   \"Desplazar ↑/↓\" y ⇞/⇟ por \"Pág. ↑/↓\"",
   "Configuration": "Configuración",
@@ -672,7 +670,6 @@
   "Charge: %1%": "Charge: %1%",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "%1 / %2 tokens": "%1 / %2 tokens",
   "%1 now. Going back to %2 in %3 s": "%1 now. Going back to %2 in %3 s",
@@ -1470,10 +1467,9 @@
   "+%1": "+%1",
   "Wallpaper": "Fondo de pantalla",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "Buscar aplicaciones",
-  "No apps match “%1”": "Ninguna aplicación coincide con «%1»",
   "Take the highlighted suggestion, or go to the next control": "Aceptar la sugerencia resaltada o ir al siguiente control",
   "Go to the previous control": "Ir al control anterior",
   "In the messages: the message above or below": "En los mensajes: el mensaje de arriba o de abajo",
-  "Actions": "Acciones"
+  "Nothing matches “%1”": "Nada coincide con «%1»",
+  "Nothing here yet": "Aún no hay nada aquí"
 }

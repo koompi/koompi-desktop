@@ -20,7 +20,6 @@
   "Help & Support": "Hilfe & Support",
   "Dark": "Dunkel",
   "Center clock": "Zentrale Uhr",
-  "Search, calculate or run": "Suchen, berechnen oder ausführen",
   "Region height": "Regionshöhe",
   "Load chat": "Chat laden",
   "Gives the model search capabilities (immediately)": "Gibt dem Modell Suchfähigkeiten (sofort)",
@@ -333,7 +332,6 @@
   "Keep awake": "Wach halten",
   "Normal": "Normal",
   "Force hover open at absolute corner": "Hover-Öffnen an absoluter Ecke erzwingen",
-  "Recognize music": "Musik erkennen",
   "Stroke width": "Strichstärke",
   "Use varying shapes for password characters": "Verschiedene Formen für Passwort-Zeichen verwenden",
   "Battery full": "Batterie voll",
@@ -634,7 +632,6 @@
   "Charge: %1%": "Charge: %1%",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "Cleans up your voice on calls": "Cleans up your voice on calls",
   "%1 / %2 tokens": "%1 / %2 tokens",
@@ -1470,10 +1467,9 @@
   "+%1": "+%1",
   "Wallpaper": "Hintergrundbild",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "Apps suchen",
-  "No apps match “%1”": "Keine Apps für „%1“",
   "Take the highlighted suggestion, or go to the next control": "Den markierten Vorschlag übernehmen oder zum nächsten Element gehen",
   "Go to the previous control": "Zum vorherigen Element gehen",
   "In the messages: the message above or below": "In den Nachrichten: die Nachricht darüber oder darunter",
-  "Actions": "Aktionen"
+  "Nothing matches “%1”": "Keine Treffer für „%1“",
+  "Nothing here yet": "Hier ist noch nichts"
 }

@@ -42,7 +42,6 @@
   "Save": "保存",
   "Save to Downloads": "ダウンロードに保存",
   "Search": "検索",
-  "Search, calculate or run": "検索・計算・実行",
   "Session": "セッション",
   "Sleep": "スリープ",
   "System": "システム",
@@ -302,7 +301,6 @@
   "%1model [MODEL]": "%1model [MODEL]",
   "Also unlock keyring": "Also unlock keyring",
   "last recall %1": "last recall %1",
-  "Complete": "Complete",
   "No Bluetooth adapter found": "No Bluetooth adapter found",
   "Edit message": "Edit message",
   "Asked the agent, you approved it before": "Asked the agent, you approved it before",
@@ -1040,7 +1038,6 @@
   "Follows the global wallpaper": "Follows the global wallpaper",
   "Pin above others": "Pin above others",
   "Nothing playing": "Nothing playing",
-  "Recognize music": "Recognize music",
   "Temperature": "Temperature",
   "Keep it": "Keep it",
   "Regenerate response": "Regenerate response",
@@ -1477,10 +1474,9 @@
   "+%1": "+%1",
   "Wallpaper": "壁紙",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "アプリを検索",
-  "No apps match “%1”": "「%1」に一致するアプリはありません",
   "Take the highlighted suggestion, or go to the next control": "強調表示された候補を採用、または次の項目へ移動",
   "Go to the previous control": "前の項目へ移動",
   "In the messages: the message above or below": "メッセージ内：上または下のメッセージ",
-  "Actions": "アクション"
+  "Nothing matches “%1”": "「%1」に一致するものはありません",
+  "Nothing here yet": "まだ何もありません"
 }

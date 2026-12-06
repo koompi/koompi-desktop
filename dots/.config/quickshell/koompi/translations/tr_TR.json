@@ -20,7 +20,6 @@
   "Help & Support": "Yardım ve Destek",
   "Dark": "Koyu",
   "Center clock": "Saati ortala",
-  "Search, calculate or run": "Ara, hesapla veya çalıştır",
   "Region height": "Bölge yüksekliği",
   "Load chat": "Sohbet yükle",
   "Gives the model search capabilities (immediately)": "Modele arama yetenekleri kazandırır (hemen)",
@@ -333,7 +332,6 @@
   "Keep awake": "Uyanık tut",
   "Normal": "Normal",
   "Force hover open at absolute corner": "Mutlak köşede üzerine gelinerek açmayı zorla",
-  "Recognize music": "Müziği tanı",
   "Stroke width": "Çizgi genişliği",
   "Use varying shapes for password characters": "Şifre karakterleri için değişen şekiller kullan",
   "Battery full": "Pil dolu",
@@ -634,7 +632,6 @@
   "Charge: %1%": "Charge: %1%",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "Cleans up your voice on calls": "Cleans up your voice on calls",
   "%1 / %2 tokens": "%1 / %2 tokens",
@@ -1470,10 +1467,9 @@
   "+%1": "+%1",
   "Wallpaper": "Duvar kağıdı",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "Uygulama ara",
-  "No apps match “%1”": "“%1” ile eşleşen uygulama yok",
   "Take the highlighted suggestion, or go to the next control": "Vurgulanan öneriyi al veya sonraki denetime geç",
   "Go to the previous control": "Önceki denetime geç",
   "In the messages: the message above or below": "İletilerde: üstteki veya alttaki ileti",
-  "Actions": "Eylemler"
+  "Nothing matches “%1”": "“%1” ile eşleşen bir şey yok",
+  "Nothing here yet": "Burada henüz bir şey yok"
 }

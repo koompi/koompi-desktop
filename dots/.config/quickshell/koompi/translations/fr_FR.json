@@ -20,7 +20,6 @@
   "Help & Support": "Aide et support",
   "Dark": "Sombre",
   "Center clock": "Horloge centrée",
-  "Search, calculate or run": "Rechercher, calculer ou exécuter",
   "Region height": "Hauteur de la région",
   "Load chat": "Charger la conversation",
   "Gives the model search capabilities (immediately)": "Donne au modèle des capacités de recherche (immédiatement)",
@@ -334,7 +333,6 @@
   "Keep awake": "Rester éveillé",
   "Normal": "Normal",
   "Force hover open at absolute corner": "Forcer l'ouverture au survol au coin absolu",
-  "Recognize music": "Reconnaître la musique",
   "Stroke width": "Largeur du trait",
   "Use varying shapes for password characters": "Utiliser des formes variées pour les caractères du mot de passe",
   "Battery full": "Batterie pleine",
@@ -636,7 +634,6 @@
   "Charge: %1%": "Charge: %1%",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "Cleans up your voice on calls": "Cleans up your voice on calls",
   "%1 / %2 tokens": "%1 / %2 tokens",
@@ -1470,10 +1467,9 @@
   "+%1": "+%1",
   "Wallpaper": "Fond d'écran",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "Rechercher des applications",
-  "No apps match “%1”": "Aucune application ne correspond à « %1 »",
   "Take the highlighted suggestion, or go to the next control": "Prendre la suggestion en surbrillance, ou passer au contrôle suivant",
   "Go to the previous control": "Aller au contrôle précédent",
   "In the messages: the message above or below": "Dans les messages : le message au-dessus ou en dessous",
-  "Actions": "Actions"
+  "Nothing matches “%1”": "Aucun résultat pour « %1 »",
+  "Nothing here yet": "Rien ici pour l'instant"
 }

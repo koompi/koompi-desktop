@@ -18,7 +18,6 @@
   "Game mode": "מצב משחק",
   "Done": "הושלם",
   "Keep system awake": "מנע שינה",
-  "Search, calculate or run": "חפש, חשב או הרץ",
   "Copy": "העתק",
   "Session": "סשן",
   "Notifications": "התראות",
@@ -534,7 +533,6 @@
   "Handled by %1": "Handled by %1",
   "Now Playing": "Now Playing",
   "Show in folder": "Show in folder",
-  "Recognize music": "Recognize music",
   "Temperature": "Temperature",
   "Toggle the navigation rail": "Toggle the navigation rail",
   "Open": "Open",
@@ -598,7 +596,6 @@
   "Total duration timeout (s)": "Total duration timeout (s)",
   "last recall %1": "last recall %1",
   "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.": "One size for the shell, GTK apps and the terminal, in px. 16 is the shipped size.",
-  "Complete": "Complete",
   "Reload from the daemon": "Reload from the daemon",
   "Cleans up your voice on calls": "Cleans up your voice on calls",
   "%1 / %2 tokens": "%1 / %2 tokens",
@@ -1477,10 +1474,9 @@
   "+%1": "+%1",
   "Wallpaper": "טפט",
   "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.": "Workspaces keep whatever you set until you change it.\nCtrl+Super+Alt+T re-rolls only the workspace you are on.",
-  "Search apps": "חיפוש יישומים",
-  "No apps match “%1”": "אין יישומים התואמים ל־”%1”",
   "Take the highlighted suggestion, or go to the next control": "קבלת ההצעה המסומנת, או מעבר לפקד הבא",
   "Go to the previous control": "מעבר לפקד הקודם",
   "In the messages: the message above or below": "בהודעות: ההודעה שמעל או שמתחת",
-  "Actions": "פעולות"
+  "Nothing matches “%1”": "אין תוצאות עבור ”%1”",
+  "Nothing here yet": "אין כאן עדיין כלום"
 }
