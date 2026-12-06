@@ -34,10 +34,13 @@ tmp="$(mktemp -d)"
 server_pid=""
 headless_pid=""
 cleanup() {
-    [[ -n $headless_pid ]] && kill "$headless_pid" 2>/dev/null
+    # headless.sh's own cleanup waits for the browser it started before it exits
+    [[ -n $headless_pid ]] && { kill "$headless_pid" 2>/dev/null; wait "$headless_pid" 2>/dev/null; }
     [[ -n $server_pid ]] && kill "$server_pid" 2>/dev/null
-    # a Chrome of ours that outlived a failed run: its profile is under $tmp
+    # a Chrome of ours that outlived a failed run: its profile is under $tmp, and it writes there until it has exited
     pkill -f -- "--user-data-dir=$tmp/" 2>/dev/null
+    for _ in $(seq 1 50); do pgrep -f -- "--user-data-dir=$tmp/" > /dev/null || break; sleep 0.1; done
+    pkill -KILL -f -- "--user-data-dir=$tmp/" 2>/dev/null
     [[ -n ${KEEP_TMP:-} ]] && echo "kept $tmp" >&2 || rm -rf -- "$tmp"
 }
 trap cleanup EXIT

@@ -33,16 +33,20 @@ hl.monitor({ output = "", mode = "1280x800", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 
-# the daemon's wire format is shell-services/shelld/PROTOCOL.md; the state is hyprctl's own JSON
+# the daemon's wire format is shell-services/shelld/PROTOCOL.md; the state is hyprctl's own JSON. It polls, so the shell
+# learns a focus change up to a poll later (longer in a loaded run): the last state it sent is in $WORK/shelld-state.json
+# for the test to wait on
 cat > "$WORK/bin/koompi-shelld" <<'SH'
 #!/usr/bin/env bash
 printf '{"type":"hello","protocol":1}\n'
 while sleep 0.3; do
-    printf '{"type":"state","service":"hyprland","state":{"connected":true,"windows":%s,"workspaces":%s,"workspaces_numbered":%s,"active_workspace":%s,"active_window":%s,"monitors":%s,"layers":{}}}\n' \
+    line="$(printf '{"type":"state","service":"hyprland","state":{"connected":true,"windows":%s,"workspaces":%s,"workspaces_numbered":%s,"active_workspace":%s,"active_window":%s,"monitors":%s,"layers":{}}}' \
         "$(hyprctl clients -j | jq -c .)" "$(hyprctl workspaces -j | jq -c .)" \
         "$(hyprctl workspaces -j | jq -c '[.[] | select(.id >= 1 and .id <= 100)]')" \
         "$(hyprctl activeworkspace -j | jq -c .)" "$(hyprctl activewindow -j | jq -c 'if .address then . else null end')" \
-        "$(hyprctl monitors -j | jq -c .)" || exit 0
+        "$(hyprctl monitors -j | jq -c .)")" || exit 0
+    printf '%s\n' "$line" || exit 0
+    printf '%s\n' "$line" > "$WORK/shelld-state.json.new" && mv -f "$WORK/shelld-state.json.new" "$WORK/shelld-state.json"
 done
 SH
 chmod +x "$WORK/bin/koompi-shelld"
@@ -75,10 +79,14 @@ qs_pid=$!
 await_up() { qs -p "$SHELL_ROOT" ipc show > /dev/null 2>&1; }
 for _ in $(seq 1 80); do await_up && break; sleep 0.5; done
 
+# one at a time: the first window takes desk 1's left half and the others split the right; started together they map in
+# any order, and a loaded run put alpha on the right, where no window is beside it (2 of 3 full suites, 5 of 8 under load)
+count=0
 for name in alpha bravo charlie; do
     hl "hl.dsp.exec_cmd(\"kitty --class $name\")"
+    count=$((count + 1))
+    await has_clients "$count"
 done
-await has_clients 3
 hl 'hl.dsp.focus({ workspace = 3 })'
 hl 'hl.dsp.exec_cmd("kitty --class delta")'
 await has_clients 4
@@ -86,12 +94,16 @@ sleep 1
 hl 'hl.dsp.focus({ workspace = 1 })'
 sleep 0.5
 hl 'hl.dsp.focus({ window = "class:alpha" })'
+# the overview opens on the window the shell last heard was focused: wait until the daemon has told it alpha
+shell_told() { [[ $(jq -r '.state.active_window.class // ""' "$WORK/shelld-state.json" 2> /dev/null) == "$1" ]]; }
+await shell_told alpha
 sleep 0.5
 
 toggle
 await open_state
 ov > "$WORK/state-open.json"
 note ws_before "$(active_ws)"
+note left_of_desk1 "$(hyprctl clients -j | jq -r '[.[] | select(.workspace.id == 1)] | min_by(.at[0]) | .class')"
 
 # keyboard: the arrows go to the window, or the desk with none, that way. From alpha, on the left of desk 1: Right to
 # the window beside it, Right to the empty next desk, then toward desk 3 to its window (Right if the grid draws it
@@ -201,6 +213,7 @@ check state-open.json '[.tiles[] | select(.w >= 320 and (.live | not))] | length
 check state-open.json '[.tiles[] | select(.w >= 320)] | length > 0' "true" "setup: no tile is wide enough to prove the live side of the rule"
 echo "ok   overview: desks 1, next free 2, 3; three tiles on desk 1 that do not overlap, one on desk 3; live only at 320 px and up"
 
+[[ "$(reading left_of_desk1)" == alpha ]] || { dump; fail "setup: alpha is not desk 1's left window ('$(reading left_of_desk1)' is), so no window is beside it to the right"; }
 check state-open.json '[.tiles[] | select(.selected) | .class] | join(",")' "alpha" "the overview did not open on the focused window, alpha"
 check state-right-1.json '[.tiles[] | select(.selected) | .class] | join(",")' "$(jq -r '[.tiles[] | select(.desk == 1 and .class != "alpha")] | min_by(.y) | .class' "$WORK/state-open.json")" "Right from alpha did not go to the upper window beside it"
 check state-right-2.json '[.desks[] | select(.selected) | .id] | join(",")' "2" "the second Right did not go to the empty next desk"

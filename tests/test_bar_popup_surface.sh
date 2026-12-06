@@ -13,7 +13,7 @@
 # glass to solid, back, and both tone flips, with it open: the card, its edge, text and buttons start and land
 # on the bar background's frames, on its one progress, at rest in 200 ms (100 with Reduce Motion), the cards at 0.2
 # alpha or more. Opening a card: its glass is there from its first frame and the rows are in 200 ms after their fade
-# starts (100 and no scale with Reduce Motion).
+# starts, not before the call and with a stall of the shell counted as one frame (100 and no scale with Reduce Motion).
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -395,13 +395,22 @@ ShellRoot {
                 return then();
             probe.verdict(Math.min(...seen.map(f => f.v.alpha)) >= 0.2, label + ": the card's glass is at 0.2 alpha or more from its first frame ("
                 + seen[0].v.alpha.toFixed(3) + ")");
-            // from the fade's start, back along the curve; two frames, as its first update can carry time from before it and the last sample be one late
+            // from the fade's start, back along the curve; two frames, as its first update can carry time from before it and the last sample be one late.
+            // The call makes the fade, so it starts no earlier: a tick 1 ms after the call can carry a whole frame (0.41), which put the start 13 ms
+            // before it. The card's first frames block the shell for 25 to 120 ms, and the fade's first tick lands before or after that by chance;
+            // before it the stall is the shell blocked (see below), so inside it a gap past 1.5 frames also counts one frame. Those two made the
+            // 130 ms runs beside the 95 ms ones, and in the 130 ms runs the rows were in sooner after the call.
             const moving = seen.find(f => f.v.opacity > 0), done = seen.find(f => f.v.opacity >= 1 && f.v.scale >= 1);
-            const start = moving ? moving.t - probe.fadeTime(moving.v.opacity) : -1;
-            const took = done && moving ? Math.round(done.t - start) : -1, frame = probe.frameGap();
+            const frame = probe.frameGap(), start = moving ? Math.max(probe.t0, moving.t - probe.fadeTime(moving.v.opacity)) : -1;
+            let stalled = 0;
+            for (let i = seen.indexOf(moving) + 1; moving && done && i <= seen.indexOf(done); i++)
+                stalled += seen[i].t - seen[i - 1].t > 1.5 * frame ? seen[i].t - seen[i - 1].t - frame : 0;
+            const took = done && moving ? Math.round(done.t - start - stalled) : -1;
+            const fade = moving && done ? seen.slice(seen.indexOf(moving), seen.indexOf(done) + 1).map(f => (f.t - probe.t0) + " " + f.v.opacity.toFixed(2)) : [];
             probe.verdict(took >= 0 && took <= budget + 2 * frame, label + ": the rows are in " + took + " ms after the fade starts ("
-                + Math.round(start - probe.t0) + " ms after the call, the window handed over at " + (seen[0].t - probe.t0) + "), budget "
-                + budget + " ms and two frames (" + frame + " ms each)");
+                + Math.round(start - probe.t0) + " ms after the call, the window handed over at " + (seen[0].t - probe.t0) + ", " + stalled
+                + " ms the shell blocked taken out), budget " + budget + " ms and two frames (" + frame + " ms each; ms after the call, opacity: "
+                + fade.join(", ") + ")");
             // once the window is shown, frames that run at opacity 0 are the fade held back; a gap past 1.5 frames is the shell blocked
             const shownAt = seen.findIndex(f => f.v.mapped), upTo = moving ? seen.indexOf(moving) : -1;
             let held = 0;
@@ -520,7 +529,7 @@ chmod +x "$WORK/inner.sh"
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
     PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" KOOMPI_UPDATES_FORCE=12 PROBE_WORK="$WORK" \
     PROBE_PALETTE="$(jq -c . "$SHELL_ROOT/scripts/colors/palette.json")" \
-    QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" XDG_DATA_HOME="$WORK/xdg/data" \
+    QT_QPA_PLATFORM=wayland HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$WORK/no-system-bus" XDG_DATA_HOME="$WORK/xdg/data" \
     XDG_CONFIG_HOME="$WORK/xdg/config" XDG_STATE_HOME="$WORK/xdg/state" XDG_CACHE_HOME="$WORK/xdg/cache" \
     timeout 140 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1600 --height 500 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1

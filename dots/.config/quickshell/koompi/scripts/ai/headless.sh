@@ -24,7 +24,24 @@ prompt_dir=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).
 tool_text=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("toolTextFile", ""))' "$job")
 
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
+# Every process the run starts carries this marker, so the cleanup can wait for the last of them: the agent's browser
+# closes Chrome after the engine has quit, and Chrome writes its profile under $work until it is gone. An rm racing it
+# failed ("Directory not empty"), and under set -e a failed command in the EXIT trap turned a finished run into exit 1.
+marker="KOOMPI_AI_HEADLESS_RUN=$work"
+leftovers() { grep -lzxF -- "$marker" /proc/[0-9]*/environ 2> /dev/null | cut -d/ -f3 || true; }
+finish() {
+    local pids="" i
+    for ((i = 0; i < 150; i++)); do
+        pids=$(leftovers)
+        [[ -n $pids ]] || break
+        # browser.py gives Chrome 5 s to close, then stops its group; past 10 s it is stuck
+        ((i == 100)) && { kill $pids 2> /dev/null || true; }
+        sleep 0.1
+    done
+    [[ -z $pids ]] || kill -KILL $pids 2> /dev/null || true
+    rm -rf -- "$work" || true
+}
+trap finish EXIT
 
 if [[ ${KOOMPI_AI_HEADLESS_KEEP_ENV:-} != 1 ]]; then
     mkdir -p "$work/home" "$work/config/koompi" "$work/state/quickshell/user" "$work/cache" "$work/data" "$work/rt" "$work/bin"
@@ -65,7 +82,7 @@ log="${out%.json}.log"
 status=0
 if [[ -n ${KOOMPI_AI_HEADLESS_DISPLAY:-} ]]; then
     # already inside a throwaway compositor (a nested test session)
-    WAYLAND_DISPLAY="$KOOMPI_AI_HEADLESS_DISPLAY" QT_QPA_PLATFORM=wayland \
+    KOOMPI_AI_HEADLESS_RUN="$work" WAYLAND_DISPLAY="$KOOMPI_AI_HEADLESS_DISPLAY" QT_QPA_PLATFORM=wayland \
         timeout "$((timeout_sec + 30))" qs -p "$shell_root/ai-headless.qml" > "$log" 2>&1 || status=$?
 else
     # the services module creates windows, so qs needs a compositor even with nothing to show:
@@ -89,7 +106,7 @@ CONF
     printf '#!/usr/bin/env bash\nQT_QPA_PLATFORM=wayland exec qs -p %q\n' "$shell_root/ai-headless.qml" > "$work/inner.sh"
     chmod +x "$work/inner.sh"
     [[ -d $XDG_RUNTIME_DIR ]] || { echo "headless.sh: XDG_RUNTIME_DIR unset" >&2; exit 2; }
-    env -u WAYLAND_DISPLAY -u DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS \
+    env -u WAYLAND_DISPLAY -u DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS "$marker" \
         timeout "$((timeout_sec + 30))" dbus-run-session --config-file="$work/bus.conf" -- \
         kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts \
         --exit-with-session "$work/inner.sh" > "$log" 2>&1 || status=$?
