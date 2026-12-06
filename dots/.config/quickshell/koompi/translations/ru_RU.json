@@ -1481,5 +1481,6 @@
   "No apps match “%1”": "Нет приложений по запросу «%1»",
   "Take the highlighted suggestion, or go to the next control": "Принять выделенную подсказку или перейти к следующему элементу",
   "Go to the previous control": "Перейти к предыдущему элементу",
-  "In the messages: the message above or below": "В сообщениях: сообщение выше или ниже"
+  "In the messages: the message above or below": "В сообщениях: сообщение выше или ниже",
+  "Actions": "Действия"
 }

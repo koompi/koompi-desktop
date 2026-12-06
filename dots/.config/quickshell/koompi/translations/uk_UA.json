@@ -1481,5 +1481,6 @@
   "No apps match “%1”": "Немає застосунків за запитом «%1»",
   "Take the highlighted suggestion, or go to the next control": "Прийняти виділену підказку або перейти до наступного елемента",
   "Go to the previous control": "Перейти до попереднього елемента",
-  "In the messages: the message above or below": "У повідомленнях: повідомлення вище або нижче"
+  "In the messages: the message above or below": "У повідомленнях: повідомлення вище або нижче",
+  "Actions": "Дії"
 }

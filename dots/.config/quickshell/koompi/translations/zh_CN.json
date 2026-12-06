@@ -1481,5 +1481,6 @@
   "No apps match “%1”": "没有与“%1”匹配的应用",
   "Take the highlighted suggestion, or go to the next control": "采用高亮的建议，或转到下一个控件",
   "Go to the previous control": "转到上一个控件",
-  "In the messages: the message above or below": "在消息中：上一条或下一条消息"
+  "In the messages: the message above or below": "在消息中：上一条或下一条消息",
+  "Actions": "操作"
 }

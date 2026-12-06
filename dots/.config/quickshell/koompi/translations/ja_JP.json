@@ -1481,5 +1481,6 @@
   "No apps match “%1”": "「%1」に一致するアプリはありません",
   "Take the highlighted suggestion, or go to the next control": "強調表示された候補を採用、または次の項目へ移動",
   "Go to the previous control": "前の項目へ移動",
-  "In the messages: the message above or below": "メッセージ内：上または下のメッセージ"
+  "In the messages: the message above or below": "メッセージ内：上または下のメッセージ",
+  "Actions": "アクション"
 }

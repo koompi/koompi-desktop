@@ -1474,5 +1474,6 @@
   "No apps match “%1”": "Keine Apps für „%1“",
   "Take the highlighted suggestion, or go to the next control": "Den markierten Vorschlag übernehmen oder zum nächsten Element gehen",
   "Go to the previous control": "Zum vorherigen Element gehen",
-  "In the messages: the message above or below": "In den Nachrichten: die Nachricht darüber oder darunter"
+  "In the messages: the message above or below": "In den Nachrichten: die Nachricht darüber oder darunter",
+  "Actions": "Aktionen"
 }

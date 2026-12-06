@@ -1481,5 +1481,6 @@
   "No apps match “%1”": "אין יישומים התואמים ל־”%1”",
   "Take the highlighted suggestion, or go to the next control": "קבלת ההצעה המסומנת, או מעבר לפקד הבא",
   "Go to the previous control": "מעבר לפקד הקודם",
-  "In the messages: the message above or below": "בהודעות: ההודעה שמעל או שמתחת"
+  "In the messages: the message above or below": "בהודעות: ההודעה שמעל או שמתחת",
+  "Actions": "פעולות"
 }
