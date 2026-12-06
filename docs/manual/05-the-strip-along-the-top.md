@@ -39,7 +39,7 @@ Click the pomodoro, or press `Super+Alt+T`, and the island opens on the timer: S
 `Super+Alt+C` opens the same page with the month in focus.
 When a focus spell or a break ends, the island shows for a moment which one begins.
 
-Under the middle of the strip hangs a small tab with the KOOMPI star in it: the island, folded up.
+Under the middle of the strip hangs a small tab with a down arrow in it: the island, folded up.
 Click it and the island grows out of it, on what is playing or on your day; click the same spot again, or press Escape, and it folds back into the tab.
 When the island shows a volume or brightness change for a moment, it grows out of the tab the same way and folds back after.
 Over a program in full screen the strip is hidden, and so is the tab; `Super+M` still opens the island there.

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The island and its tab with two outputs. The repo's Hyprland config and shell run nested in a headless KWin with a
 # second, headless output; the shell starts with focus on the first. At rest the island is its tab, a strip of the bar
-# let down under its centre with the KOOMPI star in it, drawn in the island's own window (quickshell:island), which
+# let down under its centre with a chevron in it, drawn in the island's own window (quickshell:island), which
 # follows focus at rest and keeps to no zone. Each case reads `hyprctl layers` against the output's edge and its reserved
 # top (the bar's lower edge):
 #   start, and moves between the outputs with no fullscreen window: one island layer, at the bar's lower edge and never
-#     inside the bar's strip, across the output, the tab and one clear row under it; the same geometry every time on the
+#     inside the bar's strip, across the output, as tall as the tab's 24 px target; the same geometry every time on the
 #     same output; no layer of the old half logo (quickshell:islandTab)
 #   a fullscreen window on the second output, focus onto it and back, three times, then 200 switches: the shell lives
 #     through it (quickshell 0.3.2 crashed rebuilding the island's window when its visibility read the window's own
@@ -16,7 +16,7 @@
 #   the island opened over the fullscreen window takes the screen's edge, and leaves no tab there when it closes
 #   no line where the tab and the open island meet the bar: the shell again with koompi-shelld (glass needs its window
 #     list), dark and light, glass and solid, over a calm band, a busy band and a flat wallpaper; down columns through the
-#     join, inside the tab beside its star and inside the open island, the step from the bar's last row to the island's
+#     join, inside the tab beside its glyph, through its fillets and inside the open island, the step from the bar's last row to the island's
 #     first is no more than 2 levels past the largest step between neighbouring rows in the 4 rows above (the bar under
 #     its centre pill, which ends 5 rows over the edge) and the 9 below
 # The nested session runs under prlimit --core=1, so a shell that crashes here never reaches systemd-coredump or the live
@@ -153,8 +153,10 @@ for _ in $(seq 1 40); do [[ -n "$(layer_on "$a" island)" ]] && break; sleep 0.5;
 rest_geometry=""
 tab_rests "$a" "start with focus on $a"
 on_a="$rest_geometry"
-# the window at rest is the tab and one clear row under it
-tab_h=$(( ${on_a##*x} - 1 ))
+# the tab as IslandMetrics makes it at the shipped text step (tests/test_island_bar_surface.sh holds the formulas): its
+# body 45x17 with a 16 px glyph, a 6 px fillet each side at the bar, and a window at rest as tall as its 24 px target
+tab_h=17 tab_w=45 glyph=16 fillet=6 target=24
+[[ ${on_a##*x} == "$target" ]] || fail "start: the island's window at rest is ${on_a##*x} px tall, not the tab's $target px target"
 
 before=$failed
 on_b=""
@@ -276,11 +278,19 @@ join_excess() {
     done
     echo "$worst$details"
 }
-# the star's size for a tab $1 px tall, as IslandMetrics makes it: odd, with a quarter of it above and below
-star_for() {
-    local s
-    for s in $(seq 5 2 41); do (( s + 2 * ((s + 2) / 4) == $1 )) && { echo "$s"; return; }; done
-    echo 0
+# the same down columns through the tab's fillets, which end a row or two under the join: the step at the join less the
+# largest in the rows above alone
+fillet_excess() {
+    local img=$1 join=$2 worst=-255 details="" x got
+    shift 2
+    for x in "$@"; do
+        got="$(magick "$img" -crop "1x20+$x+$(( join - 10 ))" +repage -depth 8 txt:- | awk -F'[()]' 'NR > 1 { split($2, c, ","); r[NR-2] = c[1]; g[NR-2] = c[2]; b[NR-2] = c[3] }
+            function d(i,  m, v) { m = r[i] - r[i+1]; if (m < 0) m = -m; v = g[i] - g[i+1]; if (v < 0) v = -v; if (v > m) m = v; v = b[i] - b[i+1]; if (v < 0) v = -v; if (v > m) m = v; return m }
+            END { a = 0; for (i = 6; i < 9; i++) if (d(i) > a) a = d(i); print d(9) - a, d(9) "/" a }')"
+        (( ${got%% *} > worst )) && worst=${got%% *}
+        details+=" $x:${got#* }"
+    done
+    echo "$worst$details"
 }
 before=$failed
 if [[ -z ${ISLAND_SHELLD:-} ]] || ! command -v grim > /dev/null 2>&1 || ! command -v magick > /dev/null 2>&1; then
@@ -308,9 +318,6 @@ elif shell_lives "the join"; then
     for _ in $(seq 1 120); do qs -c koompi ipc show > /dev/null 2>&1 && break; sleep 0.5; done
     sleep 2
     cx=$(( $(mon "$a" .x) + wide / 2 ))
-    star="$(star_for "$tab_h")"
-    tab_w=$(( 4 * star + 1 ))
-    (( star > 0 )) || fail "the join: a tab $tab_h px tall is not one IslandMetrics makes"
     for spec in "dark glass dark-top" "dark glass light-top" "dark glass busy-top" "dark solid busy-top" "light glass dark-top" "light glass busy-top" "light solid flat"; do
         read -r mode bar wall <<< "$spec"
         name="$mode $bar over ${wall%-top}"
@@ -320,13 +327,18 @@ elif shell_lives "the join"; then
             '.background.wallpaperPath = $w | .bar.smartTransparency = $g' "$HOME/.config/koompi/config.json" > "$HOME/config.tmp" \
             && mv "$HOME/config.tmp" "$HOME/.config/koompi/config.json"
         sleep 4
-        # at rest: the tab, through its body beside the star, either side
+        # at rest: the tab, through its body beside the glyph, either side, and through the fillet each side of the body
         got="$(tab_hangs "$a")" || { fail "the join, $name: the tab does not hang from the bar's lower edge: $got"; continue; }
         edge="$(bar_edge "$a")"
         grim -o "$a" "$HOME/join-$mode-$bar-$wall-rest.png"
-        seam="$(join_excess "$HOME/join-$mode-$bar-$wall-rest.png" "$edge" $(( cx - tab_w / 2 + 4 )) $(( cx - star / 2 - 4 )) $(( cx + star / 2 + 4 )) $(( cx + tab_w / 2 - 4 )))"
+        seam="$(join_excess "$HOME/join-$mode-$bar-$wall-rest.png" "$edge" $(( cx - tab_w / 2 + 4 )) $(( cx - glyph / 2 - 4 )) $(( cx + glyph / 2 + 4 )) $(( cx + tab_w / 2 - 4 )))"
         (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the tab, a step ${seam%% *} levels past the rows either side (column:step/above/below${seam#* })"
         echo "INFO the join, $name, the tab: worst ${seam%% *} past the rows either side (column:step/above/below${seam#* })"
+        seam="$(fillet_excess "$HOME/join-$mode-$bar-$wall-rest.png" "$edge" $(( cx - tab_w / 2 - 2 )) $(( cx + tab_w / 2 + 2 )))"
+        (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the tab's fillets, a step ${seam%% *} levels past the rows above (column:step/above${seam#* })"
+        echo "INFO the join, $name, the tab's fillets: worst ${seam%% *} past the rows above (column:step/above${seam#* })"
+        # ISLAND_SHOTS=<dir> keeps the shots at rest, for crops
+        [[ -z ${ISLAND_SHOTS:-} ]] || cp -- "$HOME/join-$mode-$bar-$wall-rest.png" "$ISLAND_SHOTS/rest-$mode-$bar-${wall%-top}.png"
         qs -c koompi ipc call island page day > /dev/null 2>&1
         sleep 1.5
         got="$(layer_on "$a" island)"
@@ -334,10 +346,11 @@ elif shell_lives "the join"; then
         grim -o "$a" "$HOME/join-$mode-$bar-$wall-open.png"
         qs -c koompi ipc call island close > /dev/null 2>&1
         # through the open island's body, inside the fillets, either side of the bar's centre and away from it; its span
-        # is where the open shot differs from the one at rest, a row under the bar's edge
+        # is where the open shot differs from the one at rest, a row under the bar's edge, in one run through the bar's
+        # centre (the bar's hug corners differ too when the open island raises the bar's tint, BarFloor)
         span="$(magick "$HOME/join-$mode-$bar-$wall-open.png" "$HOME/join-$mode-$bar-$wall-rest.png" -compose difference -composite \
             -crop "${wide}x1+$(mon "$a" .x)+$(( edge + 2 ))" +repage -colorspace gray -threshold 2% txt:- \
-            | awk -F'[,:]' 'NR > 1 && /#FFFFFF/ { if (l == "") l = $1; r = $1 } END { print l + 0, r + 0 }')"
+            | awk -F'[,:]' -v c="$(( wide / 2 ))" 'NR > 1 && /#FFFFFF/ { on[$1] = 1 } END { if (!on[c]) { print 0, 0; exit } l = r = c; while (on[l - 1]) l--; while (on[r + 1]) r++; print l, r }')"
         x=$(( $(mon "$a" .x) + ${span% *} )) w=$(( ${span#* } - ${span% *} + 1 ))
         (( w >= 3 * tab_w )) || { fail "the join, $name: the open island not found in the shot (columns $span)"; continue; }
         m=24
