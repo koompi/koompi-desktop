@@ -9,6 +9,30 @@ import qs.modules.common.widgets
 ContentPage {
     forceWidth: true
 
+    // A link in the page's words: Tab reaches it and Enter or Space opens it, as a click does
+    component LinkText: StyledText {
+        id: link
+        required property string url
+        font.pixelSize: Appearance.font.pixelSize.normal
+        textFormat: Text.MarkdownText
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Link
+        Accessible.name: link.url
+        onLinkActivated: target => Qt.openUrlExternally(target)
+        Keys.onPressed: event => {
+            if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && (event.modifiers & ~Qt.KeypadModifier) === Qt.NoModifier) {
+                if (!event.isAutoRepeat)
+                    Qt.openUrlExternally(link.url);
+                event.accepted = true;
+            }
+        }
+        PointingHandLinkHover {}
+        FocusRing {
+            anchors.margins: -Appearance.spacing.small
+            radius: Appearance.rounding.small
+        }
+    }
+
     ContentSection {
         icon: "box"
         title: Translation.tr("Distro")
@@ -30,14 +54,10 @@ ContentPage {
                     text: SystemInfo.distroName
                     font.pixelSize: Appearance.font.pixelSize.title
                 }
-                StyledText {
-                    font.pixelSize: Appearance.font.pixelSize.normal
+                LinkText {
+                    url: SystemInfo.homeUrl
                     text: SystemInfo.homeUrl
-                    textFormat: Text.MarkdownText
-                    onLinkActivated: (link) => {
-                        Qt.openUrlExternally(link)
-                    }
-                    PointingHandLinkHover {}
+                    visible: SystemInfo.homeUrl.length > 0
                 }
             }
         }
@@ -98,23 +118,14 @@ ContentPage {
                 font.pixelSize: Appearance.font.pixelSize.normal
                 color: Appearance.colors.colSubtext
             }
-            StyledText {
-                text: "https://github.com/koompi/koompi-desktop"
-                font.pixelSize: Appearance.font.pixelSize.normal
-                textFormat: Text.MarkdownText
-                onLinkActivated: (link) => {
-                    Qt.openUrlExternally(link)
-                }
-                PointingHandLinkHover {}
+            LinkText {
+                url: "https://github.com/koompi/koompi-desktop"
+                text: url
             }
-            StyledText {
+            LinkText {
+                url: "https://github.com/end-4/dots-hyprland"
                 text: "Based on [illogical-impulse](https://github.com/end-4/dots-hyprland) by end-4"
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                textFormat: Text.MarkdownText
-                onLinkActivated: (link) => {
-                    Qt.openUrlExternally(link)
-                }
-                PointingHandLinkHover {}
             }
         }
 
