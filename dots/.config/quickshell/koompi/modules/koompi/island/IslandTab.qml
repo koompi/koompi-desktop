@@ -4,9 +4,9 @@ import qs.services
 import qs.modules.common.widgets
 import "../cheatsheet/cheatsheet-binds.js" as CheatsheetBinds
 
-// The island's tab: the KOOMPI star whole, in the bar's text colour, at the top of the island's shape, which at rest is
-// the tab itself under the bar. A click toggles the island as its key does, at rest and open alike; the tooltip is that
-// key's chord, read from the bind.
+// The island's tab: one glyph, a chevron pointing the way the island comes out, in the bar's text colour, at the top of
+// the island's shape, which at rest is the tab itself under the bar. A click toggles the island as its key does, at
+// rest and open alike; the tooltip is that key's chord, read from the bind.
 Item {
     id: root
 
@@ -14,7 +14,7 @@ Item {
     required property var island
     property bool flipped: false
     property color ink: "transparent"
-    // 1 at rest, 0 open: the star fades as the page comes in
+    // 1 at rest, 0 open: the glyph fades as the page comes in
     property real rest: 1
     property real hitHeight: IslandMetrics.tabTarget
     readonly property bool hovered: hover.hovered
@@ -34,17 +34,20 @@ Item {
         return mods.concat([key]).map(name => CheatsheetBinds.keyLabel(name)).filter(label => label.length > 0).join("+");
     }
 
-    CustomIcon {
-        id: star
-        objectName: "islandTabStar"
-        width: IslandMetrics.tabStar
-        height: IslandMetrics.tabStar
-        x: Math.round((root.width - star.width) / 2)
-        y: Math.round((root.height - star.height) / 2)
+    MaterialSymbol {
+        id: glyph
+        objectName: "islandTabGlyph"
+        width: IslandMetrics.tabGlyph
+        height: IslandMetrics.tabGlyph
+        x: Math.round((root.width - glyph.width) / 2)
+        y: Math.round((root.height - glyph.height) / 2)
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         visible: root.rest > 0
         opacity: root.rest
-        source: "koompi-symbolic.svg"
-        colorize: true
+        // a bottom bar's island comes up
+        text: root.flipped ? "keyboard_arrow_up" : IslandMetrics.tabIcon
+        iconSize: IslandMetrics.tabGlyph
         color: root.ink
     }
 

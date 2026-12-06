@@ -8,7 +8,7 @@ import qs.modules.koompi.bar
 import qs.modules.koompi.island.peek
 
 // One window across the screen from the bar's lower edge, on the focused screen at rest. Attached, at rest the island
-// is its tab, a strip of the bar let down under its centre with the KOOMPI star whole in it, and it grows out of the
+// is its tab, a strip of the bar let down under its centre with a chevron in it, and it grows out of the
 // tab and back into it, one shape; otherwise the window shows only while the island is open or peeking, and the island
 // comes out from under the edge inside the clip, as the right panel does. The window spans the screen, so a change of
 // its size never moves what is drawn in it.
@@ -81,8 +81,8 @@ PanelWindow {
     readonly property real drawnWidth: win.tabbed ? IslandMetrics.tabWidth + (win.bodyWidth - IslandMetrics.tabWidth) * win.reveal : win.bodyWidth
     readonly property real drawnHeight: win.tabbed ? IslandMetrics.tabHeight + (win.bodyHeight - IslandMetrics.tabHeight) * win.reveal : win.bodyHeight
     readonly property real drawnRadius: win.tabbed ? IslandMetrics.tabRadius + (win.faceRadius - IslandMetrics.tabRadius) * win.reveal : win.faceRadius
-    readonly property real drawnFillet: win.tabbed ? IslandMetrics.fillet * win.reveal : IslandMetrics.fillet
-    // the page against the tab's star, one weight: it rides the grow, or with Reduce Motion, where the shape does not
+    readonly property real drawnFillet: win.tabbed ? IslandMetrics.tabFillet + (IslandMetrics.fillet - IslandMetrics.tabFillet) * win.reveal : IslandMetrics.fillet
+    // the page against the tab's glyph, one weight: it rides the grow, or with Reduce Motion, where the shape does not
     // grow, a fade of its own on the effects role
     readonly property bool still: Appearance.animation.elementMoveEnter.duration <= 0
     property real fadeIn: win.wanted && win.reveal >= 1 ? 1 : 0
