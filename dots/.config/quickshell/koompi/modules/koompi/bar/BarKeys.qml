@@ -106,7 +106,8 @@ Item {
             stop.drop();
     }
 
-    // for the tests (IPC bar keys): where the keys are, and every ring of the bar's that shows, with its colour
+    // for the tests (IPC bar keys): where the keys are, and every ring that shows, with its colour: the bar's, and the
+    // card's when the stop is in one (the workspace hint's button)
     function report(): var {
         const rings = [];
         const walk = item => {
@@ -116,10 +117,21 @@ Item {
                 walk(child);
             }
         };
-        walk(keys.QsWindow.window?.contentItem);
+        const top = item => {
+            while (item?.parent)
+                item = item.parent;
+            return item;
+        };
+        const own = top(keys);
+        walk(own);
+        const other = top(keys.current);
+        if (other && other !== own)
+            walk(other);
+        const middle = keys.current?.mapToItem(null, keys.current.width / 2, keys.current.height / 2);
         return {
             "on": keys.on,
             "stop": keys.currentName,
+            "at": middle ? [Math.round(middle.x), Math.round(middle.y)] : null,
             "focus": keys.activeFocus,
             "menuUp": keys.menuUp,
             "stops": keys.names(),
@@ -164,6 +176,20 @@ Item {
         id: regrab
         interval: 120
         onTriggered: keys.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    // The keyboard can leave the bar while its grab holds: Enter on a desk, or Super with a digit, takes Hyprland's
+    // focus to that desk. Then the bar has the keys no longer, and the ring goes with them. A bar menu up, which has
+    // them meanwhile, or the moment after one, is not that.
+    onActiveFocusChanged: if (!keys.activeFocus && keys.on)
+        lost.restart()
+    Timer {
+        id: lost
+        interval: 300
+        onTriggered: {
+            if (keys.on && !keys.activeFocus && !keys.menuUp && !regrab.running)
+                keys.leave();
+        }
     }
 
     Keys.onPressed: event => {
