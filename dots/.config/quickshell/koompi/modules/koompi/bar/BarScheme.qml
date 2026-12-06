@@ -211,4 +211,26 @@ QtObject {
         }
         return 1;
     }
+    // the faintest ground this set's text is drawn on: the solid bar's worst pixel, or the grey where glass at its
+    // least tint leaves the inactive text just 4.5:1
+    function faintest(solid: bool): color {
+        if (solid)
+            return scheme.target.worstCase;
+        const li = scheme.luminance(scheme.target.inactive);
+        const y = Math.max(0, scheme.lightText ? (li + 0.05) / 4.5 - 0.05 : (li + 0.05) * 4.5 - 0.05);
+        const v = y <= 0.0031308 ? y * 12.92 : 1.055 * Math.pow(y, 1 / 2.4) - 0.055;
+        return Qt.rgba(v, v, v, 1);
+    }
+    // the dimmest a pulsing light in `c` may go over `ground` and still keep 3:1 there, in hundredths, never under
+    // `least`; 1 when only full keeps it
+    function trough(c: color, ground: color, least: real): real {
+        let a = 1;
+        for (let step = 99; step >= Math.round(least * 100); step--) {
+            const t = step / 100;
+            if (scheme.contrast(Qt.rgba(t * c.r + (1 - t) * ground.r, t * c.g + (1 - t) * ground.g, t * c.b + (1 - t) * ground.b, 1), ground) < 3)
+                break;
+            a = t;
+        }
+        return a;
+    }
 }
