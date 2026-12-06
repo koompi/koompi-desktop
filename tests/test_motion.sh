@@ -17,11 +17,15 @@
 #   itself on fixtures before it reads the tree.
 #   Runtime: a real Behavior on x with the elementMove role is still in flight at
 #   50 ms, and has landed after 40 ms with Reduce Motion on.
-#   Surfaces: the real SidebarDrawer (the right panel's drawer pages) and the real
-#   SearchWidget's pill are timed from the property's first step to its landing on its
-#   final value, the work the change sets off first (a search, a list) left out: the
-#   best of three, 300 ms at most (60 ms with Reduce Motion). A value that jumps 150 ms
-#   after its trigger must settle in about 0, which proves the clock leaves the wait out.
+#   Surfaces: the real SidebarDrawer (the right panel's drawer pages) is timed from the
+#   property's first step to its landing on its final value, the work the change sets off
+#   first left out: the best of three, 300 ms at most (60 ms with Reduce Motion). The real
+#   apps column's grid-to-list fade is timed the same way against its own role,
+#   elementMoveFast: 200 ms, the snap step (100 ms) with Reduce Motion, each plus 20 ms of
+#   frame and poll. A FrameAnimation samples every frame of that fade: the grid and the
+#   list read one progress, it crosses over in more than one frame, never goes back, and
+#   the field and the column hold still. A value that jumps 150 ms after its trigger must
+#   settle in about 0, which proves the clock leaves the wait out.
 #   One start: the chain prints its first role line once. A second one means quickshell
 #   crashed and relaunched itself mid-run, which fails the run.
 #   The Hyprland half of the budget is test_motion_hypr.sh, the Hyprland modes are
@@ -178,7 +182,8 @@ import QtQuick
 import qs
 import qs.services
 import qs.modules.common
-import qs.modules.koompi.overview
+import qs.modules.koompi.island
+import qs.modules.koompi.launchpad
 import qs.modules.koompi.aiChat
 import qs.modules.koompi.sidebarRight
 
@@ -189,8 +194,7 @@ ShellRoot {
     property var rungs: Quickshell.env("PROBE_RUNGS").split(" ").filter(r => r.length > 0)
     property int failures: 0
     property int waited: 0
-    property real wideWidth: 0
-    property real narrowWidth: 0
+    property var frames: []
     property real jump: 0
 
     function verdict(ok, text) {
@@ -358,10 +362,10 @@ ShellRoot {
             () => probe.jump, 1, done);
     }
 
-    function findField(item) {
-        if (item.placeholderText !== undefined) return item;
+    function named(item, name) {
+        if (item.objectName === name) return item;
         for (let i = 0; i < item.children.length; i++) {
-            const found = probe.findField(item.children[i]);
+            const found = probe.named(item.children[i], name);
             if (found) return found;
         }
         return null;
@@ -371,28 +375,53 @@ ShellRoot {
         const tag = budget < 100 ? "reduce motion on: " : "";
         probe.settle(tag + "drawer opens", budget, () => { drawer.shown = false; }, () => { drawer.shown = true; }, () => drawer.x, 0, () => {
             probe.settle(tag + "drawer closes", budget, () => { drawer.shown = true; }, () => { drawer.shown = false; }, () => drawer.x, drawer.width, () => {
-                probe.measureSearch(tag, budget, done);
+                probe.measureFade(tag, budget < 100, done);
             });
         });
     }
 
-    function measureSearch(tag, budget, done) {
-        const field = probe.findField(search);
-        if (!field) { probe.verdict(false, tag + "no text field inside the search widget"); done(); return; }
-        GlobalStates.searchOpen = true;
-        search.cancelSearch();
-        LauncherSearch.query = "";
-        probe.later(900, () => {
-            probe.narrowWidth = field.implicitWidth;
-            LauncherSearch.query = "a";
-            probe.later(1300, () => {
-                probe.wideWidth = field.implicitWidth;
-                probe.verdict(probe.wideWidth > probe.narrowWidth, tag + "the search pill has two widths to move between: " + probe.narrowWidth + " and " + probe.wideWidth);
-                probe.settle(tag + "search pill grows", budget, () => { LauncherSearch.query = ""; }, () => { LauncherSearch.query = "a"; },
-                    () => field.implicitWidth, probe.wideWidth, () => {
-                        GlobalStates.searchOpen = false;
-                        done();
-                    });
+    // the apps column: typing fades the grid out and the list in on one value, clearing fades them back
+    function measureFade(tag, reduced, done) {
+        const fade = (reduced ? Appearance.animationDuration.snap : 200) + 20;
+        probe.verdict(Appearance.animation.elementMoveFast.duration === (reduced ? 100 : 200),
+            tag + "elementMoveFast is " + Appearance.animation.elementMoveFast.duration + " ms");
+        probe.settle(tag + "the list fades in over the grid", fade, () => { pad.setQuery(""); }, () => { pad.searchInput.text = "a"; },
+            () => pad.listed, 1, () => {
+                probe.settle(tag + "the grid fades back", fade, () => { pad.setQuery("a"); }, () => { pad.searchInput.text = ""; },
+                    () => pad.listed, 0, () => probe.sampleFade(tag, reduced, done));
+            });
+    }
+
+    function sampleFade(tag, reduced, done) {
+        const grid = probe.named(pad, "launchpadGrid"), answers = probe.named(pad, "launchpadAnswers");
+        if (!grid || !answers) { probe.verdict(false, tag + "no grid or list inside the apps column"); done(); return; }
+        pad.setQuery("");
+        probe.later(700, () => {
+            const at = () => pad.searchInput.mapToItem(pad, 0, 0);
+            const rest = { x: at().x, y: at().y, w: pad.searchInput.width, h: pad.height };
+            probe.frames = [];
+            fadeSampler.sample = () => {
+                const p = at();
+                probe.frames.push({ l: pad.listed, g: grid.opacity, a: answers.opacity,
+                    still: p.x === rest.x && p.y === rest.y && pad.searchInput.width === rest.w && pad.height === rest.h });
+            };
+            fadeSampler.start();
+            pad.searchInput.text = "a";
+            probe.later(reduced ? 400 : 600, () => {
+                fadeSampler.stop();
+                const f = probe.frames;
+                const mid = f.filter(s => s.l > 0 && s.l < 1).length;
+                const apart = f.filter(s => Math.abs(s.g - (1 - s.l)) > 1e-6 || Math.abs(s.a - s.l) > 1e-6).length;
+                const back = f.filter((s, i) => i > 0 && s.l < f[i - 1].l).length;
+                const moved = f.filter(s => !s.still).length;
+                console.log("INFO fade frames " + f.length + ": " + f.map(s => s.l.toFixed(2)).join(" "));
+                probe.verdict(f.length > 0 && f[f.length - 1].l === 1, tag + "the list is in after the fade: " + (f.length ? f[f.length - 1].l : "no frames"));
+                probe.verdict(mid >= 2, tag + "the grid and the list cross over " + mid + " frames, not in one jump");
+                probe.verdict(apart === 0, tag + "the grid and the list read one progress in every frame: " + apart + " of " + f.length + " apart");
+                probe.verdict(back === 0, tag + "the fade never steps back: " + back + " frames");
+                probe.verdict(moved === 0, tag + "the field and the column hold still while it runs: " + moved + " frames moved");
+                pad.setQuery("");
+                done();
             });
         });
     }
@@ -415,7 +444,7 @@ ShellRoot {
 
     FloatingWindow {
         visible: true
-        implicitWidth: 1000
+        implicitWidth: 1100
         implicitHeight: 760
         color: "#202020"
         Item {
@@ -446,12 +475,21 @@ ShellRoot {
                     sourceComponent: Item {}
                 }
             }
-            SearchWidget {
-                id: search
-                x: 100
-                y: 520
+            LaunchpadContent {
+                id: pad
+                x: 640
+                width: implicitWidth
+                height: implicitHeight
+                active: true
+                scheme: IslandScheme {}
             }
         }
+    }
+
+    FrameAnimation {
+        id: fadeSampler
+        property var sample: () => {}
+        onTriggered: sample()
     }
 
     Timer {
@@ -518,4 +556,4 @@ if loops="$(grep -E 'Binding loop' <<< "$out")"; then
     fail "a QML binding loop"
 fi
 (( failed )) && exit 1
-echo "ok   probe: every role inside the budget, Reduce Motion collapses spatial roles and the ladder with them, the thinking dots hold still, the real drawer and search pill settle inside it, quickshell started the probe once"
+echo "ok   probe: every role inside the budget, Reduce Motion collapses spatial roles and the ladder with them, the thinking dots hold still, the real drawer settles inside it, the apps column's grid and list fade on one progress inside elementMoveFast, quickshell started the probe once"

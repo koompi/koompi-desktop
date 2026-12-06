@@ -9,12 +9,12 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // The workspace grid. It owns GlobalStates.overviewOpen and reads no other
-// panel's flag, so search opening or closing never moves this window.
+// panel's flag, so another surface opening or closing never moves this window.
 Scope {
     id: root
     readonly property bool built: surface.item !== null
 
-    // Shares the search surface's layer namespace; see SearchPanel.qml.
+    // hyprland/rules.lua's no_anim is written against this name
     readonly property string layerNamespace: "quickshell:overview"
 
     function close() {

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # J23: with the keyboard cursor on a file row, Space toggles Quick Look
-# (`koompi-quicklook <path>`) and Escape takes the preview down before it closes
-# Search. In the text field Space types a space and previews nothing.
+# (`koompi-quicklook <path>`) and Escape takes the preview down first, then clears
+# the query, then closes the apps column. In the text field Space types a space and
+# previews nothing.
 #
-# Live: Hyprland nested in a headless KWin on a private bus, the real SearchPanel
-# in a probe shell, real keys through wtype. `koompi-quicklook` is a PATH shim that
+# Live: Hyprland nested in a headless KWin on a private bus, the real apps column
+# (Launchpad) in a probe shell, real keys through wtype. `koompi-quicklook` is a PATH shim that
 # records its argv, so no preview opens and nothing here reaches the running session.
 set -uo pipefail
 
@@ -13,9 +14,10 @@ SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-grep -q 'toggleQuicklook' "$SHELL_ROOT/modules/koompi/overview/SearchItem.qml" || fail "SearchItem does not toggle Quick Look on Space"
-grep -q 'closeQuicklook' "$SHELL_ROOT/modules/koompi/overview/SearchPanel.qml" || fail "Escape does not close Quick Look before Search"
-echo "ok   source: Space toggles Quick Look on a file row and Escape closes it before Search"
+PAD="$SHELL_ROOT/modules/koompi/launchpad"
+grep -q 'toggleQuicklook' "$PAD/LaunchpadKeys.qml" || fail "the apps column's keys do not toggle Quick Look on Space"
+grep -q 'closeQuicklook' "$PAD/LaunchpadContent.qml" || fail "Escape does not close Quick Look before the query and the column"
+echo "ok   source: Space toggles Quick Look on a file row and Escape closes it before the query and the column"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype fd; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static check only"; exit 0; }
@@ -46,24 +48,24 @@ chmod +x "$WORK/bin"/*
 
 cat > "$WORK/shell/quicklook_probe.qml" <<'QML'
 import qs
-import qs.modules.koompi.overview
+import qs.modules.koompi.launchpad
 import Quickshell
 import Quickshell.Io
 
 ShellRoot {
-    SearchPanel {
-        id: panel
+    Launchpad {
+        id: pad
     }
 
     IpcHandler {
         target: "probe"
 
         function open(): string {
-            panel.open();
+            LaunchpadState.open(null);
             return "opened";
         }
         function state(): string {
-            return GlobalStates.searchOpen ? "open" : "closed";
+            return GlobalStates.launchpadOpen ? "open" : "closed";
         }
     }
 }
@@ -84,6 +86,7 @@ for _ in $(seq 1 40); do
     sleep 0.5
 done
 state() { qs -p quicklook_probe.qml ipc call probe state 2> /dev/null; }
+query() { printf '[%s]' "$(qs -p quicklook_probe.qml ipc prop get launchpad query 2> /dev/null)"; }
 calls() { cat -- "$WORK/quicklook.calls" 2> /dev/null | tr '\n' '|'; }
 # wtype's first keysym takes Escape's keycode, so a throwaway Shift goes first
 keys() { wtype -k Shift_R "$@"; sleep 1; }
@@ -98,9 +101,11 @@ echo "before-space-on-row $(calls)" >> "$WORK/readings"
 keys -k space
 echo "after-space-on-row $(calls)" >> "$WORK/readings"
 keys -k Escape
-echo "after-escape-1 $(state) $(calls)" >> "$WORK/readings"
+echo "after-escape-1 $(state) $(query) $(calls)" >> "$WORK/readings"
 keys -k Escape
-echo "after-escape-2 $(state)" >> "$WORK/readings"
+echo "after-escape-2 $(state) $(query)" >> "$WORK/readings"
+keys -k Escape
+echo "after-escape-3 $(state)" >> "$WORK/readings"
 
 cp "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" "$WORK/hyprland-run.log" 2> /dev/null
 kill "$qs_pid" 2> /dev/null
@@ -127,7 +132,9 @@ echo "ok   probe: Space in the text field typed a space and recorded no Quick Lo
 [[ "$(reading before-space-on-row)" == "" ]] || { dump; fail "setup: a Quick Look was recorded before Space reached the file row"; }
 [[ "$(reading after-space-on-row)" == "$file|" ]] || { dump; fail "Space on the focused file row recorded '$(reading after-space-on-row)', expected '$file|'"; }
 echo "ok   probe: Space on the focused file row recorded koompi-quicklook <path>"
-[[ "$(reading after-escape-1)" == "open $file|close|" ]] || { dump; fail "the first Escape left '$(reading after-escape-1)', expected Search open and a close recorded"; }
-echo "ok   probe: the first Escape closed Quick Look and left Search open"
-[[ "$(reading after-escape-2)" == "closed" ]] || { dump; fail "the second Escape left Search '$(reading after-escape-2)'"; }
-echo "ok   probe: the second Escape closed Search"
+[[ "$(reading after-escape-1)" == "open [zzquicklookprobe] $file|close|" ]] || { dump; fail "the first Escape left '$(reading after-escape-1)', expected the column open on its query and a close recorded"; }
+echo "ok   probe: the first Escape closed Quick Look and left the column open on its query"
+[[ "$(reading after-escape-2)" == "open []" ]] || { dump; fail "the second Escape left '$(reading after-escape-2)', expected the column open with the query cleared"; }
+echo "ok   probe: the second Escape cleared the query and left the column open"
+[[ "$(reading after-escape-3)" == "closed" ]] || { dump; fail "the third Escape left the column '$(reading after-escape-3)'"; }
+echo "ok   probe: the third Escape closed the column"

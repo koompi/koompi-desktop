@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# launcher-card-session.sh doors|screens|join: tests/test_launcher_card.sh's nested halves. The repo's Hyprland config and shell
+# launcher-card-session.sh doors|screens|search|join: tests/test_launcher_card.sh's nested halves. The repo's Hyprland config and shell
 # run nested in a headless KWin (tests/with-nested-hyprland.sh). Each case reads the shell's own report of the card
 # (`qs ipc prop get launchpad ...`), `hyprctl layers` against the output's edges and its reserved top (the bar's lower
 # edge), and grim.
@@ -12,6 +12,13 @@
 #   screens: on a second output at 1366x768 the card is 4 by 4 and fits, and the logo on the first brings it over;
 #     200 focus switches past a fullscreen window on the other with the card opened: the shell lives, the card never
 #     turns up there and opens again after; over the fullscreen window it floats in the screen's corner
+#   search: the column is the one search. Typing puts the ranked list where the grid was with the column, its layer and
+#     the field where they were in every sample of the fade, and clearing brings the grid back; apps, a file with its
+#     folder on the second line, a command with its keycaps and the web row last answer one query; a long German name
+#     takes two lines and a Khmer one is whole; a copied line shows only in the clipboard scope; the clipboard and
+#     emoji shortcuts open their scopes, switch in place and close on the same shortcut; every row's text and second
+#     line are 4.5:1 or more on what is behind them, dark and light; and from the keystroke to the first rows no frame
+#     is late (KOOMPI_LAUNCHPAD_FRAMES=1)
 #   join: the shell with koompi-shelld (glass needs its window list), over a flat wallpaper and two split under the bar
 #     either way, glass and solid; down columns through the join, the step from the bar's last row to the card's first is
 #     no larger than the largest step between neighbouring rows in the 9 rows either side, open and part way out; and
@@ -28,11 +35,9 @@ if [[ ${2:-} != --inner ]]; then
     for tool in Hyprland hyprctl kwin_wayland dbus-run-session qs jq grim magick python3; do
         command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, nested Hyprland not run"; exit 0; }
     done
-    if [[ $part == doors || $part == screens ]]; then
-        for tool in kitty wtype; do
-            command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, the doors and closing not run"; exit 0; }
-        done
-    fi
+    for tool in kitty wtype cliphist fd; do
+        command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, the $part part not run"; exit 0; }
+    done
     [[ -f "$SHELL_ROOT/modules/common/widgets/shapes/material-shapes.js" ]] || { echo "skip: the shapes submodule is not checked out, the shell cannot load"; exit 0; }
     LAUNCHER_SHELLD="${KOOMPI_SHELLD_BIN:-}"
     for candidate in "$HOME/.local/bin/koompi-shelld" "$REPO_ROOT/shell-services/target/release/koompi-shelld"; do
@@ -170,6 +175,48 @@ card_at() {
 
 shell_lives_or_quit() { shell_lives "$1" || { echo "shell log tail:"; tail -15 "$HOME/qs.log"; exit 1; }; }
 card_seen=""
+
+# ---- the list (parts search and join)
+keys() { qs -c koompi ipc call launchpad keys 2> /dev/null; }
+rows() { keys | jq -c '[.rows[] | select(. != null)]'; }
+mode_is() { local i; for i in $(seq 1 30); do [[ "$(prop mode)" == "$1" ]] && return 0; sleep 0.1; done; return 1; }
+# apps, a file and a copied line that all answer "zebrafinch", in this session's own HOME and cache
+list_fixtures() {
+    mkdir -p "$HOME/Documents/reports"
+    echo notes > "$HOME/Documents/reports/zebrafinch-field-notes-for-the-quarterly-review-of-the-northern-provinces-2026.md"
+    printf '[Desktop Entry]\nType=Application\nName=Zebrafinch Donaudampfschifffahrtsgesellschaft Einstellungen\nComment=Lange Namen brauchen zwei Zeilen\nExec=true de\nIcon=application-x-executable\n' > "$XDG_DATA_HOME/applications/zebrafinch-de.desktop"
+    printf '[Desktop Entry]\nType=Application\nName=Zebrafinch កម្មវិធីកំណត់ត្រា\nComment=កម្មវិធីសម្រាប់សរសេរកំណត់ត្រា\nExec=true km\nIcon=application-x-executable\n' > "$XDG_DATA_HOME/applications/zebrafinch-km.desktop"
+    printf 'zebrafinch-secret-pass' | cliphist store 2>> "$HOME/cliphist.err"
+    if command -v magick > /dev/null 2>&1; then magick -size 320x180 gradient:'#d08b5b-#4a6b8a' png:- | cliphist store 2>> "$HOME/cliphist.err"; fi
+}
+# WCAG contrast of text $1 (#rrggbb or #aarrggbb) over the opaque pixel $2 (#rrggbb)
+contrast() {
+    awk -v f="${1#\#}" -v b="${2#\#}" 'function hex(s, i) { return strtonum("0x" substr(s, i, 2)) / 255 }
+        function lin(c) { return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4 }
+        BEGIN { a = 1; o = 1; if (length(f) == 8) { a = hex(f, 1); o = 3 }
+            for (i = 0; i < 3; i++) { t = hex(f, o + 2 * i) * a + hex(b, 1 + 2 * i) * (1 - a); L += lin(t) * (i == 0 ? 0.2126 : i == 1 ? 0.7152 : 0.0722); M += lin(hex(b, 1 + 2 * i)) * (i == 0 ? 0.2126 : i == 1 ? 0.7152 : 0.0722) }
+            if (L < M) { t = L; L = M; M = t } printf "%.2f", (L + 0.05) / (M + 0.05) }'
+}
+# every row on screen: its text and its second line against the pixel behind the row's right end (the plate on the
+# current row, the column elsewhere); "worst name" or a failure. $1 names the case.
+list_contrast() {
+    local state lx ly fg sub worst=99 at="" name x y w px c shot="$HOME/contrast.png"
+    state="$(keys)"
+    read -r lx ly < <(hyprctl layers -j | jq -r --arg m "$a" '[.[$m].levels[][] | select(.namespace == "quickshell:launchpad")] | first | "\(.x) \(.y)"')
+    lx=$(( lx - $(mon "$a" .x) )); ly=$(( ly - $(mon "$a" .y) ))
+    fg="$(jq -r .fg <<< "$state")"; sub="$(jq -r .subtext <<< "$state")"
+    grim -o "$a" "$shot"
+    while IFS=$'\t' read -r name x y w; do
+        px="$(magick "$shot" -crop "1x1+$(( lx + x + w / 2 - 4 ))+$(( ly + y ))" -depth 8 txt:- | tail -1 | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)"
+        for c in "$fg" "$sub"; do
+            got="$(contrast "$c" "$px")"
+            awk -v g="$got" 'BEGIN { exit !(g < 4.5) }' && fail "$1: '$name' reads $got:1 ($c on $px), under 4.5:1"
+            awk -v g="$got" -v w="$worst" 'BEGIN { exit !(g < w) }' && { worst=$got; at="$name ($c on $px)"; }
+        done
+    done < <(jq -r '.rows[] | select(. != null) | [.name, .x, .y, .w] | @tsv' <<< "$state")
+    [[ -n $at ]] || fail "$1: no row to measure"
+    echo "INFO $1: text and second line on every row, worst $worst:1 at $at"
+}
 
 if [[ $part == doors ]]; then
     focus "$a"
@@ -325,6 +372,141 @@ if [[ $part == doors ]]; then
     shell_lives_or_quit "after the closing cases"
 fi
 
+# a session of its own
+if [[ $part == search ]]; then
+    list_fixtures
+    mkdir -p "$XDG_STATE_HOME/quickshell/user/generated"
+    palette() { jq -c ".$1 | del(.source_color)" "$SHELL_ROOT/scripts/colors/palette.json" > "$XDG_STATE_HOME/quickshell/user/generated/colors.json"; }
+    palette dark
+    # a solid bar: without koompi-shelld's window list the glass has nothing to read (the join part measures glass)
+    echo '{"windows": {"workspaceHelp": false}, "policies": {"ai": 0}, "bar": {"smartTransparency": false}}' > "$HOME/.config/koompi/config.json"
+    export KOOMPI_LAUNCHPAD_FRAMES=1
+    focus "$a"
+    start_shell
+    shell_lives_or_quit "start"
+
+    # grid to list and back, with nothing moving
+    before=$failed
+    call launchpad open
+    opened_is true && sleep 0.9
+    [[ "$(prop mode)" == grid ]] || fail "nothing typed: the column shows '$(prop mode)', not the grid"
+    grid_card="$(prop card)"; grid_layer="$(layer_on "$a")"
+    t0=$(date +%s%N)
+    # one key first, as a hand types: the frame log below times that key alone
+    wtype z &
+    typer=$!
+    moved=""; fades=0; n=0
+    while (( ($(date +%s%N) - t0) / 1000000 < 900 )); do
+        got="$(prop card)|$(layer_on "$a")"; l="$(prop listed)"
+        n=$(( n + 1 ))
+        [[ $got == "$grid_card|$grid_layer" ]] || moved+=" $got"
+        awk -v l="$l" 'BEGIN { exit !(l > 0 && l < 1) }' && fades=$(( fades + 1 ))
+    done
+    wait "$typer"
+    frames="$(prop frames)"
+    wtype ebrafinch
+    [[ -z $moved ]] || fail "typing moved the column or its layer from $grid_card|$grid_layer:$(cut -c1-200 <<< "$moved")"
+    (( fades >= 1 )) || fail "no sample caught the grid and the list part way through one fade ($n samples)"
+    mode_is list || fail "typing left the column on '$(prop mode)', not the list"
+    [[ "$(prop query)" == zebrafinch && "$(prop searching)" == true ]] || fail "the field does not hold what was typed with the keyboard in it (query '$(prop query)', searching $(prop searching))"
+    echo "INFO grid to list: $n samples of the column and its layer, all at $grid_card|$grid_layer, $fades of them mid-fade"
+    sleep 1.2
+    got="$(rows)"
+    jq -e '.[0].heading != "" and (map(.name) | index("Zebrafinch Probe")) != null' <<< "$got" > /dev/null || fail "the list does not lead with a heading and hold the app: $(jq -c 'map(.name)' <<< "$got")"
+    jq -e 'map(select(.name | test("field-notes"))) | length == 1 and (.[0].detail | test("Documents/reports")) and (.[0].lines == 1)' <<< "$got" > /dev/null \
+        || fail "the file row is not one line of name over its folder: $(jq -c 'map(select(.name | test("field-notes")))' <<< "$got")"
+    jq -e 'map(select(.name | test("Donaudampf"))) | length == 1 and .[0].lines == 2 and (.[0].cut | not)' <<< "$got" > /dev/null \
+        || fail "the long German name does not take two lines whole: $(jq -c 'map(select(.name | test("Donaudampf")) | {name, lines, cut})' <<< "$got")"
+    jq -e 'map(select(.name | test("កម្មវិធី"))) | length == 1 and (.[0].cut | not) and (.[0].detailCut | not)' <<< "$got" > /dev/null \
+        || fail "the Khmer name or its second line is cut: $(jq -c 'map(select(.name | test("កម្មវិធី")) | {name, lines, cut, detailCut})' <<< "$got")"
+    jq -e 'map(select(.name | test("secret"))) | length == 0' <<< "$got" > /dev/null || fail "a copied line shows in a query without the clipboard's sigil: $(jq -c 'map(.name)' <<< "$got")"
+    jq -e '[.[] | select(.heading != "") | .heading] | length >= 2 and (unique | length) == length' <<< "$got" > /dev/null || fail "the sections' headings are not one each: $(jq -c 'map(.heading)' <<< "$got")"
+    [[ "$(prop card)|$(layer_on "$a")" == "$grid_card|$grid_layer" ]] || fail "the late rows moved the column: $(prop card)|$(layer_on "$a")"
+    echo "INFO zebrafinch: $(jq -c 'map((if .heading != "" then "[" + .heading + "] " else "" end) + .name[0:28])' <<< "$got")"
+    list_contrast "dark"
+    [[ -n ${LAUNCHER_SHOTS:-} ]] && { mkdir -p "$LAUNCHER_SHOTS"; grim -o "$a" "$LAUNCHER_SHOTS/list-dark.png"; }
+    wtype -k Down -k Down; sleep 0.4
+    jq -e '.current == 2 and ([.rows[] | select(. != null and .ring)] | length) == 1 and .rows[2].ring and .field' <<< "$(keys)" > /dev/null || fail "Down twice does not put the one ring on the third row with the keys still in the field: $(keys | jq -c '{current, field, rings: [.rows[] | select(. != null and .ring) | .name]}')"
+    wtype -k Escape; sleep 0.5
+    [[ "$(prop mode)" == grid && -z "$(prop query)" && "$(prop opened)" == true ]] || fail "Escape with a query did not bring the grid back (mode $(prop mode), query '$(prop query)', opened $(prop opened))"
+    [[ "$(prop card)" == "$grid_card" ]] || fail "back on the grid the column is $(prop card), not $grid_card"
+    (( failed == before )) && echo "PASS typing puts the ranked list where the grid was and Escape brings the grid back, the column and its layer at $grid_card in every sample; an app, a file over its folder, a German name on two lines and a Khmer one whole answer one query, and the copied line does not"
+
+    # a command with its chord, and the web row last
+    before=$failed
+    wtype night; sleep 1.5
+    got="$(rows)"
+    jq -e 'map(select(.name | test("[Nn]ight"))) | length >= 1' <<< "$got" > /dev/null || fail "'night' finds no command: $(jq -c 'map(.name)' <<< "$got")"
+    jq -e '.[-1].heading != "" or (.[-1].detail | length) > 0' <<< "$got" > /dev/null || fail "the last row says nothing of what it is: $(jq -c '.[-1]' <<< "$got")"
+    echo "INFO night: $(jq -c 'map((if .heading != "" then "[" + .heading + "] " else "" end) + .name[0:28] + " / " + .detail[0:20])' <<< "$got")"
+    wtype -k Escape; sleep 0.4
+    wtype 2+2; sleep 1.5
+    jq -e 'map(select(.name == "4")) | length == 1' <<< "$(rows)" > /dev/null || fail "'2+2' does not answer 4: $(rows | jq -c 'map(.name)')"
+    wtype -k Escape; sleep 0.4
+    (( failed == before )) && echo "PASS a command and a sum answer in the column"
+
+    # first keystroke: what the window drew from the key to the first rows
+    before=$failed
+    key="$(grep -o 'key@[0-9]*' <<< "$frames" | head -1 | cut -d@ -f2)"; first="$(grep -o 'rows@[0-9]*' <<< "$frames" | head -1 | cut -d@ -f2)"
+    if [[ -z $key || -z $first ]]; then
+        fail "the frame log has no key or rows mark: $(cut -c1-300 <<< "$frames")"
+    else
+        open_first="$(tr ' ' '\n' <<< "$frames" | awk -F: 'NF == 2 { print $1; exit }')"
+        # each frame from the key to 250 ms past the first rows, as ms since the frame before it, or since the key for the
+        # first (the window draws nothing while nothing changes, so its own gap is the wait for the key)
+        gaps="$(tr ' ' '\n' <<< "$frames" | awk -F: -v k="$key" -v r="$first" 'NF == 2 && $1 >= k && $1 <= r + 250 { print $1 - (n++ ? p : k) } NF == 2 { p = $1 }' | tr '\n' ' ')"
+        worst="$(tr ' ' '\n' <<< "$gaps" | sort -n | tail -1)"
+        echo "INFO frames: the first frame ${open_first} ms after open; the key at ${key} ms, the first rows at ${first} ms ($(( first - key )) ms later); from the key to 250 ms past the rows, ms from each frame to the next: $gaps"
+        (( first - key <= 100 )) || fail "the first rows came $(( first - key )) ms after the key, over 100 ms"
+        [[ -n $worst ]] || fail "no frame was drawn between the key and the list standing"
+        (( ${worst:-0} <= 50 )) || fail "a frame took $worst ms between the first key and the list standing, over 50 ms (three frames at 60 Hz)"
+    fi
+    (( failed == before )) && echo "PASS the first keystroke after open: rows $(( first - key )) ms after the key, no frame over ${worst} ms while the list comes in"
+    call launchpad close; opened_is false; sleep 0.5
+
+    # the scopes, by their shortcuts
+    before=$failed
+    scope() { printf '%s %s [%s]' "$(prop opened)" "$(prop mode)" "$(prop query)"; }
+    shortcut launchpadClipboard; opened_is true && sleep 1.2
+    [[ "$(scope)" == "true list [;]" ]] || fail "launchpadClipboard (Super+V) left '$(scope)', not the column on the clipboard scope"
+    card_at "$a" "the clipboard scope"
+    [[ $card_seen == "$grid_card" ]] || fail "the clipboard scope's column is $card_seen, not the grid's $grid_card"
+    got="$(rows)"
+    jq -e 'map(.name) | index("zebrafinch-secret-pass") != null' <<< "$got" > /dev/null || fail "the clipboard scope does not list the copied line: $(jq -c 'map(.name)' <<< "$got")"
+    command -v magick > /dev/null 2>&1 && { jq -e 'map(select(.h > 100)) | length >= 1' <<< "$got" > /dev/null || fail "the copied picture is not drawn as a preview: $(jq -c 'map({name, h})' <<< "$got")"; }
+    list_contrast "dark, clipboard"
+    [[ -n ${LAUNCHER_SHOTS:-} ]] && grim -o "$a" "$LAUNCHER_SHOTS/clipboard-dark.png"
+    shortcut launchpadEmoji; sleep 1.2
+    [[ "$(scope)" == "true emoji [:]" ]] || fail "launchpadEmoji from the clipboard scope left '$(scope)', not the emoji scope in place"
+    [[ "$(prop card)" == "$grid_card" ]] || fail "the emoji scope's column is $(prop card), not $grid_card"
+    wtype -k Right -k Down; sleep 0.4
+    jq -e '.mode == "emoji" and .current == 9 and .field' <<< "$(keys)" > /dev/null || fail "Right and Down in the emoji grid, 8 wide, do not land on the tenth: $(keys | jq -c '{mode, current, field}')"
+    [[ -n ${LAUNCHER_SHOTS:-} ]] && grim -o "$a" "$LAUNCHER_SHOTS/emoji-dark.png"
+    shortcut launchpadEmoji; opened_is false || fail "launchpadEmoji on the emoji scope did not close the column"
+    sleep 0.5
+    shortcut launchpadClipboard; opened_is true; sleep 0.5
+    shortcut launchpadClipboard; opened_is false || fail "launchpadClipboard on the clipboard scope did not close the column"
+    sleep 0.5
+    call launchpad open; opened_is true && sleep 0.6
+    [[ "$(scope)" == "true grid []" ]] || fail "opened after a scope, the column is '$(scope)', not the grid with nothing typed"
+    call launchpad close; opened_is false; sleep 0.5
+    (( failed == before )) && echo "PASS the clipboard and emoji shortcuts open their scopes in the one column, switch in place and close on the same shortcut; the next open is the grid"
+
+    # light
+    before=$failed
+    palette light; sleep 3
+    call launchpad open; opened_is true && sleep 0.8
+    wtype zebrafinch; mode_is list; sleep 1.5
+    list_contrast "light"
+    [[ -n ${LAUNCHER_SHOTS:-} ]] && grim -o "$a" "$LAUNCHER_SHOTS/list-light.png"
+    wtype -k Escape -k Escape; opened_is false
+    shortcut launchpadClipboard; opened_is true && sleep 1.2
+    list_contrast "light, clipboard"
+    shortcut launchpadClipboard; opened_is false
+    (( failed == before )) && echo "PASS every row's text and second line read 4.5:1 or more, dark and light, on the column and on the current row's plate"
+    shell_lives_or_quit "after the list"
+fi
+
 # a session of its own: tests/with-nested-hyprland.sh gives each 240 s
 if [[ $part == screens ]]; then
     focus "$a"
@@ -348,6 +530,11 @@ if [[ $part == screens ]]; then
             [[ "$(prop screen)" == "$b" ]] || fail "the spread with focus on $b opened the card on '$(prop screen)'"
             [[ "$(prop grid)" == 4x4 ]] || fail "at 1366x768 the grid is $(prop grid), not 4x4"
             small="$card_seen"
+            wtype zebrafinch; sleep 1.2
+            [[ "$(prop mode)" == list && "$(prop card)" == "$small" && "$(prop screen)" == "$b" ]] \
+                || fail "at 1366x768 typing left mode $(prop mode), the column $(prop card) on $(prop screen), not the list in $small on $b"
+            [[ -z "$(layer_on "$a")" ]] || fail "typing on $b put a launcher layer on $a"
+            wtype -k Escape; sleep 0.4
             logo "$a"
             for _ in $(seq 1 30); do [[ "$(prop screen)" == "$a" && "$(prop opened)" == true ]] && break; sleep 0.1; done
             [[ "$(prop screen)" == "$a" && "$(prop opened)" == true ]] || fail "the logo on $a with the card open on $b did not bring it to $a (screen '$(prop screen)', opened $(prop opened))"
@@ -358,7 +545,7 @@ if [[ $part == screens ]]; then
             fail "the spread with focus on $b opened nothing"
         fi
     fi
-    (( failed == before )) && echo "PASS on $b at 1366x768 the card is 4 by 4 and fits ($small), and the logo on $a brings it over"
+    (( failed == before )) && echo "PASS on $b at 1366x768 the card is 4 by 4 and fits ($small), the list stands in it there and nowhere else, and the logo on $a brings it over"
     shell_lives_or_quit "after the second output"
 
     # opened on one output, a fullscreen window on the other, 200 focus switches
@@ -466,6 +653,7 @@ if [[ $part == join ]]; then
     # the bar's strip and a hundred rows under it one way, the rest the other: the band under the card is not the bar's
     magick -size "$size" xc:'#d0d4dc' -fill '#1a1d24' -draw "rectangle 0,0 $(( wide - 1 )),139" "$HOME/dark-top.png"
     magick -size "$size" xc:'#20232a' -fill '#e4e6ea' -draw "rectangle 0,0 $(( wide - 1 )),139" "$HOME/light-top.png"
+    list_fixtures
     focus "$a"
     start_shell
     shell_lives_or_quit "start with koompi-shelld"
@@ -495,6 +683,19 @@ if [[ $part == join ]]; then
         [[ $card =~ ^-?[0-9]+,-?[0-9]+\ [0-9]+x[0-9]+$ ]] || { fail "the join, $name: the shell reports no card ('$card')"; call launchpad close; continue; }
         w="${card#* }"; w="${w%x*}"
         grim -o "$a" "$HOME/join-${spec// /-}.png"
+        # the list where the grid was, at two heights: the join is the same join
+        for typed in zebrafinch " probe"; do
+            wtype "$typed"; sleep 1.5
+            grim -o "$a" "$HOME/join-list-${spec// /-}.png"
+            [[ "$(prop mode)" == list && "$(prop card)" == "$card" ]] || fail "the join, $name: typing left mode $(prop mode) and the column $(prop card), not the list in $card"
+            seam="$(join_excess "$HOME/join-list-${spec// /-}.png" "$edge" 40 $(( w / 4 )) $(( w / 2 )) $(( w * 3 / 4 )) $(( w - 30 )))"
+            (( ${seam%% *} <= 2 )) || fail "the join, $name: with $(rows | jq length) rows listed, a line between the bar and the column, a step ${seam%% *} (column:step/above/below${seam#* })"
+            echo "INFO the join, $name: with $(rows | jq length) rows listed, worst ${seam%% *} (column:step/above/below${seam#* })"
+        done
+        # solid, the column's own fill is what the text is on. Glass is the wallpaper through it, and these wallpapers are
+        # split under the bar to show a seam, so under the column they are not what the bar's ink was chosen for: read, not judged
+        if [[ $bar == solid ]]; then list_contrast "the join, $name"; else (list_contrast "the join, $name (read only)" | grep '^INFO'); fi
+        cp "$HOME/contrast.png" "$HOME/join-list-${spec// /-}.png"
         call launchpad close
         # through the body, right of the bar's hug corner and left of the far fillet
         seam="$(join_excess "$HOME/join-${spec// /-}.png" "$edge" 40 $(( w / 4 )) $(( w / 2 )) $(( w * 3 / 4 )) $(( w - 30 )))"

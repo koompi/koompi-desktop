@@ -1,47 +1,38 @@
 import qs
+import qs.modules.common
+import qs.modules.koompi.launchpad
 import Quickshell
 import Quickshell.Io
 
-// Search and the workspace grid are two independent surfaces. Super opens
-// search, Super+Tab opens the grid, and each one owns its own window, focus
-// grab, and GlobalStates flag; neither is computed from the other.
+// The workspace grid (Super+Tab). Search is the apps column now (modules/koompi/launchpad); the "search" IPC target
+// stays for scripts written before, each call going to the surface that owns it.
 Scope {
     id: overviewScope
-
-    SearchPanel {
-        id: searchPanel
-    }
 
     OverviewPanel {
         id: overviewPanel
     }
 
-    // One IPC target keeps the existing "search" contract, but each call routes
-    // to the surface that owns it.
     IpcHandler {
         target: "search"
 
         function toggle() {
-            searchPanel.toggle();
+            LaunchpadState.tap();
         }
         function workspacesToggle() {
             overviewPanel.toggle();
         }
         function close() {
-            searchPanel.close();
+            LaunchpadState.close();
         }
         function open() {
-            searchPanel.open();
+            LaunchpadState.open(null);
         }
         function toggleReleaseInterrupt() {
             GlobalStates.superReleaseMightTrigger = false;
         }
         function clipboardToggle() {
-            searchPanel.toggleClipboard();
-        }
-        // where the keys are in search, as JSON (SearchWidget.keyState), for the tests
-        function keys(): string {
-            return JSON.stringify(searchPanel.widget?.keyState() ?? {});
+            LaunchpadState.toggleScope(Config.options.search.prefix.clipboard);
         }
     }
 }

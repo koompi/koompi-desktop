@@ -68,6 +68,12 @@ PanelWindow {
     readonly property string cardGeometry: `${Math.round(shape.startX)},${Math.round(win.cardTop)} ${Math.round(shape.w)}x${win.cardHeight}`
     readonly property bool searching: content.searching
     readonly property string query: content.query
+    readonly property string mode: content.mode
+    readonly property real listed: content.listed
+    readonly property string frames: content.frames
+    function keyState(): var {
+        return content.keyState();
+    }
 
     screen: win.target
     visible: win.wanted || win.reveal > 0 || (Appearance.reduceMotion && win.fade > 0)
@@ -146,10 +152,12 @@ PanelWindow {
             win.presented = false;
         win.updateDismissable();
     }
-    // gone from this screen: if another logo asked for it meanwhile, it comes out there
+    // gone from this screen: nothing typed is kept, and if another logo asked for it meanwhile, it comes out there
     onVisibleChanged: {
-        if (!win.visible)
+        if (!win.visible) {
+            content.clear();
             Qt.callLater(LaunchpadState.gone);
+        }
     }
     Component.onCompleted: {
         if (win.wanted)

@@ -81,7 +81,8 @@ for site in modules/common/widgets/SelectionGroupButton.qml modules/common/widge
     modules/settings/QuickConfig.qml modules/settings/DisplaysScaleRow.qml modules/koompi/aiChat/ChatComposer.qml \
     modules/koompi/aiChat/feedback/CorrectionDialog.qml modules/koompi/lock/LockSurface.qml modules/koompi/sessionScreen/SessionActionButton.qml \
     modules/koompi/onScreenKeyboard/OskKey.qml modules/koompi/onScreenKeyboard/OnScreenKeyboard.qml modules/koompi/overview/OverviewWindow.qml \
-    modules/koompi/overview/OverviewDeskFrame.qml modules/koompi/overview/SearchBar.qml modules/koompi/regionSelector/CursorGuide.qml \
+    modules/koompi/overview/OverviewDeskFrame.qml modules/koompi/launchpad/LaunchpadField.qml modules/koompi/launchpad/LaunchpadRow.qml \
+    modules/koompi/regionSelector/CursorGuide.qml \
     modules/koompi/wallpaperSelector/WallpaperSelectorContent.qml; do
     grep -qE 'colOnPrimary|m3onPrimary' "$SHELL_ROOT/$site" && [[ "$site" != *LightDarkPreferenceButton.qml ]] && plates+=("$site")
 done

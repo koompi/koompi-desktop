@@ -4,11 +4,13 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.common.functions
 import QtQuick
 import Quickshell
 
-// What the apps card holds, top to bottom: the search field, the grid, the page dots. Nothing else. The first page is
-// the apps used most; typing filters; arrows, Enter, PageUp and PageDown work from the field, which keeps the keyboard.
+// What the apps column holds: the field, then the grid and its page dots, the apps used most on the first page. Once
+// something is typed the ranked list of everything (LauncherSearch) stands in the grid's place, on one fade, the
+// column and the field holding still; the emoji scope's grid for ":". The field keeps the keyboard throughout.
 FocusScope {
     id: root
 
@@ -27,9 +29,11 @@ FocusScope {
     readonly property real cellHeight: Appearance.spacing.normal + root.iconSize + Appearance.spacing.small + root.nameHeight + Appearance.spacing.small
     readonly property real fieldHeight: 40
     readonly property real dotsHeight: 6 + 2 * Appearance.spacing.normal
-    readonly property bool searching: searchInput.activeFocus
+    readonly property TextInput searchInput: field.input
+    readonly property bool searching: field.input.activeFocus
+    readonly property alias frames: frameLog.text
 
-    // the card is the same size whatever the page holds, so filtering never moves its edge
+    // the column is the same size whatever it shows, so typing never moves its edge
     implicitWidth: root.columns * root.cellWidth + 2 * root.pad
     implicitHeight: root.pad + root.fieldHeight + root.rows * root.cellHeight + root.dotsHeight
 
@@ -40,6 +44,18 @@ FocusScope {
     }
 
     property string query: ""
+    readonly property var prefix: Config.options.search.prefix
+    // something typed: the list stands where the grid was
+    readonly property bool listing: root.query.trim().length > 0
+    readonly property bool emojiScope: root.listing && root.query.startsWith(root.prefix.emojis)
+    readonly property string mode: !root.listing ? "grid" : root.emojiScope ? "emoji" : "list"
+    // 0 the grid, 1 the list: the one value both fade on
+    property real listed: root.listing ? 1 : 0
+    Behavior on listed {
+        id: listedMotion
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+
     property int selectedIndex: 0
     // the selection was last moved by a key or by typing: it wears the ring; the pointer moves only the plate
     property bool keyed: true
@@ -65,7 +81,7 @@ FocusScope {
 
     // Anything actually launched leads, whatever it is - a tool you reach for daily should not be buried on page two.
     // Past that, user-facing apps come before tools, and ties fall back to alphabetical so the grid is stable.
-    readonly property var allApps: AppSearch.list
+    readonly property var apps: AppSearch.list
         .filter(a => !a.noDisplay)
         .slice()
         .sort((a, b) => {
@@ -79,28 +95,48 @@ FocusScope {
                 return tierA - tierB;
             return a.name.localeCompare(b.name);
         })
-    readonly property var apps: root.query.length === 0
-        ? root.allApps
-        : AppSearch.fuzzyQuery(root.query).filter(a => !a.noDisplay)
 
+    // as the column comes out: the grid's first page, or the scope a door asked for (LaunchpadState.query)
     function reset() {
-        root.query = "";
         root.selectedIndex = 0;
         root.keyed = true;
         root.launchingId = "";
         launchCloseTimer.stop();
         pager.goTo(0, false);
-        searchInput.text = "";
+        root.setQuery(LaunchpadState.query);
+        frameLog.start();
         // Claiming focus here alone is not enough: reset() runs the moment the state flips, before the layer surface
         // is mapped, so the grab lands on a window that does not exist yet and typing goes nowhere.
         focusTimer.restart();
+    }
+
+    // gone from the screen: nothing typed, so the engine stops answering a query no one sees
+    function clear() {
+        root.setQuery("");
+    }
+
+    // the field and the engine to this text at once, with no fade: the column is coming out or has gone
+    function setQuery(text: string): void {
+        listedMotion.enabled = false;
+        searchInput.text = text;
+        root.query = text;
+        LauncherSearch.query = text;
+        listedMotion.enabled = true;
     }
 
     Timer {
         id: focusTimer
         interval: 60
         repeat: false
-        onTriggered: searchInput.forceActiveFocus()
+        onTriggered: root.focusField("")
+    }
+
+    function focusField(typed: string): void {
+        searchInput.forceActiveFocus();
+        if (typed.length > 0)
+            searchInput.insert(searchInput.cursorPosition, typed);
+        else
+            searchInput.cursorPosition = searchInput.text.length;
     }
 
     function close() {
@@ -137,102 +173,97 @@ FocusScope {
         pager.goTo(Math.floor(root.selectedIndex / root.pageSize), true);
     }
 
-    onQueryChanged: {
-        root.selectedIndex = 0;
-        root.keyed = true;
-        pager.goTo(0, false);
+    // Escape puts a Quick Look away first, then what is typed, then the column
+    function back(): void {
+        if (FileSearch.closeQuicklook())
+            return;
+        if (searchInput.text.length > 0)
+            searchInput.text = "";
+        else
+            root.close();
+    }
+
+    // where the keys are, for the tests (IPC launchpad keys)
+    function keyState(): var {
+        const state = root.mode === "list" ? results.keyState() : { "current": root.mode === "emoji" ? emoji.currentIndex : root.selectedIndex, "rows": [] };
+        state.mode = root.mode;
+        state.field = searchInput.activeFocus;
+        state.query = root.query;
+        state.fg = String(root.scheme.fg);
+        state.subtext = String(root.scheme.subtext);
+        state.focusItem = String(root.Window.activeFocusItem);
+        return state;
+    }
+
+    Timer {
+        id: answering
+        interval: 500 // a typing pause and fd's debounce, not a motion
+    }
+
+    LaunchpadFrames {
+        id: frameLog
+        listing: root.listing
+        rows: results.rowCount
+    }
+
+    LaunchpadKeys {
+        id: keys
+        content: root
+        results: results
+        emoji: emoji
+        input: field.input
     }
 
     // MouseArea, not WheelHandler: that filters on a single `orientation` and drops any event with no delta along
-    // it, which is every straight-across two-finger swipe.
+    // it, which is every straight-across two-finger swipe. The list scrolls itself, above this.
     MouseArea {
         anchors.fill: parent
-        onWheel: event => pager.handleScroll(event)
+        onWheel: event => {
+            if (!root.listing)
+                pager.handleScroll(event);
+        }
     }
 
-    Item {
+    LaunchpadField {
         id: field
         x: root.pad
         y: root.pad
         width: root.width - 2 * root.pad
         height: root.fieldHeight
-
-        MaterialSymbol {
-            id: searchIcon
-            anchors {
-                left: parent.left
-                leftMargin: Appearance.spacing.normal
-                verticalCenter: parent.verticalCenter
-            }
-            text: "search"
-            iconSize: Appearance.font.pixelSize.larger
-            color: root.scheme.subtext
+        scheme: root.scheme
+        active: root.active
+        onEdited: text => {
+            root.query = text;
+            answering.restart();
+            results.browsing = false;
+            if (LauncherSearch.query !== text)
+                LauncherSearch.query = text;
         }
+        onPressed: event => keys.press(event)
+    }
 
-        StyledTextInput {
-            id: searchInput
-            objectName: "launchpadSearch"
-            anchors {
-                left: searchIcon.right
-                leftMargin: Appearance.spacing.normal
-                right: parent.right
-                rightMargin: Appearance.spacing.normal
-                verticalCenter: parent.verticalCenter
-            }
-            focus: true
-            clip: true
-            selectByMouse: true
-            color: root.scheme.fg
-            font.pixelSize: Appearance.font.pixelSize.normal
-            selectionColor: root.scheme.accent
-            selectedTextColor: root.scheme.onAccent
-            onTextChanged: root.query = text
-
-            StyledText {
-                anchors.fill: parent
-                visible: searchInput.text.length === 0
-                text: Translation.tr("Search apps")
-                color: root.scheme.subtext
-                font.pixelSize: Appearance.font.pixelSize.normal
-                elide: Text.ElideRight
-            }
-
-            Keys.onPressed: event => {
-                const steps = {
-                    [Qt.Key_Left]: -1,
-                    [Qt.Key_Right]: 1,
-                    [Qt.Key_Up]: -root.columns,
-                    [Qt.Key_Down]: root.columns,
-                    [Qt.Key_PageUp]: -root.pageSize,
-                    [Qt.Key_PageDown]: root.pageSize
-                };
-                if (event.key === Qt.Key_Escape) {
-                    if (root.query.length > 0)
-                        searchInput.text = "";
-                    else
-                        root.close();
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    root.launch(root.apps[root.selectedIndex]);
-                } else if (event.key in steps) {
-                    root.select(root.selectedIndex + steps[event.key]);
-                } else if (event.key === Qt.Key_Home && root.query.length === 0) {
-                    root.select(0);
-                } else if (event.key === Qt.Key_End && root.query.length === 0) {
-                    root.select(root.apps.length - 1);
-                } else {
-                    return;
-                }
-                event.accepted = true;
-            }
+    // "Show all" writes the query: the field follows
+    Connections {
+        target: LauncherSearch
+        enabled: root.active
+        function onQueryChanged() {
+            if (searchInput.text !== LauncherSearch.query)
+                searchInput.text = LauncherSearch.query;
+        }
+        function onScopeSwitched() {
+            root.focusField("");
         }
     }
 
     LaunchpadPager {
         id: pager
+        objectName: "launchpadGrid"
         x: root.pad
         y: field.y + field.height
         width: root.columns * root.cellWidth
         height: root.rows * root.cellHeight
+        visible: root.listed < 1
+        opacity: 1 - root.listed
         scheme: root.scheme
         apps: root.apps
         columns: root.columns
@@ -240,7 +271,8 @@ FocusScope {
         cellWidth: root.cellWidth
         cellHeight: root.cellHeight
         iconSize: root.iconSize
-        selectedIndex: root.selectedIndex
+        // no cell is chosen while the list stands in the grid's place
+        selectedIndex: root.listing ? -1 : root.selectedIndex
         keyed: root.keyed
         launchingId: root.launchingId
         onActivated: entry => root.launch(entry)
@@ -252,17 +284,6 @@ FocusScope {
         onPageTurned: page => root.selectedIndex = Math.min(root.apps.length - 1, page * root.pageSize)
     }
 
-    StyledText {
-        anchors.centerIn: pager
-        width: pager.width - 2 * root.pad
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        visible: root.apps.length === 0
-        text: Translation.tr("No apps match “%1”").arg(root.query)
-        color: root.scheme.subtext
-        font.pixelSize: Appearance.font.pixelSize.normal
-    }
-
     Row {
         id: pageDots
         anchors {
@@ -271,8 +292,9 @@ FocusScope {
             verticalCenterOffset: -root.dotsHeight / 2
         }
         spacing: Appearance.spacing.normal
-        // the row keeps its place with one page, so the card does not change size as a search narrows
-        visible: pager.pageCount > 1
+        // the row keeps its place with one page, so the card does not change size
+        visible: pager.pageCount > 1 && root.listed < 1
+        opacity: 1 - root.listed
 
         Repeater {
             model: pager.pageCount
@@ -293,6 +315,58 @@ FocusScope {
                     onClicked: pager.goTo(parent.index, true)
                 }
             }
+        }
+    }
+
+    // where the grid and its dots were, to the column's foot
+    Item {
+        id: answers
+        objectName: "launchpadAnswers"
+        x: root.pad
+        y: field.y + field.height + Appearance.spacing.small
+        width: root.width - 2 * root.pad
+        height: root.height - y - root.pad
+        visible: root.listed > 0
+        opacity: root.listed
+
+        LaunchpadResults {
+            id: results
+            anchors.fill: parent
+            visible: root.mode !== "emoji"
+            scheme: root.scheme
+            live: root.active && root.mode === "list"
+            marks: StringUtils.cleanOnePrefix(root.query, LauncherSearch.allPrefixes)
+            onRan: keepOpen => {
+                if (!keepOpen)
+                    root.close();
+            }
+            onBackToField: typed => root.focusField(typed)
+        }
+
+        LaunchpadEmoji {
+            id: emoji
+            anchors.fill: parent
+            visible: root.mode === "emoji"
+            scheme: root.scheme
+            live: root.active && root.mode === "emoji"
+            onRan: keepOpen => {
+                if (!keepOpen)
+                    root.close();
+            }
+        }
+
+        StyledText {
+            anchors.centerIn: parent
+            width: parent.width - 2 * root.pad
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            // not while the answer may still be on its way (files come after fd's debounce)
+            visible: root.listing && (root.mode === "emoji" ? emoji.rowCount : results.rowCount) === 0 && !answering.running
+            // what was typed, less its sigil; a scope with nothing in it and nothing typed (no clipboard history yet) says so
+            readonly property string typed: StringUtils.cleanOnePrefix(root.query, LauncherSearch.allPrefixes).trim()
+            text: typed === "" ? Translation.tr("Nothing here yet") : Translation.tr("Nothing matches “%1”").arg(typed)
+            color: root.scheme.subtext
+            font.pixelSize: Appearance.font.pixelSize.normal
         }
     }
 

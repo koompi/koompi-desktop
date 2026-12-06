@@ -18,7 +18,7 @@ import time
 NAMES = {
     "super": 125, "alt": 56, "shift": 42, "ctrl": 29, "tab": 15, "enter": 28, "return": 28, "esc": 1, "escape": 1,
     "space": 57, "left": 105, "right": 106, "up": 103, "down": 108, "delete": 111, "backspace": 14, "home": 102,
-    "end": 107,
+    "end": 107, "period": 52,
 }
 NAMES.update({str(n): n + 1 for n in range(1, 10)})
 NAMES["0"] = 11

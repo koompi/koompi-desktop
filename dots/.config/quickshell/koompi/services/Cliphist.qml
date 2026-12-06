@@ -27,7 +27,7 @@ Singleton {
     property string _configuredDbPath: ""
     readonly property string _dbPath: _configuredDbPath || FileUtils.trimFileProtocol(`${Directories.genericCache}/cliphist/db`)
     // what reads entries: the search list, and Ctrl+V in the chat composer and the wallpaper picker
-    readonly property bool watching: GlobalStates.searchOpen || GlobalStates.intelligenceOpen || GlobalStates.wallpaperSelectorOpen
+    readonly property bool watching: GlobalStates.launchpadOpen || GlobalStates.intelligenceOpen || GlobalStates.wallpaperSelectorOpen
     onWatchingChanged: if (watching && _stale) refresh()
 
     function _dbPathFrom(config: string): string {

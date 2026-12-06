@@ -75,7 +75,7 @@ canon() {
         esac
         key="$part"
     done
-    # A bare Super is Search, which the config binds as "SUPER + SUPER_L".
+    # A bare Super is the apps column, which the config binds as "SUPER + SUPER_L".
     [[ -z "$key" && ${#mods[@]} -eq 1 && ${mods[0]} == "SUPER" ]] && key="SUPER_L"
     (( ${#mods[@]} )) && out="$(printf '%s\n' "${mods[@]}" | LC_ALL=C sort -u | tr '\n' '+')"
     printf '%s%s' "$out" "$key"

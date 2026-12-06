@@ -36,7 +36,7 @@ import qs.modules.koompi.tour
 
 ShellRoot {
     id: probe
-    readonly property var surfaces: ({ launchpad, cheatsheet, translator, search, grid, right, session, tour, saver, island })
+    readonly property var surfaces: ({ launchpad, cheatsheet, translator, grid, right, session, tour, saver, island })
     property int builds: 0
     property int drops: 0
     property bool unitOpen: false
@@ -44,7 +44,7 @@ ShellRoot {
     property bool bornOpen: true
 
     Launchpad { id: launchpad } Cheatsheet { id: cheatsheet } ScreenTranslator { id: translator }
-    SearchPanel { id: search } OverviewPanel { id: grid } SidebarRight { id: right } SessionScreen { id: session } Tour { id: tour }
+    OverviewPanel { id: grid } SidebarRight { id: right } SessionScreen { id: session } Tour { id: tour }
     Screensaver { id: saver } Island { id: island }
     LazySurface { id: born; open: probe.bornOpen; keepWarm: 1500; component: QtObject {} }
     LazySurface {
@@ -63,7 +63,6 @@ ShellRoot {
         function flag(name: string, on: bool): void { GlobalStates[name] = on; }
         function isOn(name: string): int { return GlobalStates[name] ? 1 : 0; }
         function pin(on: bool): void { Persistent.states.sidebar.pinned = on; }
-        function openSearch(): void { search.open(); }
         function drawer(): string { return right.content?.drawer ?? "no content"; }
         function bornState(open: bool): string { probe.bornOpen = open; return String(born.item !== null); }
         function unitState(open: bool, warm: int): string {
@@ -86,7 +85,7 @@ check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1: got '$
 for _ in $(seq 1 80); do call probe built launchpad > /dev/null && break; sleep 0.5; done
 sleep 2
 
-for name in launchpad cheatsheet translator search grid right session tour saver island; do
+for name in launchpad cheatsheet translator grid right session tour saver island; do
     check "$name is not built while closed" "$(call probe built "$name")" 0
 done
 call sidebarRight drawer display; sleep 0.5
@@ -109,7 +108,6 @@ done <<'ROWS'
 launchpad|launchpad open|launchpad close|1
 cheatsheet|cheatsheet open|cheatsheet close|1
 right|sidebarRight open|sidebarRight close|1
-search|probe openSearch|probe flag searchOpen false|1
 grid|probe flag overviewOpen true|probe flag overviewOpen false|1
 session|session open|session close|0
 saver|screensaver open|screensaver close|0
