@@ -16,6 +16,8 @@ Item {
     readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
 
     property real dragX: 0
+    // what the page asks for with its header, so the card can be as tall while it is open
+    readonly property real natural: 3 * Appearance.spacing.normal + backButton.implicitHeight + (body.item?.implicitHeight ?? 0)
 
     width: parent?.width ?? 0
     height: parent?.height ?? 0

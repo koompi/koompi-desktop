@@ -190,7 +190,7 @@ hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, no_anim = true})
 -- The island hangs from the bar and is cut from the same glass, from the same cutoff.
 hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})
--- The right panel is cut from the bar's glass too.
+-- The right panel is the bar's surface grown down at the right, the apps card's mirror: the same glass, the same cutoff.
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2})
 -- Kiri's dictation pill is cut from the bar's glass too (koompi-bar-surface.json), once Kiri names its layer so.
 hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
@@ -219,7 +219,7 @@ hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true}
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true})
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0})
-hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true}) -- the shell slides it out from under the bar
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true}) -- the shell slides it out of the screen's right edge, under the bar
 hl.layer_rule({ match = { namespace = "quickshell:island" }, no_anim = true}) -- same: the island grows out of its tab under the bar
 hl.layer_rule({ match = { namespace = "quickshell:verticalBar" }, animation = "slide"})
 hl.layer_rule({ match = { namespace = "quickshell:osk" }, order = -1})
