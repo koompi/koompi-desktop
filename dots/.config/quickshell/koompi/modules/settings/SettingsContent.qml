@@ -50,6 +50,18 @@ Item {
         event.accepted = true;
     }
 
+    // words with no control among them (Shortcuts, About) have nothing for Tab to scroll to; 0.9 keeps the last lines in sight
+    Keys.onPressed: event => {
+        const page = pageLoader.item;
+        if ((event.key !== Qt.Key_PageUp && event.key !== Qt.Key_PageDown) || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || page?.scrollTargetY === undefined)
+            return;
+        const most = Math.max(0, page.contentHeight - page.height);
+        // from where the scroll is headed, so a press during the glide stacks as the wheel's do
+        page.scrollTargetY = Math.max(0, Math.min(most, page.scrollTargetY + (event.key === Qt.Key_PageDown ? 0.9 : -0.9) * page.height));
+        page.contentY = page.scrollTargetY;
+        event.accepted = true;
+    }
+
     // window shortcuts, not Keys on the layout: those stop once focus moves into a page, and
     // Ctrl+Shift+Tab carries Shift, so a Control-only modifier test never matched it
     Shortcut {
