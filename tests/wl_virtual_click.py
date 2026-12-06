@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """wl_virtual_click.py WIDTH HEIGHT X Y: move a virtual pointer to X Y of a WIDTH x HEIGHT output and click once.
 
-Same virtual pointer as wl_virtual_pointer.py, plus a left button press and release.
+Same virtual pointer as wl_virtual_pointer.py, plus a left button press and release. Every event carries the
+monotonic clock in ms, the one tests/vpointer stamps with: with a fixed time in each run, a second click at the same
+spot came 0 ms after the first and Qt read it as a double click, so its press never came.
 """
 import os
 import struct
@@ -13,6 +15,10 @@ from wl_virtual_pointer import Wire, create_pointer
 BTN_LEFT = 0x110
 
 
+def now():
+    return int(time.monotonic() * 1000) & 0xFFFFFFFF
+
+
 def main():
     width, height, x, y = (int(v) for v in sys.argv[1:5])
     runtime = os.environ["XDG_RUNTIME_DIR"]
@@ -21,15 +27,16 @@ def main():
     wire = Wire(os.path.join(runtime, os.environ["WAYLAND_DISPLAY"]))
     pointer = create_pointer(wire)
     # the second move lands once the surface under the pointer has its enter
-    for clock, dx in ((1010, 0), (1015, 1)):
-        wire.request(pointer, 1, struct.pack("<IIIII", clock, x + dx, y, width, height))
+    for dx in (0, 1):
+        wire.request(pointer, 1, struct.pack("<IIIII", now(), x + dx, y, width, height))
         wire.request(pointer, 4)
         wire.roundtrip()
         time.sleep(0.4)
-    for clock, state in ((1020, 1), (1030, 0)):
-        wire.request(pointer, 2, struct.pack("<III", clock, BTN_LEFT, state))
+    for state in (1, 0):
+        wire.request(pointer, 2, struct.pack("<III", now(), BTN_LEFT, state))
         wire.request(pointer, 4)
         wire.roundtrip()
+        time.sleep(0.03)
 
 
 if __name__ == "__main__":
