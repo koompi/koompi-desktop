@@ -9,7 +9,10 @@
 #     the next title and past the first to the window's menu; Enter takes an entry, the app hears it and the keys go
 #     back to the app; a pinned tray icon's menu by Down, walked, closed and taken by key; the tray's list by Enter,
 #     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+B again and
-#     Escape give the keys back; Enter on the clock opens the right panel; in light the ring is the light bar's text
+#     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key;
+#     Enter on the clock opens the right panel; in light the ring is the light bar's text
+#   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
+#     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does
 #   search: Right from the field reaches the current result's first action, Tab the next, Left back; the focused action
 #     wears the ring in the row's text colour; Enter runs it; the pointer over another row shows its actions on a
 #     lighter plate and is not the keys: Enter still opens the current row
@@ -67,7 +70,7 @@ finish() {
     clean_run "$1"
     if (( failed > before )); then dump "$1"; echo "kept $OUT" >&2; elif [[ -n ${KB_KEEP:-} ]]; then echo "kept $OUT"; else rm -rf "$OUT"; fi
 }
-parts="${KB_PARTS:-bar search overview}"
+parts="${KB_PARTS:-bar items search overview}"
 
 if [[ " $parts " == *" bar "* ]]; then
     before=$failed
@@ -107,11 +110,54 @@ if [[ " $parts " == *" bar "* ]]; then
     want b_again_off '.on == false' "Super+B once more gives them back"
     want b_escape_off '.on == false' "Escape gives them back"
     expect b_active_back '^alpha$' "the window that had the keyboard has it again"
+    want b_click_menu '.on == false and .appMenu != null' "a right click on the pinned tray icon opens its menu"
+    want b_click_away '.appMenu == null' "a click on the empty bar closes the icon's menu opened by a click"
+    want b_key_menu '.on and .appMenu == "trayMenuPin"' "Down opens the icon's menu by key"
+    want b_key_away '.on == false and .appMenu == null' "a click on the empty bar closes the icon's menu opened by key, and the keys go back"
+    [[ "$(reading b_click_log)" != *Activate* && "$(reading b_click_log)" != *clicked* ]] || fail "a click on the empty bar reached the tray app: $(reading b_click_log)"
     expect b_clock '^1 \{"on":false' "End and Enter on the clock open the right panel, which takes the keys"
     want b_light '.on and (.rings | length) == 1 and .rings[0] == .fg' "light: one ring in the bar's text colour"
     [[ "$(reading b_light | jq -r .fg)" != "$(reading b_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
     (( failed == before )) && echo "ok   bar: Super+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the window's menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+B and Escape give them back"
     finish bar
+fi
+
+if [[ " $parts " == *" items "* ]]; then
+    before=$failed
+    run_part items
+    # every item in the order drawn, the desks aside (as many as the bar draws)
+    full='["logo","window","menu:File","menu:Edit","media","help","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","mode:modeDictation","updates","layout","network","battery","clock"]'
+    stops="$(reading i_enter | jq -c '.stops // []')"
+    want i_enter ".on and .stop == \"logo\" and ([.stops[] | select(startswith(\"desk:\") | not)] == $full) and ([.stops[] | select(startswith(\"desk:\"))] | length) >= 1" \
+        "every item is on the bar at once, in the order drawn"
+    want i_walk "map(.stop) == $stops and all(.[]; (.rings | length) == 1 and .rings[0] == .fg)" \
+        "Right stops on every item in turn, each with one ring in the bar's text colour"
+    expect i_wrapped '^logo$' "Right from the clock comes round to the logo"
+    want i_light '.stop == "logo" and (.rings | length) == 1 and .rings[0] == .fg' "light: the ring in the light bar's text colour"
+    [[ "$(reading i_light | jq -r .fg)" != "$(reading i_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
+    expect i_logo '^true$' "Enter on the logo opens the launchpad"
+    expect i_logo_closed '^false$' "Escape closes the launchpad"
+    want i_window '.actions' "Enter on the window's name opens its menu"
+    want i_menu '.title == "File"' "Enter on a menu title opens that menu"
+    expect i_media '^media$' "Enter on the track opens the island's media page"
+    expect i_desk '^desk:([0-9]+) \1 \{"on":false\}$' "Enter on a desk goes to it, and the keys go with Hyprland's focus"
+    expect i_desk_down '^true$' "Down on a desk opens the overview"
+    expect i_help '^gone marked$' "Enter on the workspace hint's button dismisses it for good"
+    expect i_timer '^timer$' "Enter on the timer opens the island's timer page"
+    expect i_tray_icon 'Fcitx Activate' "Enter on a pinned tray icon activates its app"
+    want i_tray_list '.list' "Enter on the tray button opens the list"
+    expect i_recording '^1 0 out$' "Enter on the recording light stops the recording (record.sh's pkill) and the light goes out"
+    expect i_keep_awake '^off out [1-9]' "Enter on keep awake turns it off (its inhibitor was the session's stub)"
+    expect i_dnd '^off out$' "Enter on Do Not Disturb turns it off"
+    expect i_dictation '^1 out$' "Enter on dictation runs kiri voice, which stops it, and the light goes out"
+    want i_updates '.updates' "Enter on the updates badge opens its card"
+    want i_updates_closed '.updates | not' "Escape closes the updates card"
+    want i_layout '.before != .after' "Enter on the layout switches to the next one"
+    for name in network battery clock; do
+        expect "i_$name" '^1 \{"on":false\}$' "Enter on the $name opens the right panel, which takes the keys"
+    done
+    (( failed == before )) && echo "ok   items: a full bar's $(jq length <<< "$stops") stops ($(jq -r 'join(" ")' <<< "$stops")) each take one ring in the bar's text colour, dark and light; Enter on each does its click: the launchpad, the window's and the app's menus, the media page, the desk (Down: the overview), the hint dismissed, the timer page, the tray app and list, recording, keep awake, Do Not Disturb and dictation off, the updates card, the next layout, the right panel from the network, the battery and the clock"
+    finish items
 fi
 
 if [[ " $parts " == *" search "* ]]; then

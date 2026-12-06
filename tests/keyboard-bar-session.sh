@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# keyboard-bar-session.sh bar|search|overview: the nested half of tests/test_keyboard_bar_search_overview.sh, which
+# keyboard-bar-session.sh bar|items|search|overview: the nested half of tests/test_keyboard_bar_search_overview.sh, which
 # runs it through tests/with-nested-hyprland.sh (a headless KWin on a private bus, a HOME and runtime dir of its own)
 # and reads what it writes to $KB_OUT/readings. The repo's Hyprland config and the whole shell run there. Keys are
 # real: typed into the KWin through tests/kwin_fake_keys.py, so Hyprland reads them from its own keyboard and fires
@@ -25,7 +25,18 @@ printf '{"windows": {"workspaceHelp": false}}\n' > "$HOME/.config/koompi/config.
 palette() { jq -c ".$1 | del(.source_color)" "$SHELL_ROOT/scripts/colors/palette.json" > "$XDG_STATE_HOME/quickshell/user/generated/colors.json"; }
 palette dark
 printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
-printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; esac\nexec %q "$@"\n' "$(command -v pidof)" > "$HOME/stubs/pidof"
+# The mode lights' processes are this session's own, never the host's (which share /proc): a recording is "running"
+# while $HOME/recording exists, and stopping it (scripts/videos/record.sh: pgrep, then pkill) is written down and
+# removes it; Kiri's dictation is a sleep whose pid is in its pid file; keep awake's inhibitor asks logind for nothing.
+printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; *" wf-recorder "*) [[ -e %q ]] && echo 4242 && exit 0; exit 1 ;; esac\nexec %q "$@"\n' \
+    "$HOME/recording" "$(command -v pidof)" > "$HOME/stubs/pidof"
+printf '#!/usr/bin/env bash\n[[ $* == wf-recorder ]] || exec %q "$@"\n[[ -e %q ]]\n' "$(command -v pgrep)" "$HOME/recording" > "$HOME/stubs/pgrep"
+printf '#!/usr/bin/env bash\n[[ $* == wf-recorder ]] || exec %q "$@"\nprintf "pkill wf-recorder\\n" >> %q\nrm -f %q\n' \
+    "$(command -v pkill)" "$KB_OUT/modes.log" "$HOME/recording" > "$HOME/stubs/pkill"
+printf '#!/usr/bin/env bash\nprintf "wf-recorder %%s\\n" "$*" >> %q\n' "$KB_OUT/modes.log" > "$HOME/stubs/wf-recorder"
+printf '#!/usr/bin/env bash\nprintf "kiri %%s\\n" "$*" >> %q\nread -r pid < "$XDG_RUNTIME_DIR/kiri-voice.pid" && kill "$pid"\nrm -f "$XDG_RUNTIME_DIR/kiri-voice.pid"\n' \
+    "$KB_OUT/modes.log" > "$HOME/stubs/kiri"
+printf '#!/usr/bin/env bash\nprintf "systemd-inhibit %%s\\n" "$*" >> %q\nexec sleep 600\n' "$KB_OUT/modes.log" > "$HOME/stubs/systemd-inhibit"
 # a launch is only written down
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> %q\n' "$KB_OUT/launched" > "$HOME/stubs/koompi-launch"
 # nothing may leave the machine: a fetch is written down and refused
@@ -33,9 +44,11 @@ for net in curl wget; do
     printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> %q\nexit 7\n' "$KB_OUT/net.log" > "$HOME/stubs/$net"
 done
 # the daemon's wire format is shell-services/shelld/PROTOCOL.md; the state is hyprctl's own JSON (test_overview_tiling)
+# With KB_POWER set it also reports a laptop battery, at 64% and discharging (Battery.qml reads display and primary).
 cat > "$HOME/stubs/koompi-shelld" << 'SH'
 #!/usr/bin/env bash
 printf '{"type":"hello","protocol":1}\n'
+[[ -n ${KB_POWER:-} ]] && printf '%s\n' '{"type":"state","service":"power","state":{"display":{"state":"discharging","percentage":64,"energy_rate":7.5,"time_to_empty":12000,"time_to_full":0},"primary":{"health":92,"cycle_count":120},"plugged_in":false}}'
 while sleep 0.3; do
     printf '{"type":"state","service":"hyprland","state":{"connected":true,"windows":%s,"workspaces":%s,"workspaces_numbered":%s,"active_workspace":%s,"active_window":%s,"monitors":%s,"layers":{}}}\n' \
         "$(hyprctl clients -j | jq -c .)" "$(hyprctl workspaces -j | jq -c .)" \
@@ -87,13 +100,14 @@ shot() {
     mkdir -p "$KB_SHOTS"
     grim -g "$2" "$KB_SHOTS/$1.png" 2>> "$KB_OUT/grim.err"
 }
-# the pointer to x y of the output, with no click (wl_virtual_pointer.py's wire)
-point() {
-    python3 -I - "$REPO_ROOT/tests" "$MW" "$MH" "$1" "$2" >> "$KB_OUT/pointer.log" 2>&1 << 'PY'
+# the pointer to x y of the output, then a click of $3 (left or right) or none (wl_virtual_pointer.py's wire)
+pointer() {
+    python3 -I - "$REPO_ROOT/tests" "$MW" "$MH" "$1" "$2" "$3" >> "$KB_OUT/pointer.log" 2>&1 << 'PY'
 import os, struct, sys, time
 sys.path.insert(0, sys.argv[1])
 from wl_virtual_pointer import Wire, create_pointer
 width, height, x, y = (int(v) for v in sys.argv[2:6])
+button = {"left": 0x110, "right": 0x111}.get(sys.argv[6])
 if os.path.realpath(os.environ["XDG_RUNTIME_DIR"]) == os.path.realpath(os.path.join("/run", "user", str(os.getuid()))):
     sys.exit("refusing to give the logged-in session a second pointer")
 now = lambda: int(time.monotonic() * 1000) & 0xFFFFFFFF
@@ -102,11 +116,23 @@ pointer = create_pointer(wire)
 for dx in (0, 1):
     wire.request(pointer, 1, struct.pack("<IIIII", now(), x + dx, y, width, height)); wire.request(pointer, 4); wire.roundtrip()
     time.sleep(0.4)
+for state in ((1, 0) if button else ()):
+    wire.request(pointer, 2, struct.pack("<III", now(), button, state)); wire.request(pointer, 4); wire.roundtrip()
+    time.sleep(0.05)
 PY
 }
+point() { pointer "$1" "$2" none; }
+click() { pointer "$1" "$2" "${3:-left}"; }
+
+# the bar's keys, as the shell reports them
+bk() { call bar keys; }
+stop_is() { [[ $(bk | jq -r .stop) == "$1" ]]; }
+stops_have() { bk | jq -e --arg s "$1" '.stops | index($s)' > /dev/null; }
+# Right until the keys are on $1, at most 24 presses
+to_stop() { local _; for _ in $(seq 1 24); do stop_is "$1" && return 0; kk right; done; stop_is "$1"; }
 
 # ---------------------------------------------------------------------------------------------------------- the bar
-if [[ $part == bar ]]; then
+if [[ $part == bar || $part == items ]]; then
     # two tray apps with a two-entry menu each (test_tray_one_button's StatusNotifierItem, cut down): Fcitx, pinned by
     # default, and steam in the list
     cat > "$HOME/sni.py" << 'PY'
@@ -216,16 +242,13 @@ Gio.bus_own_name(Gio.BusType.SESSION, f"org.kde.StatusNotifierItem-{os.getpid()}
                  on_bus, on_name, None)
 loop.run()
 PY
+fi
+if [[ $part == bar ]]; then
     kitty_as alpha
     await clients_are 1
     start_shell
     python3 -I "$HOME/sni.py" Fcitx Fcitx "$KB_OUT/tray.log" 2>> "$KB_OUT/sni.err" &
     python3 -I "$HOME/sni.py" steam Steam "$KB_OUT/tray.log" 2>> "$KB_OUT/sni.err" &
-    bk() { call bar keys; }
-    stop_is() { [[ $(bk | jq -r .stop) == "$1" ]]; }
-    stops_have() { bk | jq -e --arg s "$1" '.stops | index($s)' > /dev/null; }
-    # Right until the keys are on $1, at most 24 presses
-    to_stop() { local _; for _ in $(seq 1 24); do stop_is "$1" && return 0; kk right; done; stop_is "$1"; }
     hl 'hl.dsp.focus({ window = "class:alpha" })'
     # the app's menu titles and the pinned tray icon there before the first key
     await stops_have menu:File
@@ -317,6 +340,33 @@ PY
     kk super+b escape
     note b_escape_off "$(bk)"
     note b_active_back "$(active_class)"
+
+    # a click on the empty bar closes a tray icon's menu, opened by a right click or by Down: the spot is the bar's
+    # slack, left of the tray
+    kk super+b
+    to_stop tray:Fcitx
+    read -r fx fy < <(bk | jq -r '.at | "\(.[0]) \(.[1])"')
+    kk escape
+    read -r bx by < <(hyprctl layers -j | jq -r '[.[].levels[][] | select(.namespace == "quickshell:bar")] | first | "\(.x) \(.y)"')
+    : > "$KB_OUT/tray.log"
+    click "$((bx + fx))" "$((by + fy))" right
+    sleep 0.6
+    note b_click_menu "$(bk)"
+    click "$((bx + fx - 150))" "$((by + fy))"
+    sleep 0.6
+    note b_click_away "$(bk)"
+    kk super+b
+    to_stop tray:Fcitx
+    kk down
+    note b_key_menu "$(bk)"
+    click "$((bx + fx - 150))" "$((by + fy))"
+    sleep 0.6
+    note b_key_away "$(bk)"
+    note b_click_log "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
+    point 5 "$((MH - 5))"
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    sleep 0.3
+
     # the clock: Enter opens the right panel, which takes the keys
     kk super+b end enter
     sleep 0.8
@@ -335,6 +385,211 @@ PY
     kk escape escape
     hl 'hl.dsp.focus({ window = "class:alpha" })'
     sleep 0.3
+fi
+
+# -------------------------------------------------------------------------------------------------- every item
+# Every item the bar can hold, all at once: the app's menus, a playing track, the workspace hint, a running timer, a
+# pinned tray icon and the tray's list, the mode lights that can be lit here (recording, keep awake, Do Not Disturb,
+# dictation; the two microphone lights need PipeWire, which this session does not run), the updates badge, the
+# layout, the network, a battery and the clock. The keys stop on each with one ring; Enter on each does its click.
+if [[ $part == items ]]; then
+    # record.sh reads the save path with jq -r, which turns a missing key into a directory named "null"
+    printf '{"windows": {"workspaceHelp": true}, "screenRecord": {"savePath": "%s"}}\n' "$HOME/Videos" > "$HOME/.config/koompi/config.json"
+    printf '{"timer": {"pomodoro": {"running": true, "start": %s}}}\n' "$(date +%s)" > "$XDG_STATE_HOME/quickshell/states.json"
+    touch "$HOME/recording"
+    sleep 600 &
+    echo "$!" > "$XDG_RUNTIME_DIR/kiri-voice.pid"
+    # a player playing a track (MprisController takes any bus but a browser's duplicate)
+    cat > "$HOME/mpris.py" << 'PY'
+import signal, sys
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+log_path = sys.argv[1]
+XML = """<node><interface name="org.mpris.MediaPlayer2">
+<method name="Raise"/><method name="Quit"/>
+<property name="CanQuit" type="b" access="read"/><property name="CanRaise" type="b" access="read"/>
+<property name="HasTrackList" type="b" access="read"/><property name="Identity" type="s" access="read"/>
+<property name="DesktopEntry" type="s" access="read"/><property name="SupportedUriSchemes" type="as" access="read"/>
+<property name="SupportedMimeTypes" type="as" access="read"/>
+</interface><interface name="org.mpris.MediaPlayer2.Player">
+<method name="Next"/><method name="Previous"/><method name="Pause"/><method name="PlayPause"/><method name="Stop"/>
+<method name="Play"/><method name="Seek"><arg type="x" direction="in"/></method>
+<method name="SetPosition"><arg type="o" direction="in"/><arg type="x" direction="in"/></method>
+<method name="OpenUri"><arg type="s" direction="in"/></method><signal name="Seeked"><arg type="x"/></signal>
+<property name="PlaybackStatus" type="s" access="read"/><property name="LoopStatus" type="s" access="read"/>
+<property name="Rate" type="d" access="read"/><property name="Shuffle" type="b" access="read"/>
+<property name="Metadata" type="a{sv}" access="read"/><property name="Volume" type="d" access="read"/>
+<property name="Position" type="x" access="read"/><property name="MinimumRate" type="d" access="read"/>
+<property name="MaximumRate" type="d" access="read"/><property name="CanGoNext" type="b" access="read"/>
+<property name="CanGoPrevious" type="b" access="read"/><property name="CanPlay" type="b" access="read"/>
+<property name="CanPause" type="b" access="read"/><property name="CanSeek" type="b" access="read"/>
+<property name="CanControl" type="b" access="read"/>
+</interface></node>"""
+META = {"mpris:trackid": GLib.Variant("o", "/org/koompi/probe/1"), "xesam:title": GLib.Variant("s", "Probe Song"),
+        "xesam:artist": GLib.Variant("as", ["Probe Band"]), "mpris:length": GLib.Variant("x", 180000000)}
+PROPS = {
+    "CanQuit": ("b", False), "CanRaise": ("b", False), "HasTrackList": ("b", False), "Identity": ("s", "Probe Player"),
+    "DesktopEntry": ("s", "probe-player"), "SupportedUriSchemes": ("as", []), "SupportedMimeTypes": ("as", []),
+    "PlaybackStatus": ("s", "Playing"), "LoopStatus": ("s", "None"), "Rate": ("d", 1.0), "Shuffle": ("b", False),
+    "Metadata": ("a{sv}", META), "Volume": ("d", 1.0), "Position": ("x", 0), "MinimumRate": ("d", 1.0),
+    "MaximumRate": ("d", 1.0), "CanGoNext": ("b", True), "CanGoPrevious": ("b", True), "CanPlay": ("b", True),
+    "CanPause": ("b", True), "CanSeek": ("b", False), "CanControl": ("b", True),
+}
+
+def on_call(conn, sender, path, iface, method, params, invocation):
+    with open(log_path, "a") as f:
+        f.write(method + "\n")
+    invocation.return_value(None)
+
+def on_bus(conn, name):
+    for iface in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
+        conn.register_object("/org/mpris/MediaPlayer2", iface, on_call, lambda c, s, p, i, n: GLib.Variant(*PROPS[n]), None)
+
+loop = GLib.MainLoop()
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
+Gio.bus_own_name(Gio.BusType.SESSION, "org.mpris.MediaPlayer2.koompiprobe", Gio.BusNameOwnerFlags.NONE, on_bus, None, None)
+loop.run()
+PY
+    export KB_POWER=1 KOOMPI_UPDATES_FORCE=12
+    kitty_as alpha
+    await clients_are 1
+    start_shell
+    python3 -I "$HOME/sni.py" Fcitx Fcitx "$KB_OUT/tray.log" 2>> "$KB_OUT/sni.err" &
+    python3 -I "$HOME/sni.py" steam Steam "$KB_OUT/tray.log" 2>> "$KB_OUT/sni.err" &
+    python3 -I "$HOME/mpris.py" "$KB_OUT/mpris.log" 2>> "$KB_OUT/mpris.err" &
+    call idle inhibit on > /dev/null
+    call notifications silent on > /dev/null
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    for name in menu:File media help timer tray:Fcitx tray mode:modeRecording mode:modeKeepAwake mode:modeDoNotDisturb \
+        mode:modeDictation updates layout network battery clock; do
+        await stops_have "$name"
+    done
+    sleep 1
+    stop_gone() { ! stops_have "$1"; }
+    prop() { qs -c koompi ipc prop get "$1" "$2" 2> /dev/null; }
+    panel() { hyprctl layers -j | jq '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length'; }
+    # $2 (Enter unless given) on the stop named $1: Super+B if the bar has not the keys (twice if it says it has them
+    # but has not the keyboard, so one stop's failure does not take the rest with it), then Home and Right to it,
+    # typed in one go
+    press() {
+        local at
+        if ! bk | jq -e '.on and .focus' > /dev/null; then
+            bk | jq -e .on > /dev/null && kk super+b
+            kk super+b
+        fi
+        at="$(bk | jq -r --arg s "$1" '.stops | index($s) // -1')"
+        (( at >= 0 )) || return 1
+        kk home
+        (( at > 0 )) && kt $(printf 'right %.0s' $(seq 1 "$at"))
+        stop_is "$1" || return 1
+        kk "${2:-enter}"
+        sleep 0.4
+    }
+
+    # every stop, one Right at a time, from the logo: its name and the rings that show
+    kk super+b home
+    note i_enter "$(bk)"
+    shot bar-items-dark "0,0 ${MW}x48"
+    walk="[]"
+    for _ in $(seq 1 "$(bk | jq '.stops | length')"); do
+        r="$(bk | jq -c '{stop, rings, fg}')"
+        walk="$(jq -c --argjson r "$r" '. + [$r]' <<< "$walk")"
+        [[ $(jq -r .stop <<< "$r") == help ]] && shot bar-items-help-dark "$((MW / 2 - 450)),0 900x300"
+        kk right
+    done
+    note i_walk "$walk"
+    note i_wrapped "$(bk | jq -r .stop)"
+    palette light
+    sleep 2
+    kk home
+    note i_light "$(bk | jq -c '{stop, rings, fg}')"
+    shot bar-items-light "0,0 ${MW}x48"
+    palette dark
+    sleep 2
+    kk escape
+
+    # Enter on each, as a click
+    press logo
+    note i_logo "$(prop launchpad opened)"
+    kk escape
+    sleep 0.4
+    note i_logo_closed "$(prop launchpad opened)"
+    press window
+    note i_window "$(bk | jq -c '{on, actions}')"
+    kk escape escape
+    press menu:File
+    note i_menu "$(bk | jq -c '{on, title, chosen}')"
+    kk escape escape
+    press media
+    sleep 0.4
+    note i_media "$(prop island current)"
+    call island close > /dev/null
+    sleep 0.6
+    desk="$(bk | jq -r '[.stops[] | select(startswith("desk:") and . != "desk:1")] | first // ""')"
+    press "$desk"
+    sleep 0.4
+    note i_desk "$desk $(hyprctl activeworkspace -j | jq -r .id) $(bk | jq -c "{on}")"
+    hl 'hl.dsp.focus({ workspace = 1 })'
+    sleep 0.5
+    press desk:1 down
+    sleep 0.6
+    note i_desk_down "$(call overview state | jq -c 'has("desks")')"
+    kk escape
+    sleep 0.6
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    sleep 0.4
+    press help
+    sleep 0.4
+    note i_help "$(stops_have help && echo up || echo gone) $([[ -s $XDG_STATE_HOME/quickshell/user/workspace_help_seen.txt ]] && echo marked || echo unmarked)"
+    press timer
+    sleep 0.4
+    note i_timer "$(prop island current)"
+    call island close > /dev/null
+    sleep 0.6
+    : > "$KB_OUT/tray.log"
+    press tray:Fcitx
+    sleep 0.4
+    note i_tray_icon "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
+    press tray
+    note i_tray_list "$(bk | jq -c '{on, list, row}')"
+    kk escape escape
+    press mode:modeRecording
+    await stop_gone mode:modeRecording
+    note i_recording "$(grep -c '^pkill wf-recorder$' "$KB_OUT/modes.log") $(grep -c '^wf-recorder' "$KB_OUT/modes.log") $(stops_have mode:modeRecording && echo lit || echo out)"
+    press mode:modeKeepAwake
+    await stop_gone mode:modeKeepAwake
+    note i_keep_awake "$(call idle inhibit status) $(stops_have mode:modeKeepAwake && echo lit || echo out) $(grep -c '^systemd-inhibit' "$KB_OUT/modes.log")"
+    press mode:modeDoNotDisturb
+    await stop_gone mode:modeDoNotDisturb
+    note i_dnd "$(call notifications silent status) $(stops_have mode:modeDoNotDisturb && echo lit || echo out)"
+    press mode:modeDictation
+    await stop_gone mode:modeDictation
+    note i_dictation "$(grep -c '^kiri voice$' "$KB_OUT/modes.log") $(stops_have mode:modeDictation && echo lit || echo out)"
+    press updates
+    sleep 0.4
+    note i_updates "$(bk | jq -c '{updates}')"
+    shot bar-items-updates-dark "$((MW - 900)),0 900x420"
+    kk escape
+    sleep 0.4
+    note i_updates_closed "$(bk | jq -c '{updates}')"
+    keymap() { hyprctl devices -j | jq -c '[.keyboards[].active_keymap] | unique'; }
+    was="$(keymap)"
+    press layout
+    sleep 0.6
+    note i_layout "{\"before\":$was,\"after\":$(keymap)}"
+    hyprctl switchxkblayout all 0 > /dev/null 2>&1
+    sleep 0.3
+    for name in network battery clock; do
+        press "$name"
+        sleep 0.6
+        note "i_$name" "$(panel) $(bk | jq -c '{on}')"
+        kk escape
+        call sidebarRight close > /dev/null
+        sleep 0.6
+    done
+    note i_modes_log "$(tr '\n' '|' < "$KB_OUT/modes.log" 2> /dev/null)"
 fi
 
 # ------------------------------------------------------------------------------------------------------- search
