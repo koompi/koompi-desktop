@@ -346,11 +346,17 @@ elif shell_lives "the join"; then
         grim -o "$a" "$HOME/join-$mode-$bar-$wall-open.png"
         qs -c koompi ipc call island close > /dev/null 2>&1
         # through the open island's body, inside the fillets, either side of the bar's centre and away from it; its span
-        # is where the open shot differs from the one at rest, a row under the bar's edge, in one run through the bar's
-        # centre (the bar's hug corners differ too when the open island raises the bar's tint, BarFloor)
+        # is where the open shot differs from the one at rest, a row under the bar's edge, the run of columns either
+        # side of the tab, which is in both shots, with no gap wider than 8 px (the bar's hug corners differ too when the
+        # open island raises the bar's tint, BarFloor, and they are not the island)
         span="$(magick "$HOME/join-$mode-$bar-$wall-open.png" "$HOME/join-$mode-$bar-$wall-rest.png" -compose difference -composite \
             -crop "${wide}x1+$(mon "$a" .x)+$(( edge + 2 ))" +repage -colorspace gray -threshold 2% txt:- \
-            | awk -F'[,:]' -v c="$(( wide / 2 ))" 'NR > 1 && /#FFFFFF/ { on[$1] = 1 } END { if (!on[c]) { print 0, 0; exit } l = r = c; while (on[l - 1]) l--; while (on[r + 1]) r++; print l, r }')"
+            | awk -F'[,:]' -v c="$(( wide / 2 ))" -v g=8 'NR > 1 && /#FFFFFF/ { on[$1] = 1 } END {
+                for (l = c; l > c - 60 && !on[l]; l--); for (r = c; r < c + 60 && !on[r]; r++);
+                if (!on[l] || !on[r]) { print 0, 0; exit }
+                for (i = l - 1; i >= l - g && i >= 0; i--) if (on[i]) l = i
+                for (i = r + 1; i <= r + g; i++) if (on[i]) r = i
+                print l, r }')"
         x=$(( $(mon "$a" .x) + ${span% *} )) w=$(( ${span#* } - ${span% *} + 1 ))
         (( w >= 3 * tab_w )) || { fail "the join, $name: the open island not found in the shot (columns $span)"; continue; }
         m=24
