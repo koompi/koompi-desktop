@@ -1,3 +1,5 @@
+//@ pragma UseQApplication
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -59,6 +61,8 @@ ShellRoot {
             if (glyph === "arrow_upward" || glyph === "stop")
                 return "send";
         }
+        if (root.typeOf(item) === "ScrollToBottomButton")
+            return "scrollToBottom";
         if (item.objectName === "railPane")
             return "rail:" + item.label;
         if (item.objectName === "starter")
@@ -150,6 +154,14 @@ ShellRoot {
             const surface = root.surfaceUnder(item);
             return `rings=${rings.length} shown=${r.visible} colour=${root.hex(ink)} want=${root.hex(want)} surface=${root.contrast(ink, surface).toFixed(2)}`;
         }
+        // where the item with the keys is in the window: x y width height
+        function rect(): string {
+            const item = root.focusItem();
+            if (!item)
+                return "none";
+            const p = item.mapToItem(null, 0, 0);
+            return `${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(item.width)} ${Math.round(item.height)}`;
+        }
         function composerText(): string {
             const field = root.items().find(i => root.typeOf(i) === "StyledTextArea" && root.within(i, "ChatComposer"));
             return JSON.stringify(field?.text ?? null);
@@ -202,6 +214,23 @@ ShellRoot {
         }
         function pending(): string {
             return String(root.pendingMessage?.functionPending ?? "none");
+        }
+        // where the message waiting for a decision sits in the transcript
+        function pendingIndex(): int {
+            const m = root.items().find(i => root.typeOf(i) === "AiMessage" && i.messageData === root.pendingMessage);
+            return m ? m.messageIndex : -1;
+        }
+        // long answers, so the conversation is taller than the window
+        function fill(n: int): int {
+            const text = Array.from({ "length": 30 }, (_, i) => `Line ${i + 1} of a long answer.`).join("\n\n");
+            for (let k = 0; k < n; k++)
+                Ai.addMessage(text, "assistant");
+            return root.listView()?.count ?? -1;
+        }
+        // whether the conversation shows its end, and whether Scroll to Bottom is wanted
+        function atEnd(): string {
+            const button = root.items().find(i => root.typeOf(i) === "ScrollToBottomButton");
+            return `${root.listView()?.atYEnd} ${button?.wanted}`;
         }
         // the theme's light palette, applied as the shell applies its colours
         function light(json: string): void {

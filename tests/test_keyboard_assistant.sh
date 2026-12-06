@@ -12,6 +12,7 @@
 #     and type nothing
 #   - an approval card's Reject and Allow are reached by Tab and Reject answers Enter and Space
 #   - a rail icon answers Enter, New chat answers Space, a message deleted by key hands the keys to the next one
+#   - scrolled up, Scroll to Bottom is reached by Tab and answers Enter and Space, leaving the keys on the newest message
 #   - the ring is in the card's text colour, dark and light; Escape leaves the conversation, then closes the window
 set -uo pipefail
 
@@ -125,6 +126,14 @@ tab_to() {
     done
     [[ $(call probe focused) == "$1" ]]
 }
+# Tab until the keys are on a message, whichever one
+to_message() {
+    local _
+    for _ in $(seq 1 6); do
+        [[ $(call probe focused) == message:* ]] && return 0
+        tab
+    done
+}
 for _ in $(seq 1 80); do [[ "$(call probe ready)" == "true true" ]] && break; sleep 0.5; done
 model="$(call probe pick)"
 note model "$model"
@@ -221,7 +230,11 @@ note reject_enter "$(call probe pending) $(lines "$WORK/requests.jsonl") $(call 
 note pend2 "$(call probe pend)"
 sleep 1.5
 keys -k Escape
-tab_to "message:$(( $(call probe messages) - 1 ))" 6
+newest=$(( $(call probe messages) - 1 ))
+tab_to "message:$newest" 6
+card="$(call probe pendingIndex)"
+for _ in $(seq $(( card + 1 )) "$newest"); do keys -k Up; done
+note card2 "$card $(call probe focused)"
 tab_to Reject 6
 keys -k space
 for _ in $(seq 1 40); do [[ "$(lines "$WORK/requests.jsonl")" -ge 3 ]] && break; sleep 0.25; done
@@ -231,14 +244,31 @@ note reject_space "$(call probe pending) $(lines "$WORK/requests.jsonl")"
 # a message deleted by key hands the keys to the one now in its place
 keys -k Escape
 before="$(call probe messages)"
-tab_to "message:$(( before - 1 ))" 6
-for _ in $(seq 2 "$before"); do keys -k Up; done
+# Tab enters the conversation on the message in view; Up walks back from there, and stops at the first one
+to_message
+for _ in $(seq 1 "$before"); do keys -k Up; done
 note first_message "$(call probe focused)"
 tab_to "Delete message" 12
 note delete_focus "$(call probe focused)"
 keys -k Return
 sleep 1
 note delete "$(( before - $(call probe messages) )) $(call probe focused) $(call probe ring)"
+
+# Scroll to Bottom: Tab reaches it after the conversation while the reader is scrolled up; Enter, then Space, go to
+# the end and leave the keys on the newest message
+note fill "$(call probe fill 4)"
+sleep 1
+for press in Return space; do
+    keys -k Escape
+    to_message
+    for _ in $(seq 1 "$(call probe messages)"); do keys -k Up; done
+    note "scroll_up_$press" "$(call probe atEnd)"
+    tab_to scrollToBottom 12
+    note "scroll_focus_$press" "$(call probe focused) $(call probe ring)"
+    keys -k "$press"
+    sleep 1
+    note "scroll_$press" "$(call probe atEnd) $(call probe focused) newest=message:$(( $(call probe messages) - 1 ))"
+done
 
 # a rail icon answers Enter; New chat answers Space
 keys -k Escape
@@ -354,11 +384,21 @@ ring allow_focus "Allow"
 expect reject_enter '^false 2 message:2 ' "Enter on Reject answers the card, the turn goes on and the keys stay on its message"
 ring reject_enter "the message whose card was answered"
 expect pend2 '^true$' "setup: a second message waits for a decision"
+[[ "$(reading card2)" =~ ^([0-9]+)\ message:([0-9]+)$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] \
+    || bad "Up from the newest message reaches the one waiting for a decision: card2 read '$(reading card2)'"
 expect reject_space '^false 3$' "Space on Reject answers the card"
 expect first_message '^message:0$' "Up walks back to the first message"
 expect delete_focus '^Delete message$' "Tab reaches a message's Delete"
 expect delete '^1 message:0 ' "a message deleted by key hands the keys to the one in its place"
 ring delete "the message that took the keys"
+expect fill '^[0-9]+$' "setup: long answers fill the conversation"
+for press in Return space; do
+    expect "scroll_up_$press" '^false true$' "setup: Up to the first message scrolls the conversation up ($press)"
+    expect "scroll_focus_$press" '^scrollToBottom ' "Tab after the conversation reaches Scroll to Bottom ($press)"
+    ring "scroll_focus_$press" "Scroll to Bottom ($press)"
+    [[ "$(reading "scroll_$press")" =~ ^true\ false\ (message:[0-9]+)\ newest=(message:[0-9]+)$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] \
+        || bad "$press on Scroll to Bottom goes to the end, keys on the newest message: scroll_$press read '$(reading "scroll_$press")'"
+done
 expect rail_focus '^rail:Threads ' "Shift+Tab from the composer walks Close, New chat, then the rail"
 ring rail_focus "a rail icon"
 expect rail_enter '^true 1$' "Enter on a rail icon opens its pane"
@@ -375,6 +415,6 @@ plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|module .* is not installed' <<< "$plain" | grep -E 'aiChat|intelligence|probe' | head -5)"
 [[ -z "$errors" ]] || bad "the window logged errors: $errors"
 (( failed )) && { dump; exit 1; }
-echo "ok   assistant window by keyboard: one Tab loop both ways, Enter and Shift+Enter in the composer, the conversation one stop with Up and Down, code blocks and answers pass Tab, Copy, Reject, a rail icon and New chat answer Enter or Space, a deleted message hands the keys on, the ring dark and light, Escape"
+echo "ok   assistant window by keyboard: one Tab loop both ways, Enter and Shift+Enter in the composer, the conversation one stop with Up and Down, code blocks and answers pass Tab, Copy, Reject, a rail icon and New chat answer Enter or Space, a deleted message hands the keys on, Scroll to Bottom answers Enter and Space, the ring dark and light, Escape"
 echo "     Tab, empty chat: composer,$EMPTY"
 echo "     Tab, with a conversation: composer,$CONVO"
