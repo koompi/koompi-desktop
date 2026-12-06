@@ -16,6 +16,8 @@ Item {
     property bool more: false
     readonly property int rows: CcMetrics.rows
     readonly property var spare: grid.children.filter(t => t.tile && t.available && t.cell >= root.rows * 2)
+    // a list under a row is easing open or shut
+    readonly property bool unfolding: grid.children.some(c => c.moving === true)
     signal openPage(string name)
 
     readonly property var owners: ({

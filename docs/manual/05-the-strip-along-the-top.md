@@ -64,6 +64,7 @@ A click on a light turns that mode off or undoes the mute, and a click on the up
 Night light and a muted speaker have no light of their own: the screen and the silence show them, and their switches are in the panel.
 
 **The clock opens the panel on the right**, with the switches and sliders on top and your notifications under them; `Super+N` does the same.
+It hangs from the strip at the right edge of the screen, and is as tall as what is in it: it grows as notifications arrive.
 It is drawn pressed in while the panel is open.
 A click on the battery opens the same panel on the battery: the time left, and the charge limit.
 Its health and charge cycles are one step further, under **More power settings**.

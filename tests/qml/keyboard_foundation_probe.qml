@@ -207,13 +207,15 @@ ShellRoot {
         const a = top.a;
         return Qt.rgba(top.r * a + under.r * (1 - a), top.g * a + under.g * (1 - a), top.b * a + under.b * (1 - a), 1);
     }
-    // what is drawn under an item: every coloured ancestor from the window down, laid over the window's colour
+    // what is drawn under an item: every coloured ancestor from the window down, laid over the window's colour, or over
+    // the fill a window names where a shape draws its card (the right panel's, SidebarRightWindow.fill)
     function surfaceUnder(item): color {
         const chain = [];
         for (let i = item.parent; i; i = i.parent)
             if (i.color !== undefined && i.color !== null && i.color.a !== undefined && i.visible && i.color.a > 0)
                 chain.unshift(i.color);
-        let c = item.Window.window?.color ?? Qt.rgba(0, 0, 0, 1);
+        const win = item.QsWindow.window;
+        let c = win?.fill ?? item.Window.window?.color ?? Qt.rgba(0, 0, 0, 1);
         if (c.a < 1)
             c = probe.over(c, Qt.rgba(0, 0, 0, 1));
         for (const k of chain)

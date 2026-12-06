@@ -11,9 +11,27 @@ import qs.modules.koompi.bar
 Scope {
     id: root
     readonly property bool built: surface.item !== null
-    property int sidebarWidth: Appearance.sizes.sidebarWidthRight
+    // the card, flush against the screen's right edge: as wide as the apps card on the left (4 cells of 104 px and its
+    // padding), so the two columns are a pair; its controls had 405 px inside the old floating card
+    readonly property real cardWidth: 436
 
     readonly property bool pinned: Persistent.states.sidebar.pinned
+    // the screen the panel is on, or was last on: the focused one when it is asked for, held while it is out, so
+    // focus moving elsewhere leaves it where it is. Set before `wanted`, so the window is never built on one screen
+    // and moved to another.
+    property var screen: null
+    property bool wanted: false
+
+    function focusedScreen(): var {
+        return Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null;
+    }
+    function sync(): void {
+        const want = GlobalStates.sidebarRightOpen || root.pinned;
+        if (want && !root.wanted || !Quickshell.screens.includes(root.screen))
+            root.screen = root.focusedScreen();
+        root.wanted = want;
+    }
+    Component.onCompleted: root.sync()
 
     // a drawer asked for before the content exists; the content takes it as it is built
     property string pendingDrawer: ""
@@ -25,6 +43,11 @@ Scope {
         const page = root.pendingDrawer;
         root.pendingDrawer = "";
         return page;
+    }
+    function takePendingModule(): string {
+        const name = root.pendingModule;
+        root.pendingModule = "";
+        return name;
     }
 
     function hide(): void {
@@ -62,137 +85,52 @@ Scope {
         function onSidebarRightModuleRequested(name: string) {
             root.showModule(name);
         }
+        // one surface hangs from the bar at a time: the panel and the island close each other, as the apps card and
+        // either do (GlobalStates.qml). Pinned, the panel is docked beside the windows, not hanging, and stays.
+        function onSidebarRightOpenChanged() {
+            root.sync();
+            if (GlobalStates.sidebarRightOpen && !root.pinned)
+                GlobalStates.islandOpen = false;
+        }
+        function onIslandOpenChanged() {
+            if (GlobalStates.islandOpen && !root.pinned)
+                GlobalStates.sidebarRightOpen = false;
+        }
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.sync();
+        }
     }
 
     onPinnedChanged: {
         if (root.pinned)
             GlobalStates.sidebarRightOpen = true;
+        root.sync();
     }
 
     LazySurface {
         id: surface
-        open: GlobalStates.sidebarRightOpen || root.pinned || Config?.options.sidebar.keepRightSidebarLoaded
+        open: root.wanted || Config?.options.sidebar.keepRightSidebarLoaded
 
-        component: PanelWindow {
-            id: panelWindow
-            // 0 tucked under the bar, 1 fully down: the window starts at the bar's lower edge and clips,
-            // so the card comes out from beneath the bar instead of across it
-            property real reveal: 0
-            readonly property bool wanted: GlobalStates.sidebarRightOpen || root.pinned
-            visible: wanted || reveal > 0
-            property alias content: sidebarContentLoader.item
-            // the panel is cut from the bar's glass over its own band, and reads the bar's colours
-            readonly property BarScheme scheme: cut.scheme
-            readonly property color fill: cut.color
-
-            BarCutFill {
-                id: cut
-                // the window keeps clear of the bar's zone; the card sits one gap inside it
-                readonly property real edge: Config.options.bar.bottom && !Config.options.bar.vertical ? 0 : (panelWindow.screen?.height ?? 0) - panelWindow.height
-                screen: panelWindow.screen
-                top: cut.edge + Appearance.sizes.hyprlandGapsOut
-                bottom: cut.edge + panelWindow.height - Appearance.sizes.hyprlandGapsOut
-            }
-
-            // Reserve up to the panel's visible edge, not the whole window: the left
-            // elevationMargin is shadow room, and reserving it too doubles the gap.
-            exclusiveZone: root.pinned ? root.sidebarWidth - Appearance.sizes.elevationMargin : 0
-            implicitWidth: root.sidebarWidth
-            WlrLayershell.namespace: "quickshell:sidebarRight"
-            // a pinned panel takes the keyboard only after a click in it
-            property bool engaged: false
-            WlrLayershell.keyboardFocus: GlobalStates.sidebarRightOpen && (!root.pinned || panelWindow.engaged) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-            color: "transparent"
-
-            anchors {
-                top: true
-                right: true
-                bottom: true
-            }
-            // No top margin: the window respects the bar's exclusive zone, so the compositor already
-            // starts it at the bar's lower edge. A barHeight margin on top of that doubled the top gap.
-
-            onWantedChanged: reveal = wanted ? 1 : 0
-            Component.onCompleted: Qt.callLater(() => panelWindow.reveal = panelWindow.wanted ? 1 : 0)
-            Behavior on reveal {
-                NumberAnimation {
-                    duration: panelWindow.wanted ? Appearance.animation.elementMoveEnter.duration : Appearance.animation.elementMoveExit.duration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: panelWindow.wanted ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel
-                }
-            }
-
-            // A pinned panel is not dismissable, so clicking away leaves it alone.
-            function updateDismissable() {
-                if (panelWindow.visible && !root.pinned) {
-                    GlobalFocusGrab.addDismissable(panelWindow);
-                } else {
-                    GlobalFocusGrab.removeDismissable(panelWindow);
-                }
-            }
-            onVisibleChanged: updateDismissable()
-            Connections {
-                target: root
-                function onPinnedChanged() {
-                    panelWindow.engaged = false;
-                    panelWindow.updateDismissable();
-                }
-            }
-            Connections {
-                target: GlobalFocusGrab
-                function onDismissed() {
-                    root.hide();
-                }
-            }
-
-            Item {
-                anchors.fill: parent
-                clip: true
-
-                // A press anywhere engages a pinned panel. PointHandler only watches: a TapHandler
-                // here accepted the press and no button under it ever got a click.
-                Item {
-                    anchors.fill: parent
-                    z: 100
-                    PointHandler {
-                        onActiveChanged: if (active) panelWindow.engaged = true
-                    }
-                }
-
-                // a Loader sizes the content before its bindings run; bare anchors log a binding loop on implicitHeight
-                Loader {
-                    id: sidebarContentLoader
-                    anchors {
-                        fill: parent
-                        margins: Appearance.sizes.hyprlandGapsOut
-                        leftMargin: Appearance.sizes.elevationMargin
-                    }
-
-                    focus: GlobalStates.sidebarRightOpen
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
-                            if (sidebarContentLoader.item?.back())
-                                return;
-                            root.hide();
-                        }
-                    }
-
-                    sourceComponent: SidebarRightContent {}
-
-                    onLoaded: {
-                        item.drawer = root.takePendingDrawer();
-                        const module = root.pendingModule;
-                        root.pendingModule = "";
-                        if (module.length > 0)
-                            item.showModule(module);
-                    }
-                }
-            }
+        component: SidebarRightWindow {
+            owner: root
         }
     }
 
     IpcHandler {
         target: "sidebarRight"
+
+        // read by tests/test_right_panel_flush.sh
+        readonly property bool opened: GlobalStates.sidebarRightOpen
+        readonly property bool pinned: root.pinned
+        readonly property string screen: root.screen?.name ?? ""
+        readonly property bool attached: surface.item?.attached ?? false
+        readonly property real reveal: surface.item?.reveal ?? 0
+        readonly property string card: surface.item?.cardGeometry ?? ""
+        // what the card holds asks for, and what the window can give
+        readonly property string heights: `${Math.ceil(root.content?.natural ?? 0)}/${Math.round(surface.item?.avail ?? 0)}`
 
         function toggle(): void {
             GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;

@@ -8,7 +8,7 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SHELL_DIR="$REPO_ROOT/dots/.config/quickshell/koompi/modules/koompi"
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
-for f in sidebarRight/SidebarRight.qml; do
+for f in sidebarRight/SidebarRightWindow.qml; do
     block="$(grep -A6 'z: 100' "$SHELL_DIR/$f" | grep -v '^ *//' | grep -B2 -A2 'engaged = true')"
     [[ -n $block ]] || fail "$f: no engaged overlay found"
     grep -q 'PointHandler' <<< "$block" || fail "$f: the engaged overlay is not a PointHandler"

@@ -4,11 +4,11 @@
 # MaterialSymbol there sets its own colour, no Behavior eases a colour there, and Hyprland lets the panel's glass blur
 # from 0.2 alpha; the two scans are run on a fixture first, so a scan that finds nothing has been seen to find something.
 # Runtime: the real panel in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
-# BarSurface whose glass is flipped over a bright wallpaper. The panel's fill is the bar's glass at the bar's tint or
-# more and its text is the bar's. Every frame of the bar going glass to solid and back, the fill, the text and every
+# BarSurface whose glass is flipped over a bright wallpaper. Hanging from it, the panel's fill is the bar's own surface
+# (its glass at its tint) with no edge of its own, and its text is the bar's. Every frame of the bar going glass to solid and back, the fill, the text and every
 # coloured item in the panel move on the bar's one progress, land inside 200 ms (100 with Reduce Motion) and keep 0.2
 # alpha. A tile's plate and icon go on and off together on elementMoveFast (100 ms or less with Reduce Motion). With
-# no bar, the panel takes the theme's colours under the same names.
+# no bar, the panel floats and takes the theme's colours under the same names.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -359,9 +359,10 @@ ShellRoot {
         const fill = probe.win.fill, glass = standIn.barScheme.glass;
         probe.verdict(probe.dist(probe.vec(Qt.rgba(fill.r, fill.g, fill.b, 1)), probe.vec(glass)) <= 1e-4 && fill.a >= 0.6 - 1e-6,
             "the panel's fill is the bar's glass, at " + fill.a.toFixed(2) + " tint, the bar's 0.60 or more");
+        // hanging from the bar the surface is the bar's own, every frame, and the card draws no edge on it
         const card = probe.named("panel-card");
-        probe.verdict(card && card.border.width === 1 && probe.dist(probe.vec(card.border.color), probe.vec(s.separator)) <= 1e-4,
-            "the edge is a 1 px line in the bar's separator colour, not the accent");
+        probe.verdict(probe.win.attached && probe.dist(probe.vec(fill), probe.vec(standIn.barSurface)) <= 1e-6 && card && card.border === undefined,
+            "hanging from the bar, the fill is the bar's own surface and the card has no edge of its own (attached " + probe.win.attached + ")");
         const title = probe.named("title", probe.named("cc-dnd"));
         probe.verdict(title && probe.dist(probe.vec(title.color), probe.vec(standIn.barScheme.fg)) <= 1e-4, "a tile's name is in the bar's text colour");
         const found = [];
@@ -412,7 +413,8 @@ ShellRoot {
                            ["element", s.element, Appearance.colors.colBarElementBackground], ["accent", s.accent, Appearance.colors.colPrimary],
                            ["fill", probe.win.fill, Appearance.colors.colBarBackground]];
             const off = pairs.filter(p => probe.dist(probe.vec(p[1]), probe.vec(p[2])) > 1e-4).map(p => p[0]);
-            probe.verdict(s !== standIn.barScheme && !s.flipped && off.length === 0, "no bar: the theme's colours under the same names (off: " + (off.join(", ") || "none") + ")");
+            probe.verdict(s !== standIn.barScheme && !s.flipped && off.length === 0 && !probe.win.attached,
+                "no bar: floating, in the theme's colours under the same names (off: " + (off.join(", ") || "none") + "; attached " + probe.win.attached + ")");
             probe.done();
         });
     }
@@ -474,5 +476,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable
     echo "$errors" >&2
     fail "the right panel logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   right panel on the bar: the bar's glass at its tint or more, its text, a 1 px separator edge; the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more; a tile's plate and icon on one elementMoveFast (100 ms with Reduce Motion); the theme's colours with no bar"
+(( failed )) || echo "ok   right panel on the bar: the bar's own surface and text, no edge of its own; the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more; a tile's plate and icon on one elementMoveFast (100 ms with Reduce Motion); the theme's colours with no bar"
 exit $failed

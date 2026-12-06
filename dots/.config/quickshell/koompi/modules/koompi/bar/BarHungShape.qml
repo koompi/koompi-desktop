@@ -4,18 +4,18 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
-// The card's fill, in its window's coordinates. Attached (detach 0) it is the bar's surface grown down at the screen's
-// left edge: square on the bar and on the edge, a concave fillet where its right side meets the bar and where its foot
-// meets the edge, a round far corner. Detached (1) it is the theme's card, border and shadow in. `startX` and `endX` are
-// the edges that show: while the card slides in, `startX` stays on the screen's edge, so the corner and the foot's
-// fillet hold still and only the far side moves.
+// The fill of a column that hangs from the bar at a screen's side edge, in its window's coordinates: the apps card and
+// the right panel are both drawn by it. X runs in from the screen's edge the column hangs at: the left
+// one, or the right one with `mirrored`, so one description draws both and the two are each other's mirror.
+// Attached (detach 0) it is the bar's surface grown down: square on the bar and on the screen's edge, a concave fillet
+// where its inner side leaves the bar and where its foot meets the edge, a round far corner. Detached (1) it is a card
+// in `floatFill` with `floatBorder` and a shadow. `startX` and `endX` are the edges that show: while the column slides
+// in, `startX` stays on the screen's edge, so the corner and the foot's fillet hold still and only the far side moves.
 //
-// Over the bar's hug corner the card is square. Hyprland blurs the wallpaper in under the card wherever it is more than
-// 0.2 opaque (rules.lua), which replaces the bar's pixels there with the same glass the bar shows, so a square corner
-// over the hug reads as the bar itself. A round laid on the hug's round did not: in the soft pixels of the shared arc
-// the blur took the bar out from under a card only part there, a hairline of wallpaper up to 150 levels bright over a
-// light wallpaper with the solid bar. Game mode turns the blur off, and the card would tint the hug a second time, so
-// there it takes only the round the hug leaves.
+// Over the bar's hug corner it is square. Hyprland blurs the wallpaper in under a layer wherever it is more than 0.2
+// opaque (rules.lua), which replaces the bar's pixels there with the same glass the bar shows, so a square corner over
+// the hug reads as the bar itself; a round laid on the hug's round left a hairline of wallpaper along the shared arc
+// (job V, 2026-12-05). Game mode turns the blur off, and there it takes only the round the hug leaves.
 Item {
     id: root
 
@@ -28,29 +28,38 @@ Item {
     property real hug: 0
     property real fillet: 0
     property real detach: 0
+    // under a bottom bar: the same shape standing on the bar's upper edge
     property bool flipped: false
+    // hanging at the screen's right edge
+    property bool mirrored: false
     // the attached fill, the bar's own surface; detached it is the card's own
     property color fill: "transparent"
-    readonly property color drawn: root.detach >= 1 ? Appearance.colors.colLayer0 : root.mix(root.fill, Appearance.colors.colLayer0, root.detach)
+    property color floatFill: Appearance.colors.colLayer0
+    property color floatBorder: Appearance.colors.colLayer0Border
+    // detached, a shadow under the card; off for a float fill that is glass, which would show it through
+    property bool shadow: true
+    readonly property color drawn: root.detach >= 1 ? root.floatFill : root.detach <= 0 ? root.fill : root.mix(root.fill, root.floatFill, root.detach)
 
     readonly property real w: Math.max(0, root.endX - root.startX)
     readonly property real far: Math.min(root.radius, root.w / 2, root.bodyHeight / 2)
     readonly property real onHug: HyprlandModes.gameMode ? root.hug : 0
     readonly property real near: Math.min(root.mixed(root.onHug, root.radius), root.w, root.bodyHeight / 2)
-    readonly property real tuck: Math.min(root.radius * root.detach, root.w / 2)
+    readonly property real tuck: Math.min(root.radius * root.detach, root.w / 2, root.bodyHeight / 2)
     readonly property real f: root.fillet * (1 - root.detach)
-    // the foot's fillet waits for the straight run of the card's foot, the first frame or two of the slide
+    // the foot's fillet waits for the straight run of the foot, the first frame or two of the slide
     readonly property real foot: Math.min(root.f, Math.max(0, root.w - root.far))
     readonly property real footY: root.topY + root.bodyHeight
 
     transform: Scale {
+        origin.x: root.width / 2
         origin.y: root.height / 2
+        xScale: root.mirrored ? -1 : 1
         yScale: root.flipped ? -1 : 1
     }
 
     StyledRectangularShadow {
         target: body
-        visible: root.detach > 0 && root.w > 0
+        visible: root.shadow && root.detach > 0 && root.w > 0
         opacity: root.detach
     }
 
@@ -60,7 +69,7 @@ Item {
         y: root.topY
         width: root.w
         height: root.bodyHeight
-        visible: root.w > 0
+        visible: root.w > 0 && root.bodyHeight > 0
         topLeftRadius: root.near
         topRightRadius: root.tuck
         bottomRightRadius: root.far
@@ -68,15 +77,15 @@ Item {
         color: root.drawn
         border.width: 1
         // attached the ring is the fill, so the edge on the bar has no line
-        border.color: root.detach >= 1 ? Appearance.colors.colLayer0Border : root.mix(root.drawn, Appearance.colors.colLayer0Border, root.detach)
+        border.color: root.detach >= 1 ? root.floatBorder : root.detach <= 0 ? root.drawn : root.mix(root.drawn, root.floatBorder, root.detach)
     }
 
     Shape {
         anchors.fill: parent
-        visible: root.f > 0 && root.w > 0
+        visible: root.f > 0 && root.w > 0 && root.bodyHeight > 0
         preferredRendererType: Shape.CurveRenderer
 
-        // where the far side meets the bar
+        // where the far side leaves the bar
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"

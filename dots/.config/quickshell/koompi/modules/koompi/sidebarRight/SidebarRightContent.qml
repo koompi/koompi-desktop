@@ -12,7 +12,6 @@ import qs.modules.koompi.sidebarRight.notifications
 
 Item {
     id: root
-    property int sidebarWidth: Appearance.sizes.sidebarWidthRight
     property int sidebarPadding: Appearance.spacing.normal
     property string drawer: ""
     // Survives the slide-out so the drawer keeps its content while closing.
@@ -136,21 +135,20 @@ Item {
 
     Component.onCompleted: Qt.callLater(root.restoreFocus)
 
-    implicitHeight: card.implicitHeight
-    implicitWidth: card.implicitWidth
+    // what the page asks for, top to foot: the header, the quick settings and every notification, unscrolled. The
+    // window gives the card this much, or the screen's height when that is less; then the notifications' room scrolls.
+    readonly property real mainNatural: 3 * sidebarPadding + Appearance.spacing.small + header.implicitHeight
+        + headPage.implicitHeight + sidebarPadding + notifications.implicitHeight
+    readonly property real natural: Math.max(root.mainNatural, drawerView.shown ? drawerView.natural : 0)
+    // a list unfolding under its row eases its own height; the card keeps to it instead of easing after it
+    readonly property bool settling: headPage.unfolding
 
-    Rectangle {
+    // the window draws the surface, the bar's own; this is only what lies on it
+    Item {
         id: card
         objectName: "panel-card"
 
         anchors.fill: parent
-        implicitHeight: parent.height - Appearance.sizes.hyprlandGapsOut * 2
-        implicitWidth: sidebarWidth - Appearance.sizes.hyprlandGapsOut * 2
-        // cut from the bar's glass; the window draws nothing else
-        color: root.QsWindow.window?.fill ?? root.scheme.surface
-        border.width: 1
-        border.color: root.scheme.separator
-        radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
         clip: true
 
         // the drawer has no fill of its own: the page under it shows only left of its edge
@@ -171,6 +169,7 @@ Item {
                 spacing: sidebarPadding
 
                 RowLayout {
+                    id: header
                     Layout.fillWidth: true
                     Layout.topMargin: Appearance.spacing.small
                     spacing: Appearance.spacing.small

@@ -21,9 +21,13 @@ Rectangle {
     radius: Appearance.rounding.normal
     color: (root.QsWindow.window?.scheme ?? CcMetrics.theme).element
 
+    // while its height is on the way
+    readonly property bool moving: root.motion.running
+    readonly property NumberAnimation motion: Appearance.animation.elementMove.numberAnimation.createObject(root)
+
     Behavior on Layout.preferredHeight {
         enabled: !Appearance.reduceMotion
-        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+        animation: root.motion
     }
 
     Loader {
