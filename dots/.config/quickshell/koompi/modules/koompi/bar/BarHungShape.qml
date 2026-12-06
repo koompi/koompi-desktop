@@ -4,8 +4,8 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
-// The fill of a column that hangs from the bar at a screen's side edge, in its window's coordinates: the apps card's
-// shape (launchpad/LaunchpadShape.qml), for either side. X runs in from the screen's edge the column hangs at: the left
+// The fill of a column that hangs from the bar at a screen's side edge, in its window's coordinates: the apps card and
+// the right panel are both drawn by it. X runs in from the screen's edge the column hangs at: the left
 // one, or the right one with `mirrored`, so one description draws both and the two are each other's mirror.
 // Attached (detach 0) it is the bar's surface grown down: square on the bar and on the screen's edge, a concave fillet
 // where its inner side leaves the bar and where its foot meets the edge, a round far corner. Detached (1) it is a card

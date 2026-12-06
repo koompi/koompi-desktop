@@ -64,7 +64,7 @@ PanelWindow {
     }
     // what an app's tip points out of (LaunchpadTip)
     readonly property Item tipSurface: card
-    // the bar's hug corner, under the card's top left (LaunchpadShape says how the two meet)
+    // the bar's hug corner, under the card's top left (BarHungShape says how the two meet)
     readonly property real hug: Config.options.bar.cornerStyle === 0 ? Appearance.rounding.screenRounding : 0
 
     readonly property real gap: Appearance.sizes.hyprlandGapsOut
@@ -189,7 +189,7 @@ PanelWindow {
         anchors.fill: parent
         clip: true
 
-        LaunchpadShape {
+        BarHungShape {
             id: shape
             anchors.fill: parent
             // the foot stays on the screen's edge while attached: only the far side moves in
