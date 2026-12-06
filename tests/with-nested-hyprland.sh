@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# with-nested-hyprland.sh CMD...: run CMD inside the repo's own Hyprland config, nested in a headless KWin on a private bus,
-# with an isolated HOME and runtime dir. CMD sees HYPRLAND_INSTANCE_SIGNATURE, WAYLAND_DISPLAY, HOME and XDG_RUNTIME_DIR of
+# with-nested-hyprland.sh CMD...: run CMD inside the repo's own Hyprland config, nested in a headless KWin on a private bus
+# and no system bus, with an isolated HOME and runtime dir. CMD sees HYPRLAND_INSTANCE_SIGNATURE, WAYLAND_DISPLAY, HOME and XDG_RUNTIME_DIR of
 # that session and its exit status is the script's. Exits 77 when Hyprland or KWin is missing, so a caller can skip.
 set -uo pipefail
 
@@ -40,7 +40,10 @@ hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_
 LUA
 
 printf "%q " "$@" > "$WORK/cmd.sh"
+# no system bus: a socket that is never made, so nothing in the session reaches the host's (a nested shell's polkit
+# agent offered itself to the host's polkit), whatever the caller hands in
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY WORK="$WORK" NESTED_INNER=1 \
+    DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUN/no-system-bus" \
     HOME="$home" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" \
     XDG_CACHE_HOME="$home/.cache" XDG_DATA_HOME="$home/.local/share" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
     timeout 240 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 2120 --height 1400 \

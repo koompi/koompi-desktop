@@ -36,6 +36,41 @@ done
 $offenders"
 echo "ok   static: every kwin_wayland in tests/ has a private bus, its own runtime dir and HOME, and no live display"
 
+# A nested session left on the host's system bus reaches the host's services: a nested shell offered the host's polkit
+# an authentication agent. The harness points DBUS_SYSTEM_BUS_ADDRESS at a socket in its own runtime dir that is never
+# made, for every test it runs; nothing in tests/ hands the host's bus back; and every other KWin a test starts names an
+# address of its own, but those tests/system-bus-allow.txt lists, a list that only shrinks.
+joined() { sed -e ':a' -e '/\\$/N; s/\\\n//; ta' -- "$1" | grep -E '(^|[^-[:alnum:]_/])kwin_wayland[[:space:]]+--'; }
+grep -qE 'DBUS_SYSTEM_BUS_ADDRESS="unix:path=\$RUN/[^"/]+"' <<< "$(joined "$ROOT/tests/with-nested-hyprland.sh")" \
+    || fail "tests/with-nested-hyprland.sh does not point its KWin's DBUS_SYSTEM_BUS_ADDRESS into its own runtime dir: every session it runs can reach the host's system bus"
+echo "ok   static: tests/with-nested-hyprland.sh runs every session on no system bus"
+
+offenders="$(grep -nE --exclude="$(basename -- "${BASH_SOURCE[0]}")" -- \
+    '-u[[:space:]]*DBUS_SYSTEM_BUS_ADDRESS|--unset[= ]DBUS_SYSTEM_BUS_ADDRESS|unset[[:space:]][^#]*DBUS_SYSTEM_BUS_ADDRESS|DBUS_SYSTEM_BUS_ADDRESS=[^[:space:]]*/run/dbus/|unix:path=(/var)?/run/dbus/' \
+    "$ROOT"/tests/*.sh "$ROOT"/tests/*.py | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)"
+[[ -z "$offenders" ]] || fail "a test hands a session the host's system bus back:
+$offenders"
+echo "ok   static: no test unsets DBUS_SYSTEM_BUS_ADDRESS or names the host's system bus"
+
+ALLOW="$ROOT/tests/system-bus-allow.txt"
+[[ -f "$ALLOW" ]] || fail "missing $ALLOW"
+reach=""
+for file in "$ROOT"/tests/*.sh; do
+    [[ "$(basename -- "$file")" == "$(basename -- "${BASH_SOURCE[0]}")" ]] && continue
+    while IFS= read -r launch; do
+        [[ "$launch" == *'DBUS_SYSTEM_BUS_ADDRESS='* ]] || { reach+="$(basename -- "$file")"$'\n'; break; }
+    done < <(joined "$file")
+done
+reach="$(grep -v '^$' <<< "$reach" | LC_ALL=C sort -u)"
+listed="$(grep -vE '^[[:space:]]*(#|$)' "$ALLOW" | LC_ALL=C sort -u)"
+new="$(LC_ALL=C comm -23 <(echo "$reach") <(echo "$listed") | grep -v '^$' || true)"
+[[ -z "$new" ]] || fail "a nested session can reach the host's system bus (its kwin_wayland sets no DBUS_SYSTEM_BUS_ADDRESS):
+$new"
+gone="$(LC_ALL=C comm -13 <(echo "$reach") <(echo "$listed") | grep -v '^$' || true)"
+[[ -z "$gone" ]] || fail "tests/system-bus-allow.txt lists a test whose sessions no longer reach the host's system bus; take it off:
+$gone"
+echo "ok   static: no other nested session reaches the host's system bus, but the $(grep -c . <<< "$listed") tests/system-bus-allow.txt still lists"
+
 offenders="$(grep -nE --exclude="$(basename -- "${BASH_SOURCE[0]}")" '/run/user/' "$ROOT"/tests/*.sh \
     | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)"
 [[ -z "$offenders" ]] || fail "a test reaches into the live session's runtime dir:
