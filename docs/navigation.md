@@ -45,6 +45,7 @@ Qt hands `Tab` to the focused control, which walks the item tree (the rail first
 The conversation is one stop: the current message wears the ring round its words, `Up` and `Down` move between messages and keep the one with the keys in view, and `Tab` goes on into that message's own controls (a code block's Copy and Save, an approval's Reject and Allow, Copy, Edit and Delete).
 A code block or an answer's words pass `Tab` on; a code block being edited indents with it.
 `Escape` in the conversation goes back to the composer and closes the window anywhere else; a message deleted by key hands the keys to the one in its place, and a card answered by key leaves them on its message.
+Scrolled up, the arrow to the newest message is the stop after the conversation; pressed by key, it goes to the end and leaves the keys on the newest message.
 `tests/test_keyboard_assistant.sh` drives this with real keys.
 
 **Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
@@ -521,12 +522,13 @@ A part that marks focus its own way turns it off: Search's selected row and the 
 `Tab` and `Shift+Tab` leave a MaterialTextArea; no value in it is meant to hold a tab.
 `Enter` in one ends the edit, as in a text field, and types no newline; a value of several lines says `multiline` and keeps it, and the system prompt is the only one.
 A ConfigSwitch is one stop: the row wears the ring and answers `Enter` and `Space`, and the switch in it only shows its state.
-`tests/test_keyboard_foundation.sh` drives all of this with real keys.
+`tests/test_keyboard_foundation.sh` drives all of this with real keys, `tests/test_keyboard_settings.sh` the values and switch rows of Settings, and `tests/test_keyboard_welcome.sh` the first-run window's locale value.
 
 Settings opens with the keys on the current page in its list, which is one stop: `Up`, `Down`, `Home` and `End` show each page, and `Enter`, `Space` or `Right` go into the page's first control.
 `Tab` walks the page in reading order and comes round by the title bar's rail toggle and Close to the list; `Shift+Tab` is the same loop backwards.
 `Escape` in a value being typed goes back to the list and closes Settings anywhere else; `Ctrl+PageDown`, `Ctrl+PageUp` and `Ctrl+Tab` turn the pages from anywhere.
 A control that goes with the keys on it (a row removed, a confirmation answered) hands them to the control now in its place, and a remove asked by key puts them on Cancel first (`modules/settings/SettingsKeys.qml`).
+A link in a page's words (About's) is a stop with the ring and opens on `Enter` or `Space`, as a click does; the Shortcuts search field wears the ring as every other stop does.
 `tests/test_keyboard_settings.sh` drives this with real keys.
 
 The right panel pinned with its pin button is docked, not a popup.
