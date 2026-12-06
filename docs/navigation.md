@@ -9,31 +9,29 @@ The `Super+/` cheatsheet is generated from the `description` field of each bind,
 
 ## Roles
 
-Five roles, and nothing else may claim a primary gesture or a bare `Super` chord.
+Four roles, and nothing else may claim a primary gesture or a bare `Super` chord.
 
 | Role | Question it answers | Surface | Opened by | State |
 | --- | --- | --- | --- | --- |
-| Search | "take me to a thing" | `SearchPanel.qml` | `Super` release | `searchOpen` |
 | Overview | "where are my windows" | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
-| Launchpad | "show me my apps" | `Launchpad.qml`, a card at the screen's top left under the bar's logo | the KOOMPI logo at the bar's left end, 4-finger spread | `launchpadOpen` |
+| Apps and search | "show me my apps, take me to a thing" | `Launchpad.qml`, a column at the screen's top left under the bar's logo | `Super` release, the KOOMPI logo at the bar's left end, 4-finger spread | `launchpadOpen` |
 | Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
-Search is the primary app launcher, and one ranked list.
+The apps column is the one launcher and the one search: nothing typed, it is the grid of apps; typed, the grid gives its place to one ranked list (`services/LauncherSearch.qml`, drawn by `launchpad/LaunchpadResults.qml`).
 A query with no prefix asks every provider and draws the answers under headings, in this order when they have rows: Top Hit (the single best match across providers), Applications, Windows, Commands and Settings, Files, Calculator. Clipboard history and files in hidden folders answer only under their prefixes (`;` and the file prefix), so a copied password never shows while typing and config files do not crowd out documents.
 Each section keeps five rows and a "Show all N" row that retypes the query inside that section's sigil, so the sigils stay as filters.
 Web search is always the last row.
 The ranking is `services/launcherSearch/ranking.js`: a name that is the query beats one that starts with it, then a word that starts with it, then one that contains it, and a tie goes to the earlier section.
 A row that arrives late (files, after fd's 250 ms debounce, or a translation) joins its section, and neither the Top Hit nor the row under the keyboard cursor moves.
 A file row shows its home-relative folder and its modified date, read for the whole result set by one `stat`, never a process per row.
-With the keyboard cursor on a file row, `Space` toggles `koompi-quicklook` on it and `Escape` puts the preview away before it closes Search; in the typing box `Space` is a space.
+Once `Up` or `Down` has moved onto a file row, `Space` toggles `koompi-quicklook` on it, and `Escape` puts the preview away before it clears the query; while typing, `Space` is a space.
 The desktop's own switches are reached the same way: three letters find a command like night light, create system snapshot or screen snip, and a command with a Hyprland bind draws that chord as keycaps, taken from `HyprlandKeybinds` by the bind's description (`bind` in `services/commandTree/Entries.qml` and `Captures.qml`).
 The action scope (`/`) with nothing typed after it lists every command under its group heading.
 `translate <text>` runs `trans -brief` with the engine and languages from `language.translator`, the call the island's Translate makes; the text goes to an online translator and the row says so, and Enter copies the result.
-On the selected app row the desktop entry's actions are labelled buttons; unselected rows show none.
+On the current app row the desktop entry's actions are labelled buttons in place of its second line; other rows show none until the pointer is on them.
 Groups are headings, not levels, so there is no drilling and no back key, and a command the machine cannot run is absent rather than greyed — a laptop with no fingerprint reader never sees the enrolment row.
-An empty query with no prefix still answers with recent apps, under one Recent heading drawn by the same mechanism as a command group's, not a label on each row.
-Launchpad takes no keyboard binding, by decision, so the two never compete for the same reflex: the logo and the gesture open it.
+An empty query is the grid, the apps used most first, so the engine's Recent rows are not drawn.
 Phase 2 changes several of these surfaces; what is decided but not yet built is in "Decided for Phase 2, not yet built" below, and the tables here change as each piece ships.
 
 The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window, a card centred in the space the bar leaves, over a dimmed desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
@@ -86,17 +84,23 @@ When a pomodoro phase ends the island peeks the phase that began (focus, break o
 A notification peeks in the island as one line: the app's picture and name and its summary, the newest only, with +1, +2 for the others waiting behind it. Nothing stacks. It leaves after `notifications.timeout`, stays while the pointer is on it, and a click does its default or only action, else its `--exec`, else opens the right panel. A critical one stays; a low one goes to the list only; under Do Not Disturb only a critical one peeks. It waits while the island is open and behind the shell's own peeks (`island/peek/Notices.qml`, `services/notice-rules.js`).
 Its pages, in the order the page row shows them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
 
-**Launchpad** is one card at the screen's top left, flush against the bar's lower edge and the screen's left edge (`modules/koompi/launchpad/`, layer `quickshell:launchpad`).
-The KOOMPI logo at the bar's left end is its button, whatever `policies.ai` says: a click opens the card on that logo's screen and draws the logo toggled; a click again closes it, and a click on another screen's logo moves it there.
-The four-finger spread and close (the shortcuts `launchpadOpen` and `launchpadClose`), the `launchpadToggle` shortcut and IPC open the same card on the focused screen; every door goes through `LaunchpadState`, which takes the screen before the window is shown, so the window is never moved while it is built.
-It holds the search field (focused on open, "Search apps"), a column of apps 4 wide and 5 tall (4 tall on a screen under 1000 px), the right panel's mirror, with the most used first, and the page dots, nothing else, and it keeps that size whatever a search leaves.
-A name takes two lines before it elides; arrows move, `Enter` launches, `PageUp` and `PageDown` turn the page, typing filters, and a swipe or the wheel pages; the selected app sits on the bar's neutral plate, with a ring in the text colour when a key put it there; icons sit on their plates, bare when the glass has gone dark under a light theme or light under a dark one.
-Attached, it is the bar's own surface grown down at the left: its fill is the bar's `barSurface` every frame, a fillet where its right side meets the bar and where its foot meets the screen's edge, and it is square over the bar's hug corner: Hyprland blurs the wallpaper in under any layer more than 0.2 opaque, which replaces the bar's pixels there with the glass the bar shows, so the square reads as the bar, where a round laid on the hug's round let a hairline of wallpaper through (`LaunchpadShape.qml`; in game mode, with the blur off, it takes the round). There is no line at the join.
+**Apps and search** is one column at the screen's top left, flush against the bar's lower edge and the screen's left edge (`modules/koompi/launchpad/`, layer `quickshell:launchpad`).
+The KOOMPI logo at the bar's left end is its button, whatever `policies.ai` says: a click opens the column on that logo's screen and draws the logo toggled; a click again closes it, and a click on another screen's logo moves it there.
+A tap of `Super` toggles it on the focused screen as that screen's logo would (`launchpadToggleRelease`); the four-finger spread and close (the shortcuts `launchpadOpen` and `launchpadClose`), the `launchpadToggle` shortcut and IPC open the same column; every door goes through `LaunchpadState`, which takes the screen before the window is shown, so the window is never moved while it is built.
+`Super+V` and `Super+.` open it on the clipboard and emoji scopes (`launchpadClipboard`, `launchpadEmoji`: the field holds `;` or `:`), the same chord again closes it, and the other one switches scope in place.
+It holds the field (focused on open, "Search"), a column of apps 4 wide and 5 tall (4 tall on a screen under 1000 px), the right panel's mirror, with the most used first, and the page dots, nothing else, and it keeps that size whatever it shows.
+A name takes two lines before it elides; arrows move, `Enter` launches, `PageUp` and `PageDown` turn the page, and a swipe or the wheel pages; the selected app sits on the bar's neutral plate, with a ring in the text colour when a key put it there; icons sit on their plates, bare when the glass has gone dark under a light theme or light under a dark one.
+Typing puts the ranked list where the grid and its dots were, on one fade (`elementMoveFast`, 200 ms; 100 ms with Reduce Motion), the column's edges and the field holding still; clearing the field fades the grid back.
+A row is the icon, the name with the typed letters drawn heavier (never an accent colour), and a quiet second line: a file's folder and date, elided in the middle; an app's own comment; a command's group; else the kind. A name too long for one line takes a second before it elides; a file's stays on one, cut in the middle so its ending shows. A command's chord is keycaps at the right. The current row sits on the grid's plate and wears its ring; the row under the pointer takes a lighter plate.
+`Up` and `Down` move the current row, `Enter` runs it, `Right` at the end of the text or `Tab` reaches its actions, `Shift+Delete` takes a clipboard entry out, and `Escape` puts a preview away, then clears the query, then closes.
+The emoji scope is a grid 8 wide with the name of the emoji under the keys in a line beneath it; the clipboard scope is the list, text entries on two lines and pictures as a preview under their kind and size, each with a quiet mark of what it is (text, a link, a picture). A scope that finds nothing says “Nothing matches” with what was typed, less its sigil, once the answer has had half a second to come; an empty one says “Nothing here yet”. A sigil's scope is named at the field's right end; there is no footer of scopes, because "Show all" retypes the query in its sigil and so teaches it.
+Attached, it is the bar's own surface grown down at the left: its fill is the bar's `barSurface` every frame, a fillet where its right side meets the bar and where its foot meets the screen's edge, and it is square over the bar's hug corner: Hyprland blurs the wallpaper in under any layer more than 0.2 opaque, which replaces the bar's pixels there with the glass the bar shows, so the square reads as the bar, where a round laid on the hug's round let a hairline of wallpaper through (`LaunchpadShape.qml`; in game mode, with the blur off, it takes the round). There is no line at the join, and the list changing height under it moves nothing, because the column does not change size.
 It slides out of the screen's left edge on the right panel's entry and exit roles (`elementMoveEnter`, `elementMoveExit`), its top on the bar's edge every frame and its icons fading in behind the moving edge; with Reduce Motion it fades in 100 ms where it stands.
 With a floating, hidden, bare or vertical bar, on a screen without a bar, or over a fullscreen window, it is a floating card one gap in from the corner, in the theme's colours.
-`Escape` (after clearing a query), a click outside, the logo again, launching an app, and opening the island or the right panel each close it, and opening it closes them: one surface hangs from the bar at a time (`GlobalStates.qml`; a pinned right panel is tiled, not hanging, and stays).
+`Escape` (after clearing a query), a click outside, the logo or `Super` again, launching an app or running a row, and opening the island or the right panel each close it, and opening it closes them: one surface hangs from the bar at a time (`GlobalStates.qml`; a pinned right panel is tiled, not hanging, and stays).
 Its window's screen and visibility come from `LaunchpadState` and the bar there, never from the window's own `screen` (the quickshell 0.3.2 crash the island's tab hit).
-IPC target `launchpad`: `toggle`, `open`, `close`, and the readable `opened`, `screen`, `attached`, `reveal`, `card`, `grid`, `searching` and `query` that `tests/test_launcher_card.sh` reads.
+The old Search names still work for binds and scripts written against them: the shortcuts `searchToggleRelease`, `searchToggle`, `overviewClipboardToggle` and `overviewEmojiToggle`, and the IPC target `search` (`toggle`, `open`, `close`, `clipboardToggle`; its `workspacesToggle` is the overview's). `searchToggleReleaseInterrupt` keeps its name: it is the wrapper below.
+IPC target `launchpad`: `toggle`, `open`, `close`, `clipboard`, `emoji`, `keys` (where the keys are, each row on screen and the column's two text colours, as JSON), and the readable `opened`, `screen`, `attached`, `reveal`, `card`, `grid`, `searching`, `query`, `mode` (`grid`, `list` or `emoji`), `listed` (the fade, 0 to 1) and `frames` (frame times, recorded only with `KOOMPI_LAUNCHPAD_FRAMES=1`) that `tests/test_launcher_card.sh` reads.
 
 ## Entry points
 
@@ -111,8 +115,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Assistant window | `Super+A`, again or `Escape` to close | none | none | none | yes, `intelligence` |
 | Right panel (quick settings and notifications) | `Super+N` | the clock (date and time), drawn toggled while open; a dot after the time while notifications are unread | top-right | none | yes, `sidebarRight`; `controlCenter` is an alias |
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
-| Search | `Super` | none | none | none | yes |
-| Launchpad | none, by decision | the KOOMPI logo at the left end, always there, drawn toggled while the card is open on its screen | none | 4-finger spread and close | yes, `launchpad`: `toggle`, `open`, `close` |
+| Apps and search | `Super`; `Super+V` and `Super+.` on their scopes | the KOOMPI logo at the left end, always there, drawn toggled while the column is open on its screen | none | 4-finger spread and close | yes, `launchpad`; `search` is an alias |
 | Cheatsheet | `Super+/` | none | none | none | yes |
 | Window actions | none of its own: `Super+B`, then `Enter` on the window's name | left-click the app identity in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
@@ -170,7 +173,7 @@ A window ends one launch for as long as it exists, and one focus move ends one, 
 Several launches at once, which is how session restore starts its apps, are kept up to eight, the oldest forgotten first, and the bar shows the newest one still waiting.
 Each ends at its own window in whatever order the windows come, and one that never maps ends at its own 8 s without holding another up, though while it is the newest the bar keeps showing it.
 An app that runs in a terminal is not announced at all, because its window is the terminal's.
-Search, the Launchpad, Now Playing's Open button and a restored session tell the shell themselves, through `LauncherSearch.launch`.
+The apps column, Now Playing's Open button and a restored session tell the shell themselves, through `LauncherSearch.launch`.
 A key bind tells it through `koompi-launch`, which makes one background `qs ipc call launch begin` and never waits for it.
 While it shows, the focused window's menus and actions step aside, because they belong to the window being left, and the identity is not a click target.
 The pulse dims the icon and the name and never the "Opening…" line, and never below 70% opacity, which keeps the name at 4.5:1 contrast on the dark and the light palette; Reduce Motion holds that dimmest state instead of pulsing.
@@ -235,7 +238,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 
 | Keys | Action |
 | --- | --- |
-| `Super` | Search |
+| `Super` | your apps, and the search |
 | `Super+Tab` | Overview |
 | `Super+A` | the assistant window |
 | `Super+N` | right sidebar |
@@ -260,8 +263,8 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Ctrl+Super+R` | restart the shell |
 | `Super+Alt+F1` | virtual machine mode, every key passes through until pressed again |
 
-Clipboard and emoji belong to Search, not to Overview.
-They set their own flags rather than aliasing `searchOpen`, which is what makes `Super+V` then `Super+.` switch mode instead of toggling the panel shut.
+Clipboard and emoji are scopes of the apps column, not of Overview.
+Each chord closes the column only from its own scope, which is what makes `Super+V` then `Super+.` switch scope instead of toggling the column shut.
 
 ### Window
 
@@ -376,7 +379,7 @@ On any desk the press shows it over that desk, so it follows you; it never tiles
 App binds are the one group that may grow, because they name what the user installed rather than what the shell owns.
 Anything opened as a scratchpad is a shell surface; see Scratchpads above.
 
-Every app bind, and every launch from Search, the Launchpad, Now Playing's Open button and a restored session, goes through `koompi-launch`, which starts the app as its own `app-<id>-<n>.scope` in the user manager's `app.slice` with the session environment intact.
+Every app bind, and every launch from the apps column, Now Playing's Open button and a restored session, goes through `koompi-launch`, which starts the app as its own `app-<id>-<n>.scope` in the user manager's `app.slice` with the session environment intact.
 That is what lets `systemd-oomd` kill one app under memory pressure instead of the whole session, because the session scope that holds Hyprland, the shell, hypridle and the wallpaper pipeline is never a candidate.
 A bind for something the session cannot lose keeps `hl.dsp.exec_cmd` and stays out of `app.slice`.
 
@@ -386,7 +389,7 @@ A shell surface that already told the shell passes `--registered`, and a launch 
 No shell running is silent, and any other failure is a line in the journal under `koompi-launch`.
 
 Qt apps run on Wayland: the session default in `hyprland/env.lua` is `wayland;xcb`, so only a Qt app without a Wayland plugin falls back to X11.
-The shell itself runs with `QT_QPA_PLATFORM=wayland` and passes it to what it starts, so `koompi-launch` turns an inherited bare `wayland` into `wayland;xcb`, and such an app still starts from Search, the Launchpad, Now Playing's Open button and a restored session.
+The shell itself runs with `QT_QPA_PLATFORM=wayland` and passes it to what it starts, so `koompi-launch` turns an inherited bare `wayland` into `wayland;xcb`, and such an app still starts from the apps column, Now Playing's Open button and a restored session.
 A Qt app's menus are in the bar on either platform, however it was started.
 On X11 Qt registers its menubar with the bar's registrar.
 On Wayland, Qt 6.10 and later only export it on the app's own D-Bus connection, and hide the menubar in the window, so the global menu daemon finds it there by the focused window's process (`globalmenu/core/src/qtmenu.rs`).
@@ -428,7 +431,7 @@ On those tiles the icon disc is the on/off switch (Wi-Fi, Bluetooth) or the mute
 Wi-Fi lists networks (a password prompt when needed), Bluetooth lists devices to connect or disconnect, Sound lists outputs and inputs, Power profile lists modes.
 Wi-Fi, Bluetooth and Sound end their list in a "More settings..." link that opens that Settings page through `koompi-settings <page>`.
 A tile with no choices flips on click.
-The one-shot captures (screen snip, colour picker, identify music, on-screen keyboard) are not here; they have keys and are Search commands.
+The one-shot captures (screen snip, colour picker, identify music, on-screen keyboard) are not here; they have keys and are commands in the apps column's search.
 
 Keys: the arrows move across the tile grid in two dimensions and on past the sliders into the notifications; Tab walks the panel in order and reaches a tile's switch disc, where Space flips it; Down from the last row of tiles reaches More, and Enter or Space there shows or folds the rest; the focused control wears a ring in the panel's text colour while the panel has the keys; Enter on a tile with choices expands it, the arrows move inside the list, Enter picks.
 Escape folds the open list first; a second Escape closes the panel.
@@ -447,17 +450,17 @@ Scale lists only the 1/120 steps Hyprland keeps as they are and that leave at le
 
 ## Super on its own
 
-Search opens when `Super` is *released*, which makes every other `Super` chord ambiguous until the release arrives.
+The apps column opens when `Super` is *released*, which makes every other `Super` chord ambiguous until the release arrives.
 The resolution is that pressing anything else while `Super` is held cancels the pending toggle.
 Hyprland spells this `binditn = SUPER, catchall`, which `hl.bind` rejects, so `keybinds.lua` wraps `hl.bind` and gives every `Super` chord a companion bind carrying `quickshell:searchToggleReleaseInterrupt`.
 
 Two rules follow, and both have been got wrong before.
 
-The wrapper must stay installed for the rest of the config, including `custom/keybinds.lua`, or a user's own `Super` chord opens Search on release.
+The wrapper must stay installed for the rest of the config, including `custom/keybinds.lua`, or a user's own `Super` chord opens the apps column on release.
 
 The only chord exempt is `Super`'s own keysym, `SUPER_L` and `SUPER_R`, because that press is what arms the toggle.
 Mouse buttons are not exempt.
-`Super+drag` is a chord like any other, and exempting it left the toggle armed for the whole drag, so letting go of `Super` opened Search over the window just moved.
+`Super+drag` is a chord like any other, and exempting it left the toggle armed for the whole drag, so letting go of `Super` opened the launcher over the window just moved.
 
 ## Panel contract
 
@@ -467,7 +470,7 @@ A closed surface does not exist.
 `LazySurface` in `modules/common/` builds a surface's window the moment its open flag turns on and releases it `keepWarm` after the flag turns off, two minutes unless the surface says otherwise, so open, close, open inside that time is one instance.
 The `IpcHandler`, the `GlobalShortcut`s and the state stay in the always-built `Scope` beside it, which is why keys and IPC still work with no window, and code outside the window reaches it as `surface.item`, never by an id inside it.
 A window built while its flag is already on never saw the flag change, so what it does when opened it also does from `Component.onCompleted`.
-The Launchpad, Search, Overview, the cheatsheet, the right panel, the island, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
+The apps column, Overview, the cheatsheet, the right panel, the island, the session menu, the screensaver, the tour, the polkit prompt, the screen translator and the Settings window are built this way.
 Settings is hosted by the shell: `koompi-settings` asks the running shell over IPC (`settings toggle`, or `settings page <name>`), and only when that call fails does it start the standalone `settings.qml`, which hosts the same `SettingsContent`.
 Each of them but the polkit prompt reports `built`, whether its `LazySurface` holds an instance, and `tests/test_lazy_surfaces.sh` reads it while the surface is closed, open and just closed.
 The polkit prompt is left out of that test because its agent registers on the system bus.
@@ -478,13 +481,12 @@ A surface that should be inside the grab but must not be closed by a click outsi
 The grab covers the persistent windows too once the keyboard is inside a dismissable window, or none of them takes the keyboard, and `focusIn` decides that by climbing from the window's one focused item to its content item.
 It must never visit every item below the content item: a binding depends on everything it reads, so a walk reruns for each item added while a window is built, and a cheatsheet built on open stayed blank for 8 s with the main thread pinned.
 `tests/test_grab_binding.sh` checks the list against the old walk and the cost of a cold open; a click outside, which needs a pointer, is not in it.
-`SearchPanel.qml` and `OverviewPanel.qml` are the reference implementations.
+`LaunchpadWindow.qml` and `OverviewPanel.qml` are the reference implementations.
 
 Conformance as of 2026-07-30:
 
 | Surface | Grab | Keyboard focus |
 | --- | --- | --- |
-| Search | dismissable | gated on `searchOpen` |
 | Overview | dismissable | gated on `overviewOpen` |
 | Right sidebar | dismissable unless pinned | gated on `sidebarRightOpen`, and after a click while pinned |
 | Wallpaper selector | dismissable | gated on `wallpaperSelectorOpen` |
@@ -519,7 +521,7 @@ The few windows that exist only while shown (modal dialogs, capture overlays, th
 
 Inside a surface that has the keys, the shared controls answer them one way.
 The focused control wears a 2 px ring in the text colour of the surface it sits on: its window's scheme on the bar's glass, the island and the right panel, the theme's text colour elsewhere; never the accent, only while its window has the keys, and never for a click (`modules/common/widgets/FocusRing.qml`, in every RippleButton, GroupButton, rail button, Styled control and MaterialTextArea).
-A part that marks focus its own way turns it off: Search's selected row and the session menu's raised tile.
+A part that marks focus its own way turns it off: the session menu's raised tile.
 `Enter` and keypad `Enter` press a focused button as `Space` does, and the key stops at the button, so the surface around it (a notification group, the wallpaper grid, the assistant) does not act on it as well; with the focus on the surface itself, its own `Enter` stands (`PressOnEnter.qml`).
 `Tab` and `Shift+Tab` leave a MaterialTextArea; no value in it is meant to hold a tab.
 `Enter` in one ends the edit, as in a text field, and types no newline; a value of several lines says `multiline` and keeps it, and the system prompt is the only one.
@@ -539,7 +541,7 @@ Only its toggle (`Super+N`) or the pin button closes it.
 `tests/test_pinned_panel_focus.sh` drives it in nested Hyprland: pinned, after `Escape`, after a click outside, after a click inside, and unpinned again.
 A warm `LazySurface` window is built but not mapped, because a layer window that is not visible has no surface, so it does not count.
 
-## The bar, Search's actions and the overview by keyboard
+## The bar, the list's actions and the overview by keyboard
 
 Everything a click on the bar does, a key does too, through one entry: `Super+B` (`keybinds_bar.lua`, the `barFocus` global).
 It gives the focused monitor's bar the keys and puts them on the app's first menu title, else on the window's name, else on the logo.
@@ -548,7 +550,7 @@ The item with the keys wears the shared ring in the bar's text colour (`BarKeyRi
 
 | Item | `Enter` or `Space` | `Down` |
 | --- | --- | --- |
-| the logo | the apps card | the apps card |
+| the logo | the apps column | the apps column |
 | the window's name | its actions menu, first entry chosen | the same |
 | a menu title (File, Edit), and `…` when they overflow | that menu, first entry chosen | the same |
 | what is playing | the island on its page | |
@@ -570,12 +572,12 @@ A tray icon's own menu is a popup of the bar with no keyboard of its own, so the
 A click on the empty bar closes that menu, whether a click or a key opened it.
 A surface an item opens (the right panel, the island, the apps card, an update popup) takes the keys with its own grab, which ends the bar's.
 There is no type-ahead anywhere in these menus.
-`tests/test_keyboard_bar_search_overview.sh` drives the bar, Search's actions and the overview with real keys typed into the KWin the nested Hyprland runs in (`tests/kwin_fake_keys.py`), because Hyprland fires no bind for wtype's virtual keyboard.
+`tests/test_keyboard_bar_search_overview.sh` drives the bar, the apps column's list and the overview with real keys typed into the KWin the nested Hyprland runs in (`tests/kwin_fake_keys.py`), because Hyprland fires no bind for wtype's virtual keyboard.
 Its items part puts every item on the bar at once and presses each in turn; the two microphone lights are left out, because they need PipeWire and the nested session runs none.
 
-In Search, the hover is not the keys: the pointer over a row gives it a lighter plate and shows its actions to click, and `Enter` still opens the current row.
-On the current row, `Right` (from the end of what you typed, or from the row) reaches its first action, `Right` and `Tab` go on, `Left` and `Shift+Tab` go back and past the first come back to the row, `Up`, `Down` and `Escape` come back to the row too; `Enter` presses the focused action, which wears the ring in the row's text colour.
-The key hints name `→ Actions` while the current row has any.
+In the apps column's list, the hover is not the keys: the pointer over a row gives it a lighter plate and shows its actions to click, and `Enter` still opens the current row.
+On the current row, `Right` (from the end of what you typed) or `Tab` reaches its first action, `Right` and `Tab` go on, `Left` and `Shift+Tab` go back and past the first come back to the field, `Up`, `Down` and `Escape` come back too (`Up` and `Down` moving the current row), and a letter goes back to the field and is typed; `Enter` presses the focused action, which wears the ring in the column's text colour.
+The chips themselves say that a row has actions; there is no line of key hints.
 
 In the overview the keys go over the windows themselves, and over a desk only when it has none.
 It opens on the focused window, ringed in the theme's text colour; the arrows move to the window or empty desk in that direction, nearest edge first, and to another desk only when that desk lies that way (`Down` from a desk on the top row goes to the row under it, not to a window beside it), and `Tab` and `Shift+Tab` go in reading order; `Enter` focuses the window or goes to the desk; `Delete` closes the window and the keys go on to the next; Alt with an arrow moves the window to the desk beside its own (above or below in the grid), Alt with a digit to that desk, `0` being 10, and the keys stay on it.
@@ -584,7 +586,7 @@ These are the overview's own keys, not a submap: none of them is a compositor ch
 
 ## App icons
 
-Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the Launchpad, Search results, the Overview, the bar's workspace and active-window icons, and the region selector's window targets.
+Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the apps column's grid and list, the Overview, the bar's workspace and active-window icons, and the region selector's window targets.
 `tests/test_icon_plate_sites.sh` lists those sites and fails on one that draws an icon around the plate.
 
 The plate is a squircle whose corner is 28 % of its side and follows `rounding_power` (2.5), filled with the highest surface layer in dark mode and white in light, with a 1 px edge and an elevation-1 shadow.
@@ -606,7 +608,7 @@ One budget for every surface, from decision D6 of the 2026-10-07 audit: a panel 
 The shell's half is the `animation` roles and the duration ladder in `modules/common/Appearance.qml`, and Hyprland's half is the leaves in `hyprland/general.lua`.
 `tests/test_motion.sh` and `tests/test_motion_hypr.sh` hold both, so a surface that picks a role instead of a number is on the budget without a decision.
 
-Search is a layer Hyprland does not animate, so its motion is the shell's alone.
+The apps column is a layer Hyprland does not animate, so its motion is the shell's alone.
 The right panel arrives and leaves through the shell's own move (below), and its drawer pages through the shell's.
 
 A panel that hangs from the bar comes out from beneath it, never across it.

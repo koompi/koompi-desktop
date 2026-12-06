@@ -4,9 +4,9 @@ It is always there, and everything the desktop wants to tell you is on it.
 
 ## The left end
 
-Click the KOOMPI star and your apps come out from the left edge, on a card under the strip, the ones you use most first.
-Type to narrow them, then click one or press Enter.
-Click the star again, press Escape or click anywhere else to put the card away.
+Click the KOOMPI star, or tap Super, and your apps come out from the left edge, in a column under the strip, the ones you use most first.
+Click one or press Enter, or type to find anything else ([Opening things](02-opening-things.md)).
+Click the star again, press Escape or click anywhere else to put the column away.
 
 Next to it is the program you are in: its name, and underneath, what it has open.
 With nothing open it reads Desktop, and nothing under it.
@@ -14,7 +14,7 @@ Click that name for the window's own actions.
 When you start a program, its icon and name appear there at once with "Opening…" under them, and pulse until its window arrives.
 It gives up after eight seconds, so a program that never shows a window does not hold the strip.
 To the right of it, the program's menus - File, Edit, View - if it has them.
-Dolphin, Okular, Konsole and Ark put them there when you open them from Search, from your apps, or with their key.
+Dolphin, Okular, Konsole and Ark put them there when you open them from your apps or with their key.
 Some other programs keep theirs inside their own window instead.
 
 Scroll anywhere on the left half of the strip to change screen brightness.

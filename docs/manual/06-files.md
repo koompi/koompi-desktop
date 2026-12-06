@@ -8,7 +8,7 @@ A full KOOMPI install gives you Dolphin; on a machine without it, the key falls 
 ## Finding
 
 Tap Super, type `~`, then part of the name.
-Search looks through your files and shows nothing else.
+The column looks through your files and shows nothing else.
 Enter opens the one you picked in whatever program owns that kind of file.
 
 ## Looking without opening
