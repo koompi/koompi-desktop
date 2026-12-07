@@ -34,6 +34,28 @@ impl Out {
     }
 }
 
+#[cfg(test)]
+impl Out {
+    /// Every line in the order it was sent, in place of stdout.
+    pub fn capture() -> (Self, mpsc::UnboundedReceiver<String>) {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (lines_tx, lines) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Some(item) = rx.recv().await {
+                match item {
+                    Item::Line(line) => {
+                        let _ = lines_tx.send(line);
+                    }
+                    Item::Drain(done) => {
+                        let _ = done.send(());
+                    }
+                }
+            }
+        });
+        (Self(tx), lines)
+    }
+}
+
 async fn pump(mut rx: mpsc::UnboundedReceiver<Item>) {
     let mut stdout = BufWriter::new(tokio::io::stdout());
     while let Some(item) = rx.recv().await {

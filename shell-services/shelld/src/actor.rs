@@ -100,16 +100,13 @@ async fn run<M: Managed>(
 
         backoff.reset();
         serial += 1;
-        out.send(proto::state(
-            M::NAME,
-            serial,
-            M::encode(&service.watch().borrow()),
-        ));
+        let sent = M::encode(&service.watch().borrow());
+        out.send(proto::state(M::NAME, serial, sent.clone()));
         if let Some(ready) = ready.take() {
             let _ = ready.send(());
         }
 
-        match serve(&service, &mut jobs, &out, &mut serial, debounce).await {
+        match serve(&service, &mut jobs, &out, &mut serial, debounce, sent).await {
             Exit::Shutdown => return,
             Exit::Lost => {
                 announced = true;
@@ -149,15 +146,23 @@ async fn idle<M: Managed>(
     }
 }
 
+/// `sent` is the state last put on the wire. A change the wire does not carry, such as a
+/// keyboard layout switch, leaves the encoding as it was and so sends nothing.
 async fn serve<M: Managed>(
     service: &Arc<M>,
     jobs: &mut mpsc::Receiver<Job<M::Cmd>>,
     out: &Out,
     serial: &mut u64,
     debounce: Duration,
+    mut sent: Value,
 ) -> Exit {
     let mut rx = service.watch();
     let mut due: Option<Instant> = None;
+    let mut publish = |sent: &mut Value, state: Value| {
+        *serial += 1;
+        out.send(proto::state(M::NAME, *serial, state.clone()));
+        *sent = state;
+    };
 
     loop {
         tokio::select! {
@@ -175,20 +180,20 @@ async fn serve<M: Managed>(
                 if !M::healthy(&state) {
                     return Exit::Lost;
                 }
-                *serial += 1;
-                out.send(proto::state(M::NAME, *serial, M::encode(&state)));
+                let state = M::encode(&state);
+                if state != sent {
+                    publish(&mut sent, state);
+                }
             }
             job = jobs.recv() => match job {
                 None => return Exit::Shutdown,
                 Some(Job::SetPollRate(rate)) => service.set_poll_rate(rate),
                 Some(Job::GetState { id }) => {
-                    *serial += 1;
-                    out.send(proto::state(M::NAME, *serial, M::encode(&rx.borrow())));
+                    publish(&mut sent, M::encode(&rx.borrow()));
                     out.send(proto::reply(id, Ok(())));
                 }
                 Some(Job::Resend(done)) => {
-                    *serial += 1;
-                    out.send(proto::state(M::NAME, *serial, M::encode(&rx.borrow())));
+                    publish(&mut sent, M::encode(&rx.borrow()));
                     let _ = done.send(());
                 }
                 Some(Job::Apply { id, cmd }) => {
@@ -217,5 +222,71 @@ fn reason(error: &Error) -> &'static str {
         Error::Unavailable(_) => "no_daemon",
         Error::Bus(_) => "no_bus",
         _ => "refused",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use serde_json::json;
+
+    use super::*;
+
+    #[derive(Clone, Default, PartialEq)]
+    struct Shown {
+        visible: u32,
+        hidden: u32,
+    }
+
+    static FEED: Mutex<Option<watch::Receiver<Shown>>> = Mutex::new(None);
+
+    struct Fake(watch::Receiver<Shown>);
+
+    impl Managed for Fake {
+        type State = Shown;
+        type Cmd = ();
+
+        const NAME: &'static str = "fake";
+
+        async fn connect(_rate: PollRate) -> koompi_service::Result<Self> {
+            let feed = FEED.lock().unwrap().clone();
+            feed.map(Fake).ok_or_else(|| Error::Unavailable("fake".into()))
+        }
+
+        fn watch(&self) -> watch::Receiver<Shown> {
+            self.0.clone()
+        }
+
+        fn encode(state: &Shown) -> Value {
+            json!({"visible": state.visible})
+        }
+
+        async fn apply(self: Arc<Self>, _cmd: ()) -> Outcome {
+            Ok(())
+        }
+    }
+
+    async fn next_line(lines: &mut mpsc::UnboundedReceiver<String>) -> Option<Value> {
+        let line = tokio::time::timeout(Duration::from_millis(300), lines.recv()).await;
+        line.ok().flatten().map(|line| serde_json::from_str(&line).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_change_the_wire_does_not_carry_puts_no_line_on_it() {
+        let (feed, rx) = watch::channel(Shown::default());
+        *FEED.lock().unwrap() = Some(rx);
+        let (out, mut lines) = Out::capture();
+        let (_jobs, ready) = spawn::<Fake>(out, PollRate::NORMAL, Duration::from_millis(10));
+        ready.await.unwrap();
+        assert_eq!(next_line(&mut lines).await.unwrap()["serial"], json!(1));
+
+        feed.send_modify(|state| state.hidden += 1);
+        assert_eq!(next_line(&mut lines).await, None, "a hidden change was sent");
+
+        feed.send_modify(|state| state.visible = 7);
+        let line = next_line(&mut lines).await.expect("a visible change was not sent");
+        assert_eq!(line["state"], json!({"visible": 7}));
+        assert_eq!(line["serial"], json!(2));
     }
 }

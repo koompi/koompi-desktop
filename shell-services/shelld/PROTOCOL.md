@@ -40,6 +40,8 @@ no shadow copy to diff against and inventing one would be inventing state.
 
 Consecutive changes inside 100 ms coalesce into one `state`, so a wifi scan landing 30
 access points does not write 30 lines. Override with `KOOMPI_SHELLD_DEBOUNCE_MS`.
+A change that leaves the `state` as it was last sent, such as a keyboard layout switch,
+writes nothing. `subscribe` and `get_state` always write one.
 
 ## Nothing runs until it is asked for
 
