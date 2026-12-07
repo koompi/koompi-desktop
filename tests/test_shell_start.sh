@@ -19,11 +19,11 @@ trap 'rm -rf "$T"' EXIT
 
 # --- packaging ------------------------------------------------------------
 [[ -e "$DIST/koompi-quickshell-git" ]] && fail "a local quickshell build is back in sdata/dist-arch"
-hypr_deps="$(source "$DIST/koompi-hyprland/PKGBUILD"; printf '%s\n' "${depends[@]}")"
-grep -qx quickshell <<< "$hypr_deps" || fail "koompi-hyprland does not pull in Arch's quickshell"
-hypr_replaces="$(source "$DIST/koompi-hyprland/PKGBUILD"; printf '%s\n' "${replaces[@]}")"
-grep -qx koompi-quickshell-git <<< "$hypr_replaces" \
-    || fail "koompi-hyprland does not replace koompi-quickshell-git, so pacman -Syu --noconfirm aborts on the conflict"
+shell_deps="$(source "$DIST/koompi-widgets/PKGBUILD"; printf '%s\n' "${depends[@]}")"
+grep -qx quickshell <<< "$shell_deps" || fail "koompi-widgets does not pull in Arch's quickshell"
+shell_replaces="$(source "$DIST/koompi-widgets/PKGBUILD"; printf '%s\n' "${replaces[@]}")"
+grep -qx koompi-quickshell-git <<< "$shell_replaces" \
+    || fail "koompi-widgets does not replace koompi-quickshell-git, so pacman -Syu --noconfirm aborts on the conflict"
 for dir in "$DIST"/*/; do
     [[ -f "$dir/PKGBUILD" ]] || continue
     deps="$(source "$dir/PKGBUILD" 2>/dev/null; printf '%s\n' "${depends[@]}")"

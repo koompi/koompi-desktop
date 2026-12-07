@@ -6,6 +6,3 @@ hl.bind("SUPER + SHIFT + ALT + code:201", hl.dsp.exec_cmd("kiri voice --lang km"
 hl.bind("SUPER + SHIFT + code:201", hl.dsp.exec_cmd("kiri voice"), { description = "Kiri: Voice transcription" })
 hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("kiri voice --lang km"), { description = "Kiri: Khmer dictation" })
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd("kiri cancel"), { description = "Kiri: Cancel dictation" })
--- kiri-gui is the Tauri settings app. koompi-kiri does not build it (see that
--- PKGBUILD); this bind only works where kiri-gui was installed by hand.
-hl.bind("SUPER + ALT + K", hl.dsp.exec_cmd("kiri-gui"), { description = "Kiri: Settings" })

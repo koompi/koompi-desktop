@@ -89,7 +89,6 @@ Rules and the runner are in `docs/agents/migrations.md`.
 
 | Migration | What it repairs |
 |---|---|
-| `1787576768-noop-mechanism-check.sh` | nothing; proves the runner works |
 | `1791394815-custom-keybind-descriptions.sh` | rewords shipped lines in the user-owned `~/.config/hypr/custom/keybinds.lua`, exact matches only |
 | `1791425575-session-target-autostart.sh` | gives existing homes the systemd user unit and autostart entries that the sync skips and `/etc/skel` seeds only for new users |
 

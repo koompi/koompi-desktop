@@ -167,7 +167,9 @@ class Daemon:
     def __init__(self):
         self.touch = find_touchscreen()
         if self.touch is None:
-            sys.exit("no touchscreen found")
+            # a clean exit: the unit restarts on failure, and a laptop without one is not failing
+            print("no touchscreen found", file=sys.stderr)
+            sys.exit(0)
         self.sockdir = hypr_socket_dir()
 
         absinfo = dict(self.touch.capabilities()[e.EV_ABS])[e.ABS_MT_POSITION_Y]

@@ -1,7 +1,7 @@
 # koompi-kiri — Kiri, the voice-to-text assistant behind the AI/Copilot key.
 #
 # The shipped Hyprland keybinds (dots/.config/hypr/custom/keybinds.lua) call
-# `kiri voice`, `kiri voice --lang km`, `kiri cancel` and `kiri-gui` by bare
+# `kiri voice`, `kiri voice --lang km` and `kiri cancel` by bare
 # name. koompi-session prepends ~/.local/bin to PATH, so a hand-built copy
 # there still wins and this package is the always-present fallback in /usr/bin
 # — the same arrangement koompi-shell uses for the koompi-* tools.
@@ -10,7 +10,7 @@
 # external git repo, so it does not read ../../../dots through $startdir and
 # builds unchanged in a clean chroot.
 #
-# PKGVER NOTE: sdata/dist-arch/README.md asks for no pkgver() because makepkg
+# PKGVER NOTE: sdata/README.md asks for no pkgver() because makepkg
 # rewrites the tracked PKGBUILD. That only happens when pkgver() disagrees with
 # the recorded pkgver. Here `source` is pinned to $_commit and pkgver() derives
 # the version from that same commit, so it always reproduces the value below and
@@ -106,6 +106,5 @@ package() {
 
   # The Tauri settings GUI (gui/, binary kiri-gui) is NOT built here: it needs
   # bun, a `bunx tauri build` npm install, and webkit2gtk-4.1, which is a second
-  # toolchain inside one package. Super+Alt+K opens kiri-gui and will do nothing
-  # for a packaged user; every setting is reachable with `kiri config set`.
+  # toolchain inside one package. Every setting is reachable with `kiri config set`.
 }

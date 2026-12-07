@@ -106,13 +106,15 @@ chmod +x "$T/bin/snapper"
 
 # --------------------------------------------------------------- fixtures ---
 
-# The live machine: root, two system accounts, nobody, and two students. Only
-# student1 and guest may ever be named in a userdel call.
+# The live machine: root, two system accounts, nobody, a technician's wheel
+# account below UID 1000, and two students. Only student1 and guest may ever be
+# named in a userdel call.
 mkdir -p "$T/live/etc"
 cat > "$T/live/etc/passwd" <<'EOF'
 root:x:0:0::/root:/bin/bash
 bin:x:1:1::/:/usr/bin/nologin
 sysbot:x:400:400::/var/lib/sysbot:/usr/bin/nologin
+techadmin:x:900:900::/home/techadmin:/bin/bash
 nobody:x:65534:65534:Nobody:/:/usr/bin/nologin
 student1:x:1001:1001::/home/student1:/bin/bash
 guest:x:1002:1002::/home/guest:/bin/bash
@@ -120,12 +122,12 @@ EOF
 cat > "$T/live/etc/group" <<'EOF'
 root:x:0:
 sysbot:x:400:
-wheel:x:998:student1
+wheel:x:998:student1,techadmin
 EOF
 
 # The @baseline tree the rollback would restore, at snapshot 4.
-# kind=oem     : no human account, first-boot provisioning armed  -> the reset runs
-# kind=unarmed : no human account, nothing arms user creation     -> no way back in
+# kind=admin   : no human account, techadmin keeps a usable password -> the reset runs
+# kind=noadmin : no human account, no administrator survives         -> no way back in
 # kind=stock   : what a real KOOMPI install pins - the first owner's account is
 #                already inside @baseline, because archinstall creates the user
 #                before post_install.sh takes the snapshot
@@ -133,7 +135,7 @@ make_baseline() {
     local kind="$1"
     local dir="$T/roots/$kind"
     local snap="$dir/.snapshots/4/snapshot"
-    mkdir -p "$snap/etc" "$snap/usr/bin" "$snap/etc/systemd/system/multi-user.target.wants"
+    mkdir -p "$snap/etc"
     cat > "$snap/etc/passwd" <<'EOF'
 root:x:0:0::/root:/bin/bash
 bin:x:1:1::/:/usr/bin/nologin
@@ -141,25 +143,22 @@ nobody:x:65534:65534:Nobody:/:/usr/bin/nologin
 EOF
     printf 'root:x:0:\nwheel:x:998:\n' > "$snap/etc/group"
     printf 'root:!:19000::::::\n' > "$snap/etc/shadow"
-    : > "$snap/etc/machine-id"
+    if [[ "$kind" == "admin" ]]; then
+        printf 'techadmin:x:900:900::/home/techadmin:/bin/bash\n' >> "$snap/etc/passwd"
+        # shellcheck disable=SC2016  # a literal crypt(3) hash, nothing to expand
+        printf 'techadmin:$6$imaging$hash:19000::::::\n' >> "$snap/etc/shadow"
+        sed -i 's/^wheel:x:998:/wheel:x:998:techadmin/' "$snap/etc/group"
+    fi
     if [[ "$kind" == "stock" ]]; then
         printf 'student1:x:1001:1001::/home/student1:/bin/bash\n' >> "$snap/etc/passwd"
         # shellcheck disable=SC2016  # a literal crypt(3) hash, nothing to expand
         printf 'student1:$6$installtime$hash:19000::::::\n' >> "$snap/etc/shadow"
         sed -i 's/^wheel:x:998:/wheel:x:998:student1/' "$snap/etc/group"
-        printf 'e4f1c0d2b3a4956871234567890abcde\n' > "$snap/etc/machine-id"
-    fi
-    if [[ "$kind" != "stock" ]]; then
-        printf '#!/bin/sh\n' > "$snap/usr/bin/koompi-oem-provision"
-        chmod +x "$snap/usr/bin/koompi-oem-provision"
-    fi
-    if [[ "$kind" == "oem" ]]; then
-        : > "$snap/etc/systemd/system/multi-user.target.wants/koompi-oem-provision.service"
     fi
     printf '%s\n' "$dir"
 }
 mkdir -p "$T/roots"
-for k in oem unarmed stock; do make_baseline "$k" >/dev/null; done
+for k in admin noadmin stock; do make_baseline "$k" >/dev/null; done
 
 # snapper's own list output, box-drawing separators and all - the number of the
 # @baseline snapshot has to be read out of this, never guessed.
@@ -189,7 +188,7 @@ run_reset() {
     OUT="$(PATH="$bindir:$T/real" \
         LIVE="$T/live" \
         SNAPPER_LIST="${SNAPPER_LIST:-$T/list-with-baseline}" \
-        KOOMPI_RESET_ROOT="${BASELINE_ROOT:-$T/roots/oem}" \
+        KOOMPI_RESET_ROOT="${BASELINE_ROOT:-$T/roots/admin}" \
         KOOMPI_RESET_TTY="${TTY_FILE:-/dev/null}" \
         FAKE_UID="${FAKE_UID:-0}" \
         FAKE_FSTYPE="${FAKE_FSTYPE:-btrfs}" \
@@ -220,10 +219,10 @@ wantnot() {
 count() { grep -c -- "$1" "$T/log/calls" 2>/dev/null; }
 
 # Hook for reproducing a run by hand (and for pasting real output into a report):
-#   KOOMPI_RESET_DEMO=oem bash tests/test_factory_reset.sh --dry-run
+#   KOOMPI_RESET_DEMO=admin bash tests/test_factory_reset.sh --dry-run
 # builds the same shims and fixtures, runs the tool once with the given arguments
-# and exits with its status. KOOMPI_RESET_DEMO picks the @baseline fixture (oem,
-# unarmed or stock); NO_SNAPPER, SNAPPER_LIST and FAKE_UID work as they do above.
+# and exits with its status. KOOMPI_RESET_DEMO picks the @baseline fixture (admin,
+# noadmin or stock); NO_SNAPPER, SNAPPER_LIST and FAKE_UID work as they do above.
 if [[ -n "${KOOMPI_RESET_DEMO:-}" ]]; then
     BASELINE_ROOT="$T/roots/$KOOMPI_RESET_DEMO" run_reset "$@"
     printf '%s\n' "$OUT"
@@ -273,6 +272,7 @@ wantnot "--dry-run plans no system account and no root" \
 want "--dry-run names the baseline snapshot number it read from snapper" has 'rollback 4'
 want "--dry-run shows the reboot step" has 'reboot'
 want "--dry-run says what @baseline puts back" has '@baseline puts back'
+want "--dry-run names the administrator the reset keeps" has 'An administrator survives the reset: techadmin'
 wantnot "--dry-run changed nothing: no userdel, no rollback" touched_anything
 
 # No arguments is the dry run, so the destructive mode can only be asked for.
@@ -295,8 +295,8 @@ check "userdel -r student1 ran exactly once" "$(count '^userdel -r student1$')" 
 check "userdel -r guest ran exactly once" "$(count '^userdel -r guest$')" "1"
 check "userdel ran only for the two human accounts" "$(count '^userdel ')" "2"
 check "the rollback was staged exactly once" "$(count 'rollback 4')" "1"
-wantnot "no system account and no root reached userdel" \
-    did '^userdel .*\b(root|bin|sysbot|nobody)\b'
+wantnot "no system account, no root and not the surviving administrator reached userdel" \
+    did '^userdel .*\b(root|bin|sysbot|nobody|techadmin)\b'
 wantnot "no system UID appears in any call" did '^userdel .*\b(0|1|400|65534)\b'
 want "the real run prints the reboot instruction" has 'systemctl reboot'
 wantnot "the tool never called reboot itself" did '(^| )reboot( |$)'
@@ -317,8 +317,8 @@ LOGGED_IN="student1" TTY_FILE="$T/tty-right" run_reset --apply
 check "a logged-in account in the plan refuses non-zero" "$RC" "6"
 wantnot "the logged-in refusal happened before anything was removed" touched_anything
 
-# Do 5: every wheel administrator is in the plan and nothing re-creates one.
-BASELINE_ROOT="$T/roots/unarmed" TTY_FILE="$T/tty-right" run_reset --apply
+# Do 5: no wheel administrator keeps a usable password in @baseline.
+BASELINE_ROOT="$T/roots/noadmin" TTY_FILE="$T/tty-right" run_reset --apply
 check "the last-admin refusal exits non-zero" "$RC" "2"
 want "the last-admin refusal explains that nobody could log in" \
     has 'leave nobody able to get an account'

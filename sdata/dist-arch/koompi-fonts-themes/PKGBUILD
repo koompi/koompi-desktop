@@ -1,7 +1,7 @@
 groups=(koompi)
 pkgname=koompi-fonts-themes
 pkgver=1.0
-pkgrel=10
+pkgrel=12
 pkgdesc='KOOMPI Fonts and Theming Dependencies'
 arch=(any)
 license=(None)
@@ -23,6 +23,8 @@ depends=(
   noto-fonts
   # Space Grotesk from google/fonts on GitHub, not the AUR's 31 MB zip from events.ccc.de
   ttf-koompi-space-grotesk
+  # the shell's main face; no Arch or AUR package carries it
+  ttf-koompi-google-sans-flex
   # env.lua sets QT_QPA_PLATFORMTHEME=qt6ct and switchwall.sh renders it a
   # palette, but nothing ever pulled the package in, so Qt apps silently kept
   # their stock colours. The Fedora and Debian lists have carried it all along.
@@ -34,6 +36,5 @@ depends=(
   ttf-koompi-star
   ttf-material-symbols-variable-git
   ttf-readex-pro
-  ttf-rubik-vf
   ttf-twemoji
 )

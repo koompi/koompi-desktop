@@ -16,7 +16,7 @@ setup_globalmenu_rs() {
         return 0
     fi
     # nothing generated lands in the checkout
-    ( cd "$src" && run cargo build --release --locked --target-dir "$build_root" )
+    run_in_dir "$src" cargo build --release --locked --target-dir "$build_root"
     run install -Dm755 "$binary" "$XDG_BIN_HOME/koompi-global-menu-daemon"
     manifest_add "$XDG_BIN_HOME/koompi-global-menu-daemon"
     ok "koompi-global-menu-daemon installed"

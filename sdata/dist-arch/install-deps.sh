@@ -22,6 +22,7 @@ ARCH_DEP_PKGBUILDS=(
     koompi-backlight
     ttf-koompi-star
     ttf-koompi-space-grotesk
+    ttf-koompi-google-sans-flex
     koompi-fonts-themes
     koompi-kde
     koompi-portal
@@ -31,13 +32,13 @@ ARCH_DEP_PKGBUILDS=(
     koompi-widgets
     koompi-hyprland
     koompi-microtex-git
-    koompi-bibata-modern-classic-bin
     koompi-icons
 )
 
 # Package names from the pre-KOOMPI era, plus koompi-quickshell-git (replaced by
-# Arch's quickshell) and otf-space-grotesk (replaced by ttf-koompi-space-grotesk;
-# both installed would be two "Space Grotesk" families). Left installed they sit as orphans and, worse, the -git
+# Arch's quickshell), otf-space-grotesk (replaced by ttf-koompi-space-grotesk;
+# both installed would be two "Space Grotesk" families) and koompi-bibata-modern-classic-bin
+# (the cursor is Adwaita). Left installed they sit as orphans and, worse, the -git
 # builds shadow the repo versions the metas now pull in.
 arch_drop_deprecated() {
     local superseded=(
@@ -45,12 +46,13 @@ arch_drop_deprecated() {
         illogical-impulse-{quickshell-git,audio,backlight,basic,bibata-modern-classic-bin}
         illogical-impulse-{fonts-themes,hyprland,kde,microtex-git,portal,python}
         illogical-impulse-{screencapture,toolkit,widgets}
-        koompi-quickshell-git matugen-bin hyprland-qtutils
+        matugen-bin hyprland-qtutils
         otf-space-grotesk
         {quickshell,hyprutils,hyprpicker,hyprlang,hypridle,hyprland-qt-support}-git
         {hyprland-qtutils,hyprlock,xdg-desktop-portal-hyprland,hyprcursor}-git
         {hyprwayland-scanner,hyprland}-git
         koompi-quickshell-git
+        koompi-bibata-modern-classic-bin
     )
     # Naming the -debug siblings is the only way they go. makepkg's
     # create_debug_package() empties the split package's conflicts, provides and
@@ -105,9 +107,9 @@ fi
 unset _koompi_pending
 
 # ~600 KiB itself, but on a machine without KDE it drags in ~600 MiB of Plasma.
-# Only worth it for media-position reporting out of Firefox.
+# Only worth it for media-position reporting out of Firefox, so it is offered, never assumed.
 if ! pacman -Qq plasma-browser-integration >/dev/null 2>&1; then
-    if confirm "Install plasma-browser-integration? (browser media position in the shell; pulls KDE libraries)"; then
+    if offer "Install plasma-browser-integration? (browser media position in the shell; pulls about 600 MiB of KDE libraries)"; then
         run sudo pacman -S --needed --noconfirm plasma-browser-integration
     fi
 fi

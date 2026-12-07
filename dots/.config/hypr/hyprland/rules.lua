@@ -44,14 +44,6 @@ hl.window_rule({match = {class = "^(xdg-desktop-portal-gtk)$" },             siz
 -- a qt app reports another class on wayland than on xcb: match both forms
 hl.window_rule({match = {class = "^(kdialog|org\\.kde\\.kdialog)$" },        float = true})
 hl.window_rule({match = {class = "^(kdialog|org\\.kde\\.kdialog)$" },        center = true})
-hl.window_rule({match = {class = "^(blueberry\\.py)$" },                     float = true})
-hl.window_rule({match = {class = "^(guifetch)$" },                           float = true}) -- FlafyDev/guifetch
-hl.window_rule({match = {class = "^(pavucontrol)$" },                        float = true})
-hl.window_rule({match = {class = "^(pavucontrol)$" },                        size = {"(monitor_w*0.45)", "(monitor_h*0.45)"} })
-hl.window_rule({match = {class = "^(pavucontrol)$" },                        center = true})
-hl.window_rule({match = {class = "^(org.pulseaudio.pavucontrol)$" },         float = true})
-hl.window_rule({match = {class = "^(org.pulseaudio.pavucontrol)$" },         size = {"(monitor_w*0.45)", "(monitor_h*0.45)"} })
-hl.window_rule({match = {class = "^(org.pulseaudio.pavucontrol)$" },         center = true})
 hl.window_rule({match = {class = "^(nm-connection-editor)$" },               float = true})
 hl.window_rule({match = {class = "^(nm-connection-editor)$" },               size = {"(monitor_w*0.45)", "(monitor_h*0.45)"} })
 hl.window_rule({match = {class = "^(nm-connection-editor)$" },               center = true})
@@ -65,8 +57,6 @@ hl.window_rule({match = {title = "^(KOOMPI Settings)$" },                    flo
 hl.window_rule({match = {title = "^(KOOMPI Settings)$" },                    size = {overlayW, overlayH} })
 hl.window_rule({match = {title = "^(KOOMPI Settings)$" },                    center = true})
 hl.window_rule({match = {title = ".*Shell conflicts.*" },                    float = true})
-hl.window_rule({match = {class = "^(Zotero)$" },                             float = true})
-hl.window_rule({match = {class = "^(Zotero)$" },                             size = {"(monitor_w*0.45)", "(monitor_h*0.45)"} })
 -- koompi-launch-tui windows (class TUI.<app-id>): floated like the portal chooser
 hl.window_rule({match = {class = "^TUI\\." },                                 float = true})
 hl.window_rule({match = {class = "^TUI\\." },                                 center = true})
@@ -94,9 +84,6 @@ hl.window_rule({match = {class = "^(google-chrome|google-chrome-stable|chromium|
 -- Move
 -- stupid dolphin copy
 hl.window_rule({match = {title = "^(Copying — Dolphin)$" }, move = {40, 80}})
-
--- Tiling
-hl.window_rule({match = {class = "^dev\\.warp\\.Warp$" }, tile = true})
 
 -- Picture-in-Picture
 hl.window_rule({match = {title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$" }, float = true})
@@ -129,49 +116,12 @@ hl.workspace_rule({ workspace = "special:term", gaps_out = 30 })
 
 -- ######## Layer rules ########
 hl.layer_rule({ match = { namespace = ".*" }, xray = true})
-hl.layer_rule({ match = { namespace = "walker" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "selection" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "overview" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "anyrun" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "indicator.*" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "osk" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "hyprpicker" }, no_anim = true})
 
-hl.layer_rule({ match = { namespace = "noanim" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "gtk-layer-shell" }, blur = true})
-hl.layer_rule({ match = { namespace = "gtk-layer-shell" }, ignore_alpha = 0})
 hl.layer_rule({ match = { namespace = "launcher" }, blur = true})
 hl.layer_rule({ match = { namespace = "launcher" }, ignore_alpha = 0.5})
-hl.layer_rule({ match = { namespace = "notifications" }, blur = true})
-hl.layer_rule({ match = { namespace = "notifications" }, ignore_alpha = 0.69})
 hl.layer_rule({ match = { namespace = "logout_dialog" }, blur = true}) -- wlogout
-
--- ags
-hl.layer_rule({ match = { namespace = "sideleft.*" }, animation = "slide left"})
-hl.layer_rule({ match = { namespace = "sideright.*" }, animation = "slide right"})
-hl.layer_rule({ match = { namespace = "session[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "bar[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "bar[0-9]*" }, ignore_alpha = 0.6})
--- The global menu dropdown is an xdg popup of the bar, not a layer of its own,
--- so without this it is the only bar surface composited over the raw window
--- below and reads far darker than the bar it hangs off.
-hl.layer_rule({ match = { namespace = "bar[0-9]*" }, blur_popups = true})
-hl.layer_rule({ match = { namespace = "barcorner.*" }, blur = true})
-hl.layer_rule({ match = { namespace = "barcorner.*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "dock[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "dock[0-9]*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "indicator.*" }, blur = true})
-hl.layer_rule({ match = { namespace = "indicator.*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "overview[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "overview[0-9]*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "cheatsheet[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "cheatsheet[0-9]*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "sideright[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "sideright[0-9]*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "sideleft[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "sideleft[0-9]*" }, ignore_alpha = 0.6})
-hl.layer_rule({ match = { namespace = "osk[0-9]*" }, blur = true})
-hl.layer_rule({ match = { namespace = "osk[0-9]*" }, ignore_alpha = 0.6})
 
 -- Quickshell
 -- Quickshell: koompi
@@ -195,7 +145,6 @@ hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, ignore_alpha 
 -- Kiri's dictation pill is cut from the bar's glass too (koompi-bar-surface.json), once Kiri names its layer so.
 hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
 hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
-hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%"})
 -- The apps card is the bar's surface grown down at the left: cut from the same glass, from the same cutoff, and the
@@ -203,19 +152,14 @@ hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = 
 hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:intelligence" }, no_anim = true}) -- the shell fades and scales its card itself
-hl.layer_rule({ match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, animation = "fade"})
 hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:osk" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:polkit" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "quickshell:popup" }, xray = false}) -- No weird color for bar tooltips (this in theory should suffice)
-hl.layer_rule({ match = { namespace = "quickshell:popup" }, ignore_alpha = 1}) -- No weird color for bar tooltips (but somehow this is necessary)
 hl.layer_rule({ match = { namespace = "quickshell:reloadPopup" }, animation = "slide"})
 -- No layer animation: animating the full-screen layer out leaves its dim scrim on
 -- screen after the preview is gone.
 hl.layer_rule({ match = { namespace = "quickshell:quicklook" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:regionSelector" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true})
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0})

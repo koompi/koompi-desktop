@@ -19,6 +19,7 @@ trap 'rm -f "$calls"' EXIT
 INSTALLED=(
     illogical-impulse-microtex-git-debug
     illogical-impulse-quickshell-git
+    koompi-bibata-modern-classic-bin
     koompi-basic
     firefox
 )
@@ -34,7 +35,8 @@ pacman() {
             # and answering "installed" keeps the recipe from asking anything.
             return 0
             ;;
-        -Q)  printf '%s 999-999\n' "$2"; return 0 ;;   # every meta is current
+        # every meta is current; the epoch beats koompi-icons' dated pkgver too
+        -Q)  printf '%s 99:0-0\n' "$2"; return 0 ;;
         -T)  return 0 ;;                               # every depends[] is satisfied
         -Rdd) return 0 ;;
     esac
@@ -42,6 +44,9 @@ pacman() {
 }
 # shellcheck disable=SC2032
 sudo() { "$@"; }
+# a build reached here downloads its sources; the test must stop short of one
+makepkg() { printf 'makepkg %s\n' "$*" >> "$calls"; return 1; }
+paru() { [[ "$1" == --version ]] && return 0; printf 'paru %s\n' "$*" >> "$calls"; return 1; }
 
 # shellcheck source=sdata/dist-arch/install-deps.sh
 source "$REPO_ROOT/sdata/dist-arch/install-deps.sh" || {
@@ -49,13 +54,18 @@ source "$REPO_ROOT/sdata/dist-arch/install-deps.sh" || {
     exit 1
 }
 
+if grep -E '^(makepkg|paru) ' -- "$calls" >&2; then
+    printf 'the recipe went on to build a meta the stubbed pacman calls current\n' >&2
+    exit 1
+fi
+
 removal="$(grep -m1 '^-Rdd' -- "$calls")" || {
     printf 'no pacman -Rdd call was made; the stale -debug package was left installed\n' >&2
     printf 'calls were:\n%s\n' "$(cat "$calls")" >&2
     exit 1
 }
 
-for expected in illogical-impulse-microtex-git-debug illogical-impulse-quickshell-git; do
+for expected in illogical-impulse-microtex-git-debug illogical-impulse-quickshell-git koompi-bibata-modern-classic-bin; do
     grep -qw -- "$expected" <<< "$removal" || {
         printf 'removal did not include %s\n  got: %s\n' "$expected" "$removal" >&2
         exit 1

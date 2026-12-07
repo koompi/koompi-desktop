@@ -27,17 +27,6 @@ install_npm_agent() {
     run ln -sfn "$AGENT_NPM_PREFIX/bin/$command_name" "$XDG_BIN_HOME/$command_name"
 }
 
-install_cli_compat() {
-    # Debian-family packages expose these two tools under collision-avoiding
-    # names. Keep KOOMPI's shell and documentation identical across distros.
-    if ! have fd && have fdfind; then
-        run ln -sfn "$(command -v fdfind)" "$XDG_BIN_HOME/fd"
-    fi
-    if ! have bat && have batcat; then
-        run ln -sfn "$(command -v batcat)" "$XDG_BIN_HOME/bat"
-    fi
-}
-
 run_official_installer() {
     local name="$1" command_name="$2" url="$3"
     if have "$command_name" && [[ "${KOOMPI_AGENTS_REFRESH:-0}" != 1 ]]; then
@@ -62,7 +51,6 @@ install_agent_tools() {
     info "agent CLIs are user-local; authentication remains per-user and is never scripted"
     run mkdir -p "$XDG_BIN_HOME"
     export PATH="$XDG_BIN_HOME:$AGENT_NPM_PREFIX/bin:$PATH"
-    install_cli_compat
 
     # Official npm packages. Pi explicitly recommends --ignore-scripts; Codex
     # does not, so keep the two install contracts separate.

@@ -177,6 +177,21 @@ def test_disabled_gesture_still_counts_fingers():
     assert gesture.fingers() == 1
 
 
+def test_no_touchscreen_exits_cleanly():
+    """The unit restarts on failure, so a machine without a touchscreen must
+    get a clean exit, not a failed unit at every login."""
+    real = tg.evdev.list_devices
+    tg.evdev.list_devices = lambda: []
+    try:
+        tg.Daemon()
+    except SystemExit as stop:
+        assert stop.code in (0, None), f"exit status {stop.code!r}"
+    else:
+        raise AssertionError("Daemon() went on without a touchscreen")
+    finally:
+        tg.evdev.list_devices = real
+
+
 if __name__ == "__main__":
     import sys
     import traceback
