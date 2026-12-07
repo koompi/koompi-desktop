@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# GlobalFocusGrab: its window list follows the keyboard (the old tree walk is the oracle), and a cold cheatsheet
-# neither pins the main thread nor stays blank, a cold island opened by key stays open, and a click outside each
-# surface still dismisses it.
+# GlobalFocusGrab: its window list follows the keyboard (the old tree walk, in a window that has the keyboard, is the
+# oracle), and a cold cheatsheet neither pins the main thread nor stays blank, a cold island opened by key stays open,
+# and a click outside each surface still dismisses it.
 # Hyprland nested in a headless KWin, repo keybinds, real surfaces, a virtual pointer for the clicks.
 set -uo pipefail
 
@@ -85,7 +85,8 @@ ShellRoot {
     PanelWindow { id: ondemand; visible: false; WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand }
     PanelWindow { id: nofocus; visible: false; WlrLayershell.keyboardFocus: WlrKeyboardFocus.None }
 
-    // oracle: the rule the grab used before it stopped walking the tree
+    // oracle: the rule the grab used before it stopped walking the tree, counted only in a window that has the
+    // keyboard: Qt keeps a focused item in a window without it, and the persistent windows let in then took the keyboard
     function oldWalk(el) { return !!el?.activeFocus || Array.from(el?.children ?? []).some(c => probe.oldWalk(c)); }
 
     function reset() { probe.st = { samples: 0, open: 0, inside: 0, outside: 0, unfocusable: 0, mismatches: 0, first: "" }; }
@@ -94,7 +95,7 @@ ShellRoot {
 
     function verdict(why) {
         const d = GlobalFocusGrab.dismissable, p = GlobalFocusGrab.persistent, got = GlobalFocusGrab.grabbedWindows;
-        const inside = d.some(w => probe.oldWalk(w?.contentItem));
+        const inside = d.some(w => !!w?.contentItem?.Window.active && probe.oldWalk(w.contentItem));
         const unfocusable = d.every(w => !w?.focusable);
         // the grab keeps only windows; a window pushed a moment ago can read back undefined once
         const want = ((unfocusable || inside) ? [...d, ...p] : [...d]).filter(w => w);
