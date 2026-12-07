@@ -82,7 +82,7 @@ Item {
             const words = inputText.split(" ");
             const command = words[0].substring(1);
             if (!commandTable.run(command, words.slice(1)))
-                Ai.addMessage(Translation.tr("Unknown command: ") + command, Ai.interfaceRole);
+                Ai.addMessage(Translation.tr("Unknown command:") + " " + command, Ai.interfaceRole);
         } else {
             Ai.sendUserMessage(inputText);
         }

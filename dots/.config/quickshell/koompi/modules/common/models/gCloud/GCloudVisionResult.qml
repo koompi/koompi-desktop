@@ -5,7 +5,7 @@ import ".."
 NestableObject {
     id: root
 
-    property real confidenceThreshold: 0.5 // TODO tune this
+    property real confidenceThreshold: 0.5
 
     property var rawData
     property var rawBlocks
@@ -15,7 +15,7 @@ NestableObject {
     function initializeWithData(apiOutputData: var): void {
         // Null check
         if (!apiOutputData) {
-            print("[GCloudVisionResult] Data is null/undefined")
+            console.warn("[GCloudVisionResult] Data is null/undefined")
             return;
         }
 
@@ -26,11 +26,9 @@ NestableObject {
         var pages = apiOutputData.responses[0].fullTextAnnotation.pages
         var blocks = [];
         for (var i = 0; i < pages.length; i++) {
-            // print("this page", JSON.stringify(pages[i]))
             var blocksThisPage = pages[i].blocks;
             for (var j = 0; j < blocksThisPage.length; j++) {
                 const block = blocksThisPage[j];
-                // print("new block with confidence", block.confidence, ":", JSON.stringify(block, null, 2))
                 if (block.confidence > root.confidenceThreshold) {
                     blocks.push(block);
                 }
@@ -38,7 +36,6 @@ NestableObject {
         }
         
         root.rawBlocks = blocks
-        // print("RAW BLOCKS:", blocks)
 
         // Raw paragraphs
         var paragraphs = []
@@ -46,13 +43,10 @@ NestableObject {
             var blockParagraphs = blocks[i].paragraphs;
             for (var j = 0; j < blockParagraphs.length; j++) {
                 const para = blockParagraphs[j];
-                // print("new paragraph", JSON.stringify(para))
                 paragraphs.push(para);
             }
         }
         root.rawParagraphs = [...paragraphs];
-
-        // print("RAW PARAGRAPHS", paragraphs)
 
         // Coherent paragraphs
         // (raw data can be as granular as symbols)
@@ -66,7 +60,6 @@ NestableObject {
                 for (var k = 0; k < symbols.length; k++) {
                     const sym = symbols[k];
                     strList.push(sym.text);
-                    // print("CHAR:", JSON.stringify(sym, null, 2));
                     // Breaks
                     // Reference: https://docs.cloud.google.com/vision/docs/reference/rpc/google.cloud.vision.v1#breaktype
                     if (sym.property?.detectedBreak.type == "SPACE" || sym.property?.detectedBreak.type == "UNKNOWN") {
@@ -80,11 +73,8 @@ NestableObject {
                     }
                 }
             }
-            // print("STR LIST:", strList)
             paragraphs[i].text = strList.join("").trim();
-            // print("PARA TEXT:", paragraphs[i].text)
         }
         root.coherentParagraphs = paragraphs
-        // print("COHERENT PARAGRAPHS", JSON.stringify(paragraphs))
     }
 }

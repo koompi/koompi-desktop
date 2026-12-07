@@ -26,13 +26,6 @@ Singleton {
         musicReconizedProc.running = false
     }
 
-    function toggleMonitorSource(source) {
-        if (source !== undefined) {
-            root.monitorSource = source
-            return
-        }
-        root.monitorSource = (root.monitorSource === SongRec.MonitorSource.Monitor) ? SongRec.MonitorSource.Input : SongRec.MonitorSource.Monitor
-    }
     function monitorSourceToString(source) {
         if (source === SongRec.MonitorSource.Monitor) {
             return "monitor"

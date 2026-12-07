@@ -16,7 +16,6 @@ Singleton {
         const combined = new Set([...root.availableLanguages, ...root.availableGeneratedLanguages]);
         return Array.from(combined).sort();
     }
-    property bool isScanning: scanLanguagesProcess.running
     property bool isLoading: false
     property string translationKeepSuffix: "/*keep*/"
     property string translationsDir: Quickshell.shellPath("translations")
@@ -48,7 +47,6 @@ Singleton {
     }
 
     onLanguageCodeChanged: {
-        print("[Translation] Language changed to", root.languageCode);
         translationFileView.languageCode = root.languageCode;
         generatedTranslationFileView.languageCode = root.languageCode;
         translationFileView.reread();
@@ -84,7 +82,6 @@ Singleton {
         
         // Normal cases
         var translation = root.translations[key] || root.generatedTranslations?.[key] || key;
-        // print(key, "-> [", root.translations[key], root.generatedTranslations[key], key, "] ->", translation);
         if (translation.endsWith(root.translationKeepSuffix)) {
             translation = translation.substring(0, translation.length - root.translationKeepSuffix.length).trim();
         }
@@ -135,7 +132,7 @@ Singleton {
                 var jsonData = JSON.parse(textContent);
                 translationReader.contentLoaded(jsonData ?? {});
             } catch (e) {
-                console.log("[Translation] Failed to load translations:", e);
+                console.warn("[Translation] Failed to load translations:", e);
                 translationReader.contentLoaded({});
             }
         }

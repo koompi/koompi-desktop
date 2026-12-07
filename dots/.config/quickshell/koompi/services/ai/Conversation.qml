@@ -80,14 +80,6 @@ QtObject {
         });
     }
 
-    // Hidden by default: tool plumbing is for the model, the user wants the answer.
-    // The command-approval flow builds its own visible message instead.
-    function addFunctionOutputMessage(name, output, visible = false) {
-        const aiMessage = root.createFunctionOutputMessage(name, output);
-        aiMessage.visibleToUser = visible;
-        root.attachMessage(aiMessage);
-    }
-
     function clearMessages(snapshot = true) {
         if (snapshot && root.messageIDs.length > 0) {
             root._clearSnapshot = {
@@ -238,14 +230,13 @@ QtObject {
         if (id.length === 0) return false;
         const stored = root.threadStore.readThread(id);
         if (!stored) {
-            console.log("[AI] No conversation stored as", id, "— keeping the current one");
             root.engine.refreshSavedChats();
             return false;
         }
         root.clearMessages(false);
         const repaired = root._repairToolPairing(stored.messages);
         if (repaired > 0)
-            console.log("[AI] rebuilt", repaired, "tool call pairing(s) in", id);
+            console.warn("[AI] rebuilt", repaired, "tool call pairing(s) in", id);
         const ids = [];
         const byID = ({});
         for (let i = 0; i < stored.messages.length; i++) {
@@ -547,7 +538,6 @@ QtObject {
         if (root.compacting || root.inSubtask) return false;
         if (root.engine && root.engine.requestActive) return false;
         if (root.tokensInUse <= root.compactionThreshold) return false;
-        console.log("[AI] compacting:", root.tokensInUse, "tokens of a", root.contextWindow, "window");
         root.compact(null);
         return true;
     }

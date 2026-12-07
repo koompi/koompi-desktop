@@ -31,8 +31,6 @@ GCloudApi {
             "mimeType": "text/plain"
         };
 
-        // print("PENDING STRINGS:", root.pendingStrings)
-
         var seq = [];
         seq.push([ //
             "bash", "-c", //

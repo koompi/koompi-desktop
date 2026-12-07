@@ -62,8 +62,8 @@ count="$(grep -c 'icon:' "$STEPS")"
 grep -qE 'applyDemo\(""\)' "$TOUR" \
     || fail "close() does not clear the demonstrated surface; the tour leaves a panel open behind it"
 
-# Loaded by the panel family, or the shell silently has no tour.
-grep -q 'component: Tour {}' "$SHELL_DIR/panelFamilies/KoompiFamily.qml" \
-    || fail "KoompiFamily does not load the tour"
+# Loaded by the shell, or the shell silently has no tour.
+grep -q 'component: Tour {}' "$SHELL_DIR/shell.qml" \
+    || fail "shell.qml does not load the tour"
 
 echo "ok"

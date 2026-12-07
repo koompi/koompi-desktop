@@ -57,7 +57,6 @@ Item { // Bar content region
 
         onScrollDown: Brightness.decreaseBrightness()
         onScrollUp: Brightness.increaseBrightness()
-        onMovedAway: GlobalStates.osdBrightnessOpen = false
 
         ColumnLayout { // Content
             id: topSectionColumnLayout

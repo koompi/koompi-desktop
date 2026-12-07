@@ -41,7 +41,6 @@ Item {
         root.searching = true;
         while (upper - lower > 0.00001) {
             var mid = (lower + upper) / 2;
-            // print("bin searching", mid, "target", targetWidth, targetHeight, "actual", textWidget.contentWidth, textWidget.contentHeight);
             root.searchPixelSize = mid
             if (textWidget.contentHeight > targetHeight) {
                 upper = mid

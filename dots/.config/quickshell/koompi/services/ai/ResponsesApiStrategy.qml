@@ -185,7 +185,7 @@ ApiStrategy {
             try {
                 if (call.arguments.length > 0) args = JSON.parse(call.arguments);
             } catch (e) {
-                console.log("[AI] Responses: Could not parse tool call arguments: ", e);
+                console.warn("[AI] Responses: Could not parse tool call arguments: ", e);
             }
             const id = call.call_id.length > 0 ? call.call_id : `call_${k}`;
             calls.push({ "name": call.name, "args": args, "id": id });

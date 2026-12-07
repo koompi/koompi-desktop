@@ -1,7 +1,6 @@
 {
   "Style: Blurred": "Gaya: Buram",
   "Unknown device": "Perangkat tidak dikenal",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "Ubah kapan saja dengan /dark, /light, /wallpaper di peluncur\nJika warna shell tidak berubah:\n    1. Buka sidebar kanan dengan Super+N\n    2. Klik \"Muat Ulang Hyprland & Quickshell\" di pojok kanan atas",
   "Positioning": "Posisi",
   "Unknown Artist": "Artis tidak dikenal",
   "Web search": "Pencarian web",
@@ -1487,5 +1486,6 @@
   "Microphone busy, trying again": "Mikrofon sibuk, mencoba lagi",
   "Couldn't type the text": "Teks tidak dapat diketik",
   "It's on the clipboard: press Ctrl+V": "Teks ada di papan klip: tekan Ctrl+V",
-  "Dictation stopped": "Dikte berhenti"
+  "Dictation stopped": "Dikte berhenti",
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
 }

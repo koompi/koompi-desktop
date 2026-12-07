@@ -30,7 +30,6 @@ Singleton {
     readonly property bool connected: root.snapshot?.connected ?? false
 
     readonly property var devices: root.snapshot?.devices ?? []
-    readonly property int activeDeviceCount: root.snapshot?.connected_count ?? 0
     readonly property var firstActiveDevice: root.devices.find(device => device.connected) ?? null
 
     function setEnabled(on) {

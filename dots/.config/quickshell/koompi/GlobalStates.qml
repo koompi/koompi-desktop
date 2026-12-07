@@ -16,13 +16,11 @@ Singleton {
     property bool launchpadOpen: false
     property bool settingsOpen: false
     property bool sidebarRightOpen: false
-    property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
     property bool overviewOpen: false
     property bool regionSelectorOpen: false
     property bool screenLocked: false
-    property bool screenLockContainsCharacters: false
     property bool screenUnlockFailed: false
     property bool screensaverOpen: false
     property bool screenTranslatorOpen: false
@@ -31,7 +29,6 @@ Singleton {
     property bool superDown: false
     property bool superReleaseMightTrigger: true
     property bool wallpaperSelectorOpen: false
-    property bool workspaceShowNumbers: false
 
     // A bar status icon (Wi-Fi, battery, the mic light) opens the right panel on its own list; a second click closes it.
     signal sidebarRightModuleRequested(string name)

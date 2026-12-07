@@ -247,16 +247,10 @@ Singleton {
             }
 
             property JsonObject apps: JsonObject {
-                property string bluetooth: "~/.local/bin/koompi-settings bluetooth"
                 property string changePassword: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "kitty -1 --hold=yes fish -i -c passwd" "foot fish -i -c passwd" "alacritty -e fish -i -c passwd" "wezterm start -- fish -i -c passwd"`
                 property string addUser: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "kitty -1 --hold=yes koompi-useradd" "foot koompi-useradd" "alacritty -e koompi-useradd" "wezterm start -- koompi-useradd"`
-                property string network: "nm-connection-editor"
-                property string manageUser: "~/.local/bin/koompi-settings account"
-                property string networkEthernet: "nm-connection-editor"
                 property string taskManager: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "kitty -1 fish -c btop"`
                 property string terminal: "kitty -1" // This is only for shell actions
-                property string update: "kitty -1 --hold=yes fish -i -c 'pkexec pacman -Syu'"
-                property string volumeMixer: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "pavucontrol-qt" "pavucontrol"`
             }
 
             property JsonObject background: JsonObject {
@@ -333,14 +327,11 @@ Singleton {
                 property int cornerStyle: 0 // 0: Hug | 1: Float | 2: Plain rectangle
                 property bool floatStyleShadow: true // Show shadow behind bar when cornerStyle == 1 (Float)
                 property bool borderless: false // true for no grouping of items
-                property string topLeftIcon: "distro" // Options: "distro" or any icon name in ~/.config/quickshell/koompi/assets/icons
+                property string topLeftIcon: "koompi" // any icon name in ~/.config/quickshell/koompi/assets/icons, or "distro" for the distribution's logo
                 property bool showBackground: true
                 property bool smartTransparency: true // Blurred glass over the wallpaper, tinted only as much as the text needs; solid when a window is under the bar
-                property bool verbose: true
                 property bool vertical: false
                 property JsonObject resources: JsonObject {
-                    property bool alwaysShowSwap: true
-                    property bool alwaysShowCpu: true
                     property int memoryWarningThreshold: 95
                     property int swapWarningThreshold: 85
                     property int cpuWarningThreshold: 90
@@ -470,7 +461,6 @@ Singleton {
             property JsonObject notifications: JsonObject {
                 property int timeout: 7000
                 property list<string> systemApps: ["KOOMPI", "Linux Kernel", "oom_notifier"] // senders (app name or x-kde-appname) grouped under System
-                property JsonObject monitor: JsonObject { property bool enable: false; property string name: "" } // name like "eDP-1", see hyprctl monitors
             }
 
             property JsonObject osd: JsonObject {
@@ -484,12 +474,6 @@ Singleton {
 
             property JsonObject overview: JsonObject {
                 property bool enable: true
-                property real scale: 0.18 // inert with rows, columns and the order/icon switches: one cell per desk
-                property real rows: 2
-                property real columns: 5
-                property bool orderRightLeft: false
-                property bool orderBottomUp: false
-                property bool centerIcons: true
             }
 
             property JsonObject regionSelector: JsonObject {
@@ -623,8 +607,6 @@ Singleton {
             property JsonObject updates: JsonObject {
                 property bool enableCheck: true
                 property int checkInterval: 360 // minutes; see services/Updates.qml for why six hours
-                property int adviseUpdateThreshold: 75 // packages
-                property int stronglyAdviseUpdateThreshold: 200 // packages
             }
             
             property JsonObject wallpaperSelector: JsonObject {

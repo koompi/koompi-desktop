@@ -31,62 +31,30 @@ Singleton {
         lon: 0
     })
 
+    // what the island's weather tile shows, and nothing more
     property var data: ({
-        uv: 0,
-        humidity: 0,
-        sunrise: 0,
-        sunset: 0,
-        windDir: 0,
         wCode: 0,
         city: 0,
-        wind: 0,
-        precip: 0,
-        visib: 0,
-        press: 0,
         temp: 0,
-        tempFeelsLike: 0,
         condition: "",
         high: "",
-        low: "",
-        lastRefresh: 0,
+        low: ""
     })
 
     function refineData(data) {
         let temp = {};
-        temp.uv = data?.current?.uvIndex || 0;
-        temp.humidity = (data?.current?.humidity || 0) + "%";
-        temp.sunrise = data?.astronomy?.sunrise || "0.0";
-        temp.sunset = data?.astronomy?.sunset || "0.0";
-        temp.windDir = data?.current?.winddir16Point || "N";
         temp.wCode = data?.current?.weatherCode || "113";
         temp.city = data?.location?.areaName[0]?.value || "City";
         temp.condition = data?.current?.weatherDesc?.[0]?.value || "";
-        temp.temp = "";
-        temp.tempFeelsLike = "";
         if (root.useUSCS) {
-            temp.wind = (data?.current?.windspeedMiles || 0) + " mph";
-            temp.precip = (data?.current?.precipInches || 0) + " in";
-            temp.visib = (data?.current?.visibilityMiles || 0) + " m";
-            temp.press = (data?.current?.pressureInches || 0) + " psi";
-            temp.temp += (data?.current?.temp_F || 0);
-            temp.tempFeelsLike += (data?.current?.FeelsLikeF || 0);
-            temp.temp += "°F";
-            temp.tempFeelsLike += "°F";
+            temp.temp = (data?.current?.temp_F || 0) + "°F";
             temp.high = (data?.today?.maxtempF || 0) + "°F";
             temp.low = (data?.today?.mintempF || 0) + "°F";
         } else {
-            temp.wind = (data?.current?.windspeedKmph || 0) + " km/h";
-            temp.precip = (data?.current?.precipMM || 0) + " mm";
-            temp.visib = (data?.current?.visibility || 0) + " km";
-            temp.press = (data?.current?.pressure || 0) + " hPa";
-            temp.temp += (data?.current?.temp_C || 0);
-            temp.tempFeelsLike += (data?.current?.FeelsLikeC || 0);
-            temp.temp += "°C";
-            temp.tempFeelsLike += "°C";
+            temp.temp = (data?.current?.temp_C || 0) + "°C";
             temp.high = (data?.today?.maxtempC || 0) + "°C";
             temp.low = (data?.today?.mintempC || 0) + "°C";
         }
-        temp.lastRefresh = DateTime.time + " • " + DateTime.date;
         root.data = temp;
     }
 
@@ -102,8 +70,8 @@ Singleton {
         // format as json
         command += "?format=j1";
         command += " | ";
-        // only take the current weather, location, astronomy and today's range
-        command += "jq '{current: .current_condition[0], location: .nearest_area[0], astronomy: .weather[0].astronomy[0], today: .weather[0]}'";
+        // only take the current weather, the place and today's range
+        command += "jq '{current: .current_condition[0], location: .nearest_area[0], today: .weather[0] | {maxtempC, mintempC, maxtempF, mintempF}}'";
         fetcher.command[2] = command;
         fetcher.running = true;
     }
@@ -114,7 +82,6 @@ Singleton {
 
     Component.onCompleted: {
         if (!root.gpsActive) return;
-        console.info("[WeatherService] Starting the GPS service.");
         // The agent is what authorizes a location request, so geoclue answers
         // nothing without it. Started here rather than at login: this service
         // is the only thing that ever wanted a location, and it is itself only
@@ -133,7 +100,6 @@ Singleton {
                 try {
                     const parsedData = JSON.parse(text);
                     root.refineData(parsedData);
-                    // console.info(`[ data: ${JSON.stringify(parsedData)}`);
                 } catch (e) {
                     console.error(`[WeatherService] ${e.message}`);
                 }
@@ -152,7 +118,6 @@ Singleton {
                 root.location.lat = position.coordinate.latitude;
                 root.location.long = position.coordinate.longitude;
                 root.location.valid = true;
-                // console.info(`📍 Location: ${position.coordinate.latitude}, ${position.coordinate.longitude}`);
                 root.getData();
                 // if can't get initialized with valid location deactivate the GPS
             } else {

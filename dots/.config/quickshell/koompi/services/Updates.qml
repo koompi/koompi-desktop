@@ -24,9 +24,6 @@ Singleton {
     property int count: root.forced
     property var lastChecked: null
 
-    readonly property bool updateAdvised: available && count > Config.options.updates.adviseUpdateThreshold
-    readonly property bool updateStronglyAdvised: available && count > Config.options.updates.stronglyAdviseUpdateThreshold
-
     // checkupdates syncs a temporary pacman database, so at login it competed
     // with the shell drawing its first frame. Nothing here is urgent - hold off
     // until the desktop has been up long enough to be idle. That first check,
@@ -47,12 +44,7 @@ Singleton {
 
     function load() {}
     function refresh() {
-        if (!available || root.forced > 0) return;
-        if (root.batteryTooLow) {
-            print("[Updates] Battery low, skipping the update check");
-            return;
-        }
-        print("[Updates] Checking for system updates")
+        if (!available || root.forced > 0 || root.batteryTooLow) return;
         checkUpdatesProc.running = true;
     }
 
@@ -63,10 +55,7 @@ Singleton {
         interval: PowerSaving.interval(Config.options.updates.checkInterval * 60 * 1000)
         repeat: true
         running: root.settled && Config.ready && Config.options.updates.enableCheck
-        onTriggered: {
-            print("[Updates] Periodic update check due")
-            root.refresh();
-        }
+        onTriggered: root.refresh()
     }
 
     Process {

@@ -52,7 +52,7 @@ StyledFlickable {
         spacing: 0
 
         Repeater {
-            model: ScriptModel { // TODO: use proper custom object model to insert new char at the correct pos
+            model: ScriptModel {
                 values: Array(root.length)
             }
 

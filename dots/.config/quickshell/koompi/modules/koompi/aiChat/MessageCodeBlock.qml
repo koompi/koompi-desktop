@@ -229,11 +229,9 @@ ColumnLayout {
                 ScrollView {
                     id: codeScrollView
                     Layout.fillWidth: true
-                    // Layout.fillHeight: true
                     implicitWidth: parent.width
                     implicitHeight: codeTextArea.implicitHeight + 1
                     contentWidth: codeTextArea.width - 1
-                    // contentHeight: codeTextArea.contentHeight
                     clip: true
                     ScrollBar.vertical.policy: ScrollBar.AlwaysOff
                     

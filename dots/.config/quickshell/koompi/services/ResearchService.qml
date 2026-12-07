@@ -122,7 +122,7 @@ Singleton {
             pulse.idleTicks++;
             if (pulse.idleTicks < 6) return;
             pulse.idleTicks = 0;
-            console.log("[Research] no response for 12s, moving the loop on");
+            console.warn("[Research] no response for 12s, moving the loop on");
             root._checkResult(true);
         }
     }

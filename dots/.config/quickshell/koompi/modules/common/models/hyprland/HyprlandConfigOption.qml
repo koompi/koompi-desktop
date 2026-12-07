@@ -27,10 +27,6 @@ NestableObject {
         fetchProc.running = true;
     }
 
-    function setValue(newValue) {
-        HyprlandConfig.set(root.key, newValue)
-    }
-
     function reset() {
         HyprlandConfig.reset(root.key)
     }
@@ -55,7 +51,7 @@ NestableObject {
                             root.value = obj[key];
                     }
                 } catch (e) {
-                    console.log(`[HyprlandConfigOption] Failed to fetch option "${root.key}":\n  - Output: ${text.trim()}\n  - Error: ${e}`);
+                    console.warn(`[HyprlandConfigOption] Failed to fetch option "${root.key}":\n  - Output: ${text.trim()}\n  - Error: ${e}`);
                 }
             }
         }

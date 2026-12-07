@@ -33,7 +33,6 @@ Item {
         || (messageData?.functionResponse ?? "").length > 0
 
     property bool isUser: messageData?.role == 'user' && !isToolResult
-    property bool isInterface: messageData?.role == 'interface' && !isToolResult
     property bool isAssistant: messageData?.role == 'assistant' && !isToolResult
 
     readonly property var sources: root.isAssistant ? (messageData?.sources ?? []) : []

@@ -82,7 +82,6 @@ Scope {
             failureMessage = "";
             GlobalStates.screenUnlockFailed = false;
         }
-        GlobalStates.screenLockContainsCharacters = currentText.length > 0;
         passwordClearTimer.restart();
     }
 

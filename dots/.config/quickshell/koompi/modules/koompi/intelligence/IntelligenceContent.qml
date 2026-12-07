@@ -79,9 +79,7 @@ FocusScope {
 
     Component.onCompleted: {
         root.currentPane = Math.min(IntelligenceContext.currentPane, root.panes.length - 1);
-        console.log("[intelligence] content built");
     }
-    Component.onDestruction: console.log("[intelligence] content destroyed")
 
     // Tab and Shift+Tab on Chat walk one loop: what you type, send (Stop while an answer comes), attach, the model,
     // the conversation, the rail, New chat, Close, and round to what you type (docs/navigation.md). The other panes

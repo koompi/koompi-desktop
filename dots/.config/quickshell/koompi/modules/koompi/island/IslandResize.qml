@@ -31,8 +31,6 @@ QtObject {
     readonly property QtObject role: move.still ? Appearance.animation.elementMoveFast : Appearance.animation.elementResize
     readonly property real width: move.live ? move.along(move.fromWidth, move.toWidth) : move.targetWidth
     readonly property real height: move.live ? move.along(move.fromHeight, move.toHeight) : move.targetHeight
-    // where the card is going once it moves; before that, where it is
-    readonly property real goalHeight: move.live && move.waiting ? move.fromHeight : move.live ? move.toHeight : move.targetHeight
     // room the window keeps whatever the page, so a switch need not wait for the compositor to give it
     property real holdWidth: 0
     property real holdHeight: 0

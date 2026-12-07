@@ -949,7 +949,6 @@
   "This tool asks every time. Nothing here can be remembered.": "This tool asks every time. Nothing here can be remembered.",
   "Reduce motion": "Reduce motion",
   "That URL did not return a calendar": "That URL did not return a calendar",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner",
   "Media": "Media",
   "Usage: <tt>%1superpaste NUM_OF_ENTRIES[i]</tt>\nSupply <tt>i</tt> when you want images\nExamples:\n<tt>%1superpaste 4i</tt> for the last 4 images\n<tt>%1superpaste 7</tt> for the last 7 entries": "Usage: <tt>%1superpaste NUM_OF_ENTRIES[i]</tt>\nSupply <tt>i</tt> when you want images\nExamples:\n<tt>%1superpaste 4i</tt> for the last 4 images\n<tt>%1superpaste 7</tt> for the last 7 entries",
   "Font family name (e.g., JetBrains Mono NF)": "Font family name (e.g., JetBrains Mono NF)",
@@ -1487,5 +1486,6 @@
   "Microphone busy, trying again": "Microfono occupato, nuovo tentativo",
   "Couldn't type the text": "Impossibile digitare il testo",
   "It's on the clipboard: press Ctrl+V": "È negli appunti: premi Ctrl+V",
-  "Dictation stopped": "Dettatura interrotta"
+  "Dictation stopped": "Dettatura interrotta",
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
 }

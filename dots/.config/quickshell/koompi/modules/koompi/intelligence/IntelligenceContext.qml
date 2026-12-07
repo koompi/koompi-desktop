@@ -85,7 +85,6 @@ Singleton {
         root._rewriting = true;
         Ai.recalledMemories = block;
         root._rewriting = false;
-        console.log(`[intelligence] ${recalled.length - kept.length} memor(ies) held out of the next request: ${root.droppedMemoryIds.join(", ")}`);
     }
 
     Connections {
@@ -98,8 +97,6 @@ Singleton {
     }
 
     /* ---- what the next turn will carry ---- */
-
-    readonly property string toolKind: "tool"
 
     function kindOfTool(name) {
         switch (name) {
@@ -257,7 +254,6 @@ Singleton {
             return;
         }
         if (item.messageIndex >= 0) {
-            console.log(`[intelligence] dropping ${item.name} (${item.chars} chars) from the context`);
             Ai.removeMessage(item.messageIndex);
         }
     }

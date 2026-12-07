@@ -1,7 +1,6 @@
 {
   "Style: Blurred": "Style : Flouté",
   "Unknown device": "Appareil inconnu",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "Modifiez à tout moment avec /dark, /light, /wallpaper dans le lanceur\nSi les couleurs du shell ne changent pas :\n    1. Ouvrez le panneau latéral droit avec Super+N\n    2. Cliquez sur \"Recharger Hyprland & Quickshell\" dans le coin supérieur droit",
   "Positioning": "Positionnement",
   "Unknown Artist": "Artiste inconnu",
   "Web search": "Recherche web",
@@ -1487,5 +1486,6 @@
   "Microphone busy, trying again": "Micro occupé, nouvel essai",
   "Couldn't type the text": "Impossible de saisir le texte",
   "It's on the clipboard: press Ctrl+V": "Il est dans le presse-papiers : appuyez sur Ctrl+V",
-  "Dictation stopped": "Dictée arrêtée"
+  "Dictation stopped": "Dictée arrêtée",
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
 }

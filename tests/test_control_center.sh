@@ -25,7 +25,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 [[ -e "$CC/ControlCenter.qml" ]] && fail "the standalone Control Center window still exists"
 grep -rqF 'quickshell:controlCenter' "$SHELL_ROOT" "$REPO_ROOT/dots/.config/hypr" && fail "something still names the quickshell:controlCenter layer"
 grep -rq 'controlCenterOpen' "$SHELL_ROOT" && fail "controlCenterOpen still exists; nothing may open a second panel"
-grep -q 'ControlCenter {}' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" && fail "KoompiFamily still loads a Control Center"
+grep -q 'ControlCenter {}' "$SHELL_ROOT/shell.qml" && fail "shell.qml still loads a Control Center"
 grep -q 'target: "controlCenter"' "$SR/SidebarRight.qml" || fail "the controlCenter IPC alias is gone"
 grep -q 'name: "controlCenterToggle"' "$SR/SidebarRight.qml" || fail "the controlCenterToggle shortcut alias is gone"
 grep -qF 'SUPER + ALT + N' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" && fail "Super+Alt+N is still bound"
