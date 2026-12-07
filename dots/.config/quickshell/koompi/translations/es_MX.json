@@ -285,7 +285,6 @@
   "Show \"Locked\" text": "Mostrar texto \"Bloqueado\"",
   "Pick a wallpaper": "Elegir un fondo de pantalla",
   "Unknown": "Desconocido",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "Cámbialo cuando quieras con /dark, /light, /wallpaper en el lanzador\nSi los colores del shell no cambian:\n    1. Abre la barra lateral derecha con Super+N\n    2. Haz clic en \"Recargar Hyprland y Quickshell\" en la esquina superior derecha",
   "Microphone": "Micrófono",
   "Used for code and terminal": "Usada para código y terminal",
   "Prevents abrupt increments and restricts volume limit": "Previene incrementos abruptos y restringe el límite de volumen",
@@ -1487,5 +1486,6 @@
   "Microphone busy, trying again": "Micrófono ocupado, reintentando",
   "Couldn't type the text": "No se pudo escribir el texto",
   "It's on the clipboard: press Ctrl+V": "Está en el portapapeles: pulsa Ctrl+V",
-  "Dictation stopped": "Dictado detenido"
+  "Dictation stopped": "Dictado detenido",
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
 }

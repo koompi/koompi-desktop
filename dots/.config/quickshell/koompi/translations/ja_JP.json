@@ -582,7 +582,6 @@
   "Approvals": "Approvals",
   "Reduce motion": "Reduce motion",
   "That URL did not return a calendar": "That URL did not return a calendar",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner",
   "Media": "Media",
   "Usage: <tt>%1superpaste NUM_OF_ENTRIES[i]</tt>\nSupply <tt>i</tt> when you want images\nExamples:\n<tt>%1superpaste 4i</tt> for the last 4 images\n<tt>%1superpaste 7</tt> for the last 7 entries": "Usage: <tt>%1superpaste NUM_OF_ENTRIES[i]</tt>\nSupply <tt>i</tt> when you want images\nExamples:\n<tt>%1superpaste 4i</tt> for the last 4 images\n<tt>%1superpaste 7</tt> for the last 7 entries",
   "Archived %1 entries.": "Archived %1 entries.",
@@ -1494,5 +1493,6 @@
   "Microphone busy, trying again": "マイクが使用中です。再試行しています",
   "Couldn't type the text": "テキストを入力できませんでした",
   "It's on the clipboard: press Ctrl+V": "クリップボードにあります。Ctrl+V を押してください",
-  "Dictation stopped": "音声入力を停止しました"
+  "Dictation stopped": "音声入力を停止しました",
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
 }
