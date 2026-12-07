@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# The island's Ask page and its Translate face (docs/design/island-2026-11.md 4.7, 8). The real Island scope runs
-# in a probe shell, Hyprland nested in a headless KWin on a private bus and its own runtime dir, real keys through
-# wtype. Nothing reaches the network: the model is a loopback fixture that speaks the OpenAI stream, and `trans` is a
-# PATH shim that records its argv and prints a canned line. It checks:
+# The island's Ask page and the Translate page after it (docs/design/island-2026-11.md 4.7, 8). The real Island
+# scope runs in a probe shell, Hyprland nested in a headless KWin on a private bus and its own runtime dir, real keys
+# through wtype. Nothing reaches the network: the model is a loopback fixture that speaks the OpenAI stream, and
+# `trans` is a PATH shim that records its argv and prints a canned line. It checks:
 #   - Hyprland registers Super+O, and its dispatcher opens Ask with the field focused; "hi" and Enter make one
 #     request and the answer shows, with the model
 #   - Escape during a slow answer cancels it and the island stays; a second Escape closes it
+#   - the page row is five glyphs, Translate's after Ask's; Tab in Ask's field goes to Translate and Tab there back
 #   - Translate: typing sends nothing, Enter runs trans once with the text and the configured languages and shows
-#     the result; a second Enter while one runs leaves one process; a failing trans says so and keeps the text
-#   - policies.ai 0: `island page ask` leaves the island shut
+#     the result, and Copy copies it; a second Enter while one runs leaves one process; a failing trans says so and
+#     keeps the text
+#   - Ctrl+5 and Ctrl+4 reach Translate and Ask with the cursor in the field, and what is typed in each stays;
+#     Escape closes Translate's language list, then the island; Super+O on Translate opens Ask
+#   - policies.ai 0: `island page ask` and `island page translate` leave the island shut, neither is in the row,
+#     and Ctrl+4 and Ctrl+5 do nothing
 # and, statically, that the old sidebar directory, the translator's config block and its Settings switch are gone,
 # and that Ask's last button hands the thread to the assistant window.
 set -uo pipefail
@@ -154,6 +159,21 @@ ShellRoot {
         function text(name: string): string { return named(name)?.text ?? "missing"; }
         function active(): string { return String(Ai.requestActive); }
         function policy(value: int): void { Config.options.policies.ai = value; }
+        // the page row's marks, then the one on its plate: "media day timer ask translate|ask"
+        function row(): string {
+            const out = [];
+            walk(island.window?.contentItem, out);
+            const marks = out.filter(i => i.modelData?.icon !== undefined && i.weight !== undefined && i.visible);
+            return marks.map(m => m.modelData.id).join(" ") + "|" + marks.filter(m => m.weight >= 0.999).map(m => m.modelData.id).join(" ");
+        }
+        // a click on a named button, as the pointer would: the nested session has none
+        function press(name: string): string {
+            const b = named(name);
+            if (!b || !b.visible || !b.enabled) return "not pressable";
+            b.clicked();
+            return "ok";
+        }
+        function clip(): string { return Quickshell.clipboardText; }
     }
 }
 QML
@@ -209,10 +229,12 @@ note escape_twice "$(prop state)"
 call island page ask
 sleep 0.8
 note ipc_ask "$(prop state) $(prop current) $(call probe focused)"
+note row "$(call probe row)"
 
 keys -k Tab
 sleep 0.5
-note tab "$(call probe focused) $(call probe text translateOnline)"
+note tab "$(prop current) $(call probe focused) $(call probe text translateOnline)"
+note tab_row "$(call probe row)"
 keys hello
 sleep 1.5
 note typed "$(lines "$WORK/trans.argv")"
@@ -220,6 +242,9 @@ keys -k Return
 for _ in $(seq 1 20); do [[ "$(call probe text translateResult)" == CANNED-TRANSLATION ]] && break; sleep 0.25; done
 note translated "$(lines "$WORK/trans.argv") $(call probe text translateResult)"
 note argv "$(tail -1 "$WORK/trans.argv")"
+note copy "$(call probe press translateCopy)"
+sleep 0.5
+note copied "$(call probe clip) | $(timeout 3 wl-paste -n 2> /dev/null)"
 
 echo slow > "$WORK/trans.mode"
 keys -k Return
@@ -234,7 +259,34 @@ keys -k Return
 sleep 1
 note failed "$(call probe text translateResult) | $(call probe text translateSource)"
 keys -k Tab
-note back "$(call probe focused)"
+note back "$(prop current) $(call probe focused)"
+
+# Ctrl+5 and Ctrl+4 reach Translate and Ask by their place in the row; what is typed in either stays
+keys kept
+keys -M ctrl -k 5 -m ctrl
+note ctrl5 "$(prop current) $(call probe focused) $(call probe row)"
+keys -M ctrl -k 3 -m ctrl
+note ctrl3 "$(prop current)"
+keys -M ctrl -k 4 -m ctrl
+note ctrl4 "$(prop current) $(call probe focused) $(call probe text askField)"
+keys -k Tab
+note kept "$(prop current) $(call probe text translateSource)"
+
+# Escape on Translate: the language list first, then the island
+note pick "$(call probe press sourceLanguage)"
+sleep 0.5
+note picking "$(call probe focused)"
+keys -k Escape
+note escape_list "$(prop state) $(prop current) $(call probe focused)"
+keys -k Escape
+note escape_page "$(prop state)"
+
+# Super+O from Translate opens Ask
+call island page translate
+sleep 0.8
+hyprctl dispatch 'hl.dsp.global("quickshell:islandAsk")' > /dev/null 2>&1
+sleep 0.8
+note super_o_translate "$(prop current) $(call probe focused)"
 keys -k Escape
 sleep 0.8
 
@@ -243,6 +295,16 @@ sleep 1
 call island page ask
 sleep 0.8
 note policy_off "$(prop state)"
+call island page translate
+sleep 0.8
+note policy_off_translate "$(prop state)"
+call island open
+sleep 0.8
+note policy_off_row "$(prop current) $(call probe row)"
+keys -M ctrl -k 4 -m ctrl
+keys -M ctrl -k 5 -m ctrl
+note policy_off_keys "$(prop state) $(prop current)"
+keys -k Escape
 
 kill "$qs_pid" 2> /dev/null
 hyprctl dispatch 'hl.dsp.exit()' > /dev/null 2>&1
@@ -277,17 +339,31 @@ expect slow_active "true 2" "a second question is in flight"
 expect escape_once "false open" "Escape during an answer cancels it and the island stays"
 expect escape_twice "rest" "a second Escape closes the island"
 expect ipc_ask "open ask askField" "island page ask: the field has focus"
-expect tab "translateSource Online: Google" "Tab turns the field into Translate, which says it is online before anything is sent"
+expect row "media day timer ask translate|ask" "the page row is five glyphs, Translate after Ask, Ask's on the plate"
+expect tab "translate translateSource Online: Google" "Tab in Ask's field goes to the Translate page, which says it is online before anything is sent"
+expect tab_row "media day timer ask translate|translate" "Translate's glyph is on the plate"
 expect typed "0" "typing sends nothing to trans"
 expect translated "1 CANNED-TRANSLATION" "Enter runs trans once and shows the result"
 expect argv "-brief -no-bidi -engine google -source en -target km -- hello" "trans gets the text and the configured engine and languages"
+expect copied "CANNED-TRANSLATION | CANNED-TRANSLATION" "Copy puts the result on the clipboard"
 expect one_process "3 alive=1" "a second Enter while one runs leaves one process"
 expect failed "Could not translate. Check the connection. | hello" "a failing trans says so and keeps the source text"
-expect back "askField" "Tab again returns to Ask"
+expect back "ask askField" "Tab in Translate's field returns to Ask"
+expect ctrl5 "translate translateSource media day timer ask translate|translate" "Ctrl+5 from Ask's field: Translate, the cursor in its field, its glyph on the plate"
+expect ctrl3 "timer" "Ctrl+3: Timer"
+expect ctrl4 "ask askField kept" "Ctrl+4: Ask, the cursor in its field, what was typed there still there"
+expect kept "translate hello" "Translate's text is still there after the round"
+expect picking "languageFilter" "a language button opens the list with the cursor in its filter"
+expect escape_list "open translate translateSource" "Escape in the list closes the list; the island stays, the cursor back in the field"
+expect escape_page "rest" "Escape on the Translate page closes the island"
+expect super_o_translate "ask askField" "Super+O on Translate opens Ask with the cursor in the field"
 expect policy_off "rest" "policies.ai 0: island page ask leaves the island shut"
+expect policy_off_translate "rest" "policies.ai 0: island page translate leaves it shut too"
+expect policy_off_row "day media day timer|day" "policies.ai 0: neither Ask nor Translate is in the row"
+expect policy_off_keys "open day" "policies.ai 0: Ctrl+4 and Ctrl+5 do nothing"
 
 plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|module .* is not installed' <<< "$plain" | grep -E 'island|ask' )"
 [[ -z "$errors" ]] || bad "the island logged errors: $errors"
 (( failed )) && { dump; exit 1; }
-echo "ok   island Ask and Translate: one request per Enter, cancel then close, one trans per request, online said first, off with policies.ai 0"
+echo "ok   island Ask and Translate: one request per Enter, cancel then close, Translate the fifth page by Tab and Ctrl+5, one trans per request, online said first, the result copied, text kept across pages, both off with policies.ai 0"

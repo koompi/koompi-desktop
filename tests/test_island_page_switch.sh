@@ -2,7 +2,7 @@
 # The island's page switch is one move (design bar-surfaces-2026-12, section 8; the founder, 2026-12-04: "After
 # Super + O, then switch to timer example, the animation is glitchy"). The real Island in a headless KWin, on a
 # private bus and runtime dir, under a stand-in bar registered in BarSurface, opened on Ask as Super+O does. Every
-# ordered pair of its four pages is switched by the page row, and Ask to Timer and back by the keys, with every frame
+# ordered pair of its five pages is switched by the page row, and some by the keys, Ctrl+5 among them, with every frame
 # sampled. Per switch: the card goes one way from the old page's size to the new one's and its window holds it on
 # every frame; each page stays where it is on the screen; a page is cut by the card only as far as it has faded; the
 # page row rides the card's lower edge; the size, both pages' fades and the row's marks start on one frame, keep one
@@ -330,12 +330,14 @@ ShellRoot {
 
     function switches() {
         const ids = island.window.availablePages();
-        probe.verdict(ids.join(" ") === "media day timer ask", "four pages to switch between: " + ids.join(" "));
+        probe.verdict(ids.join(" ") === "media day timer ask translate", "five pages to switch between: " + ids.join(" "));
         const list = [["Ask to Timer by Ctrl+Shift+Tab", "ask", "timer", () => probe.byKey(true), false],
                       ["Timer to Ask by Ctrl+Tab", "timer", "ask", () => probe.byKey(false), false],
                       ["Ask to Now Playing by Ctrl+1", "ask", "media", () => probe.byNumber(1), false],
                       ["Now Playing to Timer by Ctrl+3", "media", "timer", () => probe.byNumber(3), false],
-                      ["Timer to Ask by Ctrl+4", "timer", "ask", () => probe.byNumber(4), false]];
+                      ["Timer to Ask by Ctrl+4", "timer", "ask", () => probe.byNumber(4), false],
+                      ["Ask to Translate by Ctrl+5", "ask", "translate", () => probe.byNumber(5), false],
+                      ["Translate to Now Playing by Ctrl+Tab, round the end", "translate", "media", () => probe.byKey(false), false]];
         for (const reduce of [false, true])
             for (const a of ids)
                 for (const b of ids)
@@ -357,7 +359,7 @@ ShellRoot {
         probe.verdict(plates.length > 0 && loud.length === 0, "no control in the island sits on an accent plate (" + plates.length + " looked at"
             + (loud.length ? "; on the accent: " + loud.map(probe.nameOf).join(", ") : "") + ")");
         const marks = probe.marks(), glyphs = marks.map(m => m.contentItem?.text ?? "");
-        probe.verdict(marks.length === 4 && marks.every((m, i) => m.modelData.icon && glyphs[i] === m.modelData.icon),
+        probe.verdict(marks.length === 5 && marks.every((m, i) => m.modelData.icon && glyphs[i] === m.modelData.icon),
             "the page row is the pages' own glyphs: " + glyphs.join(" "));
         island.switchTo("timer");
         probe.later(700, () => probe.timerLooks(next));
@@ -425,7 +427,7 @@ ShellRoot {
 
     // every tooltip the island shows, put up by hovering its control
     function tips() {
-        const pages = ["timer", "day", "media", "ask"];
+        const pages = ["timer", "day", "media", "ask", "translate"];
         const visit = i => {
             if (i >= pages.length) {
                 probe.verdict(probe.tipsTried > 0, "tips put up and measured: " + probe.tipsTried);
