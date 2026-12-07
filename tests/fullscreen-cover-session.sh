@@ -3,12 +3,14 @@
 # Hyprland config and shell run nested in a headless KWin (tests/with-nested-hyprland.sh), with a second, headless
 # output. Every window here is a kitty painted magenta, and the fullscreen kinds are the binds' own dispatches
 # (keybinds.lua: Super+F fullscreen, Super+D maximized, Super+Alt+F client-only).
-# Static: the island, the apps column and the right panel each ask FullscreenCover, and none keeps a copy of the check.
+# Static: the island, the apps column, the right panel, the screen corners and the wallpaper each ask FullscreenCover,
+# and nothing in the shell keeps a copy of the check.
 # Covered (a fullscreen window over the bar on that output): no island layer there, so no tab and no input region of
 # its own; the tab's box is the window's magenta in a shot; a click where the tab would be is not the island's; a peek
-# comes out at the output's top edge, detached; the apps column and the right panel open at that edge, floating.
-# Not covered: the tab hangs from the bar's lower edge; a peek grows from it there; the apps column and the right panel
-# open at that edge, attached. The cases:
+# comes out at the output's top edge, detached; the apps column and the right panel open at that edge, floating; no
+# screen corner and no wallpaper layer there (they ask the same check).
+# Not covered: the four corners and the wallpaper drawn; the tab hangs from the bar's lower edge; a peek grows from it
+# there; the apps column and the right panel open at that edge, attached. The cases:
 #   covered: fullscreen in the output's workspace (Wayland; XWayland when the session has it); fullscreen in the special
 #     workspace shown over it, as Super+T shows Telegram (Wayland; XWayland), and again after it is hidden and shown
 #   not covered: at start; maximized; client-only fullscreen; a fullscreen window on the other output; the special
@@ -23,12 +25,12 @@ SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
 
 if [[ ${1:-} != --inner ]]; then
     static=0
-    for reader in modules/koompi/island/Island.qml modules/koompi/launchpad/LaunchpadWindow.qml modules/koompi/sidebarRight/SidebarRightWindow.qml; do
-        grep -q 'FullscreenCover\.covers(' "$SHELL_ROOT/$reader" || { echo "FAIL: static: $reader does not ask FullscreenCover"; static=1; }
+    for reader in island/Island.qml launchpad/LaunchpadWindow.qml sidebarRight/SidebarRightWindow.qml screenCorners/ScreenCorners.qml background/Background.qml; do
+        grep -q 'FullscreenCover\.covers(' "$SHELL_ROOT/modules/koompi/$reader" || { echo "FAIL: static: $reader does not ask FullscreenCover"; static=1; }
     done
-    copies="$(grep -rln 'wayland?\.fullscreen' "$SHELL_ROOT/modules/koompi/island" "$SHELL_ROOT/modules/koompi/launchpad" "$SHELL_ROOT/modules/koompi/sidebarRight")"
+    copies="$(grep -rln --include='*.qml' 'wayland?\.fullscreen' "$SHELL_ROOT" | grep -v '/services/FullscreenCover\.qml$')"
     [[ -z $copies ]] || { echo "FAIL: static: a copy of the fullscreen check outside FullscreenCover: $(tr '\n' ' ' <<< "$copies")"; static=1; }
-    (( static )) || echo "PASS static: the island, the apps column and the right panel ask FullscreenCover, and none keeps a copy"
+    (( static )) || echo "PASS static: the island, the apps column, the right panel, the corners and the wallpaper ask FullscreenCover, and nothing keeps a copy"
     for tool in Hyprland hyprctl kwin_wayland dbus-run-session qs jq kitty grim magick python3; do
         command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, nested Hyprland not run"; exit "$static"; }
     done
@@ -107,6 +109,24 @@ layer_on() {
         '.[$m].levels // {} | [.[][] | select(.namespace == $ns)] | first // empty | "\(.x),\(.y) \(.w)x\(.h)"'
 }
 y_of() { local at="${1%% *}"; echo "${at#*,}"; }
+layers_on() {
+    hyprctl -j layers | jq -r --arg m "$1" --arg ns "quickshell:$2" '.[$m].levels // {} | [.[][] | select(.namespace == $ns)] | length'
+}
+# waits up to 3 s for output $1 to have its screen corners and wallpaper "drawn" ($2): the four rounded corners (fake
+# rounding "when not fullscreen", the default) and the wallpaper's layer; or "hidden": no corner and no wallpaper layer,
+# not even a hot corner's. desk_seen is what it was
+desk_seen=""
+desk_is() {
+    local corners wall want_corners=4 want_wall=1
+    [[ $2 == hidden ]] && want_corners=0 want_wall=0
+    for _ in $(seq 1 15); do
+        corners="$(layers_on "$1" screenCorners)" wall="$(layers_on "$1" background)"
+        [[ $corners == "$want_corners" && $wall == "$want_wall" ]] && return 0
+        sleep 0.2
+    done
+    desk_seen="$corners corner layers, $wall wallpaper layers"
+    return 1
+}
 # waits up to 4 s for the island on output $1 to be $2: "tab", its layer from the bar's lower edge across the output,
 # or "none", no island layer; island_seen is what it was
 island_seen=""
@@ -251,6 +271,7 @@ covered() {
     shell_lives "$1" || return 1
     top="$(mon "$2" .y)"
     island_is "$2" none || fail "$1: the island's tab is over the fullscreen window on $2: $island_seen"
+    desk_is "$2" hidden || fail "$1: the screen corners or the wallpaper are still up under the fullscreen window on $2: $desk_seen"
     read -r share bar <<< "$(magenta_share "$2" "$1")"
     awk -v s="$bar" 'BEGIN { exit !(s >= 0.98) }' || fail "$1: the window does not cover the bar's band ($bar of it is the window's colour)"
     awk -v s="$share" 'BEGIN { exit !(s >= 0.98) }' \
@@ -267,7 +288,7 @@ covered() {
     opened_at launchpad "$2" "$top" false "$1"
     opened_at sidebarRight "$2" "$top" false "$1"
     island_is "$2" none || fail "$1: after the peek, a tab over the fullscreen window on $2: $island_seen"
-    (( failed == before )) && echo "PASS $1: the window over the bar's band ($bar), no island layer on $2, the window's colour where the tab would hang ($share)$clicked; a peek, the apps column and the right panel at its top edge y $top, floating ($(( SECONDS - t0 )) s)"
+    (( failed == before )) && echo "PASS $1: the window over the bar's band ($bar), no island, corner or wallpaper layer on $2, the window's colour where the tab would hang ($share)$clicked; a peek, the apps column and the right panel at its top edge y $top, floating ($(( SECONDS - t0 )) s)"
 }
 # case $1 on output $2 with nothing over the bar
 uncovered() {
@@ -275,10 +296,11 @@ uncovered() {
     shell_lives "$1" || return 1
     edge="$(bar_edge "$2")"
     island_is "$2" tab || fail "$1: no tab from the bar's lower edge y $edge on $2: $island_seen"
+    desk_is "$2" drawn || fail "$1: the four screen corners and the wallpaper are not drawn on $2: $desk_seen"
     peek_at "$2" "$edge" "$1"
     opened_at launchpad "$2" "$edge" true "$1"
     opened_at sidebarRight "$2" "$edge" true "$1"
-    (( failed == before )) && echo "PASS $1: the tab hangs from the bar's lower edge y $edge on $2; a peek, the apps column and the right panel there, attached ($(( SECONDS - t0 )) s)"
+    (( failed == before )) && echo "PASS $1: the tab hangs from the bar's lower edge y $edge on $2, the four corners and the wallpaper drawn; a peek, the apps column and the right panel there, attached ($(( SECONDS - t0 )) s)"
 }
 
 shell_lives "start" || { echo "shell log tail:"; tail -15 "$HOME/qs.log"; exit 1; }
@@ -383,4 +405,4 @@ fi
 shell_lives "the end" || true
 echo "INFO the session took $(( SECONDS - t0 )) s"
 (( failed )) && { echo "shell log tail:"; tail -15 "$HOME/qs.log"; exit 1; }
-echo "ok   fullscreen cover: no tab, no input and floating surfaces over a fullscreen window in the workspace or the special workspace shown, Wayland and XWayland; the tab and attached surfaces with a maximized, client-only or other output's fullscreen window, a hidden special workspace and the window closed"
+echo "ok   fullscreen cover: no tab, no input, no corners or wallpaper, and floating surfaces over a fullscreen window in the workspace or the special workspace shown, Wayland and XWayland; the tab, corners, wallpaper and attached surfaces with a maximized, client-only or other output's fullscreen window, a hidden special workspace and the window closed"
