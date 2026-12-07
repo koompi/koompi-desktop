@@ -88,7 +88,7 @@ setup_toolkit_defaults() {
 # loaded unpacked from ~/.local/share/koompi/browser/pull-to-refresh, and an unpacked
 # extension's id is the sha256 of that path, its first 32 hex digits spelled a-p.
 readonly KOOMPI_TOUCHPAD_HOST='org.koompi.touchpad'
-readonly KOOMPI_BROWSER_CONFIG_DIRS=(google-chrome chromium BraveSoftware/Brave-Browser thorium)
+readonly KOOMPI_BROWSER_CONFIG_DIRS=(google-chrome chromium BraveSoftware/Brave-Browser)
 
 setup_browser_touchpad() {
     local ext="${XDG_DATA_HOME}/koompi/browser/pull-to-refresh"
