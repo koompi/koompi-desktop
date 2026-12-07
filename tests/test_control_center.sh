@@ -8,6 +8,7 @@
 #   - `controlCenter module wifi` opens the panel with the Wi-Fi list expanded
 #   - a click or Enter on a row with choices expands its list and does not flip it; its switch flips it
 #   - one list open at a time; Escape folds the open list, a second Escape closes the panel
+#   - `sidebarRight drawer calendar`, `todo` and `timer` open nothing and answer with the island call
 #   - Space on Do Not Disturb flips Notifications.silent and the row reads On
 #   - the Edit page adds an optional module to the list, and it is stored in controlCenter.extraModules
 #   - no Now Playing row or page: the player is the island's (tests/test_island_media.sh)
@@ -27,8 +28,23 @@ grep -q 'ControlCenter {}' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" && fail 
 grep -q 'target: "controlCenter"' "$SR/SidebarRight.qml" || fail "the controlCenter IPC alias is gone"
 grep -q 'name: "controlCenterToggle"' "$SR/SidebarRight.qml" || fail "the controlCenterToggle shortcut alias is gone"
 grep -qF 'SUPER + ALT + N' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" && fail "Super+Alt+N is still bound"
+grep -q 'controlCenterToggle' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" && fail "keybinds.lua still dispatches controlCenterToggle; it is only an alias"
+grep -rq 'sidebarRightControls' "$SHELL_ROOT" "$REPO_ROOT/dots/.config/hypr" && fail "sidebarRightControls is still named somewhere"
 grep -rqE 'cc-nowPlaying|nowPlayingPage|NowPlayingPage' "$CC" "$SR" && fail "the right panel still has a Now Playing row or page; the player is the island's"
-echo "ok   source: no standalone layer, no controlCenterOpen, IPC and shortcut kept as aliases of the one panel, no Super+Alt+N, no Now Playing row"
+# a page showModule lets through that is not an expandable list must be dispatched by name, or it opens an empty drawer
+lists="$(grep -oE 'readonly property var lists: \[[^]]*\]' "$SR/SidebarRightContent.qml" | grep -oE '"[A-Za-z]+"' | tr -d '"')"
+[[ -n "$lists" ]] || fail "SidebarRightContent no longer names its expandable lists"
+modules="$(grep -A1 'function showModule' "$SR/SidebarRight.qml" | grep -oE '\[[^]]*\]\.indexOf\(name\)' | grep -oE '"[A-Za-z]+"' | tr -d '"')"
+[[ -n "$modules" ]] || fail "SidebarRight.showModule no longer lists the pages it accepts"
+pages=0
+while read -r page; do
+    grep -qx "$page" <<< "$lists" && continue
+    grep -qE "case \"$page\":" "$SR/SidebarRightContent.qml" \
+        || fail "showModule accepts '$page' but SidebarRightContent never dispatches it, so it opens an empty drawer"
+    pages=$((pages + 1))
+done <<< "$modules"
+((pages >= 1)) || fail "no drawer pages left to check"
+echo "ok   source: no standalone layer, no controlCenterOpen, IPC and shortcut kept as aliases of the one panel, no Super+Alt+N, no Now Playing row, $pages drawer pages dispatched"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit 0; }
@@ -299,6 +315,10 @@ note sound_escape "$(call probe expanded)"
 keys -k Escape
 sleep 0.5
 
+for page in calendar todo timer; do
+    note "drawer_$page" "$(call sidebarRight drawer "$page") / $(call probe expanded)"
+done
+
 call controlCenter open
 sleep 1.5
 call probe click cc-edit
@@ -389,6 +409,13 @@ expect wifi_list "fullWidth=true below=true pushes=true" "the Wi-Fi list is full
 expect one_at_a_time "[sound] open=true drawer=[]" "opening Sound folds Wi-Fi"
 expect sound_escape "[] open=true drawer=[]" "Escape folds the Sound list"
 echo "ok   probe: module wifi opens the panel on the Wi-Fi list; one list open at a time"
+expect drawer_calendar "calendar is on the island now: qs ipc call island pageWith day calendar / [] open=false drawer=[]" \
+    "sidebarRight drawer calendar names the island call and opens nothing"
+expect drawer_todo "todo is on the island now: qs ipc call island pageWith day todo / [] open=false drawer=[]" \
+    "sidebarRight drawer todo names the island call and opens nothing"
+expect drawer_timer "timer is on the island now: qs ipc call island page timer / [] open=false drawer=[]" \
+    "sidebarRight drawer timer names the island call and opens nothing"
+echo "ok   probe: the moved drawers answer with the island call and open nothing"
 expect edit_focus "drawer-back [] open=true drawer=[edit]" "the Edit page opens over the panel"
 expect edit_stored "screenRecord" "a checked module is stored in controlCenter.extraModules"
 expect modules_after_edit "cc-edit,cc-wifi,cc-sound,cc-extra-powerProfile,cc-dnd,cc-keepAwake,cc-more,cc-brightness,cc-volume" "the module chosen in Edit waits behind More"
