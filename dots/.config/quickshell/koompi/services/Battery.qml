@@ -7,10 +7,6 @@ import QtQuick
 
 /**
  * The battery as koompi-power reads it, published by koompi-shelld.
- *
- * The thresholds stay here rather than being taken from the wire: the crate
- * scores low/critical/full against its own defaults, `Config.options.battery` is
- * what the user edits, and `suspend` has no counterpart in the crate at all.
  */
 Singleton {
     id: root

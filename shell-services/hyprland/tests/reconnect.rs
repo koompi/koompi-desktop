@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use koompi_hyprland::{HyprlandService, Ipc};
-use koompi_service::{PollRate, Service};
+use koompi_service::Service;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixListener;
 use tokio::task::JoinHandle;
@@ -87,7 +87,7 @@ async fn the_service_reconnects_after_the_socket_goes_away() {
     let dir = scratch_dir("reconnect");
     let stub = spawn_stub(&dir);
 
-    let service = HyprlandService::with_ipc(Ipc::new(&dir), PollRate::NORMAL);
+    let service = HyprlandService::with_ipc(Ipc::new(&dir));
     assert!(wait_connected(&service, true).await, "never connected");
 
     let state = service.state();
@@ -118,7 +118,7 @@ async fn the_service_reconnects_after_the_socket_goes_away() {
 #[tokio::test]
 async fn an_instance_that_never_answers_leaves_the_state_empty_rather_than_panicking() {
     let dir = scratch_dir("dead");
-    let service = HyprlandService::with_ipc(Ipc::new(&dir), PollRate::NORMAL);
+    let service = HyprlandService::with_ipc(Ipc::new(&dir));
 
     tokio::time::sleep(Duration::from_millis(300)).await;
 

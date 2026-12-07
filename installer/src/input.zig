@@ -134,10 +134,6 @@ pub const Picker = struct {
         self.select(preselect);
     }
 
-    pub fn deinit(self: *Picker, gpa: std.mem.Allocator) void {
-        self.shown.deinit(gpa);
-    }
-
     pub fn select(self: *Picker, name: []const u8) void {
         for (self.shown.items, 0..) |idx, i| {
             if (std.mem.eql(u8, self.items[idx], name)) {
@@ -243,7 +239,7 @@ test "field editing" {
 test "picker search keeps the selection when it still matches" {
     const items = [_][]const u8{ "Asia/Bangkok", "Asia/Phnom_Penh", "Europe/Paris", "UTC" };
     var p = Picker{};
-    defer p.deinit(t.allocator);
+    defer p.shown.deinit(t.allocator);
     try p.init(t.allocator, &items, "Asia/Phnom_Penh");
     try t.expectEqualStrings("Asia/Phnom_Penh", p.current().?);
     for ("pen") |c| _ = try p.handle(t.allocator, .{ .char = c }, 5);

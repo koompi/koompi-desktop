@@ -1,9 +1,6 @@
 //! The connection profiles the write paths send, built as plain values so the wire form
-//! can be asserted without a bus.
-//!
-//! `Network.qml` builds these by string-substituting into a shell command line, which is
-//! why `:96` has to route a PSK through a `bash -c` and an environment variable to keep
-//! it off the process table.
+//! can be asserted without a bus. A passphrase travels in the profile, never on a
+//! command line.
 
 use std::collections::HashMap;
 
@@ -48,8 +45,8 @@ pub fn key_mgmt(security: Security) -> Option<&'static str> {
     None
 }
 
-/// What `nmcli dev wifi connect <ssid>` at `Network.qml:76` builds before handing it to
-/// `AddAndActivateConnection`. NetworkManager fills in the UUID.
+/// The profile handed to `AddAndActivateConnection`, what `nmcli dev wifi connect <ssid>`
+/// builds. NetworkManager fills in the UUID.
 ///
 /// A `None` passphrase leaves the security setting out entirely, which sends NM to a
 /// secret agent. A seat running this shell has no agent, so that is a refusal, not a
@@ -107,31 +104,6 @@ pub fn profile_last_used(saved: &ConnectionSettings) -> u64 {
         .and_then(|keys| keys.get("timestamp"))
         .and_then(|value| value.downcast_ref::<u64>().ok())
         .unwrap_or(0)
-}
-
-/// `Network.qml:96`, `nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"`: read the
-/// saved profile, replace one key, write it back. The key management already on the
-/// profile is kept, because the saved profile knows what the network wanted and a
-/// passphrase change is not a change of mode.
-pub fn profile_with_psk(saved: &ConnectionSettings, passphrase: &str) -> Result<ConnectionSettings> {
-    let mut updated = ConnectionSettings::new();
-    for (setting, keys) in saved {
-        let mut copied = HashMap::new();
-        for (key, value) in keys {
-            let cloned = value
-                .try_clone()
-                .map_err(|error| Error::Protocol(format!("{setting}.{key}: {error}")))?;
-            copied.insert(key.clone(), cloned);
-        }
-        updated.insert(setting.clone(), copied);
-    }
-
-    updated
-        .entry(WIRELESS_SECURITY.to_owned())
-        .or_default()
-        .insert("psk".to_owned(), text(passphrase));
-
-    Ok(updated)
 }
 
 #[cfg(test)]
@@ -282,68 +254,5 @@ mod tests {
             Some("wpa-eap")
         );
         assert_eq!(key_mgmt(Security::default()), None);
-    }
-
-    /// Never fired against this seat. What is checked is that the rewrite touches one
-    /// key and carries every other setting through unchanged, because `Update` replaces
-    /// the whole profile and anything dropped here is deleted from the saved network.
-    #[test]
-    fn a_psk_change_replaces_one_key_and_preserves_the_rest_of_the_profile() {
-        let mut saved = ConnectionSettings::new();
-        saved.insert(
-            CONNECTION.to_owned(),
-            HashMap::from([
-                ("id".to_owned(), text("Toursanak")),
-                (
-                    "uuid".to_owned(),
-                    text("374d5e77-0c73-4c75-aeeb-511e537593bd"),
-                ),
-                ("type".to_owned(), text(WIRELESS)),
-            ]),
-        );
-        saved.insert(
-            WIRELESS_SECURITY.to_owned(),
-            HashMap::from([
-                ("key-mgmt".to_owned(), text("wpa-psk")),
-                ("auth-alg".to_owned(), text("open")),
-            ]),
-        );
-        saved.insert(
-            "ipv4".to_owned(),
-            HashMap::from([("method".to_owned(), text("auto"))]),
-        );
-
-        let updated = profile_with_psk(&saved, "a new passphrase").unwrap();
-
-        assert_eq!(string_at(&updated, WIRELESS_SECURITY, "psk"), "a new passphrase");
-        assert_eq!(
-            string_at(&updated, WIRELESS_SECURITY, "key-mgmt"),
-            "wpa-psk"
-        );
-        assert_eq!(string_at(&updated, WIRELESS_SECURITY, "auth-alg"), "open");
-        assert_eq!(
-            string_at(&updated, CONNECTION, "uuid"),
-            "374d5e77-0c73-4c75-aeeb-511e537593bd"
-        );
-        assert_eq!(string_at(&updated, "ipv4", "method"), "auto");
-        assert_eq!(updated.len(), 3);
-
-        assert!(
-            !saved
-                .get(WIRELESS_SECURITY)
-                .unwrap()
-                .contains_key("psk"),
-            "the saved profile handed in must not be mutated"
-        );
-    }
-
-    #[test]
-    fn a_profile_with_no_security_setting_yet_gains_one() {
-        let saved = ConnectionSettings::from([(
-            CONNECTION.to_owned(),
-            HashMap::from([("id".to_owned(), text("Open"))]),
-        )]);
-        let updated = profile_with_psk(&saved, "s").unwrap();
-        assert_eq!(string_at(&updated, WIRELESS_SECURITY, "psk"), "s");
     }
 }

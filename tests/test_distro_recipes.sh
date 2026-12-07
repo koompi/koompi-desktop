@@ -84,7 +84,7 @@ rm -f "$tmp/bin/zig"; floor_accepts && fail "no zig at all passed the floor"
 
 # 5. The floor has to match what the zig projects actually declare, or one moves
 #    without the other and the check starts lying.
-for zon in "$ROOT/audiod/build.zig.zon" "$ROOT/installer/build.zig.zon"; do
+for zon in "$ROOT/installer/build.zig.zon"; do
     declared="$(sed -n 's/.*\.minimum_zig_version = "\([^"]*\)".*/\1/p' "$zon")"
     [[ "$declared" == "$ZIG_MIN" ]] \
         || fail "${zon#"$ROOT"/} declares zig $declared but common.sh floors at $ZIG_MIN"

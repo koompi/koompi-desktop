@@ -2,10 +2,8 @@
 // numbered nodes; a click travels back as Event(id, "clicked", ...). Apps find us
 // through the AppMenu registrar.
 
-
 use zbus::blocking::Connection;
 use zbus::zvariant::{Array, Dict, Structure, Value};
-use zbus::Message;
 
 use crate::menu::{self, Item, Table, Target};
 
@@ -38,19 +36,13 @@ pub fn fetch_from(conn: &Connection, src: &Source, table: &mut Table, parent: i3
     // only settle their enabled states here.
     about_to_show(conn, src, parent);
 
-    let owner = conn.clone();
-    let (bus, path) = (src.bus.clone(), src.path.clone());
-    let reply = call(move || {
-        owner.call_method(
-            Some(bus.as_str()),
-            path.as_str(),
-            Some(IFACE),
-            "GetLayout",
-            &(parent, -1i32, &WANTED_PROPS[..]),
-        )
-    });
-
-    let Some(reply) = reply else {
+    let Ok(reply) = conn.call_method(
+        Some(src.bus.as_str()),
+        src.path.as_str(),
+        Some(IFACE),
+        "GetLayout",
+        &(parent, -1i32, &WANTED_PROPS[..]),
+    ) else {
         return Vec::new();
     };
     let body = reply.body();
@@ -60,44 +52,25 @@ pub fn fetch_from(conn: &Connection, src: &Source, table: &mut Table, parent: i3
     parse_layout(&layout, src, table)
 }
 
-pub fn about_to_show(conn: &Connection, src: &Source, id: i32) {
-    let owner = conn.clone();
-    let (bus, path) = (src.bus.clone(), src.path.clone());
-    let _ = call(move || {
-        owner.call_method(
-            Some(bus.as_str()),
-            path.as_str(),
-            Some(IFACE),
-            "AboutToShow",
-            &(id,),
-        )
-    });
+fn about_to_show(conn: &Connection, src: &Source, id: i32) {
+    let _ = conn.call_method(
+        Some(src.bus.as_str()),
+        src.path.as_str(),
+        Some(IFACE),
+        "AboutToShow",
+        &(id,),
+    );
 }
 
 /// Sends a dbusmenu event. `kind` is "clicked", "opened" or "closed".
 pub fn event(conn: &Connection, bus: &str, path: &str, id: i32, kind: &str) {
-    let owner = conn.clone();
-    let (bus, path, kind) = (bus.to_owned(), path.to_owned(), kind.to_owned());
-    let _ = call(move || {
-        owner.call_method(
-            Some(bus.as_str()),
-            path.as_str(),
-            Some(IFACE),
-            "Event",
-            &(id, kind.as_str(), Value::I32(0), 0u32),
-        )
-    });
-}
-
-/// A blocking call that swallows D-Bus errors: every caller here treats "the app
-/// did not answer" the same as "the app has no menu".
-///
-/// The timeout is the connection's, set once by whoever builds it (see
-/// `connect()`), not per call. A thread per call could give each kind of call its
-/// own budget, but it leaks one thread per focus change against an application
-/// that never answers, and this daemon runs all session.
-fn call(method: impl FnOnce() -> zbus::Result<Message>) -> Option<Message> {
-    method().ok()
+    let _ = conn.call_method(
+        Some(bus),
+        path,
+        Some(IFACE),
+        "Event",
+        &(id, kind, Value::I32(0), 0u32),
+    );
 }
 
 /// Walks the `(u(ia{sv}av))` GetLayout reply from the root node's children down.

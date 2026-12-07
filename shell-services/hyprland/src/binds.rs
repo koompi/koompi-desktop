@@ -1,4 +1,4 @@
-//! D02. The parser is `HyprlandKeybinds.qml:25-75` lifted; only the transport changed.
+//! D02. The parser `HyprlandKeybinds.qml` runs, lifted; only the transport changed.
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Keybind {
@@ -60,7 +60,7 @@ pub fn parse_binds(text: &str) -> Vec<Keybind> {
     binds
 }
 
-/// The `Group: action` prefixes the cheatsheet groups by, `HyprlandKeybinds.qml:77-89`.
+/// The `Group: action` prefixes the cheatsheet groups by.
 pub fn categories_of(binds: &[Keybind]) -> Vec<String> {
     let mut groups: Vec<String> = Vec::new();
     for bind in binds {

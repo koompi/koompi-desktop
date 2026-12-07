@@ -10,7 +10,7 @@ set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SUITE="$ROOT/globalmenu/tests/test_daemon.py"
-BIN="$ROOT/globalmenu/target/release/global-menu-daemon"
+BIN="$ROOT/globalmenu/target/release/koompi-global-menu-daemon"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 skip() { printf 'skip: %s\n' "$1"; }

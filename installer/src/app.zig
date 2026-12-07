@@ -15,7 +15,7 @@ const finish = @import("finish.zig");
 pub const Page = enum { welcome, network, keyboard, timezone, disk, encryption, account, review, install, done };
 
 pub const Net = enum { checking, online, offline };
-pub const Inst = enum { running, failed, finished };
+pub const Inst = enum { running, failed };
 pub const Pending = enum { none, check_network, nmtui, shell, start_engine, reboot };
 
 pub const App = struct {

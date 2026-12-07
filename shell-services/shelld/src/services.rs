@@ -8,8 +8,8 @@ use koompi_bluetooth::{BluetoothService, BluetoothState};
 use koompi_brightness::{BrightnessService, BrightnessState};
 use koompi_hyprland::{HyprlandService, HyprlandState};
 use koompi_network::{NetworkService, NetworkState};
-use koompi_power::{PowerConfig, PowerService, PowerState, Profile};
-use koompi_service::{PollRate, Service};
+use koompi_power::{PowerService, PowerState, Profile};
+use koompi_service::Service;
 use serde_json::Value;
 use tokio::sync::watch;
 
@@ -48,8 +48,8 @@ impl Managed for NetworkService {
 
     const NAME: &'static str = "network";
 
-    async fn connect(rate: PollRate) -> koompi_service::Result<Self> {
-        NetworkService::connect(rate).await
+    async fn connect() -> koompi_service::Result<Self> {
+        NetworkService::connect().await
     }
 
     fn watch(&self) -> watch::Receiver<NetworkState> {
@@ -60,12 +60,11 @@ impl Managed for NetworkService {
         wire::network(state)
     }
 
-    fn healthy(state: &NetworkState) -> bool {
-        state.available
-    }
-
-    fn set_poll_rate(&self, rate: PollRate) {
-        NetworkService::set_poll_rate(self, rate);
+    fn fault(state: &NetworkState) -> Option<String> {
+        (!state.available).then(|| {
+            let why = state.fault.as_deref();
+            why.unwrap_or("NetworkManager stopped answering").to_owned()
+        })
     }
 
     async fn apply(self: Arc<Self>, cmd: NetworkCmd) -> Outcome {
@@ -122,8 +121,8 @@ impl Managed for PowerService {
 
     const NAME: &'static str = "power";
 
-    async fn connect(_rate: PollRate) -> koompi_service::Result<Self> {
-        PowerService::connect(PowerConfig::default()).await
+    async fn connect() -> koompi_service::Result<Self> {
+        PowerService::connect().await
     }
 
     fn watch(&self) -> watch::Receiver<PowerState> {
@@ -145,9 +144,8 @@ impl Managed for PowerService {
     }
 }
 
-/// The crate also carries `set_multiplier`, and it is deliberately not on the wire. The
-/// anti-flashbang factor is a screen capture the shell takes, so the shell already holds
-/// the requested brightness to return to and sends the product it has always computed.
+/// The anti-flashbang factor is the shell's: it already holds the requested brightness to
+/// return to, and sends the product it has always computed.
 pub enum BrightnessCmd {
     SetBrightness { panel: String, value: f64 },
 }
@@ -170,8 +168,8 @@ impl Managed for BrightnessService {
 
     const NAME: &'static str = "brightness";
 
-    async fn connect(rate: PollRate) -> koompi_service::Result<Self> {
-        BrightnessService::connect(rate).await
+    async fn connect() -> koompi_service::Result<Self> {
+        BrightnessService::connect().await
     }
 
     fn watch(&self) -> watch::Receiver<BrightnessState> {
@@ -181,9 +179,6 @@ impl Managed for BrightnessService {
     fn encode(state: &BrightnessState) -> Value {
         wire::brightness(state)
     }
-
-    // No `set_poll_rate`: the poll rate is the fallback for a panel whose sysfs file
-    // will not take a `POLLPRI`, and the crate takes it once, at connect.
 
     async fn apply(self: Arc<Self>, cmd: BrightnessCmd) -> Outcome {
         match cmd {
@@ -199,8 +194,6 @@ pub enum BluetoothCmd {
     Connect(String),
     Disconnect(String),
     Pair(String),
-    CancelPairing(String),
-    SetTrusted { path: String, trusted: bool },
     Forget(String),
 }
 
@@ -213,11 +206,6 @@ impl BluetoothCmd {
             "connect" => Ok(Self::Connect(path()?)),
             "disconnect" => Ok(Self::Disconnect(path()?)),
             "pair" => Ok(Self::Pair(path()?)),
-            "cancel_pairing" => Ok(Self::CancelPairing(path()?)),
-            "set_trusted" => Ok(Self::SetTrusted {
-                path: path()?,
-                trusted: request.bool("trusted")?,
-            }),
             "forget" => Ok(Self::Forget(path()?)),
             other => Err(Failure::new(ErrorCode::UnknownCommand, other)),
         }
@@ -230,7 +218,7 @@ impl Managed for BluetoothService {
 
     const NAME: &'static str = "bluetooth";
 
-    async fn connect(_rate: PollRate) -> koompi_service::Result<Self> {
+    async fn connect() -> koompi_service::Result<Self> {
         BluetoothService::connect().await
     }
 
@@ -242,12 +230,9 @@ impl Managed for BluetoothService {
         wire::bluetooth(state)
     }
 
-    // No `healthy`: a seat with no adapter publishes `available: false` and is a working
+    // No `fault`: a seat with no adapter publishes `available: false` and is a working
     // seat. Losing BlueZ itself closes the object manager's signal streams, which ends the
     // crate's task and drops the watch sender, and that is what the actor reconnects on.
-
-    // No `set_poll_rate`: nothing here polls. Objects arrive on the bus and rfkill on a
-    // readable `/dev/rfkill`.
 
     async fn apply(self: Arc<Self>, cmd: BluetoothCmd) -> Outcome {
         match cmd {
@@ -257,8 +242,6 @@ impl Managed for BluetoothService {
             BluetoothCmd::Connect(path) => self.connect_device(&path).await?,
             BluetoothCmd::Disconnect(path) => self.disconnect_device(&path).await?,
             BluetoothCmd::Pair(path) => self.pair(&path).await?,
-            BluetoothCmd::CancelPairing(path) => self.cancel_pairing(&path).await?,
-            BluetoothCmd::SetTrusted { path, trusted } => self.set_trusted(&path, trusted).await?,
             BluetoothCmd::Forget(path) => self.remove_device(&path).await?,
         }
         Ok(())
@@ -266,7 +249,7 @@ impl Managed for BluetoothService {
 }
 
 /// The compositor is reachable the moment its socket is, but the state behind it is empty
-/// until the first query lands. `SessionRestore.qml:182` replays a saved session when it
+/// until the first query lands. `SessionRestore.qml` replays a saved session when it
 /// sees no windows, so publishing that empty snapshot would relaunch a desktop that is
 /// already open.
 const FIRST_QUERY: Duration = Duration::from_secs(2);
@@ -287,8 +270,8 @@ impl Managed for HyprlandService {
 
     const NAME: &'static str = "hyprland";
 
-    async fn connect(rate: PollRate) -> koompi_service::Result<Self> {
-        let service = HyprlandService::start(rate).await?;
+    async fn connect() -> koompi_service::Result<Self> {
+        let service = HyprlandService::start().await?;
         tokio::time::timeout(FIRST_QUERY, service.ready())
             .await
             .map_err(|_| {
@@ -305,12 +288,11 @@ impl Managed for HyprlandService {
         wire::hyprland(state)
     }
 
-    fn healthy(state: &HyprlandState) -> bool {
-        state.connected
-    }
-
-    fn set_poll_rate(&self, rate: PollRate) {
-        HyprlandService::set_poll_rate(self, rate);
+    fn fault(state: &HyprlandState) -> Option<String> {
+        (!state.connected).then(|| {
+            let why = state.fault.as_deref();
+            why.unwrap_or("hyprland stopped answering").to_owned()
+        })
     }
 
     async fn apply(self: Arc<Self>, cmd: HyprlandCmd) -> Outcome {
@@ -374,7 +356,7 @@ mod tests {
     /// mistake worth catching is a device command sent with the other service's field.
     #[test]
     fn a_device_command_without_a_device_is_bad_request() {
-        for cmd in ["connect", "disconnect", "pair", "cancel_pairing", "forget"] {
+        for cmd in ["connect", "disconnect", "pair", "forget"] {
             let line = format!(r#"{{"cmd":"{cmd}","path":"/org/bluez/hci0/dev_A"}}"#);
             let parsed = BluetoothCmd::parse(&request(&line));
             assert_eq!(refused(parsed), ErrorCode::BadRequest, "{cmd}");

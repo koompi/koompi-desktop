@@ -6,7 +6,7 @@
 use koompi_bluetooth::{Adapter, BluetoothState, Device, RfkillEntry, RfkillState};
 use koompi_brightness::{BrightnessState, Panel};
 use koompi_hyprland::HyprlandState;
-use koompi_network::{AccessPoint, ActiveConnection, NetworkState, Ssid, WifiState, WiredDevice};
+use koompi_network::{AccessPoint, NetworkState, WifiState};
 use koompi_power::{Battery, ChargeThreshold, PowerState, Profiles};
 use serde_json::{json, Value};
 
@@ -14,13 +14,7 @@ pub fn network(state: &NetworkState) -> Value {
     json!({
         "available": state.available,
         "version": state.version,
-        "state": state.state.as_str(),
-        "connectivity": state.effective_connectivity().as_str(),
-        "nm_connectivity": state.connectivity.as_str(),
         "wifi": wifi(&state.wifi),
-        "wired": state.wired.iter().map(wired).collect::<Vec<_>>(),
-        "primary": state.primary.as_ref().map(active_connection),
-        "active_connections": state.active_connections.iter().map(active_connection).collect::<Vec<_>>(),
         "ethernet": state.ethernet(),
         "connected": state.connected(),
         "network_name": state.network_name(),
@@ -31,25 +25,12 @@ pub fn network(state: &NetworkState) -> Value {
 
 fn wifi(wifi: &WifiState) -> Value {
     json!({
-        "present": wifi.present,
         "enabled": wifi.enabled,
         "status": wifi.status.as_str(),
         "scanning": wifi.scanning,
         "connecting": wifi.connecting,
-        "connect_target": wifi.connect_target.as_ref().map(ssid),
-        "interface": wifi.interface,
-        "hw_address": wifi.hw_address,
-        "device_state": wifi.device_state.as_str(),
-        "bitrate": wifi.bitrate,
-        "last_scan": wifi.last_scan,
-        "networks": wifi.networks.iter().map(access_point).collect::<Vec<_>>(),
         "networks_by_ssid": wifi.networks_by_ssid().iter().map(access_point).collect::<Vec<_>>(),
-        "active": wifi.active.as_ref().map(access_point),
     })
-}
-
-fn ssid(value: &Ssid) -> Value {
-    json!({"ssid": value.to_lossy(), "ssid_hex": hex(value.as_bytes())})
 }
 
 fn access_point(ap: &AccessPoint) -> Value {
@@ -57,46 +38,16 @@ fn access_point(ap: &AccessPoint) -> Value {
         "path": ap.path,
         "ssid": ap.ssid.to_lossy(),
         "ssid_hex": hex(ap.ssid.as_bytes()),
-        "ssid_valid_utf8": ap.ssid.is_utf8(),
         "strength": ap.strength,
         "frequency": ap.frequency,
         "band_ghz": ap.band_ghz(),
         "hw_address": ap.hw_address,
-        "max_bitrate": ap.max_bitrate,
-        "bandwidth": ap.bandwidth,
         "security": {
             "label": ap.security.label(),
-            "open": ap.security.open(),
             "wants_psk": ap.security.wants_psk(),
             "enterprise": ap.security.enterprise(),
-            "wpa3": ap.security.wpa3(),
-            "owe": ap.security.owe(),
         },
-        "last_seen": ap.last_seen,
         "active": ap.active,
-    })
-}
-
-fn wired(link: &WiredDevice) -> Value {
-    json!({
-        "interface": link.device.interface,
-        "state": link.device.state.as_str(),
-        "connected": link.connected(),
-        "carrier": link.carrier,
-        "speed": link.speed,
-        "hw_address": link.hw_address,
-    })
-}
-
-fn active_connection(connection: &ActiveConnection) -> Value {
-    json!({
-        "path": connection.path,
-        "id": connection.id,
-        "uuid": connection.uuid,
-        "kind": connection.kind,
-        "state": connection.state.as_str(),
-        "default_route": connection.default_route,
-        "vpn": connection.vpn,
     })
 }
 
@@ -109,7 +60,6 @@ pub fn power(state: &PowerState) -> Value {
         "on_battery": state.on_battery,
         "plugged_in": state.plugged_in,
         "display": state.display.as_ref().map(battery),
-        "batteries": state.batteries.iter().map(battery).collect::<Vec<_>>(),
         "primary": state.primary().map(battery),
         "profiles": state.profiles.as_ref().map(profiles),
     })
@@ -117,24 +67,13 @@ pub fn power(state: &PowerState) -> Value {
 
 fn battery(pack: &Battery) -> Value {
     json!({
-        "native_path": pack.native_path,
-        "present": pack.present,
         "state": pack.state.as_str(),
-        "charging": pack.charging,
         "percentage": pack.percentage,
-        "low": pack.low,
-        "critical": pack.critical,
-        "full": pack.full,
-        "energy": pack.energy,
-        "energy_full": pack.energy_full,
-        "energy_full_design": pack.energy_full_design,
         "energy_rate": pack.energy_rate,
         "time_to_empty": pack.time_to_empty,
         "time_to_full": pack.time_to_full,
         "health": pack.health,
         "cycle_count": pack.cycle_count,
-        "warning": pack.warning.as_str(),
-        "icon_name": pack.icon_name,
         "threshold": threshold(&pack.threshold),
     })
 }
@@ -156,9 +95,7 @@ fn profiles(profiles: &Profiles) -> Value {
     })
 }
 
-/// `brightness` is the fraction every consumer binds to; `raw` and `raw_max` are beside it
-/// because a `set_brightness` of the same fraction can land on a different raw value, and
-/// a consumer showing a step count needs the panel's own resolution to say how many.
+/// `brightness` is the fraction every consumer binds to.
 pub fn brightness(state: &BrightnessState) -> Value {
     json!({
         "panels": state.panels.iter().map(panel).collect::<Vec<_>>(),
@@ -171,9 +108,7 @@ fn panel(panel: &Panel) -> Value {
         "connector": panel.connector,
         "backend": panel.backend.as_str(),
         "brightness": panel.fraction(),
-        "raw": panel.raw,
         "raw_max": panel.raw_max,
-        "bus": panel.bus,
     })
 }
 
@@ -187,7 +122,6 @@ pub fn bluetooth(state: &BluetoothState) -> Value {
         "connected": state.connected().next().is_some(),
         "connected_count": state.connected().count(),
         "adapter": state.default_adapter().map(adapter),
-        "adapters": state.adapters.iter().map(adapter).collect::<Vec<_>>(),
         "devices": state.devices.iter().map(device).collect::<Vec<_>>(),
         "rfkill": rfkill(&state.rfkill),
     })
@@ -211,16 +145,11 @@ fn adapter(adapter: &Adapter) -> Value {
 fn device(device: &Device) -> Value {
     json!({
         "path": device.path,
-        "adapter": device.adapter,
-        "address": device.address,
         "name": device.name,
         "alias": device.alias,
         "paired": device.paired,
-        "trusted": device.trusted,
         "connected": device.connected,
-        "blocked": device.blocked,
         "icon": device.icon,
-        "rssi": device.rssi,
         "battery": device.battery,
     })
 }
@@ -248,9 +177,7 @@ fn rfkill_entry(entry: &RfkillEntry) -> Value {
 /// no `hyprctl` call ever produced, is named here.
 pub fn hyprland(state: &HyprlandState) -> Value {
     json!({
-        "connected": state.connected,
         "windows": value(&state.windows),
-        "workspaces": value(&state.workspaces),
         "workspaces_numbered": value(&state.numbered_workspaces().collect::<Vec<_>>()),
         "active_workspace": value(&state.active_workspace),
         "active_window": value(&state.active_window),
@@ -268,7 +195,7 @@ fn value<T: serde::Serialize>(item: &T) -> Value {
 mod tests {
     use super::*;
     use koompi_hyprland::{Client, Monitor, Workspace};
-    use koompi_network::{Connectivity, Security, WifiStatus};
+    use koompi_network::{Security, Ssid, WifiStatus};
 
     fn ap(bytes: &[u8], strength: u8) -> AccessPoint {
         AccessPoint {
@@ -290,10 +217,9 @@ mod tests {
     }
 
     #[test]
-    fn an_ssid_that_is_not_utf8_keeps_its_bytes_in_hex_and_says_the_string_is_lossy() {
+    fn an_ssid_that_is_not_utf8_keeps_its_bytes_in_hex() {
         let value = access_point(&ap(&[0xff, 0xfe, b'x'], 90));
         assert_eq!(value["ssid_hex"], json!("fffe78"));
-        assert_eq!(value["ssid_valid_utf8"], json!(false));
         assert_ne!(value["ssid"], json!("\u{fffd}\u{fffd}x".to_string() + "!"));
     }
 
@@ -301,7 +227,6 @@ mod tests {
     fn a_utf8_ssid_round_trips_and_is_still_addressable_by_hex() {
         let value = access_point(&ap("Toursanak".as_bytes(), 94));
         assert_eq!(value["ssid"], json!("Toursanak"));
-        assert_eq!(value["ssid_valid_utf8"], json!(true));
         assert_eq!(value["ssid_hex"], json!("546f757273616e616b"));
     }
 
@@ -323,23 +248,6 @@ mod tests {
         assert_eq!(value["network_strength"], json!(94));
         assert_eq!(value["network_name"], json!(""));
         assert_eq!(value["captive_portal"], json!(false));
-    }
-
-    /// A network that blocks plain HTTP: NetworkManager says limited, 443 got through.
-    #[test]
-    fn a_limited_check_that_443_got_through_goes_out_as_full_with_the_verdict_beside_it() {
-        let mut state = NetworkState {
-            available: true,
-            connectivity: Connectivity::Limited,
-            https_reachable: true,
-            ..NetworkState::default()
-        };
-        let value = network(&state);
-        assert_eq!(value["connectivity"], json!("full"));
-        assert_eq!(value["nm_connectivity"], json!("limited"));
-
-        state.https_reachable = false;
-        assert_eq!(network(&state)["connectivity"], json!("limited"));
     }
 
     #[test]
@@ -380,13 +288,13 @@ mod tests {
         assert_eq!(value["windows"][0]["workspace"]["id"], json!(0));
         assert_eq!(value["monitors"][0]["refreshRate"], json!(60.0));
         assert_eq!(value["monitors"][0]["activeWorkspace"]["name"], json!(""));
-        assert_eq!(value["workspaces"][0]["monitorID"], json!(0));
+        assert_eq!(value["workspaces_numbered"][0]["monitorID"], json!(0));
     }
 
-    /// `HyprlandData.qml` never published the lock screen's workspace at 2147483646, and a
-    /// bar that started drawing it would draw it off the end of the row.
+    /// The lock screen's workspace sits at 2147483646, and a bar that drew it would draw it
+    /// off the end of the row.
     #[test]
-    fn both_the_whole_workspace_list_and_the_numbered_view_are_sent() {
+    fn only_the_numbered_workspaces_are_sent() {
         let state = HyprlandState {
             workspaces: vec![
                 Workspace {
@@ -403,7 +311,7 @@ mod tests {
         };
 
         let value = hyprland(&state);
-        assert_eq!(value["workspaces"].as_array().map(Vec::len), Some(2));
+        assert_eq!(value.get("workspaces"), None);
         assert_eq!(
             value["workspaces_numbered"].as_array().map(Vec::len),
             Some(1)
@@ -428,9 +336,9 @@ mod tests {
         }
     }
 
-    /// `BluetoothStatus.qml` sorted on `name` and got the dashed address for a device
-    /// BlueZ never learned one for. Keeping both fields is what lets the consumer show
-    /// `alias` and still know the name is missing.
+    /// BlueZ's alias for a device it never learned a name for is the dashed address.
+    /// `BluetoothStatus.qml` shows `alias` and sorts the named devices first, so it needs
+    /// both fields.
     #[test]
     fn a_nameless_device_sends_a_null_name_beside_the_alias_that_stands_in_for_it() {
         let value = device(&headset(true, None));
@@ -447,7 +355,6 @@ mod tests {
         assert_eq!(device(&headset(true, Some(80)))["battery"], json!(80));
     }
 
-    /// The `.values.some(...)` scans at `BluetoothStatus.qml:34` and `:47`.
     #[test]
     fn the_connected_flags_the_bar_binds_to_are_counted_here_not_in_javascript() {
         let state = BluetoothState {

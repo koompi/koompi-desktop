@@ -1,7 +1,5 @@
-//! The NetworkManager enumerations this crate reads, and the QML string each maps back
-//! to. The QML never sees these numbers: `Network.qml:196-219` recovers them by
-//! substring-matching `nmcli`'s localised-looking words, which is why it cannot tell a
-//! captive portal from a working link.
+//! The NetworkManager enumerations this crate reads, and the wire string each maps to.
+//! The shell never sees these numbers, only the words.
 
 use std::borrow::Cow;
 
@@ -47,8 +45,8 @@ impl NmState {
     }
 }
 
-/// `NM_CONNECTIVITY`. D09 item 7: `Portal` is the value `Network.qml` cannot see, so it
-/// opens `nmcheck.gnome.org` at `:85` and hopes.
+/// `NM_CONNECTIVITY`. D09 item 7: `Portal` is what tells a captive portal from a working
+/// link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Connectivity {
     #[default]
@@ -80,8 +78,8 @@ impl Connectivity {
         }
     }
 
-    /// A link that carries packets but not to the internet. `Network.qml:208` folds
-    /// both of these into its one `"limited"` string.
+    /// A link that carries packets but not to the internet. Both of these are the one
+    /// `"limited"` wifi status.
     pub fn degraded(&self) -> bool {
         matches!(self, Self::Portal | Self::Limited)
     }
@@ -161,8 +159,7 @@ impl DeviceState {
         }
     }
 
-    /// Everything between asking for a link and having one, `NeedAuth` included:
-    /// `Network.qml:22` calls that `wifiConnecting`.
+    /// Everything between asking for a link and having one, `NeedAuth` included.
     pub fn connecting(&self) -> bool {
         matches!(
             self,
@@ -252,7 +249,7 @@ impl ActivationReason {
     }
 }
 
-/// `Network.qml:33`, verbatim: the five strings the shell already branches on.
+/// The five strings `Network.qml` branches on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum WifiStatus {
     Disabled,
@@ -274,7 +271,6 @@ impl WifiStatus {
         }
     }
 
-    /// The QML's own derivation at `:196-219`, off the enum instead of off nmcli's prose.
     pub fn derive(enabled: bool, state: DeviceState, connectivity: Connectivity) -> Self {
         if !enabled {
             return Self::Disabled;
@@ -320,9 +316,7 @@ mod tests {
         );
     }
 
-    /// `Network.qml:208` only ever sees nmcli's word `limited`, so a captive portal
-    /// reads as fully connected there. Both degrade here, and `Connectivity` still
-    /// says which one it was.
+    /// Both degrade the status, and `Connectivity` still says which one it was.
     #[test]
     fn a_captive_portal_degrades_the_status_the_way_limited_does() {
         assert_eq!(

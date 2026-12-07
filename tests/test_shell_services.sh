@@ -3,14 +3,13 @@
 # hand against a live session. This is the half of that verification a test can
 # carry: the rules the crates were built under, made mechanical, plus the builds.
 #
-# Neither toolchain is required. setups.sh installs the shell on a machine with
-# no cargo and no zig, so a machine with neither has nothing to prove here. The
-# source-level checks still run in that case, since a file is present whether or
-# not anything can compile it.
+# Cargo is not required. setups.sh installs the shell on a machine with no
+# cargo, so a machine without it has nothing to prove here. The source-level
+# checks still run in that case, since a file is present whether or not
+# anything can compile it.
 #
 # The #[ignore]d tests stay ignored: they want a private dbus-daemon, a live
-# inhibitor or the user's seat, and the tray watcher ones would take the tray off
-# the desktop of whoever runs ./tests/run.sh.
+# inhibitor or the user's seat.
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -99,13 +98,13 @@ if [[ -s "$tmp/ui_declared" ]]; then
 fi
 
 # Every crate here replaced a fork of hyprctl, busctl, playerctl, nmcli, loginctl
-# or rfkill with a socket or a bus call. Three are exempt and stay named: audio
-# spawns the zig audiod, brightness keeps ddcutil for external panels, which
-# have no logind path, and lyrics runs curl for the one lookup a user consents to
-# (no http client crate, see UI_PATTERN). Adding a fourth means changing this line.
-subprocess_free=(bluetooth hyprland mpris network notifications power session shelld tray)
+# or rfkill with a socket or a bus call. Two are exempt and stay named:
+# brightness keeps ddcutil for external panels, which have no logind path, and
+# lyrics runs curl for the one lookup a user consents to (no http client crate,
+# see UI_PATTERN). Adding a third means changing this line.
+subprocess_free=(bluetooth hyprland mpris network power session shelld)
 printf '%s\n' "${subprocess_free[@]}" | sort > "$tmp/free_expected"
-grep -vxE 'service|audio|brightness|lyrics' "$tmp/present" > "$tmp/free_actual"
+grep -vxE 'service|brightness|lyrics' "$tmp/present" > "$tmp/free_actual"
 if ! diff -q "$tmp/free_expected" "$tmp/free_actual" > /dev/null; then
     fail "the subprocess-free list has drifted from the members: $(diff "$tmp/free_expected" "$tmp/free_actual" | tr '\n' ' ')"
 fi
@@ -170,32 +169,6 @@ else
         rc=$?
         tail -1 "$tmp/shelld.log"
         [[ $rc -eq 0 ]] || { tail -40 "$tmp/shelld.log"; fail "koompi-shelld failed its conformance suite"; }
-    fi
-fi
-
-if [[ ! -f "$ROOT/audiod/build.zig" ]]; then
-    skip "no audiod/; the zig half is absent"
-elif ! command -v zig > /dev/null; then
-    skip "no zig; audiod was not built and its conformance suite did not run"
-else
-    printf -- '--- zig build\n'
-    (cd "$ROOT/audiod" && zig build) > "$tmp/zig.log" 2>&1 \
-        || { tail -30 "$tmp/zig.log"; fail "audiod does not build"; }
-    echo "ok   audiod builds"
-
-    # The suite reads by default and restores what it touches, so it is safe here,
-    # but without a running PipeWire every check fails for the wrong reason.
-    if ! compgen -G "${KOOMPI_TEST_LIVE_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-/nonexistent}}/pipewire-*" > /dev/null; then
-        skip "no pipewire socket under XDG_RUNTIME_DIR; the audiod conformance suite needs a live PipeWire"
-    elif ! command -v python3 > /dev/null; then
-        skip "no python3; the audiod conformance suite did not run"
-    else
-        printf -- '--- audiod conformance\n'
-        XDG_RUNTIME_DIR="${KOOMPI_TEST_LIVE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}" AUDIOD="$ROOT/audiod/zig-out/bin/audiod" timeout 300 python3 "$ROOT/audiod/tests/test_audiod.py" \
-            > "$tmp/audiod.log" 2>&1
-        rc=$?
-        tail -1 "$tmp/audiod.log"
-        [[ $rc -eq 0 ]] || { tail -30 "$tmp/audiod.log"; fail "audiod failed its conformance suite"; }
     fi
 fi
 

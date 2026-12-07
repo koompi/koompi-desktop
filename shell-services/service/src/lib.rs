@@ -2,8 +2,6 @@
 //!
 //! State travels over [`tokio::sync::watch`]: last value wins, so a consumer that fell
 //! behind sees what is true now rather than a queue of states that are already wrong.
-//! Events travel over [`tokio::sync::broadcast`], reserved for what must not be dropped,
-//! which in this campaign means notifications and tray menu activations.
 //!
 //! No crate here may depend on a toolkit, a windowing library or a drawing crate.
 
@@ -14,8 +12,8 @@ pub mod testing;
 
 /// A source of state that a consumer can read now or follow.
 ///
-/// Commands stay as inherent async methods on the concrete service. Muting an audio sink
-/// and hibernating a seat have nothing in common but the word "command".
+/// Commands stay as inherent async methods on the concrete service. Joining a wifi network
+/// and pairing a headset have nothing in common but the word "command".
 pub trait Service {
     type State: Clone + Send + Sync + 'static;
 
@@ -138,8 +136,8 @@ impl Default for Backoff {
     }
 }
 
-/// The shell-wide poll multiplier, `PowerSaving.qml:33` today: one factor for every
-/// service rather than a knob per service.
+/// A multiplier on a poll interval, so a slower rate is one factor rather than a knob per
+/// timer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PollRate {
     factor: u32,

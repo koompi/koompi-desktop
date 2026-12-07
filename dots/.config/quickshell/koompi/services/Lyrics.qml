@@ -55,10 +55,6 @@ Singleton {
         ShellServices.command("lyrics", "lookup");
     }
 
-    function forget(): void {
-        ShellServices.command("lyrics", "forget");
-    }
-
     function configure(): void {
         root._stale = false;
         ShellServices.command("lyrics", "configure", {

@@ -1,4 +1,4 @@
-//! D12: the power-profiles-daemon side of `PowerSaving.qml`.
+//! D12: power-profiles-daemon, the profile `PowerSaving.qml` reads and writes.
 
 use koompi_service::{Error, Result};
 

@@ -14,7 +14,6 @@ use std::rc::Rc;
 
 use zbus::blocking::Connection;
 use zbus::zvariant::{OwnedValue, Signature, Value};
-use zbus::Message;
 
 use crate::menu::{self, Item, OwnedArg, Table, Target};
 
@@ -70,15 +69,13 @@ impl<'a> Fetcher<'a> {
             return;
         }
         let handles: Vec<u32> = self.started.iter().copied().collect();
-        let _ = call(|| {
-            self.conn.call_method(
-                Some(self.src.bus.as_str()),
-                self.src.menu_path.as_str(),
-                Some(MENUS),
-                "End",
-                &(handles,),
-            )
-        });
+        let _ = self.conn.call_method(
+            Some(self.src.bus.as_str()),
+            self.src.menu_path.as_str(),
+            Some(MENUS),
+            "End",
+            &(handles,),
+        );
     }
 
     /// Subscribes to a group and caches every (group, menu) it returns.
@@ -86,16 +83,13 @@ impl<'a> Fetcher<'a> {
         if !self.started.insert(group) {
             return;
         }
-        let reply = call(|| {
-            self.conn.call_method(
-                Some(self.src.bus.as_str()),
-                self.src.menu_path.as_str(),
-                Some(MENUS),
-                "Start",
-                &(vec![group],),
-            )
-        });
-        let Some(reply) = reply else {
+        let Ok(reply) = self.conn.call_method(
+            Some(self.src.bus.as_str()),
+            self.src.menu_path.as_str(),
+            Some(MENUS),
+            "Start",
+            &(vec![group],),
+        ) else {
             return;
         };
         let Ok(triples) = reply.body().deserialize::<Vec<(u32, u32, Vec<Attrs>)>>() else {
@@ -114,28 +108,23 @@ impl<'a> Fetcher<'a> {
         if self.describes.contains_key(path) {
             return;
         }
-        let described = call(|| {
-            self.conn.call_method(
-                Some(self.src.bus.as_str()),
-                path,
-                Some(ACTIONS),
-                "DescribeAll",
-                &(),
-            )
-        })
-        .and_then(|reply| reply.body().deserialize::<Described>().ok())
-        .map(|described| {
-            described
-                .into_iter()
-                .map(|(name, (enabled, _, state))| {
-                    let state = ActionState {
-                        enabled,
-                        state: state.into_iter().next(),
-                    };
-                    (name, state)
-                })
-                .collect()
-        });
+        let described = self
+            .conn
+            .call_method(Some(self.src.bus.as_str()), path, Some(ACTIONS), "DescribeAll", &())
+            .ok()
+            .and_then(|reply| reply.body().deserialize::<Described>().ok())
+            .map(|described| {
+                described
+                    .into_iter()
+                    .map(|(name, (enabled, _, state))| {
+                        let state = ActionState {
+                            enabled,
+                            state: state.into_iter().next(),
+                        };
+                        (name, state)
+                    })
+                    .collect()
+            });
         self.describes.insert(path.to_owned(), described);
     }
 
@@ -302,16 +291,6 @@ fn value_of(arg: &OwnedArg) -> Value<'static> {
     }
 }
 
-/// A blocking call that swallows D-Bus errors: every caller here treats "the app
-/// did not answer" the same as "the app has no menu".
-///
-/// The timeout is the connection's, set once by whoever builds it (see
-/// `crate::connect`), not per call, so subscribing and activating share one
-/// budget.
-fn call(method: impl FnOnce() -> zbus::Result<Message>) -> Option<Message> {
-    method().ok()
-}
-
 /// Fetches the menubar rooted at (group 0, menu 0) and fills `table` with the
 /// activation targets for every actionable entry.
 pub fn fetch(conn: &Connection, src: &Source, table: &mut Table) -> Vec<Item> {
@@ -325,15 +304,13 @@ pub fn fetch(conn: &Connection, src: &Source, table: &mut Table) -> Vec<Item> {
 pub fn activate(conn: &Connection, bus: &str, path: &str, action: &str, arg: Option<&OwnedArg>) {
     let args: Vec<Value<'_>> = arg.map(value_of).into_iter().collect();
     let platform_data: HashMap<String, Value<'_>> = HashMap::new();
-    let _ = call(|| {
-        conn.call_method(
-            Some(bus),
-            path,
-            Some(ACTIONS),
-            "Activate",
-            &(action, args, platform_data),
-        )
-    });
+    let _ = conn.call_method(
+        Some(bus),
+        path,
+        Some(ACTIONS),
+        "Activate",
+        &(action, args, platform_data),
+    );
 }
 
 #[cfg(test)]

@@ -19,9 +19,8 @@ impl Event {
     }
 }
 
-/// Which queries a given event makes stale. `HyprlandData.qml:71-77` refetches all six on
-/// every event because six processes cost the same whether one or all are needed; over a
-/// socket the cheapest correct answer is to fetch what changed.
+/// Which queries a given event makes stale. Over a socket the cheapest correct answer is
+/// to fetch what changed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Refresh {
     pub clients: bool,
@@ -114,9 +113,17 @@ pub fn refresh_for(event: &str) -> Refresh {
         },
         "configreloaded" => Refresh::ALL,
         // Carried by the event payload itself, or of no interest to what this crate holds.
-        "activelayout" | "submap" | "screencast" | "urgent" | "bell" | "lockgroups"
-        | "ignoregrouplock" => Refresh::NONE,
-        _ => Refresh::ALL,
+        "activelayout" | "submap" | "screencast" | "screencastv2" | "urgent" | "bell"
+        | "lockgroups" | "ignoregrouplock" | "custom" => Refresh::NONE,
+        // the swipe plugin's progress, one line per pixel the workspace slides; the shell
+        // reads it off socket2 itself, and a swipe that lands sends `workspacev2`
+        "koompiswipe" | "koompiswipebegin" | "koompiswipeend" => Refresh::NONE,
+        // only a reload changes the binds, and the layout list rides on `activelayout`
+        _ => Refresh {
+            binds: false,
+            devices: false,
+            ..Refresh::ALL
+        },
     }
 }
 
@@ -167,14 +174,24 @@ mod tests {
 
     #[test]
     fn payload_carried_events_query_nothing() {
-        for event in ["activelayout", "submap", "screencast", "urgent"] {
+        for event in ["activelayout", "submap", "screencast", "screencastv2", "urgent", "custom"] {
             assert!(refresh_for(event).is_empty(), "{event} queried the socket");
         }
     }
 
     #[test]
-    fn an_event_this_crate_has_never_seen_refetches_everything() {
-        assert_eq!(refresh_for("somethingnewin057"), Refresh::ALL);
+    fn the_swipe_plugins_progress_queries_nothing() {
+        for event in ["koompiswipebegin", "koompiswipe", "koompiswipeend"] {
+            assert!(refresh_for(event).is_empty(), "{event} queried the socket");
+        }
+    }
+
+    #[test]
+    fn an_event_this_crate_has_never_seen_refetches_the_state_but_not_binds_or_devices() {
+        let refresh = refresh_for("somethingnewin058");
+        assert!(refresh.clients && refresh.workspaces && refresh.active_window);
+        assert!(refresh.monitors && refresh.layers);
+        assert!(!refresh.binds && !refresh.devices);
     }
 
     #[test]

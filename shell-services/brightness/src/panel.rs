@@ -1,5 +1,5 @@
 //! The value arithmetic, kept apart from anything that touches a device so the two
-//! rounding rules `Brightness.qml` uses can be checked without a panel.
+//! rounding rules can be checked without a panel.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
@@ -41,7 +41,6 @@ impl Panel {
     }
 }
 
-/// `Brightness.qml:138`.
 pub fn fraction(raw: u32, raw_max: u32) -> f64 {
     if raw_max == 0 {
         return 0.0;
@@ -49,9 +48,9 @@ pub fn fraction(raw: u32, raw_max: u32) -> f64 {
     f64::from(raw) / f64::from(raw_max)
 }
 
-/// `Brightness.qml:162-165`. The percent step is not a rounding artefact to clean up: it
-/// is what `brightnessctl s N%` did, and reproducing it keeps the same 100 stops the
-/// shell's slider has always had. The floor below is the same line's refusal to send 0.
+/// The percent step is not a rounding artefact to clean up: it is what
+/// `brightnessctl s N%` did, and reproducing it keeps the same 100 stops the shell's
+/// slider has always had. The floor refuses to send 0.
 pub fn logind_raw(value: f64, raw_max: u32) -> u32 {
     let percent = (value.clamp(0.0, 1.0) * 100.0).floor() as u64;
     if percent == 0 {
@@ -61,17 +60,11 @@ pub fn logind_raw(value: f64, raw_max: u32) -> u32 {
     (raw as u32).max(1)
 }
 
-/// `Brightness.qml:159`. DDC panels report a small max, usually 100, so the QML scales
-/// the fraction straight onto it rather than through a percent.
+/// DDC panels report a small max, usually 100, so the fraction scales straight onto it
+/// rather than through a percent.
 pub fn ddc_raw(value: f64, raw_max: u32) -> u32 {
     let raw = (value.clamp(0.0, 1.0) * f64::from(raw_max)).floor() as u32;
     raw.max(1)
-}
-
-/// `Brightness.qml:103`. The anti-flashbang multiplier arrives from outside this crate;
-/// all that lives here is the clamp.
-pub fn multiplied(brightness: f64, multiplier: f64) -> f64 {
-    (brightness * multiplier).clamp(0.0, 1.0)
 }
 
 /// `card0-eDP-1` is what both `/sys/class/backlight/*/device` and `ddcutil detect`
@@ -95,8 +88,7 @@ mod tests {
         assert_eq!(fraction(0, 0), 0.0);
     }
 
-    /// `Brightness.qml:164` sends the literal `1` rather than `0%` so the panel never
-    /// goes fully black. A laptop with no external monitor cannot tell a dark panel
+    /// The literal `1` rather than `0%`, so the panel never goes fully black. A laptop with no external monitor cannot tell a dark panel
     /// from a hang.
     #[test]
     fn zero_becomes_one_raw_and_never_zero() {
@@ -133,14 +125,6 @@ mod tests {
         assert_eq!(ddc_raw(0.469, 100), 46);
         assert_eq!(ddc_raw(1.0, 100), 100);
         assert_eq!(ddc_raw(0.5, 255), 127);
-    }
-
-    #[test]
-    fn the_multiplier_is_clamped_to_the_unit_range() {
-        assert_eq!(multiplied(0.5, 1.0), 0.5);
-        assert_eq!(multiplied(0.5, 0.5), 0.25);
-        assert_eq!(multiplied(0.8, 2.23), 1.0);
-        assert_eq!(multiplied(0.5, -1.0), 0.0);
     }
 
     #[test]

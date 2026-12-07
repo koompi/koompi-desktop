@@ -211,7 +211,6 @@ pub fn engineExited(app: *App, code: u8) void {
     app.child = null;
     if (app.answers_path.len > 0) sys.unlink(app.answers_path);
     if (code == 0 and app.fail_len == 0) {
-        app.inst = .finished;
         app.wipeSecrets();
         app.go(.done);
         return;

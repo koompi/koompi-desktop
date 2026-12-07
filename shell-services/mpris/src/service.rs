@@ -10,45 +10,21 @@ use std::time::{Duration, Instant};
 
 use futures_util::stream::{BoxStream, SelectAll, StreamExt};
 use koompi_service::{drain, Backoff, Error, Result, Service};
-use tokio::sync::{broadcast, watch, Mutex};
+use tokio::sync::{watch, Mutex};
 use tokio::task::JoinHandle;
 use zbus::fdo::{DBusProxy, PropertiesProxy};
 use zbus::message::Message;
 use zbus::names::InterfaceName;
 use zbus::proxy::CacheProperties;
 use zbus::{Connection, MatchRule, MessageStream};
-use zvariant::ObjectPath;
 
-use crate::metadata::{Metadata, Props};
-use crate::player::{props, LoopStatus, PlaybackStatus, Player, PositionCursor};
+use crate::metadata::Props;
+use crate::player::{props, Player, PositionCursor};
 use crate::priority::{choose, shadow_of, ChoiceReason};
-use crate::proxy::{MediaPlayer2Proxy, PlayerProxy, PATH, PLAYER_IFACE, PREFIX, ROOT_IFACE};
+use crate::proxy::{PATH, PLAYER_IFACE, PREFIX, ROOT_IFACE};
 
 const ROOT: InterfaceName<'static> = InterfaceName::from_static_str_unchecked(ROOT_IFACE);
 const PLAYER: InterfaceName<'static> = InterfaceName::from_static_str_unchecked(PLAYER_IFACE);
-
-const EVENT_CAPACITY: usize = 64;
-
-/// A player that claims to still be inside its track by less than this is believed. A
-/// gapless transition and a clock that drifted both land here; a player that stopped
-/// telling the truth does not.
-pub const OVERRUN_SLACK: Duration = Duration::from_secs(2);
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MprisConfig {
-    /// This crate has no poll. The one wait is the retry after a player claims its bus
-    /// name before it has exported the object behind it, and `PowerSaving.qml:33`
-    /// stretches that like every other timer in the shell.
-    pub poll_rate: koompi_service::PollRate,
-}
-
-impl Default for MprisConfig {
-    fn default() -> Self {
-        Self {
-            poll_rate: koompi_service::PollRate::NORMAL,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MprisState {
@@ -56,50 +32,11 @@ pub struct MprisState {
     /// The bus name of the chosen player, if there is one.
     pub active: Option<String>,
     pub reason: ChoiceReason,
-    pub poll_rate: koompi_service::PollRate,
-}
-
-impl MprisState {
-    pub fn player(&self, bus_name: &str) -> Option<&Player> {
-        self.players.iter().find(|p| p.bus_name == bus_name)
-    }
-
-    pub fn active_player(&self) -> Option<&Player> {
-        self.player(self.active.as_deref()?)
-    }
-
-    /// The players a consumer would normally draw: the shadows at
-    /// `MprisController.qml:35-46` left out.
-    pub fn candidates(&self) -> impl Iterator<Item = &Player> {
-        self.players.iter().filter(|p| p.shadowed.is_none())
-    }
-}
-
-/// What must not be missed. The state is last-value-wins, so a track that started and
-/// ended between two reads would leave no trace in it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum MprisEvent {
-    PlayerAppeared(String),
-    PlayerVanished(String),
-    StatusChanged {
-        bus_name: String,
-        status: PlaybackStatus,
-    },
-    TrackChanged {
-        bus_name: String,
-        metadata: Box<Metadata>,
-    },
-    /// The player moved its own position. The only event that carries one.
-    Seeked {
-        bus_name: String,
-        position_us: i64,
-    },
 }
 
 pub struct MprisService {
     ctx: Arc<Ctx>,
     rx: watch::Receiver<MprisState>,
-    events: broadcast::Sender<MprisEvent>,
     task: JoinHandle<()>,
 }
 
@@ -122,14 +59,13 @@ impl Drop for MprisService {
 }
 
 impl MprisService {
-    pub async fn connect(config: MprisConfig) -> Result<Self> {
-        Self::with_connection(Connection::session().await?, config).await
+    pub async fn connect() -> Result<Self> {
+        Self::with_connection(Connection::session().await?).await
     }
 
-    pub async fn with_connection(conn: Connection, config: MprisConfig) -> Result<Self> {
+    pub async fn with_connection(conn: Connection) -> Result<Self> {
         let ctx = Arc::new(Ctx {
             conn,
-            config,
             pinned: Mutex::new(None),
         });
 
@@ -147,159 +83,21 @@ impl MprisService {
         }
         players.reshadow();
 
-        let (tx, rx) = watch::channel(players.state(ctx.config.poll_rate, None));
-        let (events, _) = broadcast::channel(EVENT_CAPACITY);
-        let task = tokio::spawn(run(Arc::clone(&ctx), tx, events.clone(), players, wake));
+        let (tx, rx) = watch::channel(players.state(None));
+        let task = tokio::spawn(run(Arc::clone(&ctx), tx, players, wake));
 
-        Ok(Self {
-            ctx,
-            rx,
-            events,
-            task,
-        })
+        Ok(Self { ctx, rx, task })
     }
 
-    pub fn events(&self) -> broadcast::Receiver<MprisEvent> {
-        self.events.subscribe()
-    }
-
-    pub fn player(&self, bus_name: &str) -> Option<Player> {
-        self.rx.borrow().player(bus_name).cloned()
-    }
-
-    pub fn active(&self) -> Option<Player> {
-        self.rx.borrow().active_player().cloned()
-    }
-
-    /// `MprisController.qml:224-236`. The pin holds only while the player is still a
-    /// candidate; the rule takes back over the moment it leaves.
+    /// The pin holds only while the player is still a candidate; the rule takes back over
+    /// the moment it leaves.
     pub async fn pin(&self, bus_name: Option<&str>) {
         *self.ctx.pinned.lock().await = bus_name.map(ToOwned::to_owned);
-    }
-
-    pub async fn play_pause(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.play_pause().await?;
-        Ok(())
-    }
-
-    pub async fn play(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.play().await?;
-        Ok(())
-    }
-
-    pub async fn pause(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.pause().await?;
-        Ok(())
-    }
-
-    pub async fn stop(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.stop().await?;
-        Ok(())
-    }
-
-    pub async fn next(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.next().await?;
-        Ok(())
-    }
-
-    pub async fn previous(&self, bus_name: &str) -> Result<()> {
-        self.player_proxy(bus_name).await?.previous().await?;
-        Ok(())
-    }
-
-    /// Relative, in microseconds, negative to go back.
-    pub async fn seek(&self, bus_name: &str, offset_us: i64) -> Result<()> {
-        self.player_proxy(bus_name).await?.seek(offset_us).await?;
-        Ok(())
-    }
-
-    /// Absolute. The player ignores it unless `track_id` is still what is loaded, which
-    /// is what stops a seek issued against the previous track from landing on this one.
-    pub async fn set_position(&self, bus_name: &str, track_id: &str, position_us: i64) -> Result<()> {
-        let path = ObjectPath::try_from(track_id)
-            .map_err(|_| Error::Protocol(format!("{track_id} is not an object path")))?;
-        self.player_proxy(bus_name)
-            .await?
-            .set_position(&path, position_us)
-            .await?;
-        Ok(())
-    }
-
-    /// The same, against whatever track the player is holding now.
-    pub async fn seek_to(&self, bus_name: &str, position_us: i64) -> Result<()> {
-        let track_id = self
-            .player(bus_name)
-            .and_then(|player| player.metadata.track_id)
-            .ok_or_else(|| Error::Unavailable(format!("a track id on {bus_name}")))?;
-        self.set_position(bus_name, &track_id, position_us).await
-    }
-
-    pub async fn set_volume(&self, bus_name: &str, volume: f64) -> Result<()> {
-        self.player_proxy(bus_name)
-            .await?
-            .set_volume(volume.clamp(0.0, 1.0))
-            .await?;
-        Ok(())
-    }
-
-    pub async fn set_loop_status(&self, bus_name: &str, status: LoopStatus) -> Result<()> {
-        self.player_proxy(bus_name)
-            .await?
-            .set_loop_status(status.as_str())
-            .await?;
-        Ok(())
-    }
-
-    pub async fn set_shuffle(&self, bus_name: &str, shuffle: bool) -> Result<()> {
-        self.player_proxy(bus_name).await?.set_shuffle(shuffle).await?;
-        Ok(())
-    }
-
-    pub async fn set_rate(&self, bus_name: &str, rate: f64) -> Result<()> {
-        self.player_proxy(bus_name).await?.set_rate(rate).await?;
-        Ok(())
-    }
-
-    pub async fn raise(&self, bus_name: &str) -> Result<()> {
-        self.root_proxy(bus_name).await?.raise().await?;
-        Ok(())
-    }
-
-    pub async fn quit(&self, bus_name: &str) -> Result<()> {
-        self.root_proxy(bus_name).await?.quit().await?;
-        Ok(())
-    }
-
-    /// One `Get` on demand, for a consumer that wants the player's own answer rather than
-    /// the interpolated one. This is what replaces `MprisController.qml:153-172`: the same
-    /// question, asked over the bus instead of through a `playerctl` subprocess, and asked
-    /// when someone wants to know instead of every three seconds.
-    pub async fn read_position(&self, bus_name: &str) -> Result<i64> {
-        read_position(&self.ctx, bus_name)
-            .await
-            .ok_or_else(|| Error::Unavailable(format!("Position on {bus_name}")))
-    }
-
-    async fn player_proxy(&self, bus_name: &str) -> Result<PlayerProxy<'_>> {
-        Ok(PlayerProxy::builder(&self.ctx.conn)
-            .destination(bus_name.to_owned())?
-            .cache_properties(CacheProperties::No)
-            .build()
-            .await?)
-    }
-
-    async fn root_proxy(&self, bus_name: &str) -> Result<MediaPlayer2Proxy<'_>> {
-        Ok(MediaPlayer2Proxy::builder(&self.ctx.conn)
-            .destination(bus_name.to_owned())?
-            .cache_properties(CacheProperties::No)
-            .build()
-            .await?)
     }
 }
 
 struct Ctx {
     conn: Connection,
-    config: MprisConfig,
     pinned: Mutex<Option<String>>,
 }
 
@@ -326,18 +124,12 @@ impl Registry {
         }
     }
 
-    fn remove(&mut self, bus_name: &str) -> bool {
-        let before = self.entries.len();
+    fn remove(&mut self, bus_name: &str) {
         self.entries.retain(|e| e.player.bus_name != bus_name);
-        before != self.entries.len()
     }
 
     fn by_owner(&mut self, owner: &str) -> Option<&mut Entry> {
         self.entries.iter_mut().find(|e| e.player.owner == owner)
-    }
-
-    fn has(&self, bus_name: &str) -> bool {
-        self.entries.iter().any(|e| e.player.bus_name == bus_name)
     }
 
     /// A browser bus becomes a shadow the moment plasma-browser-integration appears and
@@ -350,14 +142,13 @@ impl Registry {
         }
     }
 
-    fn state(&self, poll_rate: koompi_service::PollRate, pinned: Option<&str>) -> MprisState {
+    fn state(&self, pinned: Option<&str>) -> MprisState {
         let players: Vec<Player> = self.entries.iter().map(|e| e.player.clone()).collect();
         let (index, reason) = choose(&players, pinned);
         MprisState {
             active: index.map(|i| players[i].bus_name.clone()),
             reason,
             players,
-            poll_rate,
         }
     }
 }
@@ -414,11 +205,7 @@ async fn read_player(ctx: &Ctx, bus_name: &str) -> Result<Entry> {
 /// reliably does. This is the crate's only wait, and it ends as soon as the object is
 /// there rather than running on a schedule.
 async fn read_player_when_ready(ctx: &Ctx, bus_name: &str) -> Option<Entry> {
-    let rate = ctx.config.poll_rate;
-    let mut backoff = Backoff::new(
-        rate.interval(Duration::from_millis(120)),
-        rate.interval(Duration::from_millis(500)),
-    );
+    let mut backoff = Backoff::new(Duration::from_millis(120), Duration::from_millis(500));
     for attempt in 0..4 {
         match read_player(ctx, bus_name).await {
             Ok(entry) => return Some(entry),
@@ -469,7 +256,6 @@ enum Wake {
 async fn run(
     ctx: Arc<Ctx>,
     tx: watch::Sender<MprisState>,
-    events: broadcast::Sender<MprisEvent>,
     mut registry: Registry,
     mut wake: SelectAll<BoxStream<'static, Wake>>,
 ) {
@@ -477,20 +263,14 @@ async fn run(
         match wake {
             Wake::Owner(bus_name, owner) => {
                 if owner.is_empty() {
-                    if registry.remove(&bus_name) {
-                        let _ = events.send(MprisEvent::PlayerVanished(bus_name));
-                    }
+                    registry.remove(&bus_name);
                 } else {
                     registry.add(read_player_when_ready(&ctx, &bus_name).await);
-                    if registry.has(&bus_name) {
-                        let _ = events.send(MprisEvent::PlayerAppeared(bus_name));
-                    }
                 }
                 registry.reshadow();
             }
             Wake::Properties(sender, interface, changed, invalidated) => {
-                apply_properties(&ctx, &mut registry, &events, &sender, &interface, changed, invalidated)
-                    .await;
+                apply_properties(&ctx, &mut registry, &sender, &interface, changed, invalidated).await;
             }
             Wake::Seeked(sender, position_us) => {
                 let Some(entry) = registry.by_owner(&sender) else {
@@ -502,10 +282,6 @@ async fn run(
                     entry.player.is_playing(),
                 );
                 entry.player.last_active = Instant::now();
-                let _ = events.send(MprisEvent::Seeked {
-                    bus_name: entry.player.bus_name.clone(),
-                    position_us,
-                });
             }
         }
         publish(&ctx, &tx, &registry).await;
@@ -517,7 +293,6 @@ async fn run(
 async fn apply_properties(
     ctx: &Ctx,
     registry: &mut Registry,
-    events: &broadcast::Sender<MprisEvent>,
     sender: &str,
     interface: &str,
     changed: Props,
@@ -557,14 +332,12 @@ async fn apply_properties(
     let track_changed = crate::metadata::track_moved(&before.metadata, &player.metadata);
     let rate_changed = player.rate != before.rate;
 
-    // The anchor is re-read exactly when something invalidated it, which is the whole of
-    // the poll `MprisController.qml:174-183` runs: a status change, a rate change or a
-    // new track. In between, interpolation is exact.
+    // The anchor is re-read exactly when something invalidated it: a status change, a rate
+    // change or a new track. In between, interpolation is exact.
     let invalidated = status_changed || track_changed || rate_changed;
-    let bus_name = before.bus_name.clone();
     let fresh = match announced_position {
         Some(position) => Some(position),
-        None if invalidated => read_position(ctx, &bus_name).await,
+        None if invalidated => read_position(ctx, &before.bus_name).await,
         None => None,
     };
 
@@ -581,25 +354,10 @@ async fn apply_properties(
         before.last_active
     };
 
-    let metadata = player.metadata.clone();
-    let status = player.playback_status;
     let Some(entry) = registry.by_owner(sender) else {
         return;
     };
     entry.player = player;
-
-    if status_changed {
-        let _ = events.send(MprisEvent::StatusChanged {
-            bus_name: bus_name.clone(),
-            status,
-        });
-    }
-    if track_changed {
-        let _ = events.send(MprisEvent::TrackChanged {
-            bus_name,
-            metadata: Box::new(metadata),
-        });
-    }
 }
 
 /// The anchor after a property change.
@@ -624,7 +382,7 @@ fn next_cursor(
 
 async fn publish(ctx: &Ctx, tx: &watch::Sender<MprisState>, registry: &Registry) {
     let pinned = ctx.pinned.lock().await.clone();
-    let state = registry.state(ctx.config.poll_rate, pinned.as_deref());
+    let state = registry.state(pinned.as_deref());
     tx.send_if_modified(|current| {
         let changed = *current != state;
         if changed {
@@ -720,7 +478,6 @@ mod tests {
         let (them, ours) = koompi_service::testing::peers().await;
         let ctx = Ctx {
             conn: ours.clone(),
-            config: MprisConfig::default(),
             pinned: Mutex::new(None),
         };
         let mut wake = wake_stream(&ctx).await.unwrap();
@@ -799,100 +556,5 @@ mod tests {
     fn a_negative_position_is_clamped_rather_than_carried() {
         let cursor = next_cursor(PositionCursor::new(0, 1.0, false), Some(-42), true, 1.0, false);
         assert_eq!(cursor.position_us, 0);
-    }
-
-    /// The write side against a real player, ignored by default and gated on being handed
-    /// one by name:
-    ///
-    /// ```text
-    /// KOOMPI_MPRIS_PLAYER=org.mpris.MediaPlayer2.chromium.instance123 \
-    ///   cargo test -p koompi-mpris -- --ignored --nocapture exercises_the_controls
-    /// ```
-    ///
-    /// The env var is the stop condition written down where it can be enforced: without
-    /// it this touches nothing, and it will not go looking for a player to drive. Every
-    /// setting it changes is put back before it returns.
-    #[tokio::test]
-    #[ignore = "drives a live player; needs KOOMPI_MPRIS_PLAYER"]
-    async fn exercises_the_controls_against_the_player_it_was_handed() {
-        let Ok(bus_name) = std::env::var("KOOMPI_MPRIS_PLAYER") else {
-            panic!("set KOOMPI_MPRIS_PLAYER to the bus name of a player you started");
-        };
-
-        let mpris = MprisService::connect(MprisConfig::default()).await.unwrap();
-        let settle = || tokio::time::sleep(Duration::from_millis(700));
-        let player = || mpris.player(&bus_name).expect("that player is not on the bus");
-
-        let before = player();
-        println!(
-            "before  status={} position={} volume={:?} loop={:?} shuffle={:?}",
-            before.playback_status.as_str(),
-            before.position_now(),
-            before.volume,
-            before.loop_status,
-            before.shuffle
-        );
-
-        mpris.play_pause(&bus_name).await.unwrap();
-        settle().await;
-        let toggled = player();
-        println!("PlayPause -> {}", toggled.playback_status.as_str());
-        assert_ne!(toggled.playback_status, before.playback_status);
-
-        mpris.play_pause(&bus_name).await.unwrap();
-        settle().await;
-        assert_eq!(player().playback_status, before.playback_status);
-
-        let anchor = player().position.position_us;
-        mpris.seek(&bus_name, 5_000_000).await.unwrap();
-        settle().await;
-        let seeked = player();
-        println!("Seek +5s -> anchor {} (was {anchor})", seeked.position.position_us);
-        assert!(seeked.position.position_us > anchor + 4_000_000);
-
-        mpris.seek_to(&bus_name, anchor).await.unwrap();
-        settle().await;
-        println!("SetPosition back -> anchor {}", player().position.position_us);
-
-        if let Some(volume) = before.volume {
-            mpris.set_volume(&bus_name, 0.42).await.unwrap();
-            settle().await;
-            println!("Volume -> {:?}", player().volume);
-            mpris.set_volume(&bus_name, volume).await.unwrap();
-            settle().await;
-            println!("Volume restored -> {:?}", player().volume);
-        }
-
-        if let Some(status) = before.loop_status {
-            let other = if status == LoopStatus::Track {
-                LoopStatus::Playlist
-            } else {
-                LoopStatus::Track
-            };
-            mpris.set_loop_status(&bus_name, other).await.unwrap();
-            settle().await;
-            println!("LoopStatus -> {:?}", player().loop_status);
-            mpris.set_loop_status(&bus_name, status).await.unwrap();
-            settle().await;
-            println!("LoopStatus restored -> {:?}", player().loop_status);
-            assert_eq!(player().loop_status, Some(status));
-        }
-
-        if let Some(shuffle) = before.shuffle {
-            mpris.set_shuffle(&bus_name, !shuffle).await.unwrap();
-            settle().await;
-            println!("Shuffle -> {:?}", player().shuffle);
-            mpris.set_shuffle(&bus_name, shuffle).await.unwrap();
-            settle().await;
-            println!("Shuffle restored -> {:?}", player().shuffle);
-            assert_eq!(player().shuffle, Some(shuffle));
-        }
-
-        let after = player();
-        assert_eq!(after.playback_status, before.playback_status);
-        assert_eq!(after.volume, before.volume);
-        assert_eq!(after.loop_status, before.loop_status);
-        assert_eq!(after.shuffle, before.shuffle);
-        println!("restored status={} volume={:?}", after.playback_status.as_str(), after.volume);
     }
 }

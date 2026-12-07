@@ -74,14 +74,6 @@ impl Store {
         };
         write(dir, &format!("{key}.none"), &unix_seconds(now).to_string()).await
     }
-
-    pub async fn forget(&self, key: &str) -> io::Result<()> {
-        let Some(dir) = &self.dir else {
-            return Ok(());
-        };
-        remove(&dir.join(format!("{key}.lrc"))).await?;
-        remove(&dir.join(format!("{key}.none"))).await
-    }
 }
 
 /// A small text file, as UTF-8 where it is and with replacement characters where it is

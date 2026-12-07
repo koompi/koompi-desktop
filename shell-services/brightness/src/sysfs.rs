@@ -1,5 +1,4 @@
-//! Reading the internal panel, which `Brightness.qml:129` did by forking
-//! `brightnessctl g` and `brightnessctl m` inside an `sh -c`.
+//! Reading the internal panel from sysfs, with no `brightnessctl` fork.
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};

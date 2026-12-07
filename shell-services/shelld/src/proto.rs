@@ -127,20 +127,6 @@ impl Request {
         }
     }
 
-    pub fn u64(&self, field: &str) -> Result<u64, Failure> {
-        self.body
-            .get(field)
-            .and_then(Value::as_u64)
-            .ok_or_else(|| Failure::new(ErrorCode::BadRequest, missing(field, "a positive integer")))
-    }
-
-    pub fn i64(&self, field: &str) -> Result<i64, Failure> {
-        self.body
-            .get(field)
-            .and_then(Value::as_i64)
-            .ok_or_else(|| Failure::new(ErrorCode::BadRequest, missing(field, "an integer")))
-    }
-
     pub fn f64(&self, field: &str) -> Result<f64, Failure> {
         self.body
             .get(field)

@@ -2,20 +2,19 @@
 //! result. Nothing here spawns a process.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use koompi_service::{drain, Backoff, Error, PollRate, Result, Service};
-use tokio::sync::{broadcast, mpsc, watch};
+use koompi_service::{drain, Backoff, Error, Result, Service};
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 use zbus::fdo::PropertiesProxy;
 use zbus::names::InterfaceName;
 use zbus::proxy::CacheProperties;
 use zbus::{Connection, MatchRule, MessageStream};
-use zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zvariant::{ObjectPath, OwnedObjectPath, Value};
 
 use crate::ap::{AccessPoint, Ssid};
 use crate::enums::{
@@ -25,17 +24,18 @@ use crate::model::{ActiveConnection, Device, NetworkState, WiredDevice};
 use crate::probe::{https_target, reachable, PROBE_INTERVAL};
 use crate::props::{self, Props};
 use crate::proxy::{
-    ActiveConnectionEventsProxy, ActiveConnectionProxy, ConnectionSettings, DeviceWirelessProxy,
-    NetworkManagerProxy, SettingsConnectionProxy, SettingsProxy, ACTIVE_IFACE, AP_IFACE,
-    DEVICE_IFACE, MANAGER_IFACE, NM, NM_PATH, WIRED_IFACE, WIRELESS_IFACE,
+    ActiveConnectionEventsProxy, ActiveConnectionProxy, DeviceWirelessProxy, NetworkManagerProxy,
+    SettingsConnectionProxy, SettingsProxy, ACTIVE_IFACE, AP_IFACE, DEVICE_IFACE, MANAGER_IFACE,
+    NM, NM_PATH, WIRED_IFACE, WIRELESS_IFACE,
 };
 use crate::refresh::{refresh_for_properties, refresh_for_signal, Refresh};
-use crate::settings::{profile_last_used, profile_ssid, profile_with_psk, wifi_profile};
+use crate::settings::{profile_last_used, profile_ssid, wifi_profile};
+#[cfg(test)]
+use {crate::proxy::ConnectionSettings, zvariant::OwnedValue};
 
 /// NetworkManager emits several signals per state change, and a scan landing adds every
-/// access point in range one at a time. The QML has no equivalent: `Network.qml:174`
-/// re-runs five queries per `nmcli monitor` line, undebounced.
-const DEBOUNCE_BASE: Duration = Duration::from_millis(100);
+/// access point in range one at a time.
+const DEBOUNCE: Duration = Duration::from_millis(100);
 
 /// A `RequestScan` that has produced no new `LastScan` by then is not still running.
 const SCAN_TIMEOUT: Duration = Duration::from_secs(30);
@@ -44,8 +44,6 @@ const SCAN_TIMEOUT: Duration = Duration::from_secs(30);
 /// above that on purpose: it is the backstop for a verdict that never arrives at all,
 /// not a second opinion on how long a router may take.
 const ACTIVATION_TIMEOUT: Duration = Duration::from_secs(60);
-
-const REFRESH_CAPACITY: usize = 64;
 
 #[derive(Debug, Clone, Copy)]
 struct ScanRequest {
@@ -57,8 +55,6 @@ struct ScanRequest {
 pub struct NetworkService {
     ctx: Arc<Ctx>,
     tx: watch::Sender<NetworkState>,
-    refreshes: broadcast::Sender<Refresh>,
-    poll_rate: Arc<AtomicU32>,
     worker: JoinHandle<()>,
 }
 
@@ -81,11 +77,11 @@ impl Drop for NetworkService {
 }
 
 impl NetworkService {
-    pub async fn connect(rate: PollRate) -> Result<Self> {
-        Self::with_connection(Connection::system().await?, rate).await
+    pub async fn connect() -> Result<Self> {
+        Self::with_connection(Connection::system().await?).await
     }
 
-    pub async fn with_connection(conn: Connection, rate: PollRate) -> Result<Self> {
+    pub async fn with_connection(conn: Connection) -> Result<Self> {
         let manager = NetworkManagerProxy::new(&conn).await?;
         let ctx = Arc::new(Ctx {
             conn,
@@ -93,61 +89,25 @@ impl NetworkService {
             scan: Mutex::new(None),
         });
 
-        let mut state = NetworkState {
-            poll_rate: rate,
-            ..NetworkState::default()
-        };
+        let mut state = NetworkState::default();
         apply(&ctx, &mut state, Refresh::ALL, &[])
             .await
             .map_err(unavailable)?;
 
         let tx = watch::Sender::new(state);
-        let refreshes = broadcast::Sender::new(REFRESH_CAPACITY);
-        let poll_rate = Arc::new(AtomicU32::new(rate.factor()));
         let worker = Worker {
             ctx: Arc::clone(&ctx),
             tx: tx.clone(),
-            refreshes: refreshes.clone(),
-            poll_rate: Arc::clone(&poll_rate),
         };
 
         Ok(Self {
             ctx,
             tx,
-            refreshes,
-            poll_rate,
             worker: tokio::spawn(worker.run()),
         })
     }
 
-    /// What each coalesced burst of signals actually invalidated. `watch` says the state
-    /// moved; this says how little had to be read to find out, which is the whole of the
-    /// difference from `Network.qml:174`.
-    pub fn refreshes(&self) -> broadcast::Receiver<Refresh> {
-        self.refreshes.subscribe()
-    }
-
-    pub fn poll_rate(&self) -> PollRate {
-        PollRate::new(self.poll_rate.load(Ordering::Relaxed))
-    }
-
-    /// `PowerSaving.qml:33`, applied to the coalescing window rather than to a timer:
-    /// this crate never polls.
-    pub fn set_poll_rate(&self, rate: PollRate) {
-        self.poll_rate.store(rate.factor(), Ordering::Relaxed);
-        self.tx.send_if_modified(|state| {
-            let changed = state.poll_rate != rate;
-            state.poll_rate = rate;
-            changed
-        });
-    }
-
-    pub fn debounce(&self) -> Duration {
-        self.poll_rate().interval(DEBOUNCE_BASE)
-    }
-
-    /// `Network.qml:147`, `nmcli dev wifi list --rescan yes`. The one write here that is
-    /// exercised against the live seat: the shell already fires it from a button.
+    /// What `nmcli dev wifi list --rescan yes` asks for.
     pub async fn request_scan(&self) -> Result<()> {
         let device = self.wireless().await?;
         let baseline = self.tx.borrow().wifi.last_scan;
@@ -167,14 +127,14 @@ impl NetworkService {
         Ok(())
     }
 
-    /// `Network.qml:60`, `nmcli radio wifi on|off`. Never called against this seat.
+    /// What `nmcli radio wifi on|off` does.
     pub async fn set_wireless_enabled(&self, enabled: bool) -> Result<()> {
         self.ctx.manager.set_wireless_enabled(enabled).await?;
         Ok(())
     }
 
-    /// `Network.qml:76`, `nmcli dev wifi connect <ssid>`, which the QML's own comment
-    /// notes is chosen because it creates the profile as well.
+    /// What `nmcli dev wifi connect <ssid>` does: activate, creating the profile if
+    /// there is none.
     pub async fn connect_to(
         &self,
         access_point: &AccessPoint,
@@ -322,7 +282,7 @@ impl NetworkService {
         Ok(())
     }
 
-    /// `Network.qml:81`, `nmcli connection down <ssid>`. Never called against this seat.
+    /// What `nmcli connection down <ssid>` does, for the wireless connection.
     pub async fn disconnect(&self) -> Result<()> {
         let active = self
             .wifi_active_connection()
@@ -330,37 +290,6 @@ impl NetworkService {
         let path = object_path(&active)?;
         self.ctx.manager.deactivate_connection(&path).await?;
         Ok(())
-    }
-
-    /// `Network.qml:96`, `nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"`.
-    ///
-    /// Never called, on this seat or any other, by anything in this campaign: a wrong
-    /// passphrase written to a saved profile locks the user out of their own network.
-    /// [`crate::settings::profile_with_psk`] is what carries the tests.
-    pub async fn set_passphrase(&self, settings_path: &str, passphrase: &str) -> Result<()> {
-        let connection = SettingsConnectionProxy::builder(&self.ctx.conn)
-            .destination(NM)?
-            .path(settings_path.to_owned())?
-            .cache_properties(CacheProperties::No)
-            .build()
-            .await?;
-
-        let saved = connection.get_settings().await?;
-        let updated = profile_with_psk(&saved, passphrase)?;
-        connection.update(&updated).await?;
-        Ok(())
-    }
-
-    /// The saved profile a passphrase change would target, so a caller never has to
-    /// guess an object path.
-    pub fn saved_profile_of(&self, ssid: &Ssid) -> Option<String> {
-        let name = ssid.to_lossy().into_owned();
-        self.tx
-            .borrow()
-            .active_connections
-            .iter()
-            .find(|c| c.id == name && !c.settings_path.is_empty())
-            .map(|c| c.settings_path.clone())
     }
 
     fn wireless_paths(&self) -> Result<(String, String)> {
@@ -404,20 +333,23 @@ struct Ctx {
 struct Worker {
     ctx: Arc<Ctx>,
     tx: watch::Sender<NetworkState>,
-    refreshes: broadcast::Sender<Refresh>,
-    poll_rate: Arc<AtomicU32>,
 }
 
 impl Worker {
     async fn run(self) {
         let mut backoff = Backoff::default();
         loop {
-            if self.session().await.is_ok() {
-                backoff.reset();
-            }
+            let why = match self.session().await {
+                Ok(()) => {
+                    backoff.reset();
+                    "NetworkManager left the bus".to_owned()
+                }
+                Err(error) => error.to_string(),
+            };
             self.tx.send_if_modified(|state| {
                 let was = state.available;
                 state.available = false;
+                state.fault = Some(why);
                 was
             });
             backoff.wait().await;
@@ -461,24 +393,22 @@ impl Worker {
                             }
                         }
                     }
-                    deadline = Some(Instant::now() + self.debounce());
+                    deadline = Some(Instant::now() + DEBOUNCE);
                 }
                 () = sleep_until(deadline) => {
                     deadline = None;
                     let refresh = std::mem::replace(&mut pending, Refresh::NONE);
                     let paths = std::mem::take(&mut touched);
 
-                    state.poll_rate = self.rate();
                     apply(&self.ctx, &mut state, refresh, &paths).await?;
                     self.publish(state.clone());
-                    let _ = self.refreshes.send(refresh);
                     probe.arm(&state);
                 }
                 () = sleep_until(probe.due()) => {
                     probe.start(&state, &probed_tx);
                 }
                 Some(reached) = probed.recv() => {
-                    probe.finished(Instant::now() + self.rate().interval(PROBE_INTERVAL));
+                    probe.finished(Instant::now() + PROBE_INTERVAL);
                     // NetworkManager may have changed its mind while the connect ran
                     if state.connectivity == Connectivity::Limited {
                         state.https_reachable = reached;
@@ -488,14 +418,6 @@ impl Worker {
                 }
             }
         }
-    }
-
-    fn rate(&self) -> PollRate {
-        PollRate::new(self.poll_rate.load(Ordering::Relaxed))
-    }
-
-    fn debounce(&self) -> Duration {
-        self.rate().interval(DEBOUNCE_BASE)
     }
 
     /// A signal strength that ticked and came back to the same number is not a change a
@@ -660,6 +582,7 @@ async fn apply(
     if refresh.manager || refresh.devices || refresh.active {
         let manager = get_all(&ctx.conn, NM_PATH, MANAGER_IFACE).await?;
         state.available = true;
+        state.fault = None;
 
         if refresh.manager {
             state.version = props::text(&manager, "Version").unwrap_or_default();
@@ -785,8 +708,7 @@ async fn read_wireless(ctx: &Ctx, state: &mut NetworkState) {
     state.wifi.scanning = still_scanning(ctx, last_scan);
 }
 
-/// `Network.qml:21` sets `wifiScanning` true on the button and false when its process
-/// exits. NetworkManager publishes no such flag, so the equivalent is: a scan was asked
+/// NetworkManager publishes no scanning flag, so the equivalent is: a scan was asked
 /// for, and `LastScan` has not moved since.
 fn still_scanning(ctx: &Ctx, last_scan: i64) -> bool {
     let Ok(mut scan) = ctx.scan.lock() else {
@@ -836,15 +758,14 @@ async fn read_access_points(ctx: &Ctx, state: &mut NetworkState) {
     state.wifi.networks = networks;
 }
 
-/// Everything the QML derives in JavaScript, from what was just read.
+/// Every derived field, from what was just read.
 fn recompute(state: &mut NetworkState) {
     let active_path = state.wifi.active_ap_path.clone();
     for ap in &mut state.wifi.networks {
         ap.active = !active_path.is_empty() && ap.path == active_path;
     }
-    // Strongest first, which is the order `nmcli d w` prints and, unlike
-    // `Network.qml:26`, does not float the associated radio to the top. The tie-breaks
-    // are there so a strength that ticked back to its old value is not a spurious diff.
+    // Strongest first, the order `nmcli d w` prints. The tie-breaks are there so a
+    // strength that ticked back to its old value is not a spurious diff.
     state.wifi.networks.sort_by(|a, b| {
         b.strength
             .cmp(&a.strength)
@@ -866,10 +787,9 @@ fn recompute(state: &mut NetworkState) {
     state.wifi.connect_target = connect_target(state);
 }
 
-/// `Network.qml:23` holds the access point the user picked. Here it is the wireless
-/// connection NetworkManager is bringing up, whoever asked for it, so a connection
-/// started from `nmtui` shows in the bar too. The profile's `Id` is text where an SSID
-/// is bytes, which is the one thing lost against the QML.
+/// The wireless connection NetworkManager is bringing up, whoever asked for it, so a
+/// connection started from `nmtui` counts too. The profile's `Id` is text where an SSID
+/// is bytes.
 fn connect_target(state: &NetworkState) -> Option<Ssid> {
     if !state.wifi.connecting {
         return None;
@@ -892,9 +812,9 @@ async fn sleep_until(deadline: Option<Instant>) {
 }
 
 /// The `AddAndActivateConnection` message a connect would put on the bus, built without
-/// a connection so it can be asserted rather than fired. See the stop conditions in
-/// `.work/jobs/J06-network.md`.
-pub fn connect_message(
+/// a connection so it can be asserted rather than fired.
+#[cfg(test)]
+fn connect_message(
     device_path: &str,
     access_point: &AccessPoint,
     passphrase: Option<&str>,
@@ -911,7 +831,8 @@ pub fn connect_message(
 }
 
 /// The same, for `DeactivateConnection`.
-pub fn disconnect_message(active_connection: &str) -> Result<zbus::message::Message> {
+#[cfg(test)]
+fn disconnect_message(active_connection: &str) -> Result<zbus::message::Message> {
     let active = object_path(active_connection)?;
     zbus::message::Message::method_call(NM_PATH, "DeactivateConnection")
         .and_then(|builder| builder.destination(NM))
@@ -920,24 +841,9 @@ pub fn disconnect_message(active_connection: &str) -> Result<zbus::message::Mess
         .map_err(Error::Bus)
 }
 
-/// The same, for `Settings.Connection.Update`. Nothing in this crate sends this one.
-pub fn passphrase_message(
-    settings_path: &str,
-    saved: &ConnectionSettings,
-    passphrase: &str,
-) -> Result<zbus::message::Message> {
-    let updated = profile_with_psk(saved, passphrase)?;
-    zbus::message::Message::method_call(settings_path, "Update")
-        .and_then(|builder| builder.destination(NM))
-        .and_then(|builder| {
-            builder.interface("org.freedesktop.NetworkManager.Settings.Connection")
-        })
-        .and_then(|builder| builder.build(&(&updated,)))
-        .map_err(Error::Bus)
-}
-
 /// The `RequestScan` message, which is the one write this crate does fire.
-pub fn scan_message(device_path: &str) -> Result<zbus::message::Message> {
+#[cfg(test)]
+fn scan_message(device_path: &str) -> Result<zbus::message::Message> {
     let options: HashMap<String, OwnedValue> = HashMap::new();
     zbus::message::Message::method_call(device_path, "RequestScan")
         .and_then(|builder| builder.destination(NM))
@@ -985,15 +891,6 @@ mod tests {
 
     const WLAN0: &str = "/org/freedesktop/NetworkManager/Devices/2";
 
-    #[test]
-    fn the_debounce_is_the_power_saving_multiplier_applied_to_the_window() {
-        assert_eq!(PollRate::NORMAL.interval(DEBOUNCE_BASE), DEBOUNCE_BASE);
-        assert_eq!(
-            PollRate::SAVING.interval(DEBOUNCE_BASE),
-            Duration::from_millis(200)
-        );
-    }
-
     /// Never sent. What is asserted is the wire form: destination, path, member and a
     /// body of `a{sa{sv}}oo`, which is what `nmcli dev wifi connect` produces.
     #[test]
@@ -1038,53 +935,6 @@ mod tests {
                 .unwrap()
                 .as_str(),
             "/org/freedesktop/NetworkManager/ActiveConnection/25"
-        );
-    }
-
-    /// The call the stop conditions forbid firing, so this is the only place its shape
-    /// is ever established.
-    #[test]
-    fn the_passphrase_call_targets_the_saved_profile_and_carries_the_whole_thing() {
-        let saved = ConnectionSettings::from([(
-            "802-11-wireless-security".to_owned(),
-            HashMap::from([(
-                "key-mgmt".to_owned(),
-                OwnedValue::from(zvariant::Str::from_static("wpa-psk")),
-            )]),
-        )]);
-
-        let message = passphrase_message(
-            "/org/freedesktop/NetworkManager/Settings/34",
-            &saved,
-            "a new passphrase",
-        )
-        .unwrap();
-        let header = message.header();
-
-        assert_eq!(
-            header.path().unwrap().as_str(),
-            "/org/freedesktop/NetworkManager/Settings/34"
-        );
-        assert_eq!(
-            header.interface().unwrap(),
-            "org.freedesktop.NetworkManager.Settings.Connection"
-        );
-        assert_eq!(header.member().unwrap(), "Update");
-        assert_eq!(wire_signature(&message), "a{sa{sv}}");
-
-        let sent = message.body().deserialize::<ConnectionSettings>().unwrap();
-        let security = sent.get("802-11-wireless-security").unwrap();
-        assert_eq!(
-            security.get("psk").unwrap().downcast_ref::<String>().unwrap(),
-            "a new passphrase"
-        );
-        assert_eq!(
-            security
-                .get("key-mgmt")
-                .unwrap()
-                .downcast_ref::<String>()
-                .unwrap(),
-            "wpa-psk"
         );
     }
 
@@ -1144,8 +994,7 @@ mod tests {
         recompute(&mut state);
 
         // `nmcli -g ...,SIGNAL d w` sorts by signal alone; the associated radio at 20
-        // stays below the neighbour at 90. `Network.qml:26` reorders that for display,
-        // and that shaping is the consumer's, not this crate's.
+        // stays below the neighbour at 90. Reordering for display is the consumer's.
         assert_eq!(state.wifi.networks[0].path, "/ap/loud");
         assert!(!state.wifi.networks[0].active);
         assert_eq!(state.wifi.networks[1].path, "/ap/quiet");

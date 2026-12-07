@@ -1,10 +1,8 @@
 //! The debounce, and the reason for it.
 //!
-//! `Brightness.qml:148-153` waits 300 ms before a DDC write and nothing before an
-//! internal one, because a DDC round trip is slow and misbehaves under rapid change.
-//! The comment at `:120-122` puts the internal delay at 0 only because a
-//! `brightnessctl` fork per animation frame was not worth the smoothness; a logind
-//! method call is cheap enough that it stays 0 for a better reason than that.
+//! 300 ms before a DDC write and nothing before an internal one, because a DDC round
+//! trip is slow and misbehaves under rapid change, and a logind method call is cheap
+//! enough to make once per animation frame.
 
 use std::future::Future;
 use std::time::Duration;

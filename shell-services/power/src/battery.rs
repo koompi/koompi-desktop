@@ -1,12 +1,10 @@
-//! D10 and D11: what `Battery.qml:12-34` publishes, plus the sysfs cycle count it
-//! reads at `Battery.qml:55-68` and the charge thresholds `ChargeLimit.qml` shells
-//! `busctl` for.
+//! D10 and D11: UPower's battery devices, the sysfs cycle count, and the charge
+//! thresholds.
 
 use koompi_service::{Error, Result};
 use zvariant::OwnedObjectPath;
 
 use crate::props::{self, Props};
-use crate::PowerConfig;
 
 pub const DEVICES_PREFIX: &str = "/org/freedesktop/UPower/devices/";
 
@@ -85,8 +83,7 @@ impl WarningLevel {
 }
 
 /// Stop charging at `end`, resume at `start`. `supported` false covers both a pack
-/// without the feature and a UPower below 1.90, which has no such properties at all
-/// and is the `lines.length < 4` branch at `ChargeLimit.qml:65`.
+/// without the feature and a UPower below 1.90, which has no such properties at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ChargeThreshold {
     pub supported: bool,
@@ -107,8 +104,8 @@ impl ChargeThreshold {
 }
 
 /// `percentage`, `health` and the energy figures are in UPower's own units: percent
-/// and watt-hours. `Battery.qml:16` normalises percentage to 0..1 for its bindings;
-/// that is a presentation choice and does not belong this far down.
+/// and watt-hours. Normalising percentage to 0..1 is a presentation choice and does
+/// not belong this far down.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Battery {
     pub path: String,
@@ -117,9 +114,6 @@ pub struct Battery {
     pub state: BatteryState,
     pub charging: bool,
     pub percentage: f64,
-    pub low: bool,
-    pub critical: bool,
-    pub full: bool,
     pub energy: f64,
     pub energy_full: f64,
     pub energy_full_design: f64,
@@ -134,7 +128,7 @@ pub struct Battery {
 }
 
 impl Battery {
-    pub(crate) fn from_props(path: &str, props: &Props, config: &PowerConfig) -> Self {
+    pub(crate) fn from_props(path: &str, props: &Props) -> Self {
         let state = BatteryState::from_upower(props::u32_at(props, "State").unwrap_or(0));
         let percentage = props::f64_at(props, "Percentage").unwrap_or(0.0);
         let native_path = props::text(props, "NativePath").unwrap_or_default();
@@ -146,9 +140,6 @@ impl Battery {
             state,
             charging: state == BatteryState::Charging,
             percentage,
-            low: present && percentage <= config.low_percent,
-            critical: present && percentage <= config.critical_percent,
-            full: present && percentage >= config.full_percent,
             energy: props::f64_at(props, "Energy").unwrap_or(0.0),
             energy_full: props::f64_at(props, "EnergyFull").unwrap_or(0.0),
             energy_full_design: props::f64_at(props, "EnergyFullDesign").unwrap_or(0.0),
@@ -171,8 +162,7 @@ fn health_of(props: &Props) -> Option<f64> {
     props::f64_at(props, "Capacity").filter(|health| *health > 0.0)
 }
 
-/// sysfs first, because it is the source `Battery.qml:53` reads and the only one on a
-/// UPower below 1.91. `ChargeCycles` is the newer path and carries -1 for unknown.
+/// sysfs first, because it is the only source on a UPower below 1.91. `ChargeCycles` is the newer path and carries -1 for unknown.
 fn cycle_count_of(native_path: &str, props: &Props) -> Option<u32> {
     read_cycle_count(native_path).or_else(|| {
         props::i32_at(props, "ChargeCycles")
@@ -200,8 +190,7 @@ pub(crate) fn is_laptop_battery(props: &Props) -> bool {
         && props::boolean(props, "PowerSupply").unwrap_or(false)
 }
 
-/// The port of `ChargeLimit.qml:21-30`, which interpolates `nativePath` straight into
-/// the path. UPower mangles it first: on this seat `ucsi-source-psy-USBC000:001`
+/// `nativePath` cannot go straight into the path. UPower mangles it first: on this seat `ucsi-source-psy-USBC000:001`
 /// answers at `line_power_ucsi_source_psy_USBC000o001`, so `-` becomes `_` and `:`
 /// becomes `o`. Prefer matching an enumerated device by `NativePath`; this is for the
 /// case where there is nothing to enumerate.
@@ -249,8 +238,8 @@ mod tests {
         );
     }
 
-    /// The display device carries an empty native path, and `ChargeLimit.qml:40`
-    /// bails on that rather than calling busctl with a truncated path.
+    /// The display device carries an empty native path, which must not become a
+    /// truncated object path.
     #[test]
     fn an_empty_native_path_is_unavailable_not_a_bad_object_path() {
         assert!(matches!(

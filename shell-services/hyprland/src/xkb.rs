@@ -1,6 +1,5 @@
 //! D03. Hyprland reports the active layout by description ("English (US)"); the code an
-//! indicator draws ("us") only exists in the xkb rules list, as `HyprlandXkb.qml:35-74`
-//! discovered.
+//! indicator draws ("us") only exists in the xkb rules list.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -106,7 +105,7 @@ struct DeviceKeyboard {
     active_keymap: String,
 }
 
-/// The main keyboard out of `j/devices`, as `HyprlandXkb.qml:86-88` picks it.
+/// The main keyboard out of `j/devices`.
 pub fn keyboard_from_devices(json: &str) -> Result<Keyboard> {
     let devices: Devices =
         serde_json::from_str(json).map_err(|e| Error::Protocol(format!("j/devices: {e}")))?;

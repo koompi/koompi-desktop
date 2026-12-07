@@ -2,7 +2,6 @@
 //   activate <id> <gen>   invoke the item
 //   open <id> <gen>       tell the app a submenu is opening; may answer with a patch
 //   close <id> <gen>      tell the app the submenu closed
-//   refresh               re-resolve the focused window
 //   gtk <bus> <menu_path> [app_path] [win_path]   (--test only)
 //   dbusmenu <bus> <path>                          (--test only)
 //   focus <pid> [address] [class]   resolve as if this Wayland window had focus (--test only)
@@ -23,7 +22,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use koompi_globalmenu_core::compositor::{ActiveWindow, FocusSource, Hyprland};
+use koompi_globalmenu_core::compositor::{ActiveWindow, Events, Hyprland};
 use koompi_globalmenu_core::menu::{self, Item, Table, Target};
 use koompi_globalmenu_core::{dbusmenu, gtkmenu, qtmenu, registrar, x11};
 
@@ -99,11 +98,11 @@ impl Daemon {
         write_stdout(&menu::write_patch_json(id, items, generation));
     }
 
-    fn focused_window(&mut self) -> Option<ActiveWindow> {
+    fn focused_window(&self) -> Option<ActiveWindow> {
         if self.manual {
             return self.test_window.clone();
         }
-        self.focus.as_mut()?.active_window().ok()
+        self.focus.as_ref()?.active_window().ok()
     }
 
     /// Works out where the focused window's menu lives. Order matters: a
@@ -317,7 +316,6 @@ impl Daemon {
                 }
                 self.set_open(id, generation, verb == "open");
             }
-            "refresh" => self.refresh(),
             "gtk" if self.manual => {
                 let (Some(bus), Some(menu_path)) = (rest.first(), rest.get(1)) else {
                     return;
@@ -425,8 +423,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let focus = if manual {
         None
     } else {
-        match Hyprland::from_env() {
-            Ok(h) => Some(h),
+        match Hyprland::from_env().and_then(|h| h.events().map(|events| (h, events))) {
+            Ok((h, events)) => {
+                spawn_focus_reader(tx.clone(), events);
+                Some(h)
+            }
             Err(e) => {
                 eprintln!("global-menu: no compositor to follow: {e}");
                 None
@@ -435,9 +436,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     spawn_stdin_reader(tx.clone());
-    if !manual {
-        spawn_focus_reader(tx.clone());
-    }
 
     let mut daemon = Daemon {
         conn,
@@ -534,12 +532,9 @@ fn spawn_stdin_reader(tx: mpsc::Sender<Event>) {
     });
 }
 
-fn spawn_focus_reader(tx: mpsc::Sender<Event>) {
+fn spawn_focus_reader(tx: mpsc::Sender<Event>, mut events: Events) {
     std::thread::spawn(move || {
-        let Ok(mut hypr) = Hyprland::from_env() else {
-            return;
-        };
-        while hypr.wait_for_change().is_ok() {
+        while events.wait_for_change().is_ok() {
             if tx.send(Event::Focus).is_err() {
                 return;
             }

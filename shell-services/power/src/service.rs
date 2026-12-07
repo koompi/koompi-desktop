@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use futures_util::stream::{BoxStream, SelectAll, StreamExt};
-use koompi_service::{drain, Backoff, Error, PollRate, Result, Service};
+use koompi_service::{drain, Backoff, Error, Result, Service};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use zbus::fdo::PropertiesProxy;
@@ -14,7 +14,6 @@ use crate::battery::{self, Battery};
 use crate::profiles::{self, Profile, Profiles};
 use crate::props::{self, Props};
 use crate::proxy::{DeviceProxy, PowerProfilesProxy, UPowerProxy};
-use crate::PowerConfig;
 
 const UPOWER: &str = "org.freedesktop.UPower";
 const UPOWER_PATH: &str = "/org/freedesktop/UPower";
@@ -26,19 +25,18 @@ const PPD: &str = "org.freedesktop.UPower.PowerProfiles";
 const PPD_PATH: &str = "/org/freedesktop/UPower/PowerProfiles";
 const PPD_IFACE: InterfaceName<'static> = InterfaceName::from_static_str_unchecked(PPD);
 
-/// Everything `Battery.qml`, `ChargeLimit.qml` and `PowerSaving.qml` publish between
-/// them, as one value: a consumer that fell behind sees the seat as it is now.
+/// Everything `Battery.qml`, `ChargeLimit.qml` and `PowerSaving.qml` read, as one
+/// value: a consumer that fell behind sees the seat as it is now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PowerState {
-    /// UPower's own `OnBattery`, which stays right at 100% on AC where
-    /// `Battery.qml:15` reads plugged-in off the charge state and cannot.
+    /// UPower's own `OnBattery`, which stays right at 100% on AC where reading
+    /// plugged-in off the charge state cannot.
     pub on_battery: bool,
     pub plugged_in: bool,
     /// UPower's aggregate, the device `Battery.qml` binds to.
     pub display: Option<Battery>,
     pub batteries: Vec<Battery>,
     pub profiles: Option<Profiles>,
-    pub poll_rate: PollRate,
 }
 
 impl PowerState {
@@ -74,31 +72,26 @@ impl Drop for PowerService {
 }
 
 impl PowerService {
-    pub async fn connect(config: PowerConfig) -> Result<Self> {
-        Self::with_connection(Connection::system().await?, config).await
+    pub async fn connect() -> Result<Self> {
+        Self::with_connection(Connection::system().await?).await
     }
 
-    pub async fn with_connection(conn: Connection, config: PowerConfig) -> Result<Self> {
+    pub async fn with_connection(conn: Connection) -> Result<Self> {
         let upower = UPowerProxy::new(&conn).await?;
         let display = upower.get_display_device().await?;
-        let ppd = open_power_profiles(&conn, config.power_profiles).await;
+        let ppd = open_power_profiles(&conn).await;
 
         let ctx = Arc::new(Ctx {
             conn,
             upower,
             display,
             ppd,
-            config,
         });
 
         let (tx, rx) = watch::channel(read(&ctx).await?);
         let task = tokio::spawn(run(Arc::clone(&ctx), tx));
 
         Ok(Self { ctx, rx, task })
-    }
-
-    pub fn poll_rate(&self) -> PollRate {
-        self.rx.borrow().poll_rate
     }
 
     /// A seat with no battery is a working seat, so it answers `Unavailable` rather
@@ -111,14 +104,7 @@ impl PowerService {
             .ok_or_else(|| Error::Unavailable("battery".into()))
     }
 
-    pub fn profiles(&self) -> Result<Profiles> {
-        match self.rx.borrow().profiles.clone() {
-            Some(profiles) => Ok(profiles),
-            None => profiles::unavailable(),
-        }
-    }
-
-    /// The native replacement for the `busctl call` at `ChargeLimit.qml:54`.
+    /// `EnableChargeThreshold` on the primary pack.
     pub async fn set_charge_threshold_enabled(&self, enabled: bool) -> Result<()> {
         let battery = self.battery()?;
         if !battery.threshold.supported {
@@ -136,7 +122,7 @@ impl PowerService {
         Ok(())
     }
 
-    /// `PowerSaving.qml:48` swaps the profile on the AC/battery edge. That policy
+    /// `PowerSaving.qml` swaps the profile on the AC/battery edge. That policy
     /// belongs to whoever owns the user's preference, not to this crate; all that
     /// lives here is the write itself.
     pub async fn set_profile(&self, profile: Profile) -> Result<()> {
@@ -156,16 +142,10 @@ struct Ctx {
     upower: UPowerProxy<'static>,
     display: OwnedObjectPath,
     ppd: Option<PropertiesProxy<'static>>,
-    config: PowerConfig,
 }
 
-/// `PowerSaving.qml:53` holds the daemon at arm's length while the feature is off so
-/// a shell that never uses profiles never activates it. `enable` is that gate; past
-/// it, a daemon that is simply not installed is absent, not an error.
-async fn open_power_profiles(conn: &Connection, enable: bool) -> Option<PropertiesProxy<'static>> {
-    if !enable {
-        return None;
-    }
+/// A daemon that is simply not installed is absent, not an error.
+async fn open_power_profiles(conn: &Connection) -> Option<PropertiesProxy<'static>> {
     let proxy = properties_proxy(conn, PPD, PPD_PATH).await.ok()?;
     proxy.get_all(PPD_IFACE).await.ok()?;
     Some(proxy)
@@ -198,13 +178,13 @@ async fn read(ctx: &Ctx) -> Result<PowerState> {
 
     let display_props = get_all(&ctx.conn, ctx.display.as_str(), DEVICE_IFACE).await?;
     let display = battery::is_laptop_battery(&display_props)
-        .then(|| Battery::from_props(ctx.display.as_str(), &display_props, &ctx.config));
+        .then(|| Battery::from_props(ctx.display.as_str(), &display_props));
 
     let mut batteries = Vec::new();
     for path in ctx.upower.enumerate_devices().await? {
         let device = get_all(&ctx.conn, path.as_str(), DEVICE_IFACE).await?;
         if battery::is_laptop_battery(&device) {
-            batteries.push(Battery::from_props(path.as_str(), &device, &ctx.config));
+            batteries.push(Battery::from_props(path.as_str(), &device));
         }
     }
 
@@ -223,18 +203,7 @@ async fn read(ctx: &Ctx) -> Result<PowerState> {
         display,
         batteries,
         profiles,
-        poll_rate: poll_rate_for(&ctx.config, on_battery),
     })
-}
-
-/// `PowerSaving.qml:31`: one multiplier for the whole shell, and this is where it is
-/// born. Every other crate's timers take their rate from the value published here.
-fn poll_rate_for(config: &PowerConfig, on_battery: bool) -> PollRate {
-    if config.save_on_battery && on_battery {
-        PollRate::SAVING
-    } else {
-        PollRate::NORMAL
-    }
 }
 
 async fn run(ctx: Arc<Ctx>, tx: watch::Sender<PowerState>) {
@@ -298,20 +267,6 @@ async fn wake_stream(conn: &Connection, profiles: bool) -> Result<SelectAll<BoxS
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_poll_multiplier_follows_the_seat_off_ac_and_only_when_asked_to() {
-        let saving = PowerConfig::default();
-        assert!(saving.save_on_battery);
-        assert_eq!(poll_rate_for(&saving, true), PollRate::SAVING);
-        assert_eq!(poll_rate_for(&saving, false), PollRate::NORMAL);
-
-        let always = PowerConfig {
-            save_on_battery: false,
-            ..PowerConfig::default()
-        };
-        assert_eq!(poll_rate_for(&always, true), PollRate::NORMAL);
-    }
 
     /// `EnableChargeThreshold` is never called against this seat, so the wire form is
     /// what gets checked: it must be the message

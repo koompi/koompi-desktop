@@ -51,10 +51,6 @@ impl State {
         &self.entries
     }
 
-    pub fn owns_name(&self) -> bool {
-        self.owns_name
-    }
-
     pub fn set_owns_name(&mut self, owns: bool) {
         self.owns_name = owns;
     }

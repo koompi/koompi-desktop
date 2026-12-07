@@ -33,7 +33,6 @@ impl Ssid {
     }
 
     /// A zero-length SSID is a hidden network, not an empty name.
-    /// `Network.qml:288` drops these; the decision belongs to the consumer.
     pub fn is_hidden(&self) -> bool {
         self.0.is_empty()
     }
@@ -55,8 +54,8 @@ impl fmt::Display for Ssid {
     }
 }
 
-/// The `Flags` / `WpaFlags` / `RsnFlags` triple, kept whole. `Network.qml:286` takes
-/// nmcli's rendering of it and can never ask a further question of it.
+/// The `Flags` / `WpaFlags` / `RsnFlags` triple, kept whole so it can be asked more than
+/// nmcli's rendering of it answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Security {
     pub flags: u32,
@@ -67,10 +66,6 @@ pub struct Security {
 impl Security {
     pub fn privacy(&self) -> bool {
         self.flags & AP_FLAG_PRIVACY != 0
-    }
-
-    pub fn wps(&self) -> bool {
-        self.flags & AP_FLAG_WPS != 0
     }
 
     /// Privacy claimed with neither WPA nor RSN advertised leaves only WEP.
@@ -197,9 +192,8 @@ impl AccessPoint {
     }
 }
 
-/// `Network.qml:290-308`: one entry per SSID, the associated one winning over the
-/// strongest, the strongest winning over the rest. The full per-BSSID list stays
-/// available; this is only the view the QML publishes.
+/// One entry per SSID, hidden ones dropped, the associated one winning over the
+/// strongest, the strongest winning over the rest.
 pub fn strongest_per_ssid(networks: &[AccessPoint]) -> Vec<AccessPoint> {
     let mut best: Vec<AccessPoint> = Vec::new();
     for ap in networks.iter().filter(|ap| !ap.ssid.is_hidden()) {
@@ -320,7 +314,6 @@ mod tests {
             wpa: 0,
             rsn: SEC_KEY_MGMT_PSK,
         };
-        assert!(with_wps.wps());
         assert!(!with_wps.wep());
         assert_eq!(with_wps.label(), "WPA2");
     }

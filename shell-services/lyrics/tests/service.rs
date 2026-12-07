@@ -189,7 +189,7 @@ async fn turning_online_on_looks_up_the_waiting_track_and_off_stops_the_next() {
 }
 
 #[tokio::test]
-async fn not_found_is_remembered_and_forget_clears_it() {
+async fn not_found_is_remembered() {
     let _one = ONE_AT_A_TIME.lock().await;
     let scratch = Scratch::new("missing");
     scratch.answer(MISSING, 404);
@@ -208,17 +208,6 @@ async fn not_found_is_remembered_and_forget_clears_it() {
     input.send(at(song("Song A"), 0, false)).unwrap();
     assert_eq!(until(&mut states, settled("Song A")).await.status, Status::NotFound);
     assert_eq!(scratch.runs().len(), 1, "the marker is believed");
-
-    service.forget().await.unwrap();
-    assert!(!scratch.cache().join(format!("{key}.none")).exists());
-    assert_eq!(service.state().status, Status::NeedsConsent, "forgotten, and online is off");
-
-    scratch.answer(SYNCED, 200);
-    service.lookup().await.unwrap();
-    assert_eq!(until(&mut states, settled("Song A")).await.status, Status::Online);
-    service.forget().await.unwrap();
-    assert!(!scratch.cache().join(format!("{key}.lrc")).exists());
-    assert_eq!(scratch.runs().len(), 2);
 }
 
 #[tokio::test]
@@ -342,7 +331,6 @@ async fn commands_need_a_track_and_a_lookup_needs_a_title_and_an_artist() {
 
     assert_eq!(service.state(), LyricsState::default());
     assert_eq!(service.lookup().await, Err(CommandError::NoTrack));
-    assert_eq!(service.forget().await, Err(CommandError::NoTrack));
     assert_eq!(service.configure(true).await, Ok(()), "consent needs no track");
     service.configure(false).await.unwrap();
 

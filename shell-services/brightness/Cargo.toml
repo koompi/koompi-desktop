@@ -10,5 +10,3 @@ description = "Internal panel brightness through logind SetBrightness, external 
 koompi-service.workspace = true
 tokio.workspace = true
 zbus.workspace = true
-zvariant.workspace = true
-futures-util.workspace = true

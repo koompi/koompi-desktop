@@ -1,4 +1,3 @@
-audiod/src/engine.zig	698
 docs/brainstorm/js/app.js	391
 dots/.config/hypr/hyprland/keybinds.lua	419
 dots/.config/quickshell/koompi-quicklook/shell.qml	667
@@ -20,7 +19,4 @@ dots/.local/bin/koompi-quicklook	426
 dots/.local/bin/koompi-remotedesktop-portal	526
 dots/.local/share/koompi/libexec/update	664
 sdata/dist-arch/koompi-branding/files/sddm/theme/Main.qml	437
-shell-services/mpris/src/service.rs	898
-shell-services/network/src/service.rs	1331
-shell-services/tray/src/service.rs	682
-shell-services/tray/src/watcher.rs	683
+shell-services/network/src/service.rs	1180

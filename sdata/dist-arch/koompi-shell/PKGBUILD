@@ -126,7 +126,7 @@ package() {
     "$pkgdir/etc/xdg/quickshell/koompi-quicklook/"
 
   install -Dm755 "$srcdir/koompi-cli-out/bin/koompi" "$pkgdir/usr/bin/koompi"
-  install -Dm755 "$srcdir/globalmenu-target/release/global-menu-daemon" \
+  install -Dm755 "$srcdir/globalmenu-target/release/koompi-global-menu-daemon" \
     "$pkgdir/usr/lib/koompi/koompi-global-menu-daemon"
   install -Dm755 "$_repo_root/dots/.local/share/koompi/libexec/update" \
     "$pkgdir/usr/lib/koompi/update"
