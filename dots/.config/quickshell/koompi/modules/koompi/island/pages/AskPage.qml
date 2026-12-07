@@ -1,6 +1,7 @@
 import QtQuick
 import qs.modules.common
 import qs.modules.koompi.island.pages.ask
+import qs.modules.koompi.island.pages.translate
 
 // Ask the assistant in one line; Tab turns the line into a translator and back.
 FocusScope {
