@@ -327,7 +327,7 @@ Singleton {
                 property int cornerStyle: 0 // 0: Hug | 1: Float | 2: Plain rectangle
                 property bool floatStyleShadow: true // Show shadow behind bar when cornerStyle == 1 (Float)
                 property bool borderless: false // true for no grouping of items
-                property string topLeftIcon: "distro" // Options: "distro" or any icon name in ~/.config/quickshell/koompi/assets/icons
+                property string topLeftIcon: "koompi" // any icon name in ~/.config/quickshell/koompi/assets/icons, or "distro" for the distribution's logo
                 property bool showBackground: true
                 property bool smartTransparency: true // Blurred glass over the wallpaper, tinted only as much as the text needs; solid when a window is under the bar
                 property bool vertical: false
