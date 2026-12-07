@@ -89,7 +89,6 @@ Item { // Bar content region
         const stop = (name, item, press, drop) => ({ "name": name, "item": item, "press": press, "drop": drop });
         let out = [stop("logo", launchpadButton, launchpadButton.activate, launchpadButton.activate)];
         out = out.concat(activeWindow.keyStops());
-        out.push(stop("media", mediaGroup, mediaWidget.openPage));
         // each drawn desk: Enter goes there, Down opens the overview, as a right click on the strip does
         const desks = workspacesWidget.deskButtons;
         for (let i = 0; i < desks.count; i++) {
@@ -100,6 +99,7 @@ Item { // Bar content region
         }
         if (workspaceHelp.active)
             out.push(stop("help", workspaceHelp.gotIt, workspaceHelp.dismiss));
+        out.push(stop("media", mediaGroup, mediaWidget.openPage));
         out.push(stop("timer", timerGroup, pomodoro.activate));
         out = out.concat(sysTray.keyStops(), modeIndicators.keyStops());
         out.push(stop("updates", updateBadge.keyButton, updateBadge.toggle), stop("layout", layoutIndicator, layoutIndicator.next),
@@ -164,7 +164,7 @@ Item { // Bar content region
             top: parent.top
             bottom: parent.bottom
             left: parent.left
-            right: mediaChip.left
+            right: middleSection.left
         }
         implicitWidth: leftSectionRowLayout.implicitWidth
         implicitHeight: Appearance.sizes.baseBarHeight
@@ -251,14 +251,15 @@ Item { // Bar content region
 
     }
 
-    // island chips hang beside the workspaces, not in them: inside, they pushed the workspaces off centre
+    // island chips hang to the right of the workspaces, not in them: inside, they pushed the workspaces off
+    // centre. What is playing comes first, then a running timer, in the island's page order.
     IslandChip {
         id: mediaChip
         page: "media"
         visible: root.useShortenedForm === 0 && MprisController.hasActiveMedia
         anchors {
-            right: middleSection.left
-            rightMargin: mediaChip.visible ? Appearance.spacing.small : 0
+            left: middleSection.right
+            leftMargin: mediaChip.visible ? Appearance.spacing.small : 0
             verticalCenter: parent.verticalCenter
         }
 
@@ -276,7 +277,7 @@ Item { // Bar content region
         page: "timer"
         visible: root.useShortenedForm === 0 && pomodoro.inSession
         anchors {
-            left: middleSection.right
+            left: mediaChip.right
             leftMargin: timerChip.visible ? Appearance.spacing.small : 0
             verticalCenter: parent.verticalCenter
         }

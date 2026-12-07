@@ -24,7 +24,7 @@ Scroll anywhere on the left half of the strip to change screen brightness.
 Your desks.
 Scroll to step through them, right-click for the overview.
 
-Beside them, only while there is something to show: what is playing on the left, and a running pomodoro on the right.
+To their right, only while there is something to show: what is playing, then a running pomodoro.
 Rest the pointer on what is playing and the island opens under the strip with its controls; move away and it goes.
 Click what is playing, or press `Super+M`, and the island stays open until you press Escape or click elsewhere.
 Along its lower edge are its pages: what is playing, your day, the timer, Ask and Translate. With the island open, Ctrl and 1 to 5 pick one, and resting the pointer on a page's icon shows its name and key; from anywhere, `Super+Alt+C` opens the calendar, `Super+Alt+T` the timer and `Super+O` Ask.

@@ -133,7 +133,7 @@ if [[ " $parts " == *" items "* ]]; then
     before=$failed
     run_part items
     # every item in the order drawn, the desks aside (as many as the bar draws)
-    full='["logo","window","menu:File","menu:Edit","media","help","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","updates","layout","network","battery","clock"]'
+    full='["logo","window","menu:File","menu:Edit","help","media","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","updates","layout","network","battery","clock"]'
     stops="$(reading i_enter | jq -c '.stops // []')"
     want i_enter ".on and .stop == \"logo\" and ([.stops[] | select(startswith(\"desk:\") | not)] == $full) and ([.stops[] | select(startswith(\"desk:\"))] | length) >= 1" \
         "every item is on the bar at once, in the order drawn"
