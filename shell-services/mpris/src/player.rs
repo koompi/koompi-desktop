@@ -13,14 +13,6 @@ pub enum PlaybackStatus {
 }
 
 impl PlaybackStatus {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Playing => "Playing",
-            Self::Paused => "Paused",
-            Self::Stopped => "Stopped",
-        }
-    }
-
     pub fn is_playing(&self) -> bool {
         *self == Self::Playing
     }
@@ -44,16 +36,6 @@ pub enum LoopStatus {
     Playlist,
 }
 
-impl LoopStatus {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::None => "None",
-            Self::Track => "Track",
-            Self::Playlist => "Playlist",
-        }
-    }
-}
-
 impl From<&str> for LoopStatus {
     fn from(raw: &str) -> Self {
         match raw {
@@ -66,8 +48,8 @@ impl From<&str> for LoopStatus {
 
 /// Where playback was the last time the bus said so, and when that was.
 ///
-/// `Position` is the one MPRIS property the spec exempts from `PropertiesChanged`, which
-/// is why `MprisController.qml:174-183` runs a three-second timer. It is also derivable:
+/// `Position` is the one MPRIS property the spec exempts from `PropertiesChanged`. It is
+/// also derivable:
 /// between a status change and the next one, position moves at `rate` and nothing else
 /// moves it except `Seeked`, which is a signal. So the anchor is re-read on the events
 /// that invalidate it and interpolated in between, and no timer is involved.
@@ -93,8 +75,7 @@ impl PositionCursor {
         }
     }
 
-    /// The position at `now`, with no clamp. See [`Player::position_now`] for the form a
-    /// consumer usually wants.
+    /// The position at `now`, with no clamp to the track's length.
     pub fn at(&self, now: Instant) -> i64 {
         if !self.advancing || now <= self.read_at {
             return self.position_us;
@@ -102,15 +83,6 @@ impl PositionCursor {
         let elapsed = now.duration_since(self.read_at).as_micros() as f64;
         let moved = elapsed * if self.rate.is_finite() { self.rate } else { 1.0 };
         self.position_us.saturating_add(moved as i64)
-    }
-
-    /// How far past a known length the cursor has run. Zero for everything honest; it
-    /// grows only when a player claims to be playing and is not.
-    pub fn overrun(&self, now: Instant, length_us: Option<i64>) -> i64 {
-        match length_us {
-            Some(length) if length > 0 => (self.at(now) - length).max(0),
-            _ => 0,
-        }
     }
 }
 
@@ -124,8 +96,7 @@ pub struct Capabilities {
     pub control: bool,
 }
 
-/// Why a player is not a candidate for the active slot, reproducing the filter at
-/// `MprisController.qml:35-46`. It stays in the list either way: whether a duplicate is
+/// Why a player is not a candidate for the active slot. It stays in the list either way: whether a duplicate is
 /// hidden is a consumer's decision, and this is the fact the decision is made from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shadowed {
@@ -170,7 +141,7 @@ pub struct Player {
     pub capabilities: Capabilities,
     pub position: PositionCursor,
     /// When this player last said anything about its playback. The fallback half of the
-    /// priority rule at `MprisController.qml:20-32` orders on it.
+    /// rule in `priority.rs` orders on it.
     pub last_active: Instant,
     pub shadowed: Option<Shadowed>,
 }
@@ -183,32 +154,6 @@ impl Player {
 
     pub fn is_playing(&self) -> bool {
         self.playback_status.is_playing()
-    }
-
-    /// Interpolated to now and held inside the track, so a player that keeps claiming to
-    /// play past the end reads as sitting at the end rather than running off into
-    /// numbers no track has.
-    pub fn position_now(&self) -> i64 {
-        self.position_at(Instant::now())
-    }
-
-    pub fn position_at(&self, now: Instant) -> i64 {
-        let position = self.position.at(now).max(0);
-        match self.metadata.length_us {
-            Some(length) if length > 0 => position.min(length),
-            _ => position,
-        }
-    }
-
-    /// True when the player says it is playing and the cursor has run past the end of the
-    /// track by more than `slack`.
-    ///
-    /// This is what `MprisController.qml:131-144` uses a `playerctl` subprocess and a
-    /// three-second timer to find out. Reaching the end while still Playing is either a
-    /// player that stopped telling the truth or a gapless transition that has not landed
-    /// yet, and `slack` separates the two.
-    pub fn overran(&self, now: Instant, slack_us: i64) -> bool {
-        self.is_playing() && self.position.overrun(now, self.metadata.length_us) > slack_us
     }
 
     /// Root and Player properties in one, both read with `GetAll`.
@@ -366,17 +311,5 @@ mod tests {
         let mut broken = cursor(0, true);
         broken.rate = f64::NAN;
         assert_eq!(broken.at(broken.read_at + Duration::from_secs(3)), 3_000_000);
-    }
-
-    #[test]
-    fn overrun_is_zero_for_a_track_still_inside_its_length() {
-        let playing = cursor(10_000_000, true);
-        let now = playing.read_at + Duration::from_secs(4);
-
-        assert_eq!(playing.overrun(now, Some(30_000_000)), 0);
-        assert_eq!(playing.overrun(now, Some(12_000_000)), 2_000_000);
-        // A stream with no length can never overrun one.
-        assert_eq!(playing.overrun(now, None), 0);
-        assert_eq!(playing.overrun(now, Some(-1)), 0);
     }
 }

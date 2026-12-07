@@ -1,6 +1,5 @@
-//! External panels, still through the `ddcutil` binary. `AUDIT.md` records `libddcutil`
-//! as considered and rejected, so the port is of the parsing at `Brightness.qml:74-88`
-//! and nothing else.
+//! External panels, through the `ddcutil` binary: `libddcutil` was considered and
+//! rejected, so this is the parsing of its output and nothing else.
 
 use std::time::Duration;
 
@@ -68,8 +67,8 @@ async fn run(args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// `Brightness.qml:77-84` keys off the `Display ` prefix, which is what keeps the
-/// `Invalid display` blocks - the internal eDP panel among them - out of the list.
+/// Keyed off the `Display ` prefix, which is what keeps the `Invalid display` blocks -
+/// the internal eDP panel among them - out of the list.
 fn parse_detect(output: &str) -> Vec<Monitor> {
     output
         .split("\n\n")
@@ -92,8 +91,8 @@ fn parse_detect(output: &str) -> Vec<Monitor> {
         .collect()
 }
 
-/// `VCP 10 C 46 100`: feature, type, current, max. `Brightness.qml:137` reads the
-/// fourth and fifth fields, which is also what the `brightnessctl` branch produced.
+/// `VCP 10 C 46 100`: feature, type, current, max. The fourth and fifth fields are the
+/// reading.
 fn parse_getvcp(output: &str) -> Option<(u32, u32)> {
     let fields: Vec<&str> = output.split_whitespace().collect();
     match fields.as_slice() {

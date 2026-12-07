@@ -27,8 +27,8 @@ pub const SETTINGS_PATH: &str = "/org/freedesktop/NetworkManager/Settings";
 pub trait NetworkManager {
     fn get_devices(&self) -> zbus::Result<Vec<OwnedObjectPath>>;
 
-    /// `Network.qml:76` shells `nmcli dev wifi connect <ssid>` for exactly this, and
-    /// says so in its own comment: it creates the profile as well as activating it.
+    /// Creates the profile as well as activating it, as `nmcli dev wifi connect <ssid>`
+    /// does.
     fn add_and_activate_connection(
         &self,
         connection: &ConnectionSettings,
@@ -46,10 +46,8 @@ pub trait NetworkManager {
         specific_object: &ObjectPath<'_>,
     ) -> zbus::Result<OwnedObjectPath>;
 
-    /// `Network.qml:81`, `nmcli connection down <ssid>`.
     fn deactivate_connection(&self, active_connection: &ObjectPath<'_>) -> zbus::Result<()>;
 
-    /// `Network.qml:60`, `nmcli radio wifi on|off`.
     #[zbus(property)]
     fn set_wireless_enabled(&self, enabled: bool) -> zbus::Result<()>;
 
@@ -64,8 +62,7 @@ pub trait NetworkManager {
 pub trait DeviceWireless {
     fn get_all_access_points(&self) -> zbus::Result<Vec<OwnedObjectPath>>;
 
-    /// `Network.qml:147`, `nmcli dev wifi list --rescan yes`. The one write here that
-    /// is safe to fire: the shell already triggers it from a button.
+    /// The one write here that is safe to fire: the shell triggers it from a button.
     fn request_scan(&self, options: &HashMap<String, OwnedValue>) -> zbus::Result<()>;
 }
 
@@ -75,11 +72,6 @@ pub trait DeviceWireless {
 )]
 pub trait SettingsConnection {
     fn get_settings(&self) -> zbus::Result<ConnectionSettings>;
-
-    /// `Network.qml:96`, `nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"`.
-    /// Never called against this seat: a wrong PSK written here locks the user out of
-    /// their own network.
-    fn update(&self, settings: &ConnectionSettings) -> zbus::Result<()>;
 
     /// Only ever called on a profile this crate added moments earlier for an activation
     /// that then failed. `AddAndActivateConnection` persists before it authenticates.

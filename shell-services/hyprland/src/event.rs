@@ -19,9 +19,8 @@ impl Event {
     }
 }
 
-/// Which queries a given event makes stale. `HyprlandData.qml:71-77` refetches all six on
-/// every event because six processes cost the same whether one or all are needed; over a
-/// socket the cheapest correct answer is to fetch what changed.
+/// Which queries a given event makes stale. Over a socket the cheapest correct answer is
+/// to fetch what changed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Refresh {
     pub clients: bool,

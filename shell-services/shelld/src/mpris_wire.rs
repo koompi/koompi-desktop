@@ -40,8 +40,8 @@ pub struct Anchor {
     pub at_ms: i64,
     pub rate: f64,
     pub advancing: bool,
-    /// The crate's cursor this anchor was made from, or taken over by a `read_position`.
-    /// It holds exactly as long as the crate keeps that cursor.
+    /// The crate's cursor this anchor was made from. It holds exactly as long as the crate
+    /// keeps that cursor.
     pub source: PositionCursor,
 }
 
@@ -81,32 +81,6 @@ impl View {
         self.players
             .iter()
             .find(|player| player.bus_name == bus_name)
-    }
-
-    /// The player's own answer to `Position`, laid over the crate's anchor until the crate
-    /// takes a new one. False when it already has while the answer was on its way: the
-    /// crate's anchor is then the newer of the two.
-    pub fn reanchor(
-        &mut self,
-        bus_name: &str,
-        source: PositionCursor,
-        position_us: i64,
-        at: SystemTime,
-    ) -> bool {
-        let Some(player) = self.players.iter_mut().find(|p| p.bus_name == bus_name) else {
-            return false;
-        };
-        if player.anchor.source != source {
-            return false;
-        }
-        player.anchor = Anchor {
-            position_us: position_us.max(0),
-            at_ms: unix_ms(at),
-            rate: source.rate,
-            advancing: source.advancing,
-            source,
-        };
-        true
     }
 
     fn view_of(&self, player: &Player) -> PlayerView {
@@ -211,8 +185,6 @@ fn reason(reason: ChoiceReason) -> &'static str {
 mod tests {
     use std::time::Duration;
 
-    use koompi_service::PollRate;
-
     use super::*;
 
     const BUS: &str = "org.mpris.MediaPlayer2.fixture";
@@ -255,7 +227,6 @@ mod tests {
             active: Some(player.bus_name.clone()),
             reason: ChoiceReason::Only,
             players: vec![player],
-            poll_rate: PollRate::NORMAL,
         }
     }
 
@@ -312,28 +283,13 @@ mod tests {
     }
 
     #[test]
-    fn a_read_holds_until_the_crate_takes_a_new_anchor() {
+    fn a_new_crate_anchor_replaces_the_old_one() {
         let cursor = PositionCursor::new(10_000_000, 1.0, true);
-        let playing = state(player(PlaybackStatus::Playing, cursor));
-        let mut view = view_of(&playing);
-
-        assert!(view.reanchor(BUS, cursor, 9_000_000, SystemTime::now()));
-        assert!(!view.follow(&playing));
-        assert_eq!(view.players[0].anchor.position_us, 9_000_000);
+        let mut view = view_of(&state(player(PlaybackStatus::Playing, cursor)));
 
         let sought = PositionCursor::new(60_000_000, 1.0, true);
         assert!(view.follow(&state(player(PlaybackStatus::Playing, sought))));
         assert_eq!(view.players[0].anchor.position_us, 60_000_000);
-    }
-
-    #[test]
-    fn a_read_that_lost_the_race_to_a_new_crate_anchor_is_dropped() {
-        let before = PositionCursor::new(10_000_000, 1.0, true);
-        let after = PositionCursor::new(12_000_000, 1.0, false);
-        let mut view = view_of(&state(player(PlaybackStatus::Paused, after)));
-
-        assert!(!view.reanchor(BUS, before, 1, SystemTime::now()));
-        assert_eq!(view.players[0].anchor.position_us, 12_000_000);
     }
 
     #[test]

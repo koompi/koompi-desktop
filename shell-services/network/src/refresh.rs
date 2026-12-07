@@ -1,9 +1,8 @@
 //! D09 item 2. What a signal actually invalidated.
 //!
-//! `Network.qml:164-175` keeps `nmcli monitor` alive forever and re-runs all five of its
-//! queries on any line it prints, so an access point two rooms away nudging its signal
-//! strength costs the shell five processes. The bus already says which object changed and
-//! which properties on it; this is the mapping from that to the reads worth doing.
+//! The bus already says which object changed and which properties on it, so an access
+//! point two rooms away nudging its signal strength costs one read, not a full refetch.
+//! This is the mapping from that to the reads worth doing.
 
 use crate::proxy::{ACTIVE_IFACE, AP_IFACE, DEVICE_IFACE, MANAGER_IFACE, WIRED_IFACE, WIRELESS_IFACE};
 

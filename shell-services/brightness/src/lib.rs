@@ -5,8 +5,8 @@
 //! with a floor of one raw unit for the internal panel, the fraction scaled straight onto
 //! the reported max for DDC, and a 300 ms debounce on DDC alone.
 //!
-//! The anti-flashbang capture and `Hyprsunset` gamma stay out. A multiplier computed
-//! elsewhere comes in through `set_multiplier` and is clamped here.
+//! The anti-flashbang capture and `Hyprsunset` gamma stay out: the shell multiplies its
+//! own factor in before it sends a value.
 
 mod ddc;
 mod logind;

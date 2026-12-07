@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
-use koompi_service::{Error, PollRate, Result, Service};
+use koompi_service::{Error, Result, Service};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use zbus::Connection;
@@ -14,9 +14,8 @@ use crate::panel::{self, Backend, Panel};
 use crate::sysfs;
 use crate::writer;
 
-/// Only reached where `POLLPRI` on `actual_brightness` could not be opened. The
-/// multiplier is `PowerSaving.qml:33`, one factor for the whole shell.
-const POLL_BASE: Duration = Duration::from_secs(2);
+/// Only reached where `POLLPRI` on `actual_brightness` could not be opened.
+const POLL: Duration = Duration::from_secs(2);
 
 const SUBSYSTEM: &str = "backlight";
 
@@ -30,7 +29,6 @@ impl BrightnessState {
         self.panels.iter().find(|panel| panel.id == id)
     }
 
-    /// What `Brightness.qml:38` looks up before every key press.
     pub fn for_connector(&self, connector: &str) -> Option<&Panel> {
         self.panels
             .iter()
@@ -47,14 +45,7 @@ pub struct BrightnessService {
 struct Handle {
     backend: Backend,
     raw_max: u32,
-    request: Mutex<Request>,
     tx: watch::Sender<u32>,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Request {
-    brightness: f64,
-    multiplier: f64,
 }
 
 impl Service for BrightnessService {
@@ -78,16 +69,11 @@ impl Drop for BrightnessService {
 }
 
 impl BrightnessService {
-    pub async fn connect(poll_rate: PollRate) -> Result<Self> {
-        Self::with_class(
-            Connection::system().await?,
-            Path::new(sysfs::CLASS),
-            poll_rate,
-        )
-        .await
+    pub async fn connect() -> Result<Self> {
+        Self::with_class(Connection::system().await?, Path::new(sysfs::CLASS)).await
     }
 
-    pub async fn with_class(conn: Connection, class: &Path, poll_rate: PollRate) -> Result<Self> {
+    pub async fn with_class(conn: Connection, class: &Path) -> Result<Self> {
         let mut panels = Vec::new();
         let mut handles = HashMap::new();
         let mut sinks = Vec::new();
@@ -97,7 +83,11 @@ impl BrightnessService {
             let (tx, rx) = watch::channel(raw);
             handles.insert(
                 light.name.clone(),
-                Handle::new(Backend::Logind, light.raw_max, raw, tx),
+                Handle {
+                    backend: Backend::Logind,
+                    raw_max: light.raw_max,
+                    tx,
+                },
             );
             sinks.push((
                 light.name.clone(),
@@ -125,7 +115,11 @@ impl BrightnessService {
             let (tx, rx) = watch::channel(raw);
             handles.insert(
                 monitor.connector.clone(),
-                Handle::new(Backend::Ddc, raw_max, raw, tx),
+                Handle {
+                    backend: Backend::Ddc,
+                    raw_max,
+                    tx,
+                },
             );
             sinks.push((
                 monitor.connector.clone(),
@@ -170,7 +164,6 @@ impl BrightnessService {
                     Arc::clone(&tx),
                     class.to_path_buf(),
                     panel.id.clone(),
-                    poll_rate,
                 )));
             }
         }
@@ -178,44 +171,11 @@ impl BrightnessService {
         Ok(Self { handles, rx, tasks })
     }
 
-    /// `Brightness.qml:169`: the requested value, before the multiplier.
+    /// The value the shell asks for, written as it is: the anti-flashbang factor is the
+    /// shell's, and it is already in this number.
     pub fn set(&self, id: &str, value: f64) -> Result<()> {
-        self.request(id, |request| request.brightness = value.clamp(0.0, 1.0))
-    }
-
-    /// The anti-flashbang factor, computed outside this crate and clamped inside it.
-    pub fn set_multiplier(&self, id: &str, multiplier: f64) -> Result<()> {
-        self.request(id, |request| request.multiplier = multiplier)
-    }
-
-    /// The exact raw value, for a caller restoring one it recorded. Still floored at 1:
-    /// no path in this crate may darken a panel completely.
-    pub fn set_raw(&self, id: &str, raw: u32) -> Result<()> {
         let handle = self.handle(id)?;
-        let raw = raw.clamp(1, handle.raw_max);
-        handle
-            .request
-            .lock()
-            .expect("brightness request")
-            .brightness = panel::fraction(raw, handle.raw_max);
-        let _ = handle.tx.send(raw);
-        Ok(())
-    }
-
-    fn request(&self, id: &str, edit: impl FnOnce(&mut Request)) -> Result<()> {
-        let handle = self.handle(id)?;
-        let request = {
-            let mut request = handle.request.lock().expect("brightness request");
-            edit(&mut request);
-            *request
-        };
-
-        let value = panel::multiplied(request.brightness, request.multiplier);
-        let raw = match handle.backend {
-            Backend::Logind => panel::logind_raw(value, handle.raw_max),
-            Backend::Ddc => panel::ddc_raw(value, handle.raw_max),
-        };
-        let _ = handle.tx.send(raw);
+        let _ = handle.tx.send(handle.raw_for(value));
         Ok(())
     }
 
@@ -227,15 +187,11 @@ impl BrightnessService {
 }
 
 impl Handle {
-    fn new(backend: Backend, raw_max: u32, raw: u32, tx: watch::Sender<u32>) -> Self {
-        Self {
-            backend,
-            raw_max,
-            request: Mutex::new(Request {
-                brightness: panel::fraction(raw, raw_max),
-                multiplier: 1.0,
-            }),
-            tx,
+    fn raw_for(&self, value: f64) -> u32 {
+        let value = value.clamp(0.0, 1.0);
+        match self.backend {
+            Backend::Logind => panel::logind_raw(value, self.raw_max),
+            Backend::Ddc => panel::ddc_raw(value, self.raw_max),
         }
     }
 }
@@ -267,7 +223,6 @@ async fn follow(
     tx: Arc<watch::Sender<BrightnessState>>,
     class: PathBuf,
     id: String,
-    poll_rate: PollRate,
 ) {
     if let Ok(mut watch) = sysfs::Watch::open(&class, &id) {
         while let Ok(raw) = watch.changed().await {
@@ -276,7 +231,7 @@ async fn follow(
     }
 
     loop {
-        tokio::time::sleep(poll_rate.interval(POLL_BASE)).await;
+        tokio::time::sleep(POLL).await;
         if let Ok(raw) = sysfs::read_brightness(&class, &id) {
             publish(&tx, &id, raw);
         }
@@ -322,6 +277,27 @@ mod tests {
         assert!(BrightnessState::default()
             .panel("intel_backlight")
             .is_none());
+    }
+
+    /// `Brightness.qml` sends the requested level times its anti-flashbang factor, and
+    /// that product is what reaches the panel: nothing here multiplies it again.
+    #[test]
+    fn the_value_the_shell_sends_is_the_value_written() {
+        let (tx, written) = watch::channel(0);
+        let handle = Handle {
+            backend: Backend::Logind,
+            raw_max: 174545,
+            tx,
+        };
+        let service = BrightnessService {
+            handles: HashMap::from([("intel_backlight".to_owned(), handle)]),
+            rx: watch::channel(state()).1,
+            tasks: Vec::new(),
+        };
+
+        service.set("intel_backlight", 0.8 * 0.25).unwrap();
+        assert_eq!(*written.borrow(), panel::logind_raw(0.2, 174545));
+        assert!(service.set("DP-1", 0.5).is_err());
     }
 
     #[test]

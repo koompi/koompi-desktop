@@ -25,8 +25,7 @@ pub struct BluetoothState {
 }
 
 impl BluetoothState {
-    /// `BluetoothStatus.qml:12` decides this from the adapter count, and a seat with no
-    /// adapter is a working seat.
+    /// Any adapter at all. A seat with none is a working seat, not an outage.
     pub fn available(&self) -> bool {
         !self.adapters.is_empty()
     }
@@ -122,8 +121,8 @@ impl BluetoothService {
             .ok_or_else(|| Error::Unavailable("bluetooth adapter".into()))
     }
 
-    /// `BluetoothStatus.qml:17-23`: on unblocks first because BlueZ reports success on a
-    /// soft-blocked adapter and leaves it off, off is the property alone.
+    /// On unblocks first because BlueZ reports success on a soft-blocked adapter and
+    /// leaves it off; off is the property alone.
     pub async fn set_powered(&self, powered: bool) -> Result<()> {
         let adapter = self.adapter()?;
 
@@ -179,16 +178,6 @@ impl BluetoothService {
 
     pub async fn pair(&self, path: &str) -> Result<()> {
         self.device_proxy(path).await?.pair().await?;
-        Ok(())
-    }
-
-    pub async fn cancel_pairing(&self, path: &str) -> Result<()> {
-        self.device_proxy(path).await?.cancel_pairing().await?;
-        Ok(())
-    }
-
-    pub async fn set_trusted(&self, path: &str, trusted: bool) -> Result<()> {
-        self.device_proxy(path).await?.set_trusted(trusted).await?;
         Ok(())
     }
 
@@ -379,7 +368,7 @@ mod tests {
     /// wire form is what gets checked: the same messages `bluetoothctl` puts on the bus.
     #[test]
     fn every_device_command_addresses_the_device_object_on_device1() {
-        for member in ["Connect", "Disconnect", "Pair", "CancelPairing"] {
+        for member in ["Connect", "Disconnect", "Pair"] {
             let message = call(DEVICE, "org.bluez.Device1", member);
             let header = message.header();
 
@@ -424,35 +413,30 @@ mod tests {
         );
     }
 
-    /// `Powered` and `Trusted` are properties, so they travel as `Properties.Set` with a
-    /// boolean variant rather than as methods of their own.
+    /// `Powered` is a property, so it travels as `Properties.Set` with a boolean variant
+    /// rather than as a method of its own.
     #[test]
-    fn the_writable_properties_travel_as_a_properties_set() {
-        for (path, interface, property) in [
-            (ADAPTER, "org.bluez.Adapter1", "Powered"),
-            (DEVICE, "org.bluez.Device1", "Trusted"),
-        ] {
-            let message = Message::method_call(path, "Set")
-                .unwrap()
-                .destination(BLUEZ)
-                .unwrap()
-                .interface("org.freedesktop.DBus.Properties")
-                .unwrap()
-                .build(&(
-                    InterfaceName::try_from(interface).unwrap(),
-                    property,
-                    zvariant::Value::from(true),
-                ))
-                .unwrap();
+    fn powered_travels_as_a_properties_set() {
+        let message = Message::method_call(ADAPTER, "Set")
+            .unwrap()
+            .destination(BLUEZ)
+            .unwrap()
+            .interface("org.freedesktop.DBus.Properties")
+            .unwrap()
+            .build(&(
+                InterfaceName::try_from("org.bluez.Adapter1").unwrap(),
+                "Powered",
+                zvariant::Value::from(true),
+            ))
+            .unwrap();
 
-            let body = message.body();
-            assert_eq!(body.signature().to_string(), "(ssv)");
-            let (iface, name, value): (String, String, zvariant::Value<'_>) =
-                body.deserialize().unwrap();
-            assert_eq!(iface, interface);
-            assert_eq!(name, property);
-            assert!(bool::try_from(value).unwrap());
-        }
+        let body = message.body();
+        assert_eq!(body.signature().to_string(), "(ssv)");
+        let (iface, name, value): (String, String, zvariant::Value<'_>) =
+            body.deserialize().unwrap();
+        assert_eq!(iface, "org.bluez.Adapter1");
+        assert_eq!(name, "Powered");
+        assert!(bool::try_from(value).unwrap());
     }
 
     #[test]

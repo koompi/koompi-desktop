@@ -17,7 +17,6 @@ use koompi_brightness::BrightnessService;
 use koompi_hyprland::HyprlandService;
 use koompi_network::NetworkService;
 use koompi_power::PowerService;
-use koompi_service::PollRate;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::oneshot;
 
@@ -43,7 +42,6 @@ const MAX_LINE: usize = 256 * 1024;
 
 struct Shelld {
     out: Out,
-    rate: PollRate,
     debounce: Duration,
     hyprland: Option<Jobs<HyprlandService>>,
     network: Option<Jobs<NetworkService>>,
@@ -58,7 +56,6 @@ impl Shelld {
     fn new(out: Out) -> Self {
         Self {
             out,
-            rate: PollRate::NORMAL,
             debounce: debounce(),
             hyprland: None,
             network: None,
@@ -78,10 +75,6 @@ impl Shelld {
             "subscribe" => self.subscribe(&request),
             "unsubscribe" => {
                 let outcome = self.unsubscribe(&request);
-                self.out.send(proto::reply(id, outcome));
-            }
-            "set_poll_rate" => {
-                let outcome = self.set_poll_rate(&request);
                 self.out.send(proto::reply(id, outcome));
             }
             "quit" => {
@@ -104,35 +97,15 @@ impl Shelld {
         // running and only owes a fresh snapshot
         let mut ready = Vec::new();
         for name in &names {
+            let (out, debounce) = (&self.out, self.debounce);
             let signal = match name.as_str() {
-                "hyprland" => start::<HyprlandService>(
-                    &mut self.hyprland,
-                    &self.out,
-                    self.rate,
-                    self.debounce,
-                ),
-                "network" => {
-                    start::<NetworkService>(&mut self.network, &self.out, self.rate, self.debounce)
-                }
-                "power" => {
-                    start::<PowerService>(&mut self.power, &self.out, self.rate, self.debounce)
-                }
-                "brightness" => start::<BrightnessService>(
-                    &mut self.brightness,
-                    &self.out,
-                    self.rate,
-                    self.debounce,
-                ),
-                "bluetooth" => start::<BluetoothService>(
-                    &mut self.bluetooth,
-                    &self.out,
-                    self.rate,
-                    self.debounce,
-                ),
-                "mpris" => start::<Mpris>(&mut self.mpris, &self.out, self.rate, self.debounce),
-                "lyrics" => {
-                    start::<Lyrics>(&mut self.lyrics, &self.out, self.rate, self.debounce)
-                }
+                "hyprland" => start::<HyprlandService>(&mut self.hyprland, out, debounce),
+                "network" => start::<NetworkService>(&mut self.network, out, debounce),
+                "power" => start::<PowerService>(&mut self.power, out, debounce),
+                "brightness" => start::<BrightnessService>(&mut self.brightness, out, debounce),
+                "bluetooth" => start::<BluetoothService>(&mut self.bluetooth, out, debounce),
+                "mpris" => start::<Mpris>(&mut self.mpris, out, debounce),
+                "lyrics" => start::<Lyrics>(&mut self.lyrics, out, debounce),
                 other => {
                     let failure = Failure::new(ErrorCode::UnknownService, other);
                     return self.out.send(proto::reply(request.id, Err(failure)));
@@ -170,34 +143,6 @@ impl Shelld {
         Ok(())
     }
 
-    fn set_poll_rate(&mut self, request: &Request) -> Outcome {
-        let factor = u32::try_from(request.u64("factor")?).unwrap_or(u32::MAX);
-        self.rate = PollRate::new(factor);
-
-        if let Some(jobs) = &self.hyprland {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.network {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.power {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.brightness {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.bluetooth {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.mpris {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        if let Some(jobs) = &self.lyrics {
-            let _ = jobs.try_send(Job::SetPollRate(self.rate));
-        }
-        Ok(())
-    }
-
     fn route(&self, request: &Request) {
         let id = request.id;
         let service = match request.service() {
@@ -231,7 +176,6 @@ impl Shelld {
 fn start<M: actor::Managed>(
     slot: &mut Option<Jobs<M>>,
     out: &Out,
-    rate: PollRate,
     debounce: Duration,
 ) -> oneshot::Receiver<()> {
     if let Some(jobs) = slot {
@@ -244,7 +188,7 @@ fn start<M: actor::Managed>(
         return rx;
     }
 
-    let (jobs, ready) = actor::spawn::<M>(out.clone(), rate, debounce);
+    let (jobs, ready) = actor::spawn::<M>(out.clone(), debounce);
     *slot = Some(jobs);
     ready
 }

@@ -78,8 +78,8 @@ pub struct Device {
     pub adapter: String,
     pub address: String,
     /// Absent where BlueZ never learned one. `Alias` always has a value, falling back to
-    /// the address with dashes, which is what the QML's MAC test at
-    /// `BluetoothStatus.qml:38` keys off.
+    /// the address with dashes, which is what a consumer's test for a MAC-shaped name
+    /// keys off.
     pub name: Option<String>,
     pub alias: String,
     pub paired: bool,

@@ -1,15 +1,15 @@
 //! `lyrics`: koompi-lyrics, fed the active player from the view `mpris` publishes.
 //!
 //! The crate takes no player crate, so this is where a [`View`] becomes its
-//! [`Playing`]. It reads the [`crate::mpris::Bus`] `mpris` shares, anchors and
-//! `read_position` answers included, and never opens a bus connection of its own.
+//! [`Playing`]. It reads the [`crate::mpris::Bus`] `mpris` shares, anchors included, and
+//! never opens a bus connection of its own.
 
 use std::sync::Arc;
 
 use koompi_lyrics::{
     Anchor, CommandError, LyricsConfig, LyricsService, LyricsState, Playing, Track,
 };
-use koompi_service::{PollRate, Service};
+use koompi_service::Service;
 use serde_json::{json, Value};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -22,7 +22,6 @@ use crate::proto::{ErrorCode, Failure, Outcome, Request};
 pub enum LyricsCmd {
     Configure { online: bool },
     Lookup,
-    Forget,
 }
 
 impl LyricsCmd {
@@ -32,7 +31,6 @@ impl LyricsCmd {
                 online: request.bool("online")?,
             }),
             "lookup" => Ok(Self::Lookup),
-            "forget" => Ok(Self::Forget),
             other => Err(Failure::new(ErrorCode::UnknownCommand, other)),
         }
     }
@@ -57,8 +55,8 @@ impl Managed for Lyrics {
     const NAME: &'static str = "lyrics";
 
     /// Fails exactly as `mpris` would, so a seat with no session bus reads the same in both.
-    async fn connect(rate: PollRate) -> koompi_service::Result<Self> {
-        let bus = mpris::shared(rate).await?;
+    async fn connect() -> koompi_service::Result<Self> {
+        let bus = mpris::shared().await?;
         let mut view = bus.watch();
         let (input, rx) = watch::channel(playing(&view.borrow_and_update()));
         let follow = tokio::spawn(follow(view, input));
@@ -81,14 +79,10 @@ impl Managed for Lyrics {
     // No `fault`: losing the session bus ends `follow`, which stops the crate's task
     // and closes its watch, and that is what the actor reconnects on.
 
-    // No `set_poll_rate`: nothing here polls. A line change is a timer set for the moment
-    // the line starts.
-
     async fn apply(self: Arc<Self>, cmd: LyricsCmd) -> Outcome {
         let done = match cmd {
             LyricsCmd::Configure { online } => self.service.configure(online).await,
             LyricsCmd::Lookup => self.service.lookup().await,
-            LyricsCmd::Forget => self.service.forget().await,
         };
         done.map_err(|error| {
             let code = match error {
@@ -121,8 +115,7 @@ async fn follow(mut view: watch::Receiver<View>, input: watch::Sender<Option<Pla
     }
 }
 
-/// The active player, as the crate takes it. The anchor is the wire's, so a
-/// `read_position` answer moves the lyrics as it moves the seek bar.
+/// The active player, as the crate takes it, with the wire's anchor.
 pub fn playing(view: &View) -> Option<Playing> {
     let player = view.player(view.active.as_deref()?)?;
     let track = &player.metadata;
@@ -225,13 +218,12 @@ mod tests {
             active: active.map(str::to_owned),
             reason: ChoiceReason::Playing,
             players,
-            poll_rate: PollRate::NORMAL,
         });
         view
     }
 
     #[test]
-    fn configure_wants_a_boolean_and_lookup_and_forget_want_nothing() {
+    fn configure_wants_a_boolean_and_lookup_wants_nothing() {
         assert!(matches!(
             request(r#"{"cmd":"configure","online":true}"#),
             Ok(LyricsCmd::Configure { online: true })
@@ -241,12 +233,13 @@ mod tests {
         };
         assert_eq!(missing.code, ErrorCode::BadRequest);
         assert!(matches!(request(r#"{"cmd":"lookup"}"#), Ok(LyricsCmd::Lookup)));
-        assert!(matches!(request(r#"{"cmd":"forget"}"#), Ok(LyricsCmd::Forget)));
 
-        let Err(other) = request(r#"{"cmd":"seek","offset_us":1}"#) else {
-            panic!("a command meant for mpris is not one here");
-        };
-        assert_eq!(other.code, ErrorCode::UnknownCommand);
+        for gone in [r#"{"cmd":"forget"}"#, r#"{"cmd":"seek","offset_us":1}"#] {
+            let Err(other) = request(gone) else {
+                panic!("{gone} is not a command here");
+            };
+            assert_eq!(other.code, ErrorCode::UnknownCommand);
+        }
     }
 
     #[test]

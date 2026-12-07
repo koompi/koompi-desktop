@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use koompi_hyprland::{HyprlandService, Ipc};
-use koompi_service::{PollRate, Service};
+use koompi_service::Service;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixListener;
 
@@ -70,7 +70,7 @@ async fn focus_reaches_the_state_while_another_window_floods_title_events() {
         }
     });
 
-    let service = HyprlandService::with_ipc(Ipc::new(&dir), PollRate::NORMAL);
+    let service = HyprlandService::with_ipc(Ipc::new(&dir));
     let seen = tokio::time::timeout(Duration::from_secs(3), async {
         let mut rx = service.subscribe();
         loop {

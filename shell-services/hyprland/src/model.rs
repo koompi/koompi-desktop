@@ -116,8 +116,8 @@ pub struct MonitorLayers {
     pub levels: BTreeMap<String, Vec<LayerSurface>>,
 }
 
-/// Everything `HyprlandData.qml:15-24`, `HyprlandKeybinds.qml:17-18` and
-/// `HyprlandXkb.qml:16-19` publish between them, in one value.
+/// Everything `HyprlandData.qml`, `HyprlandKeybinds.qml` and `HyprlandXkb.qml` publish
+/// between them, in one value.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct HyprlandState {
     pub windows: Vec<Client>,
@@ -135,23 +135,7 @@ pub struct HyprlandState {
 }
 
 impl HyprlandState {
-    pub fn addresses(&self) -> impl Iterator<Item = &str> {
-        self.windows.iter().map(|w| w.address.as_str())
-    }
-
-    pub fn window_by_address(&self, address: &str) -> Option<&Client> {
-        self.windows.iter().find(|w| w.address == address)
-    }
-
-    pub fn workspace_by_id(&self, id: i64) -> Option<&Workspace> {
-        self.workspaces.iter().find(|w| w.id == id)
-    }
-
-    pub fn windows_on_workspace(&self, id: i64) -> impl Iterator<Item = &Client> {
-        self.windows.iter().filter(move |w| w.workspace.id == id)
-    }
-
-    /// The subset `HyprlandData.qml:157` keeps: special and lock-screen workspaces carry
+    /// The subset the bar keeps: special and lock-screen workspaces carry
     /// ids outside 1..=100 and the bar does not draw them. Full list stays in
     /// [`HyprlandState::workspaces`] because that is a drawing decision, not a data one.
     pub fn numbered_workspaces(&self) -> impl Iterator<Item = &Workspace> {
@@ -181,25 +165,6 @@ mod tests {
         assert_eq!(chrome.size, [1908, 1148]);
         assert_eq!(chrome.pid, 41226);
         assert!(!chrome.xwayland);
-    }
-
-    #[test]
-    fn lookups_match_the_maps_the_qml_publishes() {
-        let state = HyprlandState {
-            windows: clients(),
-            workspaces: serde_json::from_str(include_str!("../tests/fixtures/workspaces.json"))
-                .unwrap(),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            state.window_by_address("0x55946b5f3910").map(|w| &w.class),
-            Some(&"google-chrome".to_string())
-        );
-        assert!(state.window_by_address("0xdeadbeef").is_none());
-        assert_eq!(state.addresses().count(), state.windows.len());
-        assert_eq!(state.workspace_by_id(1).map(|w| w.name.as_str()), Some("1"));
-        assert_eq!(state.windows_on_workspace(9).count(), 1);
     }
 
     #[test]

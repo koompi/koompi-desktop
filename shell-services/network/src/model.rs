@@ -1,7 +1,5 @@
-//! The state `Network.qml:17-38` publishes, with the derivations it does in JavaScript
-//! done here instead, so a consumer can be diffed against the QML property for property.
-
-use koompi_service::PollRate;
+//! The network state, with every derivation the shell binds to done here rather than in
+//! JavaScript.
 
 use crate::ap::{strongest_per_ssid, AccessPoint, Ssid};
 use crate::enums::{ActiveState, Connectivity, DeviceState, DeviceType, NmState, WifiStatus};
@@ -28,8 +26,7 @@ impl Device {
     }
 }
 
-/// `Device.Wired`. `Network.qml:198` infers ethernet from the word `connected` next to
-/// the word `ethernet` in nmcli's device table and never sees carrier at all.
+/// `Device.Wired`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WiredDevice {
     pub device: Device,
@@ -47,19 +44,18 @@ impl WiredDevice {
     }
 }
 
-/// `Device.Wireless` plus everything `Network.qml` derives about wifi.
+/// `Device.Wireless` plus everything derived about wifi.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct WifiState {
-    /// `Network.qml:17`, but honestly: a wireless radio exists on this seat.
+    /// A wireless radio exists on this seat.
     pub present: bool,
-    /// The manager's `WirelessEnabled`, `Network.qml:259`.
+    /// The manager's `WirelessEnabled`.
     pub enabled: bool,
     pub status: WifiStatus,
-    /// `Network.qml:21`. A scan this crate asked for that has not landed yet.
+    /// A scan this crate asked for that has not landed yet.
     pub scanning: bool,
-    /// `Network.qml:22`.
     pub connecting: bool,
-    /// `Network.qml:23`, the SSID being brought up.
+    /// The SSID being brought up.
     pub connect_target: Option<Ssid>,
     pub interface: String,
     pub hw_address: String,
@@ -76,12 +72,12 @@ pub struct WifiState {
     /// the device's own properties refresh on different signals and whichever lands
     /// second has to be able to find the other.
     pub active_ap_path: String,
-    /// `Network.qml:25`, the associated access point.
+    /// The associated access point.
     pub active: Option<AccessPoint>,
 }
 
 impl WifiState {
-    /// `Network.qml:24` after the dedupe at `:290-308`: one row per SSID.
+    /// One row per SSID.
     pub fn networks_by_ssid(&self) -> Vec<AccessPoint> {
         strongest_per_ssid(&self.networks)
     }
@@ -98,8 +94,7 @@ pub struct ActiveConnection {
     pub state: ActiveState,
     pub default_route: bool,
     pub vpn: bool,
-    /// The `Settings.Connection` this was activated from, the object a PSK change
-    /// would have to `Update`.
+    /// The `Settings.Connection` this was activated from.
     pub settings_path: String,
     pub devices: Vec<String>,
 }
@@ -128,8 +123,7 @@ pub struct NetworkState {
     pub fault: Option<String>,
     pub version: String,
     pub state: NmState,
-    /// D09 item 7. `Portal` is the answer `Network.qml` opens a browser to guess at.
-    /// NetworkManager's own verdict; [`NetworkState::effective_connectivity`] is the one
+    /// D09 item 7. NetworkManager's own verdict; [`NetworkState::effective_connectivity`] is the one
     /// the status is derived from.
     pub connectivity: Connectivity,
     /// `ConnectivityCheckUri`, which names the host [`crate::probe`] tries on 443.
@@ -141,22 +135,20 @@ pub struct NetworkState {
     /// `PrimaryConnection`: the one carrying the default route.
     pub primary: Option<ActiveConnection>,
     pub active_connections: Vec<ActiveConnection>,
-    pub poll_rate: PollRate,
 }
 
 impl NetworkState {
-    /// `Network.qml:18`. Any wired device that is up.
+    /// Any wired device that is up.
     pub fn ethernet(&self) -> bool {
         self.wired.iter().any(WiredDevice::connected)
     }
 
-    /// `Network.qml:37`.
     pub fn connected(&self) -> bool {
         self.ethernet() || (self.wifi.enabled && self.wifi.status == WifiStatus::Connected)
     }
 
-    /// `Network.qml:35`, which takes the first row of `nmcli c show --active` and hopes
-    /// it is the one the default route is on. `PrimaryConnection` says so outright.
+    /// The connection carrying the default route, which `PrimaryConnection` names
+    /// outright; the first active one only when there is none.
     pub fn network_name(&self) -> &str {
         match &self.primary {
             Some(primary) => &primary.id,
@@ -168,7 +160,6 @@ impl NetworkState {
         }
     }
 
-    /// `Network.qml:36`, the `awk '/^\*/{print $2}'` pipeline at `:241`.
     pub fn network_strength(&self) -> u8 {
         self.wifi.active.as_ref().map_or(0, |ap| ap.strength)
     }
@@ -257,7 +248,6 @@ mod tests {
                 devices: vec!["/org/freedesktop/NetworkManager/Devices/2".into()],
             }),
             active_connections: Vec::new(),
-            poll_rate: PollRate::NORMAL,
             check_uri: "http://ping.archlinux.org/nm-check.txt".into(),
             https_reachable: false,
         }
@@ -283,7 +273,7 @@ mod tests {
         assert!(state.connected());
     }
 
-    /// `Network.qml:37` requires the status word `connected`, so a portal is not it.
+    /// Connected needs the status `connected`, so a portal is not it.
     #[test]
     fn a_portal_is_not_connected_but_is_reported_as_a_portal() {
         let mut state = this_seat();

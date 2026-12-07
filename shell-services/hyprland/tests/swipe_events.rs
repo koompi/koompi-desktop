@@ -7,7 +7,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use koompi_hyprland::{HyprlandService, Ipc};
-use koompi_service::PollRate;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixListener;
 
@@ -75,7 +74,7 @@ async fn a_swipe_queries_the_compositor_for_nothing() {
         std::future::pending::<()>().await;
     });
 
-    let service = HyprlandService::with_ipc(Ipc::new(&dir), PollRate::NORMAL);
+    let service = HyprlandService::with_ipc(Ipc::new(&dir));
     tokio::time::timeout(Duration::from_secs(3), service.ready())
         .await
         .expect("never connected");

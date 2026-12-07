@@ -1,5 +1,5 @@
 //! The methods only. Every read arrives through the object manager, so nothing here
-//! declares a property except the two the crate writes.
+//! declares a property except the one the crate writes.
 
 use zvariant::ObjectPath;
 
@@ -30,9 +30,4 @@ pub trait Device {
     fn disconnect(&self) -> zbus::Result<()>;
 
     fn pair(&self) -> zbus::Result<()>;
-
-    fn cancel_pairing(&self) -> zbus::Result<()>;
-
-    #[zbus(property)]
-    fn set_trusted(&self, trusted: bool) -> zbus::Result<()>;
 }

@@ -1,15 +1,13 @@
 //! One socket2 subscription, debounced socket1 queries, and a `watch` of the result.
 
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::AsyncBufReadExt;
-use tokio::sync::{broadcast, watch};
+use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
-use koompi_service::{Backoff, PollRate, Result, Service};
+use koompi_service::{Backoff, Result, Service};
 
 use crate::binds::parse_binds;
 use crate::event::{refresh_for, Event, Refresh};
@@ -17,15 +15,12 @@ use crate::ipc::Ipc;
 use crate::model::{Client, HyprlandState, Monitor, MonitorLayers, Workspace};
 use crate::xkb::{keyboard_from_devices, parse_activelayout, LayoutIndex, BASE_LST};
 
-/// `HyprlandData.qml:81`. Scaled by [`PollRate`], never used raw.
-const DEBOUNCE_BASE: Duration = Duration::from_millis(30);
-const EVENT_CAPACITY: usize = 256;
+/// A burst of events, a window opening or a workspace switching, costs one round of
+/// queries.
+const DEBOUNCE: Duration = Duration::from_millis(30);
 
 pub struct HyprlandService {
-    ipc: Ipc,
     state_tx: watch::Sender<HyprlandState>,
-    events_tx: broadcast::Sender<Event>,
-    poll_rate: Arc<AtomicU32>,
     worker: JoinHandle<()>,
 }
 
@@ -50,53 +45,23 @@ impl Drop for HyprlandService {
 impl HyprlandService {
     /// Fails only when there is no compositor to talk to. A compositor that dies later is
     /// the worker's problem, not the caller's.
-    pub async fn start(rate: PollRate) -> Result<Self> {
-        Ok(Self::with_ipc(Ipc::from_env()?, rate))
+    pub async fn start() -> Result<Self> {
+        Ok(Self::with_ipc(Ipc::from_env()?))
     }
 
     /// For a caller that already knows which instance it wants, and for tests that stand
     /// up a socket pair of their own.
-    pub fn with_ipc(ipc: Ipc, rate: PollRate) -> Self {
+    pub fn with_ipc(ipc: Ipc) -> Self {
         let state_tx = watch::Sender::new(HyprlandState::default());
-        let events_tx = broadcast::Sender::new(EVENT_CAPACITY);
-        let poll_rate = Arc::new(AtomicU32::new(rate.factor()));
-
         let worker = Worker {
-            ipc: ipc.clone(),
+            ipc,
             state_tx: state_tx.clone(),
-            events_tx: events_tx.clone(),
-            poll_rate: poll_rate.clone(),
         };
 
         Self {
-            ipc,
             state_tx,
-            events_tx,
-            poll_rate,
             worker: tokio::spawn(worker.run()),
         }
-    }
-
-    /// Raw compositor events in arrival order, for a consumer that needs the event itself
-    /// rather than the state it produced.
-    pub fn events(&self) -> broadcast::Receiver<Event> {
-        self.events_tx.subscribe()
-    }
-
-    pub fn ipc(&self) -> &Ipc {
-        &self.ipc
-    }
-
-    pub fn poll_rate(&self) -> PollRate {
-        PollRate::new(self.poll_rate.load(Ordering::Relaxed))
-    }
-
-    pub fn set_poll_rate(&self, rate: PollRate) {
-        self.poll_rate.store(rate.factor(), Ordering::Relaxed);
-    }
-
-    pub fn debounce(&self) -> Duration {
-        self.poll_rate().interval(DEBOUNCE_BASE)
     }
 
     /// Resolves once the first full query has landed.
@@ -114,8 +79,6 @@ impl HyprlandService {
 struct Worker {
     ipc: Ipc,
     state_tx: watch::Sender<HyprlandState>,
-    events_tx: broadcast::Sender<Event>,
-    poll_rate: Arc<AtomicU32>,
 }
 
 impl Worker {
@@ -160,12 +123,11 @@ impl Worker {
                     let Some(event) = Event::parse(line.trim_end()) else { continue };
 
                     self.apply_payload(&event, layouts);
-                    let _ = self.events_tx.send(event.clone());
 
                     let refresh = refresh_for(&event.name);
                     if !refresh.is_empty() {
                         pending.merge(refresh);
-                        deadline.get_or_insert_with(|| Instant::now() + self.debounce());
+                        deadline.get_or_insert_with(|| Instant::now() + DEBOUNCE);
                     }
                 }
                 () = sleep_until(deadline) => {
@@ -175,10 +137,6 @@ impl Worker {
                 }
             }
         }
-    }
-
-    fn debounce(&self) -> Duration {
-        PollRate::new(self.poll_rate.load(Ordering::Relaxed)).interval(DEBOUNCE_BASE)
     }
 
     /// Events that carry their own answer, so no query follows them.
@@ -314,21 +272,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_debounce_is_the_qml_interval_scaled_by_the_power_saving_multiplier() {
-        let rate = Arc::new(AtomicU32::new(PollRate::NORMAL.factor()));
-        let worker = Worker {
-            ipc: Ipc::new("/nonexistent"),
-            state_tx: watch::Sender::new(HyprlandState::default()),
-            events_tx: broadcast::Sender::new(4),
-            poll_rate: rate.clone(),
-        };
-
-        assert_eq!(worker.debounce(), Duration::from_millis(30));
-        rate.store(PollRate::SAVING.factor(), Ordering::Relaxed);
-        assert_eq!(worker.debounce(), Duration::from_millis(60));
-    }
-
-    #[test]
     fn only_a_different_value_marks_the_state_changed() {
         let mut windows = vec![Client::default()];
         assert!(!replace(&mut windows, None));
@@ -342,8 +285,6 @@ mod tests {
         let worker = Worker {
             ipc: Ipc::new("/nonexistent"),
             state_tx: watch::Sender::new(HyprlandState::default()),
-            events_tx: broadcast::Sender::new(4),
-            poll_rate: Arc::new(AtomicU32::new(1)),
         };
         let layouts = LayoutIndex::parse(include_str!("../tests/fixtures/base.lst"));
 

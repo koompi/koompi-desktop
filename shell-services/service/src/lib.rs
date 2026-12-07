@@ -136,8 +136,8 @@ impl Default for Backoff {
     }
 }
 
-/// The shell-wide poll multiplier, `PowerSaving.qml:33` today: one factor for every
-/// service rather than a knob per service.
+/// A multiplier on a poll interval, so a slower rate is one factor rather than a knob per
+/// timer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PollRate {
     factor: u32,

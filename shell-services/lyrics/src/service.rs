@@ -132,7 +132,6 @@ pub enum CommandError {
 enum Command {
     Configure(bool),
     Lookup,
-    Forget,
 }
 
 type Request = (Command, oneshot::Sender<Result<(), CommandError>>);
@@ -187,12 +186,6 @@ impl LyricsService {
     /// are showing or a lookup is under way.
     pub async fn lookup(&self) -> Result<(), CommandError> {
         self.ask(Command::Lookup).await
-    }
-
-    /// Deletes the current track's cache entry, found or not found, and resolves the
-    /// track again.
-    pub async fn forget(&self) -> Result<(), CommandError> {
-        self.ask(Command::Forget).await
     }
 
     async fn ask(&self, command: Command) -> Result<(), CommandError> {
@@ -406,12 +399,6 @@ impl Follower {
                 if waiting.contains(&now.status) {
                     self.search();
                 }
-            }
-            Command::Forget => {
-                let key = self.now.as_ref().ok_or(CommandError::NoTrack)?.track.key();
-                let _ = self.store.forget(&key).await;
-                self.fetch = None;
-                self.resolve().await;
             }
         }
         Ok(())

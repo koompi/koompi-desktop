@@ -102,9 +102,9 @@ pub fn decoded_keys() -> &'static [&'static str] {
 /// Whether these two maps describe different tracks, which is the question that decides
 /// whether the position anchor is still worth anything.
 ///
-/// A changed `mpris:artUrl` on its own is not a new track. `MprisController.qml:96-97`
-/// found that out the hard way: cantata sends the cover before the track info it belongs
-/// to, so treating art as a track change turns one track into two.
+/// A changed `mpris:artUrl` on its own is not a new track: cantata sends the cover before
+/// the track info it belongs to, so treating art as a track change turns one track into
+/// two.
 pub fn track_moved(before: &Metadata, after: &Metadata) -> bool {
     if before.track_id.is_some() || after.track_id.is_some() {
         return before.track_id != after.track_id;
@@ -194,10 +194,8 @@ mod tests {
     /// ```
     ///
     /// A tab with no `MediaSession` metadata: the album and the one artist are present as
-    /// empty strings, and the title is the page title. That is what
-    /// `MprisController.qml:22-24` means by the browser's own bus carrying no art and no
-    /// artist, and the empty strings have to read as absence or every card draws a blank
-    /// line where the artist goes.
+    /// empty strings, and the title is the page title. The empty strings have to read as
+    /// absence or every card draws a blank line where the artist goes.
     #[test]
     fn a_chromium_tab_with_no_media_session_has_empty_strings_where_a_track_would_be() {
         let metadata = Metadata::from_props(&props(vec![

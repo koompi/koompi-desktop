@@ -6,7 +6,7 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use koompi_service::{Backoff, Error, PollRate};
+use koompi_service::{Backoff, Error};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
@@ -20,7 +20,7 @@ pub trait Managed: Sized + Send + Sync + 'static {
 
     const NAME: &'static str;
 
-    fn connect(rate: PollRate) -> impl Future<Output = koompi_service::Result<Self>> + Send;
+    fn connect() -> impl Future<Output = koompi_service::Result<Self>> + Send;
 
     fn watch(&self) -> watch::Receiver<Self::State>;
 
@@ -32,8 +32,6 @@ pub trait Managed: Sized + Send + Sync + 'static {
         None
     }
 
-    fn set_poll_rate(&self, _rate: PollRate) {}
-
     fn apply(self: Arc<Self>, cmd: Self::Cmd) -> impl Future<Output = Outcome> + Send;
 }
 
@@ -42,7 +40,6 @@ pub enum Job<C> {
     /// A snapshot for a `subscribe` that named a service already running. It signals
     /// when the state is on the wire, so the subscribe's reply can still land behind it.
     Resend(oneshot::Sender<()>),
-    SetPollRate(PollRate),
     Apply { id: Option<i64>, cmd: C },
 }
 
@@ -57,21 +54,16 @@ enum Exit {
 
 /// The receiver fires once this service has put its first `state` or `unavailable` on the
 /// wire, which is what lets `subscribe` reply after them rather than before.
-pub fn spawn<M: Managed>(
-    out: Out,
-    rate: PollRate,
-    debounce: Duration,
-) -> (Jobs<M>, oneshot::Receiver<()>) {
+pub fn spawn<M: Managed>(out: Out, debounce: Duration) -> (Jobs<M>, oneshot::Receiver<()>) {
     let (tx, rx) = mpsc::channel(32);
     let (ready_tx, ready_rx) = oneshot::channel();
-    tokio::spawn(run::<M>(rx, out, rate, debounce, ready_tx));
+    tokio::spawn(run::<M>(rx, out, debounce, ready_tx));
     (tx, ready_rx)
 }
 
 async fn run<M: Managed>(
     mut jobs: mpsc::Receiver<Job<M::Cmd>>,
     out: Out,
-    mut rate: PollRate,
     debounce: Duration,
     ready: oneshot::Sender<()>,
 ) {
@@ -81,7 +73,7 @@ async fn run<M: Managed>(
     let mut ready = Some(ready);
 
     loop {
-        let service = match M::connect(rate).await {
+        let service = match M::connect().await {
             Ok(service) => Arc::new(service),
             Err(error) => {
                 if !announced {
@@ -91,7 +83,7 @@ async fn run<M: Managed>(
                         let _ = ready.send(());
                     }
                 }
-                if !idle::<M>(&mut jobs, &out, &mut rate, backoff.next_delay()).await {
+                if !idle::<M>(&mut jobs, &out, backoff.next_delay()).await {
                     return;
                 }
                 continue;
@@ -122,7 +114,6 @@ async fn run<M: Managed>(
 async fn idle<M: Managed>(
     jobs: &mut mpsc::Receiver<Job<M::Cmd>>,
     out: &Out,
-    rate: &mut PollRate,
     delay: Duration,
 ) -> bool {
     let deadline = Instant::now() + delay;
@@ -131,7 +122,6 @@ async fn idle<M: Managed>(
             _ = tokio::time::sleep_until(deadline) => return true,
             job = jobs.recv() => match job {
                 None => return false,
-                Some(Job::SetPollRate(new_rate)) => *rate = new_rate,
                 // the outage was announced when it started; there is no state to resend
                 Some(Job::Resend(done)) => { let _ = done.send(()); }
                 Some(Job::GetState { id }) | Some(Job::Apply { id, .. }) => out.send(proto::reply(
@@ -184,7 +174,6 @@ async fn serve<M: Managed>(
             }
             job = jobs.recv() => match job {
                 None => return Exit::Shutdown,
-                Some(Job::SetPollRate(rate)) => service.set_poll_rate(rate),
                 Some(Job::GetState { id }) => {
                     publish(&mut sent, M::encode(&rx.borrow()));
                     out.send(proto::reply(id, Ok(())));
@@ -248,7 +237,7 @@ mod tests {
 
         const NAME: &'static str = "fake";
 
-        async fn connect(_rate: PollRate) -> koompi_service::Result<Self> {
+        async fn connect() -> koompi_service::Result<Self> {
             let feed = FEEDS[N].lock().unwrap().clone();
             feed.map(Fake).ok_or_else(|| Error::Unavailable("fake".into()))
         }
@@ -274,7 +263,7 @@ mod tests {
         let (feed, rx) = watch::channel(Shown::default());
         *FEEDS[N].lock().unwrap() = Some(rx);
         let (out, lines) = Out::capture();
-        let (jobs, ready) = spawn::<Fake<N>>(out, PollRate::NORMAL, Duration::from_millis(10));
+        let (jobs, ready) = spawn::<Fake<N>>(out, Duration::from_millis(10));
         ready.await.unwrap();
         // the actor stops when its jobs close, and the test outlives this function
         std::mem::forget(jobs);

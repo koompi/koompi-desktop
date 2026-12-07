@@ -1,11 +1,7 @@
 //! Which of several players the shell is talking about, and why.
 //!
-//! `MprisController.qml:20-32` reaches the same answer through four bits of mutable state
-//! spread over an `Instantiator`, two `Connections` and a property binding: a player
-//! becomes tracked when it appears playing, when its playback state changes, or when the
-//! tracked one is destroyed. Stated as a rule over the list rather than as a sequence of
-//! assignments, that is: prefer the one that is playing, and fall back to the one that
-//! most recently said anything.
+//! Stated as a rule over the list rather than as a sequence of assignments: prefer the
+//! one that is playing, and fall back to the one that most recently said anything.
 
 use crate::player::{Player, Shadowed};
 use crate::proxy::PREFIX;
@@ -26,21 +22,8 @@ pub enum ChoiceReason {
     MostRecentlyActive,
 }
 
-impl ChoiceReason {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Nothing => "no candidate",
-            Self::Pinned => "pinned by the consumer",
-            Self::Only => "the only candidate",
-            Self::Playing => "playing",
-            Self::MostRecentlyActive => "most recently active",
-        }
-    }
-}
-
-/// Whether this bus is a copy of another one on the same bus, per
-/// `MprisController.qml:35-46`. Takes the full set of names because the answer depends on
-/// who else is there: a browser's own bus is only a duplicate while
+/// Whether this bus is a copy of another one on the same bus. Takes the full set of
+/// names because the answer depends on who else is there: a browser's own bus is only a duplicate while
 /// plasma-browser-integration is running.
 pub fn shadow_of(bus_name: &str, all: &[String]) -> Option<Shadowed> {
     let suffix = bus_name.strip_prefix(PREFIX)?;

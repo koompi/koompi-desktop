@@ -319,8 +319,6 @@ def test_the_network_state_carries_what_the_qml_binds_to():
         "network_name",
         "network_strength",
         "captive_portal",
-        "connectivity",
-        "nm_connectivity",
     ):
         check(field in state, "network state carries %s" % field)
 
@@ -328,29 +326,20 @@ def test_the_network_state_carries_what_the_qml_binds_to():
     check(
         state["connected"]
         == (state["ethernet"] or (wifi["enabled"] and wifi["status"] == "connected")),
-        "connected agrees with Network.qml:37's definition",
-    )
-    check(
-        state["captive_portal"] == (state["connectivity"] == "portal"),
-        "captive_portal agrees with connectivity",
+        "connected is the ethernet link or a connected wifi",
     )
 
-    for ap in wifi["networks"]:
-        if not ap["ssid_valid_utf8"]:
+    for ap in wifi["networks_by_ssid"]:
+        try:
+            name = bytes.fromhex(ap["ssid_hex"]).decode("utf-8")
+        except UnicodeDecodeError:
             continue
-        check(
-            bytes.fromhex(ap["ssid_hex"]).decode("utf-8") == ap["ssid"],
-            "ssid_hex decodes to ssid for %r" % ap["ssid"],
-        )
+        check(name == ap["ssid"], "ssid_hex decodes to ssid for %r" % ap["ssid"])
         break
     else:
-        if wifi["networks"]:
+        if wifi["networks_by_ssid"]:
             print("  skip every ssid in range is non-utf8")
 
-    check(
-        len(wifi["networks_by_ssid"]) <= len(wifi["networks"]),
-        "the deduped view is no larger than the per-bssid one",
-    )
     hexes = [ap["ssid_hex"] for ap in wifi["networks_by_ssid"]]
     check(len(hexes) == len(set(hexes)), "networks_by_ssid holds one row per ssid")
     daemon.close()
@@ -408,9 +397,7 @@ def test_the_hyprland_state_is_the_compositors_own_json():
 
     state = message["state"]
     for field in (
-        "connected",
         "windows",
-        "workspaces",
         "workspaces_numbered",
         "active_workspace",
         "active_window",
@@ -419,16 +406,10 @@ def test_the_hyprland_state_is_the_compositors_own_json():
     ):
         check(field in state, "hyprland state carries %s" % field)
 
-    check(state["connected"] is True, "a state is only published once the socket answered")
-
     numbered = [ws["id"] for ws in state["workspaces_numbered"]]
     check(
         all(1 <= i <= 100 for i in numbered),
         "workspaces_numbered holds only ids the bar draws (got %s)" % numbered,
-    )
-    check(
-        set(numbered) <= {ws["id"] for ws in state["workspaces"]},
-        "the numbered view is a subset of the whole workspace list",
     )
 
     # the port is meant to be invisible to a consumer that was reading hyprctl -j
@@ -575,7 +556,7 @@ def test_the_brightness_state_is_a_fraction_of_the_panels_own_units():
     panels = message["state"]["panels"]
     check("panels" in message["state"], "brightness state carries panels")
     for panel in panels:
-        for field in ("id", "connector", "backend", "brightness", "raw", "raw_max"):
+        for field in ("id", "connector", "backend", "brightness", "raw_max"):
             check(field in panel, "panel %s carries %s" % (panel.get("id"), field))
         check(
             panel["backend"] in ("logind", "ddc"),
@@ -586,8 +567,8 @@ def test_the_brightness_state_is_a_fraction_of_the_panels_own_units():
             "panel %s reports a max no fraction can be taken against" % panel["id"],
         )
         check(
-            abs(panel["brightness"] - panel["raw"] / panel["raw_max"]) < 1e-6,
-            "panel %s: brightness is raw over raw_max" % panel["id"],
+            0 <= panel["brightness"] <= 1,
+            "panel %s: brightness is a fraction" % panel["id"],
         )
 
     # Refused on the id, so nothing reaches a backlight. A panel that does exist would
@@ -629,8 +610,8 @@ def test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for():
         check(field in state, "bluetooth state carries %s" % field)
 
     check(
-        state["available"] == (len(state["adapters"]) > 0),
-        "available agrees with the adapter list",
+        state["available"] == (state["adapter"] is not None),
+        "available agrees with the default adapter",
     )
     connected = [d for d in state["devices"] if d["connected"]]
     check(state["connected"] == bool(connected), "connected agrees with the device list")
@@ -702,21 +683,10 @@ def test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked()
     daemon.close()
 
 
-def test_unsubscribe_stops_the_service_and_poll_rate_is_taken():
+def test_unsubscribe_stops_the_service():
     daemon = Daemon()
     daemon.send(cmd="subscribe", id=70, services=["power"])
     daemon.reply_to(70, timeout=25)
-
-    daemon.send(cmd="set_poll_rate", id=71, factor=2)
-    reply = daemon.reply_to(71, timeout=10)
-    check(reply is not None and reply.get("ok") is True, "set_poll_rate is accepted")
-
-    daemon.send(cmd="set_poll_rate", id=72, factor=0)
-    reply = daemon.reply_to(72, timeout=10)
-    check(
-        reply is not None and reply.get("ok") is True,
-        "a factor below 1 is clamped rather than rejected",
-    )
 
     daemon.send(cmd="unsubscribe", id=73, services=["power"])
     check(daemon.reply_to(73, timeout=10) is not None, "unsubscribe is accepted")
@@ -892,7 +862,7 @@ def mpris_follows_the_player(daemon, player):
         paused["status"] == "paused" and paused["position"]["advancing"] is False,
         "a paused player's anchor does not advance",
     )
-    mpris_commands(daemon, paused)
+    mpris_seeked(daemon, player, paused)
 
     since = len(daemon.seen())
     tell(player, "quit")
@@ -905,24 +875,11 @@ def mpris_follows_the_player(daemon, player):
     )
 
 
-def mpris_commands(daemon, paused):
+def mpris_seeked(daemon, player, paused):
+    """The shell drives players through Quickshell's own Mpris, so the service takes no
+    commands; a player that moves itself still reaches the wire through `Seeked`."""
     since = len(daemon.seen())
-    daemon.send(cmd="read_position", id=220, service="mpris", player=FIXTURE_BUS)
-    reply = daemon.reply_to(220, timeout=10)
-    check(reply is not None and reply.get("ok") is True, "read_position is accepted")
-    states = wait_for_states(daemon, since, settle=0.5)
-    read = fixture_of(states[-1])["position"] if states else None
-    check(
-        len(states) == 1
-        and read["position_us"] == paused["position"]["position_us"]
-        and read["at_ms"] > paused["position"]["at_ms"],
-        "read_position arrives as one state carrying a fresh anchor (got %s)" % read,
-    )
-
-    since = len(daemon.seen())
-    daemon.send(cmd="seek", id=221, service="mpris", player=FIXTURE_BUS, offset_us=5_000_000)
-    reply = daemon.reply_to(221, timeout=10)
-    check(reply is not None and reply.get("ok") is True, "seek is accepted")
+    tell(player, "at %d" % (paused["position"]["position_us"] + 5_000_000))
     states = wait_for_states(daemon, since, settle=0.5)
     sought = fixture_of(states[-1])["position"] if states else None
     check(
@@ -931,16 +888,11 @@ def mpris_commands(daemon, paused):
         "the player's Seeked arrives as the new anchor (got %s)" % sought,
     )
 
-    for request_id, request, expected in (
-        (230, dict(cmd="seek", offset_us=1_000_000), "bad_request"),
-        (231, dict(cmd="read_position", player="org.mpris.MediaPlayer2.nobody"), "bad_request"),
-        (232, dict(cmd="set_position", player=FIXTURE_BUS, track_id="no path", position_us=0), "bad_request"),
-        (233, dict(cmd="set_profile", profile="balanced"), "unknown_command"),
-    ):
-        daemon.send(id=request_id, service="mpris", **request)
+    for request_id, cmd in ((230, "seek"), (231, "read_position"), (232, "play_pause"), (233, "set_profile")):
+        daemon.send(id=request_id, service="mpris", cmd=cmd, player=FIXTURE_BUS)
         reply = daemon.reply_to(request_id, timeout=10)
         got = reply.get("error") if reply else None
-        check(got == expected, "%s %s answers %s (got %s)" % (request["cmd"], request.get("player", ""), expected, got))
+        check(got == "unknown_command", "%s is not an mpris command (got %s)" % (cmd, got))
 
 
 LYRICS_ANSWER = {
@@ -1044,7 +996,7 @@ def test_lyrics_with_no_player_is_none_and_commands_need_a_track():
 
     for request_id, request, expected in (
         (291, dict(cmd="lookup"), "bad_request"),
-        (292, dict(cmd="forget"), "bad_request"),
+        (292, dict(cmd="forget"), "unknown_command"),
         (293, dict(cmd="configure"), "bad_request"),
         (294, dict(cmd="configure", online="yes"), "bad_request"),
         (295, dict(cmd="seek", offset_us=1), "unknown_command"),
@@ -1191,13 +1143,6 @@ def lyrics_online(daemon, player, stub):
     check(online is not None, "with online on, a new unknown track is looked up by itself")
     check(len(stub.runs()) == 2, "once (ran %d in all)" % len(stub.runs()))
 
-    daemon.send(cmd="forget", id=303, service="lyrics")
-    check(ok(daemon.reply_to(303, timeout=10)), "forget is accepted")
-    deadline = time.time() + 10
-    while time.time() < deadline and len(stub.runs()) < 3:
-        time.sleep(0.05)
-    check(len(stub.runs()) == 3, "forget drops the cached copy, so online on looks it up again")
-
     daemon.send(cmd="configure", id=304, service="lyrics", online=False)
     check(ok(daemon.reply_to(304, timeout=10)), "configure online false is accepted")
     since = len(daemon.seen())
@@ -1207,7 +1152,7 @@ def lyrics_online(daemon, player, stub):
         "with online off again, the next track waits for consent",
     )
     time.sleep(0.5)
-    check(len(stub.runs()) == 3, "and nothing more ran (ran %d in all)" % len(stub.runs()))
+    check(len(stub.runs()) == 2, "and nothing more ran (ran %d in all)" % len(stub.runs()))
 
 
 def test_lyrics_from_a_sidecar_follow_the_position():
@@ -1437,7 +1382,7 @@ SEAT_TESTS = (
     test_the_brightness_state_is_a_fraction_of_the_panels_own_units,
     test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for,
     test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,
-    test_unsubscribe_stops_the_service_and_poll_rate_is_taken,
+    test_unsubscribe_stops_the_service,
     test_quit_replies_before_it_exits,
     test_mpris_on_a_private_session_bus,
 )

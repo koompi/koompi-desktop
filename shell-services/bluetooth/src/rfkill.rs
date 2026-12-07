@@ -1,8 +1,7 @@
 //! `/dev/rfkill` directly, which is the whole of D14's delta.
 //!
-//! `BluetoothStatus.qml:24-30` forks `rfkill unblock bluetooth` before every power-on
-//! because BlueZ answers a `Powered = true` on a soft-blocked adapter with success and
-//! then does nothing. The device carries a `uaccess` ACL for the seat user, so the same
+//! Powering on unblocks first because BlueZ answers a `Powered = true` on a soft-blocked
+//! adapter with success and then does nothing. The device carries a `uaccess` ACL for the seat user, so the same
 //! ioctl-free protocol the `rfkill` binary speaks is open to us: fixed-size
 //! `struct rfkill_event` records in, and out.
 

@@ -1,16 +1,12 @@
-//! D01 event stream, D02 keybinds, D03 keyboard layout: one persistent socket2
-//! subscription and socket1 queries in place of six respawned `hyprctl -j` processes.
-//!
-//! `HyprlandData.qml:99-107` refetches all six queries behind a 30 ms debounce on every
-//! event, at six processes a time. Here the debounce stays, scaled by [`PollRate`], and
-//! only what the event invalidated is requeried. Nothing in this crate spawns a process.
+//! Hyprland's state: one persistent socket2 subscription, and socket1 queries for only
+//! what each event invalidated, behind a 30 ms debounce. Nothing in this crate spawns a
+//! process.
 //!
 //! ```no_run
 //! use koompi_hyprland::HyprlandService;
-//! use koompi_service::{PollRate, Service};
 //!
 //! # async fn run() -> koompi_service::Result<()> {
-//! let hyprland = HyprlandService::start(PollRate::NORMAL).await?;
+//! let hyprland = HyprlandService::start().await?;
 //! let state = hyprland.ready().await;
 //! println!("{} workspaces", state.workspaces.len());
 //! # Ok(())
