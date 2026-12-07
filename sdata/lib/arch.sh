@@ -144,7 +144,11 @@ arch_install_pkgbuild() {
     # from inside the build, so the prompt lands mid-job with --noconfirm holding the
     # terminal, and a failed install there is only a WARNING on exit status 0. Installing
     # from here refreshes sudo at a step boundary and makes a file conflict visible.
-    run_in_dir "$dir" makepkg -Afs --noconfirm || return 1
+    # Downloads go to a cache, one per package: left untracked in the checkout they
+    # stopped `./setup update` pulling, and two fonts both fetch a different OFL.txt.
+    local srcdest="$XDG_CACHE_HOME/koompi/makepkg-src/$1"
+    run mkdir -p "$srcdest"
+    SRCDEST="$srcdest" run_in_dir "$dir" makepkg -Afs --noconfirm || return 1
 
     if [[ "$DRY_RUN" == true ]]; then
         info "would install ${produced[*]##*/}"
