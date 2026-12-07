@@ -40,9 +40,10 @@ produced another way:
   `ShortcutsConfig.qml`, `CcExtraRow`. The scan cannot see these, so list their
   strings as keys by hand and mark each with a value ending `/*keep*/` if the tool
   should stop offering to delete it.
-- Keys with leading or trailing spaces (`"Auto, "`, `"Saved    "`): the scan strips
-  them, the runtime does not. Leave the padded key; the tool also adds a stripped
-  twin that never matches.
+- Leading or trailing spaces: the scan strips them, the runtime does not, so a
+  padded literal never matches its key. Put the space outside the call
+  (`Translation.tr("Unknown command:") + " " + command`);
+  `tests/test_translation_keys.sh` fails on a padded literal.
 
 ## What the scan does not see
 

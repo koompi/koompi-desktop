@@ -16,7 +16,7 @@ This governs `dots/.config/quickshell/koompi`, the Quickshell shell.
 | Shell script | kebab-case | `recognize-music.sh`, `manage-translations.sh` |
 | Python module | snake_case, because it has to be importable | `find_regions.py`, `token_from_key.py` |
 | JavaScript helper | kebab-case, chosen for new files to match scripts and assets; only one existing file follows it | `window-layout.js` |
-| SVG asset | kebab-case, `-symbolic` suffix if it is recoloured by the theme | `cloudflare-dns-symbolic.svg`, `add-filled.svg` |
+| SVG asset | kebab-case, `-symbolic` suffix if it is recoloured by the theme | `koompi-symbolic.svg`, `add-filled.svg` |
 | Translation file | the locale code exactly as `Qt.locale().name` produces it | `km_KH.json`, `zh_CN.json` |
 
 A QML file whose name is not a valid type name cannot be instantiated as a component.

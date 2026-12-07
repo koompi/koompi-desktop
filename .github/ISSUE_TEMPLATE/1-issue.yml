@@ -22,8 +22,8 @@ body:
   - type: textarea
     attributes:
       label: "Step 2. Quick diagnose info"
-      description: "Run `./diagnose` inside the repo, and paste the result (which is also saved as file `./diagnose.result`) below."
-      value: "<details><summary>Quick diagnose</summary>\n\n```\n<!-- Run `./diagnose` inside the repo, and paste the result here! -->\n```\n\n</details>"
+      description: "Run `koompi doctor` and paste what it prints below."
+      value: "<details><summary>koompi doctor</summary>\n\n```\n<!-- Run `koompi doctor` and paste what it prints here -->\n```\n\n</details>"
     validations:
       required: true
 
