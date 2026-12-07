@@ -91,7 +91,7 @@ QtObject {
             ["asserted", `precedence:${Rules.precedence}`, "subject:instruction.backed"],
             Rules.correctionSource,
             (response, error) => {
-                const tail = error && error.length > 0 ? Translation.tr(" (memory refused it: %1)").arg(error) : "";
+                const tail = error && error.length > 0 ? " " + Translation.tr("(memory refused it: %1)").arg(error) : "";
                 root.engine.addMessage(
                     Translation.tr("Recalibrated. Below 85% grounding I say I am unsure, and that is now a standing instruction in memory.") + tail,
                     root.engine.interfaceRole);

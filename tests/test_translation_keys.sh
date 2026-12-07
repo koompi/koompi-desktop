@@ -42,3 +42,22 @@ if [[ -n "$missing" ]]; then
     exit 1
 fi
 echo "ok: every Translation.tr literal has an en_US.json key"
+
+# the extractor strips each literal but Translation.tr looks it up as written, so " (x)" never finds "(x)"
+spaced="$(python3 -I - "$SRC" <<'PY'
+import pathlib, re, sys
+pat = re.compile(r'Translation\.tr\s*\(\s*(["\'`])((?:(?!\1)[^\\]|\\.)*)\1\s*\)', re.S)
+root = pathlib.Path(sys.argv[1])
+for path in sorted([*root.rglob("*.qml"), *root.rglob("*.js")]):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    for m in pat.finditer(text):
+        if m.group(2) != m.group(2).strip():
+            print(f"{path.relative_to(root)}:{text.count(chr(10), 0, m.start()) + 1}: {m.group(2)!r}")
+PY
+)" || { echo "FAIL: the space scan did not run" >&2; exit 1; }
+if [[ -n "$spaced" ]]; then
+    echo "FAIL: Translation.tr literal(s) start or end with a space, so no language translates them; put the space outside the call:" >&2
+    echo "$spaced" >&2
+    exit 1
+fi
+echo "ok: no Translation.tr literal starts or ends with a space"

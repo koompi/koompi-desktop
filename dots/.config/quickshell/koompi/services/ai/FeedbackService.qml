@@ -126,7 +126,7 @@ QtObject {
                 ? Translation.tr("I said I had noted that, and I had not. Stored now: %1").arg(record.statement)
                 : Translation.tr("Stored, so it outlasts this conversation: %1").arg(record.statement);
             const tail = error && error.length > 0
-                ? Translation.tr(" (memory refused it: %1)").arg(error)
+                ? " " + Translation.tr("(memory refused it: %1)").arg(error)
                 : "";
             root.engine.addMessage(said + tail, root.engine.interfaceRole);
         });
