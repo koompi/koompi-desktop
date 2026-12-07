@@ -15,17 +15,19 @@ QtObject {
     property var monitor: null
     property int workspaceId: 0
     // the special workspace shown over that desk, by name, "" when none (FullscreenCover.special): Hyprland 0.57 gives a
-    // special workspace no id, so a scratchpad's windows (Telegram's) are found by their workspace's name
+    // special workspace no id, so the daemon's specialWorkspace.id is 0 and a scratchpad's windows (Telegram's) are
+    // found by their workspace's name
     property string special: ""
     // smart transparency on a bar with a background: whether anything under it matters
     property bool watching: false
 
     readonly property var shown: {
-        if (!root.monitor)
+        const mon = root.monitor;
+        if (!mon)
             return [];
-        const desk = win => root.workspaceId !== 0 && win.workspace?.id === root.workspaceId;
+        const desks = [root.workspaceId, mon.specialWorkspace?.id].filter(id => id !== undefined && id !== 0);
         const scratch = win => root.special.length > 0 && win.workspace?.name === root.special;
-        return HyprlandData.windowList.filter(win => (desk(win) || scratch(win)) && !win.hidden && win.mapped !== false);
+        return HyprlandData.windowList.filter(win => (desks.includes(win.workspace?.id) || scratch(win)) && !win.hidden && win.mapped !== false);
     }
     readonly property bool floating: root.shown.some(win => win.floating)
     // the compositor's own last answer for each window, by address
