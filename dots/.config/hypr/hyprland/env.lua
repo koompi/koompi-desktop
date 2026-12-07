@@ -12,9 +12,6 @@ if not string.find(xdg_data_dirs_old, "/var/lib/flatpak/exports/share", 1, true)
     hl.env("XDG_DATA_DIRS", flatpak_data_dirs .. ":" .. xdg_data_dirs_old)
 end
 
--- Global menu: GTK apps export their menubar over DBus instead of drawing it
-hl.env("GTK_MODULES", "appmenu-gtk-module")
-
 -- File dialogs: route GTK3/GTK4/Electron native choosers through the portal so
 -- every app gets the same floating centered picker (portal class rules in rules.lua)
 hl.env("GTK_USE_PORTAL", "1")
