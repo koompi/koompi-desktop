@@ -3,7 +3,6 @@
 `koompi-shelld` speaks NDJSON on stdio: one JSON object per line, UTF-8, `\n` terminated,
 flushed per line, in both directions.
 stdout carries state and events, stdin carries commands.
-Same transport as `audiod`, `GlobalMenuService.qml:63` and `MemoryService.qml:155-187`.
 
 This document, not the Rust source, is what a consumer implements against.
 

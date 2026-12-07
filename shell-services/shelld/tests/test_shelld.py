@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Conformance suite for the koompi-shelld NDJSON protocol.
 
-PROTOCOL.md, not the Rust, is the contract, the way tests/test_daemon.py holds the two
-global menu daemons to theirs and tests/test_audiod.py holds audiod to its own. SHELLD
-points this at the binary under test.
+PROTOCOL.md, not the Rust, is the contract. SHELLD points this at the binary under test.
 
 It runs against the live system bus, because a fake that answers the daemon's own
 assumptions proves nothing about NetworkManager or UPower. It is read-only against the

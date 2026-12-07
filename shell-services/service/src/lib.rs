@@ -14,8 +14,8 @@ pub mod testing;
 
 /// A source of state that a consumer can read now or follow.
 ///
-/// Commands stay as inherent async methods on the concrete service. Muting an audio sink
-/// and hibernating a seat have nothing in common but the word "command".
+/// Commands stay as inherent async methods on the concrete service. Joining a wifi network
+/// and pairing a headset have nothing in common but the word "command".
 pub trait Service {
     type State: Clone + Send + Sync + 'static;
 

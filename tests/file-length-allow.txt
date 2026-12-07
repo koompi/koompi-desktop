@@ -1,4 +1,3 @@
-audiod/src/engine.zig	698
 docs/brainstorm/js/app.js	391
 dots/.config/hypr/hyprland/keybinds.lua	438
 dots/.config/quickshell/koompi-quicklook/shell.qml	667
