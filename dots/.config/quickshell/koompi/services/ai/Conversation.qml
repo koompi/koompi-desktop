@@ -230,7 +230,6 @@ QtObject {
         if (id.length === 0) return false;
         const stored = root.threadStore.readThread(id);
         if (!stored) {
-            console.warn("[AI] No conversation stored as", id, "— keeping the current one");
             root.engine.refreshSavedChats();
             return false;
         }
