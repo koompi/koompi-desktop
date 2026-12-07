@@ -5,7 +5,6 @@ import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 
 Scope {
     id: screenCorners
@@ -165,12 +164,9 @@ Scope {
         Scope {
             id: monitorScope
             required property var modelData
-            property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
-            // Hide when fullscreen
-            property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
-            property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-            property bool fullscreen: activeWorkspaceWithFullscreen != undefined
+            // a fullscreen window over the bar on this screen, a shown special workspace's included
+            readonly property bool fullscreen: FullscreenCover.covers(modelData)
 
             readonly property int fakeRounding: Config.options.appearance.fakeScreenRounding
             readonly property bool drawsRounding: fakeRounding === 1 || (fakeRounding === 2 && !fullscreen)
