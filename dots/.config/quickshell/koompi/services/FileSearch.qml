@@ -39,11 +39,6 @@ Singleton {
         }).map(r => r.obj.entry);
     }
 
-    function displayPath(path) {
-        const home = FileUtils.trimFileProtocol(Directories.home);
-        return path.startsWith(home + "/") ? "~" + path.slice(home.length) : path;
-    }
-
     // The path whose Quick Look is up, "" when none is. koompi-quicklook toggles,
     // so a second Space on the same file takes it down again.
     property string quicklookPath: ""

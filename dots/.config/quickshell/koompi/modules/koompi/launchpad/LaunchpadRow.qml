@@ -40,7 +40,6 @@ Item {
     readonly property string stateText: root.command?.stateText ?? ""
     readonly property bool pointed: hover.hovered
     readonly property bool offered: root.current || root.pointed
-    readonly property int actionCount: actionKeys.count
     readonly property bool twoLines: root.detail !== "" || (root.entry?.actions ?? []).length > 0
 
     signal activated

@@ -15,13 +15,9 @@ import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.settings
-import qs.modules.common.functions as CF
 
 ApplicationWindow {
     id: root
-    property string firstRunFilePath: CF.FileUtils.trimFileProtocol(`${Directories.state}/user/first_run.txt`)
-    property string firstRunFileContent: "This file is just here to confirm you've been greeted :>"
-    property bool showNextTime: false
 
     visible: true
     onClosing: Qt.quit()

@@ -177,10 +177,6 @@ Singleton {
         requester.makeRequest();
     }
 
-    function getTemperature() {
-        return root.temperature;
-    }
-
     function setTemperature(value) {
         if (Number.isNaN(value) || value < 0 || value > 2) {
             root.addMessage(Translation.tr("Temperature must be between 0 and 2"), root.interfaceRole);
@@ -231,7 +227,6 @@ Singleton {
     function pauseRecall(days) { feedback.pauseRecall(days); }
     function resumeRecall() { feedback.resumeRecall(); }
     function saveHallucinationReport(note) { return feedback.saveHallucinationReport(note); }
-    function openFeedbackPanel() { feedback.openPanel(); }
 
     /* ---- identity and the system prompt ---- */
 

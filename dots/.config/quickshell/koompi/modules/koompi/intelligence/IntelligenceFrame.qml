@@ -8,7 +8,6 @@ Item {
     id: root
     property real progress: 1
     default property alias content: card.data
-    readonly property Item cardItem: card
 
     readonly property real maxCardWidth: 1040
     readonly property real maxCardHeight: 820

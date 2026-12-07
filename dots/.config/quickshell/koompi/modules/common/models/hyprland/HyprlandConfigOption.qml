@@ -27,10 +27,6 @@ NestableObject {
         fetchProc.running = true;
     }
 
-    function setValue(newValue) {
-        HyprlandConfig.set(root.key, newValue)
-    }
-
     function reset() {
         HyprlandConfig.reset(root.key)
     }

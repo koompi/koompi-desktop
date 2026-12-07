@@ -31,13 +31,6 @@ Singleton {
     // The 1..100 subset. A special or lock-screen workspace carries an id outside it and
     // is not one this file ever published.
     readonly property var workspaces: root.state?.workspaces_numbered ?? []
-    readonly property var workspaceIds: root.workspaces.map(ws => ws.id)
-    readonly property var workspaceById: {
-        const byId = {};
-        for (const ws of root.workspaces)
-            byId[ws.id] = ws;
-        return byId;
-    }
     readonly property var activeWorkspace: root.state?.active_workspace ?? null
 
     readonly property var activeWindow: root.state?.active_window ?? null
@@ -45,26 +38,6 @@ Singleton {
     readonly property var layers: root.state?.layers ?? ({})
 
     // Convenient stuff
-
-    function toplevelsForWorkspace(workspace) {
-        return ToplevelManager.toplevels.values.filter(toplevel => {
-            const address = `0x${toplevel.HyprlandToplevel?.address}`;
-            var win = HyprlandData.windowByAddress[address];
-            return win?.workspace?.id === workspace;
-        })
-    }
-
-    function hyprlandClientsForWorkspace(workspace) {
-        return root.windowList.filter(win => win.workspace.id === workspace);
-    }
-
-    function clientForToplevel(toplevel) {
-        if (!toplevel || !toplevel.HyprlandToplevel) {
-            return null;
-        }
-        const address = `0x${toplevel?.HyprlandToplevel?.address}`;
-        return root.windowByAddress[address];
-    }
 
     function biggestWindowForWorkspace(workspaceId) {
         const windowsInThisWorkspace = HyprlandData.windowList.filter(w => w.workspace.id == workspaceId);

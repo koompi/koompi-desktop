@@ -161,7 +161,6 @@ Item { // Bar content region
 
         onScrollDown: Brightness.decreaseBrightness()
         onScrollUp: Brightness.increaseBrightness()
-        onMovedAway: GlobalStates.osdBrightnessOpen = false
         // Visual content
         ScrollHint {
             reveal: barLeftSideMouseArea.hovered

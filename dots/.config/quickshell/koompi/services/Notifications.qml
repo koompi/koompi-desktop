@@ -62,9 +62,6 @@ Singleton {
             "urgency": notif.urgency,
         }
     }
-    function notifToString(notif) {
-        return JSON.stringify(notifToJSON(notif), null, 2);
-    }
 
     // The "koompi-exec-argv" hint is a JSON array of argv strings (koompi-notify-send
     // --exec). A malformed hint costs one log line and yields [], never the notification.

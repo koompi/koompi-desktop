@@ -17,7 +17,6 @@ MouseArea {
         id: ownBarScheme
     }
     required property SystemTrayItem item
-    property bool targetMenuOpen: false
 
     // A glyph, one flat colour on clear, is drawn in the bar's ink. A picture (an app's mark on
     // a plate, several colours) is drawn grey, its own darkest to lightest spread from the ink to

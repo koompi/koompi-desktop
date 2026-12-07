@@ -28,7 +28,6 @@ ColumnLayout {
     property bool modelPickerShown: false
     property alias modelSlot: modelSlotRow
     property alias box: inputWrapper
-    readonly property bool suggestionsVisible: suggestions.visible
     // the window's Tab walk (focus.js) takes these in its own order: what you type, send, attach
     readonly property Item fieldItem: messageInputField
     readonly property Item sendItem: sendButton

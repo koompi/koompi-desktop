@@ -221,14 +221,6 @@ Singleton {
         root._send({ "op": "stats" }, callback);
     }
 
-    function listEvents(since, consolidated, callback) {
-        root._send({
-            "op": "list_events",
-            "since": since ?? 0,
-            "consolidated": consolidated ?? null
-        }, callback);
-    }
-
     // The daemon schedules its own passes (T0 at 45 s of quiet, T1 at 300 s).
     // This is the browser's "consolidate now", nothing else.
     function consolidate(limit, callback) {

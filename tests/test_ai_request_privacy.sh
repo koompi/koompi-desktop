@@ -54,7 +54,7 @@ grep -q "umask 077; mkdir -p '\${aiAttach}' && chmod 700 '\${aiRuntime}'" \
 # one binding decides whether any of them can be read by another uid.
 grep -q 'runtimeMedia' "$SHELL_ROOT/modules/common/Directories.qml" \
     || fail "Directories no longer routes its media temp dirs through runtimeMedia"
-for prop in tempImages cliphistDecode screenshotTemp; do
+for prop in cliphistDecode screenshotTemp; do
     grep -qE "property string $prop: \`\\\$\{Directories.runtimeMedia\}" \
         "$SHELL_ROOT/modules/common/Directories.qml" \
         || fail "Directories.$prop no longer derives from runtimeMedia"

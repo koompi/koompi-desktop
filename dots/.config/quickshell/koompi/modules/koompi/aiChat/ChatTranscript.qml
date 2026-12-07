@@ -217,7 +217,6 @@ Item {
         touchpadScrollFactor: Config.options.interactions.scrolling.touchpadScrollFactor * 1.4
         mouseScrollFactor: Config.options.interactions.scrolling.mouseScrollFactor * 1.4
 
-        property int lastResponseLength: 0
         property bool holding: false
         property int filledCount: 0
         property real lastHeight: 0

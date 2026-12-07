@@ -80,14 +80,6 @@ QtObject {
         });
     }
 
-    // Hidden by default: tool plumbing is for the model, the user wants the answer.
-    // The command-approval flow builds its own visible message instead.
-    function addFunctionOutputMessage(name, output, visible = false) {
-        const aiMessage = root.createFunctionOutputMessage(name, output);
-        aiMessage.visibleToUser = visible;
-        root.attachMessage(aiMessage);
-    }
-
     function clearMessages(snapshot = true) {
         if (snapshot && root.messageIDs.length > 0) {
             root._clearSnapshot = {

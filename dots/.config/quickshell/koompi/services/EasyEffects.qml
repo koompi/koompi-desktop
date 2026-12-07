@@ -25,10 +25,6 @@ Singleton {
 
     function load() {}
 
-    function fetchAvailability() {
-        fetchAvailabilityProc.running = true
-    }
-
     function fetchActiveState() {
         fetchActiveStateProc.running = true
     }

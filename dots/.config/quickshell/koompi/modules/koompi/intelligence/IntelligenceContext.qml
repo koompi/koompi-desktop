@@ -99,8 +99,6 @@ Singleton {
 
     /* ---- what the next turn will carry ---- */
 
-    readonly property string toolKind: "tool"
-
     function kindOfTool(name) {
         switch (name) {
         case "search_web":

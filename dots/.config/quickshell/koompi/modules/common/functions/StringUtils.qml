@@ -25,16 +25,6 @@ Singleton {
     }
 
     /**
-     * Returns the base url of the passed in url or null
-     * @param { string } url
-     * @returns { string | null }
-     */
-    function getBaseUrl(url) {
-        const match = url.match(/^(https?:\/\/[^\/]+)(\/.*)?$/);
-        return match ? match[1] : null;
-    }
-
-    /**
      * Escapes single quotes in shell commands
      * @param { string } str
      * @returns { string }
@@ -149,41 +139,6 @@ Singleton {
     }
 
     /**
-     * Returns the original string with backslashes escaped
-     * @param { string } str
-     * @returns { string }
-     */
-    function escapeBackslashes(str) {
-        return str.replace(/\\/g, '\\\\');
-    }
-
-    /**
-     * Wraps words to supplied maximum length
-     * @param { string | null } str
-     * @param { number } maxLen
-     * @returns { string }
-     */
-    function wordWrap(str, maxLen) {
-        if (!str)
-            return "";
-        let words = str.split(" ");
-        let lines = [];
-        let current = "";
-        for (let i = 0; i < words.length; ++i) {
-            if ((current + (current.length > 0 ? " " : "") + words[i]).length > maxLen) {
-                if (current.length > 0)
-                    lines.push(current);
-                current = words[i];
-            } else {
-                current += (current.length > 0 ? " " : "") + words[i];
-            }
-        }
-        if (current.length > 0)
-            lines.push(current);
-        return lines.join("\n");
-    }
-
-    /**
      * Cleans up a music title by removing bracketed and special characters.
      * @param { string } title
      * @returns { string }
@@ -284,15 +239,5 @@ Singleton {
             }
         }
         return str;
-    }
-
-    function toTitleCase(str) {
-        // Replace "-" and "_" with space, then capitalize each word
-        return str.replace(/[-_]/g, " ").replace(
-            /\w\S*/g,
-            function(txt) {
-            return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
-            }
-        );
     }
 }

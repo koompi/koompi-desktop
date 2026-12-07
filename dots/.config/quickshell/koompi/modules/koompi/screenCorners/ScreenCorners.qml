@@ -141,9 +141,7 @@ Scope {
                 onMovedAway: {
                     if (!Config.options.sidebar.cornerOpen.valueScroll)
                         return;
-                    if (cornerPanelWindow.isLeft)
-                        GlobalStates.osdBrightnessOpen = false;
-                    else
+                    if (!cornerPanelWindow.isLeft)
                         GlobalStates.osdVolumeOpen = false;
                 }
 

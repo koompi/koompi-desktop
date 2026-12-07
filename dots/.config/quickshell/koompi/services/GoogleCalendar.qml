@@ -59,10 +59,6 @@ Singleton {
         return root.events.filter(e => e.start.getFullYear() === date.getFullYear() && e.start.getMonth() === date.getMonth() && e.start.getDate() === date.getDate());
     }
 
-    function hasEventsOn(date) {
-        return root.eventsOn(date).length > 0;
-    }
-
     onConnectedChanged: if (connected) root.refresh()
     Component.onCompleted: if (connected) root.refresh()
 

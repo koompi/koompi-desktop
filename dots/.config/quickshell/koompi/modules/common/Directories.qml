@@ -33,7 +33,6 @@ Singleton {
             ? `${runtime}/quickshell/media`
             : FileUtils.trimFileProtocol(`${Directories.cache}/media/temp`);
     }
-    property string tempImages: `${Directories.runtimeMedia}/images`
     property string latexOutput: FileUtils.trimFileProtocol(`${Directories.cache}/media/latex`)
     property string shellConfig: FileUtils.trimFileProtocol(`${Directories.config}/koompi`)
     property string shellConfigName: "config.json"
@@ -73,6 +72,5 @@ Singleton {
         // -m modes the leaf only; chmod repairs a parent an older shell left 755
         Quickshell.execDetached(["bash", "-c", `umask 077; mkdir -p '${aiAttach}' && chmod 700 '${aiRuntime}'`])
         Quickshell.execDetached(["mkdir", "-p", `${userActions}`])
-        Quickshell.execDetached(["rm", "-rf", `${tempImages}`])
     }
 }
