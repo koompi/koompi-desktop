@@ -170,7 +170,9 @@ CLIENT='hl.dsp.window.fullscreen_state({ internal = 0, client = 3, action = "tog
 # a magenta kitty of class $1, titled $2 when given, on XWayland when $3 is x11 (through Hyprland, which has DISPLAY);
 # prints its address once it is mapped
 spawn() {
-    local args=(kitty --class "$1" -o background=#ff00ff -o window_padding_width=0 -o confirm_os_window_close=0) addr=""
+    # normal, and remembering nothing: a kitty after one that was fullscreen asked to start maximized
+    local args=(kitty --class "$1" --start-as=normal -o remember_window_size=no -o background=#ff00ff -o window_padding_width=0
+        -o confirm_os_window_close=0) addr=""
     [[ -n ${2:-} ]] && args+=(--title "$2")
     if [[ ${3:-} == x11 ]]; then
         dispatch "hl.dsp.exec_cmd(\"${args[*]} -o linux_display_server=x11 sleep 600\")"
@@ -182,26 +184,32 @@ spawn() {
         [[ -n $addr ]] && break
         sleep 0.2
     done
-    # a window just mapped may still be settling with the compositor: a maximize sent at once was lost
+    # the window's first frames and placement settle before anything is asked of it
     sleep 0.8
     echo "$addr"
 }
 client() { hyprctl -j clients | jq -r --arg a "$1" ".[] | select(.address == \$a) | $2"; }
 fs_state() { client "$1" '"\(.fullscreen)/\(.fullscreenClient)"'; }
-# focuses window $1 and runs dispatch $2 on it, once more if nothing changed; waits for its "fullscreen/
-# fullscreenClient" to read $3 (maximized 1/1, fullscreen 2/2, client-only 0/2 as Hyprland 0.57 reports them), then
-# for the compositor's move to it to end
+# focuses window $1, which must be in no fullscreen state, and runs dispatch $2 on it, once more if nothing changed;
+# waits for its "fullscreen/fullscreenClient" to read $3 (maximized 1/1, fullscreen 2/2, client-only 0/2 as Hyprland
+# 0.57 reports them), then for the compositor's move to it to end
 mode() {
-    local from
+    local from now seen=""
     from="$(fs_state "$1")"
+    [[ $from == 0/0 ]] || { fail "window $1 starts as $from, not 0/0: $2 would toggle the wrong way"; return 1; }
     for _ in 1 2; do
         dispatch "hl.dsp.focus({ window = \"address:$1\" })"
         dispatch "$2"
-        for _ in $(seq 1 15); do [[ "$(fs_state "$1")" == "$3" ]] && { sleep 0.8; return 0; }; sleep 0.2; done
-        [[ "$(fs_state "$1")" == "$from" ]] || break
-        echo "INFO window $1 still $from after $2, sent again"
+        for _ in $(seq 1 15); do
+            now="$(fs_state "$1")"
+            [[ " $seen " == *" $now "* ]] || seen+=" $now"
+            [[ $now == "$3" ]] && { sleep 0.8; return 0; }
+            sleep 0.2
+        done
+        [[ $now == "$from" ]] || break
+        echo "INFO window $1 still $from after $2 (active: $(hyprctl -j activewindow | jq -r '.address // "none"')), sent again"
     done
-    fail "window $1 is $(client "$1" '"fullscreen \(.fullscreen), client \(.fullscreenClient)"') after $2, not $3"
+    fail "window $1 is $now after $2, not $3 (fullscreen/client seen:$seen; from $from)"
     return 1
 }
 close() {
@@ -300,31 +308,40 @@ fi
 [[ -n $w ]] && close "$w"
 
 # the special workspace shown over the output's own, as Super+T shows Telegram: the repo's rules send a window of
-# Telegram's class and title there, hidden, floating, in the left panel's place
+# Telegram's class and title there, hidden, floating, in the left panel's place. A window tiled on the desk under it
+# takes the focus when it is hidden, as one does on a desktop in use: with none there, the focus a closing surface hands
+# back goes to the fullscreen window, and Hyprland shows its special workspace again for it
 special_case() {
-    local kind=$1 w
+    local kind=$1 w desk
+    desk="$(spawn fsdesk)"
     w="$(spawn org.telegram.desktop Telegram "${2:-}")"
-    [[ -n $w ]] || { fail "special workspace, $kind: no window came up"; return; }
+    [[ -n $w ]] || { fail "special workspace, $kind: no window came up"; [[ -n $desk ]] && close "$desk"; return; }
     [[ "$(client "$w" .workspace.name)" == special:telegram ]] || fail "special workspace, $kind: the window is on $(client "$w" .workspace.name), not special:telegram"
     [[ $kind != XWayland || "$(client "$w" .xwayland)" == true ]] || fail "special workspace, $kind: the window is not an X11 one"
     dispatch 'hl.dsp.workspace.toggle_special("telegram")'
     for _ in $(seq 1 25); do [[ "$(mon "$a" .specialWorkspace.name)" == special:telegram ]] && break; sleep 0.2; done
-    [[ "$(mon "$a" .specialWorkspace.name)" == special:telegram ]] || { fail "special workspace, $kind: special:telegram not shown on $a"; close "$w"; return; }
-    mode "$w" "$FULL" 2/2 || { close "$w"; return; }
+    [[ "$(mon "$a" .specialWorkspace.name)" == special:telegram ]] || { fail "special workspace, $kind: special:telegram not shown on $a"; close "$w"; close "$desk"; return; }
+    mode "$w" "$FULL" 2/2 || { close "$w"; close "$desk"; return; }
     covered "fullscreen (Super+F) in the special workspace shown on $a, $kind" "$a" click
     dispatch 'hl.dsp.workspace.toggle_special("telegram")'
     for _ in $(seq 1 25); do [[ -z "$(mon "$a" .specialWorkspace.name)" ]] && break; sleep 0.2; done
+    [[ -n $desk ]] && dispatch "hl.dsp.focus({ window = \"address:$desk\" })"
+    sleep 0.4
     [[ "$(client "$w" .fullscreen)" == 2 ]] || echo "INFO special workspace, $kind: hidden, the window is fullscreen $(client "$w" .fullscreen)"
     uncovered "the special workspace hidden again, its window still fullscreen, $kind" "$a"
+    [[ -z "$(mon "$a" .specialWorkspace.name)" ]] || fail "the special workspace hidden again, $kind: it was shown again during the checks, which measured something else"
     dispatch 'hl.dsp.workspace.toggle_special("telegram")'
     for _ in $(seq 1 25); do [[ "$(mon "$a" .specialWorkspace.name)" == special:telegram ]] && break; sleep 0.2; done
-    if island_is "$a" none; then
+    if [[ "$(mon "$a" .specialWorkspace.name)" != special:telegram ]]; then
+        fail "the special workspace shown again over $a, $kind: special:telegram is not shown"
+    elif island_is "$a" none; then
         echo "PASS the special workspace shown again over $a, $kind: no island layer"
     else
         fail "the special workspace shown again over $a, $kind: the tab is over the fullscreen window: $island_seen"
     fi
     close "$w"
     uncovered "the fullscreen window in the special workspace closed, $kind" "$a"
+    [[ -n $desk ]] && close "$desk"
 }
 special_case Wayland
 
