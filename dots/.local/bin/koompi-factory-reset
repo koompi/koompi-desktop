@@ -156,18 +156,6 @@ baseline_humans() {
         '$3 > lo && $3 != nb && $1 != "root" { print $1 "\t" $3 }' "$passwd"
 }
 
-# ConditionFirstBoot=yes on koompi-oem-provision.service is evaluated against
-# /etc/machine-id, and the unit has to be enabled to be reached at all - so all
-# three are checked against the tree the rollback will restore, not against the
-# running system, which is about to be replaced.
-baseline_firstboot_armed() {
-    local snap="$1" mid
-    [[ -x "$snap/usr/bin/koompi-oem-provision" ]] || return 1
-    [[ -e "$snap/etc/systemd/system/multi-user.target.wants/koompi-oem-provision.service" ]] || return 1
-    mid="$(cat "$snap/etc/machine-id" 2>/dev/null || true)"
-    [[ -z "$mid" || "$mid" == "uninitialized" ]]
-}
-
 # --- the plan ---------------------------------------------------------------
 
 print_plan() {
@@ -175,7 +163,7 @@ print_plan() {
     say "KOOMPI factory reset - plan. Nothing has changed."
     say
     say "Roll the root subvolume back to @baseline and remove every human account, so"
-    say "the next person starts from first-boot user creation."
+    say "the next person starts from the administrator account the reset keeps."
     say
     say "  Baseline snapshot   $snapnum"
     say "  Root filesystem     btrfs"
@@ -207,15 +195,6 @@ print_plan() {
         for u in "${BASE_USERS[@]}"; do
             say "  $u   - restored with the password it had when the machine was installed"
         done
-    fi
-    say
-
-    say "First-boot user creation after the reboot:"
-    if $FIRSTBOOT_ARMED; then
-        say "  armed - @baseline has koompi-oem-provision, its unit is enabled, and its"
-        say "  /etc/machine-id is uninitialised, so it runs on the next boot"
-    else
-        say "  none - @baseline arms no first-boot user-creation path"
     fi
     say
 
@@ -275,9 +254,6 @@ check_refusals() {
         exit "$EX_NOT_PRISTINE"
     fi
 
-    if $FIRSTBOOT_ARMED; then
-        return 0
-    fi
     if admin="$(surviving_admin "$snap")"; then
         say "An administrator survives the reset: $admin. The next person logs in as that"
         say "account and creates their own."
@@ -372,9 +348,6 @@ mapfile -t PLAN_HOMES < <(human_users | cut -f3)
 mapfile -t WHEEL      < <(wheel_members | sort -u)
 mapfile -t ONLINE     < <(logged_in_users | sort -u)
 mapfile -t BASE_USERS < <(baseline_humans "$SNAP" | cut -f1)
-
-FIRSTBOOT_ARMED=false
-baseline_firstboot_armed "$SNAP" && FIRSTBOOT_ARMED=true
 
 print_plan "$SNAPNUM"
 check_refusals "$SNAP"

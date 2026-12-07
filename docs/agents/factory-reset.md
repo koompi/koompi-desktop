@@ -55,9 +55,6 @@ accounts come back at the next boot.
 The next student would inherit the previous student's login.
 
 Nothing in the tree re-arms first-boot user creation either.
-`koompi-oem-provision` exists, but `koompi-oem` is not a dependency of any edition metapackage,
-nothing in the install pipeline runs `systemctl preset-all` to apply its preset, and its
-`ConditionFirstBoot=yes` is evaluated against a `/etc/machine-id` that `@baseline` already has.
 `koompi-useradd` needs an existing desktop session, so it is not a way back in.
 
 Closing this needs an installer change — pinning `@baseline` before the user is created, or
