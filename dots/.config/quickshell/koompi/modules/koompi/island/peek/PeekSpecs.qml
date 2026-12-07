@@ -85,6 +85,17 @@ Singleton {
         };
     }
 
+    // Kiri's dictation: held until DictationPeek takes it down; DictationRow draws it from the Dictation service
+    function dictation(): var {
+        return {
+            "id": "dictation",
+            "icon": "",
+            "text": "",
+            "progress": -1,
+            "stays": true
+        };
+    }
+
     // koompi-osd's line: progress 0 to 100, below 0 for no bar; duration in ms, 0 or less for osd.timeout
     function message(icon: string, text: string, progress: int, duration: int): var {
         return {

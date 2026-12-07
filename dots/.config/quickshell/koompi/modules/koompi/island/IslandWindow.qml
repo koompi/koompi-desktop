@@ -58,7 +58,7 @@ PanelWindow {
     readonly property real targetWidth: win.face === "peek"
         ? Math.min(Math.max(peekRow.implicitWidth, IslandMetrics.peekMinWidth), IslandMetrics.peekMaxWidth, win.maxBodyWidth)
         : Math.max(stack.implicitWidth, dots.implicitWidth) + 2 * win.pad
-    readonly property real targetHeight: win.face === "peek" ? IslandMetrics.peekHeight : stack.implicitHeight + win.dotsHeight + 2 * win.pad
+    readonly property real targetHeight: win.face === "peek" ? peekRow.implicitHeight : stack.implicitHeight + win.dotsHeight + 2 * win.pad
     readonly property real faceRadius: win.face === "peek" ? Appearance.rounding.normal : Appearance.rounding.large
     // the island holds its size until it is out, then follows the page
     readonly property bool settled: win.visible && win.reveal > 0

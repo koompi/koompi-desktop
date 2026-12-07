@@ -20,10 +20,12 @@ Item {
     readonly property bool warning: root.tone === "error"
     readonly property color ink: root.warning ? root.scheme.onError : root.scheme.fg
     readonly property bool isNotice: root.spec?.id === "notice"
+    readonly property bool isDictation: root.spec?.id === "dictation"
 
-    // a notice keeps one width, so a newer one changes only the words
-    implicitWidth: root.isNotice ? IslandMetrics.peekMaxWidth : row.implicitWidth + 2 * Appearance.spacing.large
-    implicitHeight: IslandMetrics.peekHeight
+    // a notice keeps one width, so a newer one changes only the words; dictation asks for its own, and a second line
+    // for an error's fix
+    implicitWidth: root.isNotice ? IslandMetrics.peekMaxWidth : root.isDictation ? dictation.implicitWidth : row.implicitWidth + 2 * Appearance.spacing.large
+    implicitHeight: root.isDictation ? dictation.implicitHeight : IslandMetrics.peekHeight
 
     NoticeRow {
         id: notice
@@ -32,6 +34,14 @@ Item {
         visible: root.isNotice
         scheme: root.scheme
         notice: root.spec?.notice ?? null
+    }
+
+    DictationRow {
+        id: dictation
+        objectName: "dictationRow"
+        anchors.fill: parent
+        visible: root.isDictation
+        scheme: root.scheme
     }
 
     TapHandler {
@@ -56,7 +66,7 @@ Item {
 
     RowLayout {
         id: row
-        visible: !root.isNotice
+        visible: !root.isNotice && !root.isDictation
         // centred, so a short line sits in the middle of a pill held at its minimum width
         anchors.centerIn: parent
         width: Math.min(root.width - 2 * Appearance.spacing.large, row.implicitWidth)
