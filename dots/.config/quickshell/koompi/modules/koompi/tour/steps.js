@@ -19,14 +19,14 @@ const steps = [
     {
         icon: "toolbar",
         title: "The strip along the top",
-        body: "It is always there. On the left is the KOOMPI star and your desks. In the middle is the program you are using now. On the right is the clock, and the icons for sound, network and battery.",
+        body: "It is always there. On the left is the KOOMPI logo and the name of the program you are using. In the middle are your desks. On the right are the network, the battery and the clock.",
         keys: [],
         demo: ""
     },
     {
         icon: "grid_view",
         title: "Desks, not one crowded screen",
-        body: "Instead of piling every window on one screen, you get several separate desks. Put your writing on one and your browser on another, and switch between them.\n\nScroll on the numbers at the top left, or use these keys.",
+        body: "Instead of piling every window on one screen, you get several separate desks. Put your writing on one and your browser on another, and switch between them.\n\nScroll on the desks in the middle of the strip, or use these keys.",
         keys: ["Super", "Page Down"],
         demo: ""
     },
@@ -82,28 +82,28 @@ const steps = [
     {
         icon: "menu_open",
         title: "What a window can do",
-        body: "Right-click the name of the program in the top strip. Close it, make it fill the screen, let it float free, pin it in front, or send it to another desk.",
+        body: "Click the name of the program in the top strip. Close it, make it fill the screen, let it float free, pin it in front, or send it to another desk.",
         keys: [],
         demo: ""
     },
     {
         icon: "menu",
         title: "A program's own menus",
-        body: "Left-click that same name and the program's own menus - File, Edit, View - drop down from the top strip instead of sitting inside its window.",
+        body: "When a program has its own menus - File, Edit, View - they sit in the top strip, right after its name, instead of inside its window. Click one to open it.",
         keys: [],
         demo: ""
     },
     {
         icon: "gesture",
         title: "Touchpad shortcuts",
-        body: "Three fingers left or right moves between desks. Four fingers up shows every window. Four fingers spread apart opens the list of programs.",
+        body: "Four fingers left or right moves between desks. Four fingers up shows every window. Four fingers spread apart opens the list of programs. Three fingers move the window you are in.",
         keys: [],
         demo: ""
     },
     {
         icon: "wallpaper",
         title: "Making it yours",
-        body: "Pick a wallpaper and the whole desktop recolours itself to match it. Each desk can have its own.",
+        body: "Pick a wallpaper. The colours around it stay the same, so everything stays easy to read. In Settings, each desk can have a wallpaper of its own.",
         keys: ["Ctrl", "Super", "T"],
         demo: "wallpaperSelectorOpen"
     },
