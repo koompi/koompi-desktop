@@ -6,5 +6,7 @@ Comment=Photograph your handwritten signature and stamp it onto PDFs
 Exec=koompi-signature capture
 Icon=document-edit-sign
 Terminal=false
+# not in the apps column (Rithy, 2026-12-07): reached by Super+Shift+E and `koompi signature`
+NoDisplay=true
 Categories=Office;
 Keywords=signature;sign;pdf;esign;
