@@ -14,15 +14,15 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    // KOOMPI_SHELLD names a test's or a dev build's binary; otherwise the one setups.sh installs
     readonly property string binary: {
-        const installed = Quickshell.env("HOME") + "/.local/bin/koompi-shelld";
         const override = Quickshell.env("KOOMPI_SHELLD");
-        return override && override.length > 0 ? override : installed;
+        return override && override.length > 0 ? override : Quickshell.env("HOME") + "/.local/bin/koompi-shelld";
     }
-    readonly property string inTreeBinary: {
-        const url = Qt.resolvedUrl("../../../../../shell-services/target/release/koompi-shelld");
-        return url.toString().replace("file://", "");
-    }
+    // a daemon that exits before its hello is broken rather than unlucky, so each retry waits twice as long
+    readonly property int restartBase: 3000
+    readonly property int restartCap: 60000
+    property int restartDelay: root.restartBase
 
     // Nothing starts until something asks for it, which is the daemon's own rule:
     // subscribing to power activates power-profiles-daemon, and subscribing to
@@ -115,6 +115,7 @@ Singleton {
         switch (payload.type) {
         case "hello":
             root.protocol = payload.protocol ?? 0;
+            root.restartDelay = root.restartBase;
             const services = Object.keys(root.wanted);
             if (services.length > 0)
                 root.send({
@@ -153,8 +154,7 @@ Singleton {
 
     Process {
         id: daemon
-        // prefer what setups.sh installed, fall back to a release build in the tree
-        command: ["bash", "-c", 'if [ -x "$1" ]; then exec "$1"; fi; exec "$2"', "bash", root.binary, root.inTreeBinary]
+        command: ["bash", "-c", 'if [ -x "$1" ]; then exec "$1"; fi; exit 127', "bash", root.binary]
         running: true
         stdinEnabled: true
 
@@ -188,13 +188,23 @@ Singleton {
             root.bluetooth = null;
             root.mpris = null;
             root.lyrics = null;
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            // 127: none installed, which a retry cannot change; the next shell start looks again
+            if (exitCode === 127) {
+                console.warn("[ShellServices] no koompi-shelld at", root.binary, "- no windows, network, battery, bluetooth or brightness");
+                return;
+            }
+            console.warn("[ShellServices] koompi-shelld exited with", exitCode, "- restarting in", root.restartDelay / 1000, "s");
+            restartTimer.interval = root.restartDelay;
+            root.restartDelay = Math.min(root.restartDelay * 2, root.restartCap);
             restartTimer.start();
         }
     }
 
     Timer {
         id: restartTimer
-        interval: 3000
         onTriggered: daemon.running = true
     }
 }
