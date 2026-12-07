@@ -12,7 +12,6 @@ const Command = struct {
 const commands = [_]Command{
     .{ .name = "update", .helper = "@update", .usage = "koompi update [--dry-run] [--yes] [--no-reload]", .summary = "Update packages or the installed checkout" },
     .{ .name = "doctor", .helper = "koompi-health", .usage = "koompi doctor", .summary = "Check the desktop session and its services" },
-    .{ .name = "health", .helper = "koompi-health", .usage = "koompi health", .summary = "Alias for doctor" },
     .{ .name = "settings", .helper = "koompi-settings", .usage = "koompi settings [page]", .summary = "Open KOOMPI Settings" },
     .{ .name = "theme", .helper = "koompi-theme", .usage = "koompi theme [regenerate|mode|text-size] ...", .summary = "Apply or change the desktop theme" },
     .{ .name = "wallpaper", .helper = "koompi-wallpaper", .usage = "koompi wallpaper <command> ...", .summary = "Manage workspace wallpapers" },
@@ -32,7 +31,6 @@ const commands = [_]Command{
 };
 
 const aliases = [_]struct { name: []const u8, target: []const u8 }{
-    .{ .name = "status", .target = "health" },
     .{ .name = "displays", .target = "display" },
     .{ .name = "stacking", .target = "windows" },
     .{ .name = "quicklook", .target = "preview" },
@@ -49,7 +47,6 @@ const help_text =
     \\System:
     \\  update       Update packages or the installed checkout
     \\  doctor       Check the desktop session and its services
-    \\  health       Alias for doctor
     \\  reload       Reload Hyprland and restart the shell
     \\  paths        Show KOOMPI config, data, state, and update paths
     \\  version      Show CLI version
@@ -79,13 +76,13 @@ const help_text =
     \\
 ;
 
-const command_names = "update doctor health reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help";
+const command_names = "update doctor reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help";
 
 const bash_completion =
     \\_koompi() {
     \\    local current="${COMP_WORDS[COMP_CWORD]}"
     \\    if (( COMP_CWORD == 1 )); then
-    \\        COMPREPLY=( $(compgen -W "update doctor health reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help" -- "$current") )
+    \\        COMPREPLY=( $(compgen -W "update doctor reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help" -- "$current") )
     \\    fi
     \\}
     \\complete -F _koompi koompi
@@ -94,13 +91,13 @@ const bash_completion =
 
 const zsh_completion =
     \\#compdef koompi
-    \\_arguments '1:command:(update doctor health reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help)' '*::argument:->args'
+    \\_arguments '1:command:(update doctor reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help)' '*::argument:->args'
     \\
 ;
 
 const fish_completion =
     \\complete -c koompi -f
-    \\complete -c koompi -n '__fish_use_subcommand' -a 'update doctor health reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help'
+    \\complete -c koompi -n '__fish_use_subcommand' -a 'update doctor reload paths version settings theme wallpaper display windows toggle osd preview workbench signature migrate hook webapp plugin snapshot completion help'
     \\
 ;
 
