@@ -27,6 +27,11 @@ QtObject {
             "id": "ask",
             "title": Translation.tr("Ask"),
             "icon": "chat_bubble"
+        },
+        {
+            "id": "translate",
+            "title": Translation.tr("Translate"),
+            "icon": "translate"
         }
     ]
 

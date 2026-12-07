@@ -26,6 +26,10 @@ Singleton {
     readonly property real markHeight: root.markIcon + 2 * Appearance.spacing.small
     readonly property real markWidth: root.markIcon + 2 * Appearance.spacing.normal
 
+    // Ask's and Translate's one line, and the most either page grows to before its text scrolls
+    readonly property real fieldHeight: 48
+    readonly property real textCap: 420
+
     // the timer's two faces share one shape, a ring and a column beside it, so switching faces moves nothing
     readonly property real timerRing: Appearance.font.pixelSize.normal * 8
     readonly property real timerColumn: Appearance.font.pixelSize.normal * 12

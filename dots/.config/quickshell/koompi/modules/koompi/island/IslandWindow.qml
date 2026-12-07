@@ -131,7 +131,7 @@ PanelWindow {
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !win.typing())
             win.island.nextPage(event.key === Qt.Key_Left ? -1 : 1);
         else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && win.availablePages()[event.key - Qt.Key_1])
-            // Ctrl+1 to 4: the page row's marks by position, as the row's tips say; it works while typing
+            // Ctrl and a digit: the page row's marks by position (1 to 5 today), as the row's tips say; it works while typing
             win.island.switchTo(win.availablePages()[event.key - Qt.Key_1]);
         else
             return;
