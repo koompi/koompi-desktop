@@ -34,7 +34,7 @@ recipe() {
         # shellcheck disable=SC2329
         makepkg() { printf 'makepkg %s\n' "$*" >> "$tmp/calls"; return 1; }
         # shellcheck disable=SC2329
-        paru() { printf 'paru %s\n' "$*" >> "$tmp/calls"; return 1; }
+        paru() { [[ "$1" == --version ]] && return 0; printf 'paru %s\n' "$*" >> "$tmp/calls"; return 1; }
         # shellcheck source=sdata/dist-arch/install-deps.sh
         source "$REPO_ROOT/sdata/dist-arch/install-deps.sh"
     ) <<< "$2" > "$tmp/out" 2>&1 || fail "the recipe failed against the stubbed pacman: $(cat "$tmp/out")"
