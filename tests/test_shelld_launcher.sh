@@ -11,7 +11,10 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE="$REPO_ROOT/dots/.config/quickshell/koompi/services/ShellServices.qml"
 
 failed=0
-fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; failed=$((failed + 1)); }
+# ok LINE: printed only when nothing failed since the last ok
+mark=0
+ok() { (( failed == mark )) && echo "ok   $1"; mark=$failed; }
 
 for tool in qs dbus-run-session; do
     command -v "$tool" > /dev/null || { echo "skip: no $tool"; exit 0; }
@@ -77,7 +80,7 @@ grep -q 'No such file or directory' "$WORK/none.log" \
     && { log_tail none; fail "with no binary the shell still tries to run one"; }
 grep -q 'shell-services/target' "$WORK/none.log" \
     && fail "the shell looks for a build in a checkout, which an installed machine resolves under /home"
-echo "ok   no binary: one line in the log, no retry, no path outside KOOMPI_SHELLD"
+ok "no binary: one line in the log, no retry, no path outside KOOMPI_SHELLD"
 
 # 2. A binary that dies before its hello: retried after 3 s, then 6 s; at a fixed 3 s it is four starts in 10 s.
 probe dies 10500 KOOMPI_SHELLD="$WORK/dies"
@@ -88,16 +91,16 @@ if [[ $starts != 3 ]] || ! awk -v a="${first:-0}" -v b="${second:-0}" 'BEGIN { e
     log_tail dies
     fail "a daemon that dies at once started $starts times in 10 s, ${gaps:-no gaps} s apart; want 3, each gap at least 1.5x the last"
 fi
-echo "ok   a daemon that dies at once: $starts starts, ${gaps% } s apart"
+ok "a daemon that dies at once: $starts starts, ${gaps% } s apart"
 
 # 3. No KOOMPI_SHELLD: the installed one runs. Its outage reaches the log with the daemon's reason, which is all a
 #    person looking at an empty wifi list has to go on.
 probe installed 4000
 [[ -s "$WORK/installed.starts" ]] || { log_tail installed; fail "with no KOOMPI_SHELLD, ~/.local/bin/koompi-shelld was not started"; }
-echo "ok   with no KOOMPI_SHELLD the one in ~/.local/bin is started"
+ok "with no KOOMPI_SHELLD the one in ~/.local/bin is started"
 grep -q 'network unavailable: no_daemon - probe-reason: NetworkManager is not on the bus' "$WORK/installed.log" \
     || { log_tail installed; fail "a service's outage left its reason out of the shell log"; }
-echo "ok   an outage is in the shell log with the daemon's reason"
+ok "an outage is in the shell log with the daemon's reason"
 
 (( failed == 0 )) || exit 1
 echo "ok"
