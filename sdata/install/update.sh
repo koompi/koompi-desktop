@@ -100,7 +100,8 @@ update_pull() {
         return 0
     fi
 
-    if [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
+    # tracked files only: an untracked one cannot be lost, since pull --ff-only refuses to overwrite it
+    if [[ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ]]; then
         warn "the checkout has uncommitted changes, so pulling could lose them"
         info "commit or stash them, then re-run; installing from the tree as it stands"
         return 0
