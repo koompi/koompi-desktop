@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs
 import qs.services
@@ -31,7 +30,7 @@ PanelWindow {
     property alias content: loader.item
 
     readonly property bool bottomBar: Config.options.bar.bottom && !Config.options.bar.vertical
-    readonly property bool fullscreen: Hyprland.monitorFor(win.target)?.activeWorkspace?.toplevels.values.some(w => w.wayland?.fullscreen) ?? false
+    readonly property bool fullscreen: FullscreenCover.covers(win.target)
     readonly property bool barHere: {
         const list = Config.options.bar.screenList;
         return !list || list.length === 0 || list.includes(win.target?.name);

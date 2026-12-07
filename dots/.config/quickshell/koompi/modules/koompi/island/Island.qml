@@ -21,9 +21,10 @@ Scope {
     readonly property var window: surface.item
     readonly property var peekSpec: peekHost.spec
     readonly property IslandPages pages: IslandPages {}
-    // the screen the island is on, as its window reads it: never the window's own screen, which quickshell 0.3.2
-    // changes while it is still building the window there (a visibility read from it crashed the shell)
-    readonly property bool fullscreen: Hyprland.monitorFor(root.screen)?.activeWorkspace?.toplevels.values.some(w => w.wayland?.fullscreen) ?? false
+    // a fullscreen window over the bar on the screen the island is on, as its window reads it: never the window's own
+    // screen, which quickshell 0.3.2 changes while it is still building the window there (a visibility read from it
+    // crashed the shell)
+    readonly property bool fullscreen: FullscreenCover.covers(root.screen)
     readonly property bool barHere: {
         const list = Config.options.bar.screenList;
         return !list || list.length === 0 || list.includes(root.screen?.name);
