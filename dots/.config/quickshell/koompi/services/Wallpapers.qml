@@ -22,7 +22,7 @@ Singleton {
     property url defaultFolder: Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`)
     property alias folderModel: folderModel // Expose for direct binding when needed
     property string searchQuery: ""
-    readonly property list<string> extensions: [ // TODO: add videos
+    readonly property list<string> extensions: [
         "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg"
     ]
     property list<string> wallpapers: [] // List of absolute file paths (without file://)
@@ -145,7 +145,6 @@ Singleton {
             "bash", "-c",
             `${thumbgenScriptPath} --size ${size} --machine_progress -d ${FileUtils.trimFileProtocol(root.directory)} || ${generateThumbnailsMagickScriptPath} --size ${size} -d ${FileUtils.trimFileProtocol(root.directory)}`,
         ]
-        // console.log("[Wallpapers] Updating thumbnails with command ", thumbgenProc.command.join(" "))
         root.thumbnailGenerationProgress = 0
         thumbgenProc.running = true
     }
@@ -154,7 +153,6 @@ Singleton {
         property string directory
         stdout: SplitParser {
             onRead: data => {
-                // print("thumb gen proc:", data)
                 let match = data.match(/PROGRESS (\d+)\/(\d+)/)
                 if (match) {
                     const completed = parseInt(match[1])
@@ -169,7 +167,6 @@ Singleton {
             }
         }
         onExited: (exitCode, exitStatus) => {
-            // print("[Wallpapers] Thumbnail generation completed with exit code", exitCode)
             root.thumbnailGenerated(thumbgenProc.directory)
         }
     }

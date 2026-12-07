@@ -90,13 +90,11 @@ ColumnLayout {
         if (!editing) {
             renderLatex()
         } else {
-            // console.log("Editing mode enabled", segmentContent)
             root.shownText = segmentContent
         }
     }
 
     onSegmentContentChanged: {
-        // console.log("Segment content changed: " + segmentContent);
         renderedSegmentContent = segmentContent;
         // Not mid-stream: renderLatex queues a callLater per match over the whole
         // message, so running it on every chunk floods LatexRenderer. onDoneChanged
@@ -107,7 +105,6 @@ ColumnLayout {
     }
 
     onRenderedSegmentContentChanged: {
-        // console.log("Rendered segment content changed: " + renderedSegmentContent);
         if (renderedSegmentContent) {
             root.shownText = renderedSegmentContent;
         }
@@ -120,7 +117,6 @@ ColumnLayout {
         target: LatexRenderer
         function onRenderFinished(hash, imagePath) {
             const expression = LatexRenderer.processedExpressions[hash];
-            // console.log("Render finished: " + hash + " " + expression);
             handleRenderedLatex(hash);
         }
     }

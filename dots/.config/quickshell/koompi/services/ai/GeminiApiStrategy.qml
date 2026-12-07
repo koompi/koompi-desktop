@@ -12,14 +12,12 @@ ApiStrategy {
     
     function buildEndpoint(model: AiModel): string {
         const result = model.endpoint + `?key=\$\{${root.apiKeyEnvVarName}\}`
-        // console.log("[AI] Endpoint: " + result);
         return result;
     }
 
     function buildRequestData(model: AiModel, messages, systemPrompt: string, temperature: real, tools: list<var>, filePath: string) {
         let contents = messages.map(message => {
             if (message.screenImage !== undefined) return Screen.wire("gemini", message);
-            // console.log("[AI] Building request data for message:", JSON.stringify(message, null, 2));
             // gemini has two roles: a functionResponse part is carried by "user"
             const geminiApiRoleName = (message.role === "assistant") ? "model"
                 : (message.role === "tool") ? "user" : message.role;
@@ -85,7 +83,6 @@ ApiStrategy {
                 "temperature": temperature,
             },
         };
-        // print("Gemini API call payload:", JSON.stringify(baseData, null, 2));
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;
     }
 
@@ -109,7 +106,6 @@ ApiStrategy {
     }
 
     function parseBuffer(message) {
-        // console.log("[Ai] Gemini buffer: ", buffer);
         let finished = false;
         try {
             if (buffer.length === 0) return {};
@@ -213,10 +209,6 @@ ApiStrategy {
     function buildScriptFileSetup(filePath) {
         const trimmedFilePath = CF.FileUtils.trimFileProtocol(filePath);
         let content = ""
-
-        // print("file path:", filePath)
-        // print("trimmed file path:", trimmedFilePath)
-        // print("escaped file path:", CF.StringUtils.shellSingleQuoteEscape(trimmedFilePath))
 
         content += `IMAGE_PATH='${CF.StringUtils.shellSingleQuoteEscape(trimmedFilePath)}'\n`;
         content += `${fileMimeTypeVarName}=$(file -b --mime-type "$IMAGE_PATH")\n`;

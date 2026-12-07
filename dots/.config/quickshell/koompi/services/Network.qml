@@ -110,7 +110,6 @@ Singleton {
      * was fixed by hand.
      */
     function changePassword(network: WifiAccessPoint, password: string, username = ""): void {
-        // TODO: enterprise wifi with username
         root._connect(network, password);
     }
 

@@ -133,7 +133,6 @@ Singleton {
                 try {
                     const parsedData = JSON.parse(text);
                     root.refineData(parsedData);
-                    // console.info(`[ data: ${JSON.stringify(parsedData)}`);
                 } catch (e) {
                     console.error(`[WeatherService] ${e.message}`);
                 }
@@ -152,7 +151,6 @@ Singleton {
                 root.location.lat = position.coordinate.latitude;
                 root.location.long = position.coordinate.longitude;
                 root.location.valid = true;
-                // console.info(`📍 Location: ${position.coordinate.latitude}, ${position.coordinate.longitude}`);
                 root.getData();
                 // if can't get initialized with valid location deactivate the GPS
             } else {

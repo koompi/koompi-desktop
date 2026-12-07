@@ -151,9 +151,7 @@ Item {
         onFinished: {
             gcr.initializeWithData(outputData);
             root.visionParagraphs = gcr.coherentParagraphs;
-            // print(gcr.coherentParagraphs)
             root.translationKeys = gcr.coherentParagraphs.map(p => p.text);
-            // print("TRANSLATION KEYS:", JSON.stringify(root.translationKeys));
             cloudTrans.translateStrings(root.translationKeys);
         }
     }
@@ -172,7 +170,6 @@ Item {
                     [keys[i]]: values[i]
                 });
             }
-            // print("TRANSLATION:", JSON.stringify(root.translation));
             root.loading = false;
         }
     }

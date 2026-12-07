@@ -38,13 +38,11 @@ Singleton {
         
         // 2. Check if the hash is already processed
         if (processedHashes.includes(hash)) {
-            // console.log("Already processed: " + hash)
             renderFinished(hash, imagePath)
             return [hash, false]
         } else {
             root.processedHashes.push(hash)
             root.processedExpressions[hash] = expression
-            // console.log("Rendering expression: " + expression)
         }
 
         // 3. If not, render it with MicroTeX and mark as processed

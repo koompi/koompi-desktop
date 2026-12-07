@@ -221,7 +221,6 @@ MouseArea { // Notification group area
                         }
                         StyledText {
                             id: timeText
-                            // Layout.fillWidth: true
                             Layout.rightMargin: 10
                             horizontalAlignment: Text.AlignLeft
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
