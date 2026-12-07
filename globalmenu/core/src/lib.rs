@@ -1,8 +1,8 @@
 // Resolves the menu the focused application exports, over whichever protocol it
 // speaks, and turns a click in the bar back into a call on that application.
 //
-// This is the half otto links directly. The stdio wire protocol lives in the
-// daemon crate; nothing here knows the shell exists.
+// The stdio wire protocol lives in the daemon crate; nothing here knows the
+// shell exists.
 
 pub mod compositor;
 pub mod dbusmenu;
@@ -11,9 +11,6 @@ pub mod menu;
 pub mod qtmenu;
 pub mod registrar;
 pub mod x11;
-
-pub use compositor::{ActiveWindow, FocusSource};
-pub use menu::{Item, Table, Target};
 
 /// Build the session connection through this, never `Connection::session()`.
 /// zbus has no per-call timeout, so this is the only thing standing between an

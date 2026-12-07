@@ -2,9 +2,9 @@
 # Sourced by sdata/install/setups.sh. Groups, kernel modules, suspend hook, low-RAM defaults, user and system services.
 
 # The shell's system integration: NetworkManager, UPower and the rest, read over
-# D-Bus and published as NDJSON on stdio. Unlike the global menu there is no second
-# implementation to fall back to, so a machine that cannot build this loses the
-# features outright rather than falling back to a slower path. The warning says so.
+# D-Bus and published as NDJSON on stdio. There is no second implementation to fall
+# back to, so a machine that cannot build this loses the features outright rather
+# than falling back to a slower path. The warning says so.
 setup_shell_services() {
     step "Shell services daemon"
     local src="$REPO_ROOT/shell-services"

@@ -61,7 +61,7 @@ run_package() {
 
 printf '#!/bin/sh\n' > "$tmp/koompi"
 install -Dm755 "$tmp/koompi" "$tmp/shell-src/koompi-cli-out/bin/koompi"
-install -Dm755 "$tmp/koompi" "$tmp/shell-src/globalmenu-target/release/global-menu-daemon"
+install -Dm755 "$tmp/koompi" "$tmp/shell-src/globalmenu-target/release/koompi-global-menu-daemon"
 run_package koompi-shell "$tmp/shell-src" "$tmp/shell-pkg"
 run_package koompi-hyprland-config "$tmp/config-src" "$tmp/config-pkg"
 

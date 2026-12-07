@@ -8,7 +8,7 @@ setup_globalmenu_rs() {
     step "Global menu daemon"
     local src="$REPO_ROOT/globalmenu"
     local build_root="$XDG_CACHE_HOME/koompi/build/globalmenu"
-    local binary="$build_root/release/global-menu-daemon"
+    local binary="$build_root/release/koompi-global-menu-daemon"
     [[ -f "$src/Cargo.toml" ]] || { warn "globalmenu source not found, skipping; the bar will show no app menus"; return 0; }
     if ! cargo_usable; then
         warn "cargo ${RUST_MIN} or newer not found: the global menu daemon is not built, so the bar shows no app menus (File, Edit...)."

@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # build next to this directory.
 DAEMON = os.environ.get(
     "GLOBAL_MENU_DAEMON",
-    os.path.join(HERE, "..", "target", "release", "global-menu-daemon"),
+    os.path.join(HERE, "..", "target", "release", "koompi-global-menu-daemon"),
 )
 
 # The window-id bit the daemon gives a menu it found rather than was told about
