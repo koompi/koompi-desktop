@@ -16,7 +16,6 @@ hl.on("hyprland.start", function ()
     -- pulled in when hyprland-session.target starts below: its log lands in
     -- the journal, it restarts on crash, and a reload cannot start a second one.
     hl.exec_cmd("dbus-update-activation-environment --all")
-    hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP") -- Some fix idk
 
     -- Clipboard: history
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
