@@ -23,7 +23,7 @@ There is a strip along the top of the screen, and it never moves.
 
 On the left is the KOOMPI star, which opens your apps, and the name of the program you are in.
 In the middle are your desks.
-On the right are the clock, sound, network, battery, and anything asking for your attention.
+On the right are anything asking for your attention, the network, the battery and the clock.
 
 You do not click along a taskbar to change programs.
 You tap Super and type the name, or press `Super+Tab` and see every window at once.

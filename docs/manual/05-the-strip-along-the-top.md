@@ -53,14 +53,14 @@ From left to right:
 
 - the programs running in the background: the ones you pinned, as icons, then one arrow that lists the rest by name, with **Pin** beside each (a dot on the arrow means one of them needs you)
 - small lights for things that are on and easy to forget, each only while it is on: a red dot while the screen is being recorded, a microphone while a program is listening, a crossed microphone while it is muted, a coffee cup for **Keep awake**, a circle with a bar for **Do Not Disturb**, a red microphone while dictation is listening
-- a glyph with the number of updates waiting, which you can click to install them
+- a glyph while updates are waiting
 - which keyboard layout is live, English or Khmer
 - Wi-Fi
 - the battery, as a glyph with its percentage beside it, on a laptop
 - the date and the clock
 
 Each of these is its own target.
-A click on a light turns that mode off or undoes the mute, and a click on the update glyph opens its list.
+A click on a light turns that mode off or undoes the mute, and a click on the update glyph says how many packages can be updated, with **Update now** and **Check again**.
 Night light and a muted speaker have no light of their own: the screen and the silence show them, and their switches are in the panel.
 
 **The clock opens the panel on the right**, with the switches and sliders on top and your notifications under them; `Super+N` does the same.

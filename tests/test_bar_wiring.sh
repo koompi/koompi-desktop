@@ -4,7 +4,8 @@
 # only door on the bar (the Q cut list, cut 1) and carries the unread dot; there is
 # no panel button, sliders glyph or bell. Headless: KWin's virtual backend hosts a
 # nested shell; the probe forces the modes on, clicks the real buttons (QML click())
-# and reads the item tree. BAR_SHOT=<path> keeps the bar image with every mode lit.
+# and reads the item tree; every mode light has a click, and one on Keep awake turns
+# it off. BAR_SHOT=<path> keeps the bar image with every mode lit.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,11 +27,18 @@ for f in "$BAR/ClockWidget.qml" "$VBAR/VerticalClockWidget.qml"; do
     grep -q 'NotificationUnreadCount' "$f" || fail "${f#"$SHELL_ROOT"/} carries no unread dot"
 done
 grep -q 'DateTime.uptime' "$SHELL_ROOT/modules/settings/About.qml" || fail "About.qml has no uptime row"
+# the probe clicks the horizontal bar's Wi-Fi; the vertical bar must draw the same NetworkIndicator, not a bare glyph
+for f in "$BAR/BarContent.qml" "$VBAR/VerticalBarContent.qml"; do
+    grep -q 'NetworkIndicator' "$f" || fail "${f##*/} draws its own network glyph instead of NetworkIndicator"
+    grep -q 'text: Network.materialSymbol' "$f" && fail "${f##*/} has a bare network glyph with no click"
+done
+# the input source shows only with two Hyprland layouts, which the probe's KWin has none of
+grep -q 'switchxkblayout' "$BAR/HyprlandXkbIndicator.qml" || fail "the input source does not switch layout on a click"
 for f in "$BAR"/*.qml "$VBAR"/*.qml; do
     n="$(wc -l < "$f")"
     (( n <= 400 )) || fail "${f#"$REPO_ROOT"/} is $n lines, cap is 400"
 done
-echo "ok   source: no rightSidebarButton, the clock toggles the right panel in both bars and carries the dot, uptime in About"
+echo "ok   source: no rightSidebarButton, the clock toggles the right panel in both bars and carries the dot, both bars draw NetworkIndicator, the input source switches, uptime in About"
 
 # --- headless ----------------------------------------------------------------
 if ! command -v qs >/dev/null 2>&1 || ! command -v kwin_wayland >/dev/null 2>&1; then
@@ -125,6 +133,30 @@ ShellRoot {
         probe.verdict(asked === "wifi", "a Wi-Fi glyph click asks for the network list: '" + asked + "'");
     }
 
+    function pointerArea(obj) {
+        if (obj.cursorShape === Qt.PointingHandCursor && obj.clicked) return obj;
+        const list = obj.data;
+        for (let i = 0; list && i < list.length; i++) {
+            const found = probe.pointerArea(list[i]);
+            if (found) return found;
+        }
+        return null;
+    }
+
+    // every light answers a click (lit or not, its toggle is set), and a real click on Keep awake turns it off
+    function checkModes(win) {
+        const first = probe.findNamed(win.contentItem, "modeRecording");
+        const lights = first ? Array.from(first.parent.children).filter(c => c.tooltip !== undefined) : [];
+        const dead = lights.filter(c => typeof c.toggle !== "function").map(c => c.objectName);
+        probe.verdict(lights.length > 1 && dead.length === 0,
+            "every mode light has a click: " + lights.length + " lights" + (dead.length ? ", none on " + dead.join(",") : ""));
+        const keep = probe.findNamed(win.contentItem, "modeKeepAwake");
+        const area = keep ? probe.pointerArea(keep) : null;
+        Idle.inhibit = true;
+        if (area) area.clicked(null);
+        probe.verdict(area !== null && !Idle.inhibit, "a click on the Keep awake light turns it off: inhibit=" + Idle.inhibit);
+    }
+
     // whether the dot is called for; its fade is measured in test_one_door.sh
     function checkDot(win) {
         const clock = probe.findNamed(win.contentItem, "clockButton");
@@ -179,6 +211,8 @@ ShellRoot {
                 const item = win.contentItem.children[0];
                 item.grabToImage(result => {
                     console.log((result.saveToFile(probe.out + "/bar.png") ? "PASS " : "FAIL ") + "saved bar.png");
+                    // after the shot, which keeps every mode lit
+                    probe.checkModes(win);
                     console.log("PROBE DONE");
                     Qt.quit();
                 });
@@ -222,5 +256,5 @@ if loops="$(grep -E 'Binding loop|TypeError|ReferenceError' <<< "$out")"; then
     fail "the bar logged a binding loop or a script error"
 fi
 [[ -n "${BAR_SHOT:-}" && -s "$WORK/out/bar.png" ]] && cp "$WORK/out/bar.png" "$BAR_SHOT"
-(( failed )) || echo "ok   headless: modes, update glyph, Wi-Fi, clock in order; clicks wired; dot on the clock, no count; battery percent"
+(( failed )) || echo "ok   headless: modes, update glyph, Wi-Fi, clock in order; clicks wired, every mode light's too; dot on the clock, no count; battery percent"
 exit $failed

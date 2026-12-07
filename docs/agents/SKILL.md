@@ -29,16 +29,21 @@ files or call `matugen`/`switchwall.sh` directly from a new script. See
 `docs/agents/theming.md`.
 
 **Is it a reaction to a lifecycle event (theme change, post-update)?**
-Planned, not yet implemented — see `docs/agents/hooks.md`. Until it lands, don't invent
-a hook call site; the event you want probably needs a real feature request instead.
+Use a hook: `koompi-hook <event>` (`koompi hook`) runs the user's scripts in
+`~/.config/koompi/hooks/<event>/`. Four events fire today, each from one call site:
+`theme-set`, `post-update`, `battery-low` and `battery-critical`. Read
+`docs/agents/hooks.md` before adding a fifth; an event you want that is not there
+probably needs a real feature request, not a new call site.
 
 **Is it a fix for state an existing user already has (a renamed path, a stale file)?**
 A default change reaches only new users. Read `docs/agents/migrations.md` before writing
 one under `sdata/migrations/`; `koompi-migrate new <slug>` writes the skeleton.
 
 **Is it a self-contained extension someone shouldn't have to fork the shell for?**
-Check `docs/agents/plugins.md` — there's a real (unrelated) Hyprland gesture plugin
-tree at `plugins/`, and a separate, not-yet-built shell-widget plugin convention.
+Check `docs/agents/plugins.md`. Two unrelated things share the name: `plugins/` is a
+Hyprland gesture plugin in C++, and the shell-widget plugin is a proof of concept with
+one slot, the bar's clock (`PluginSlot`, `koompi plugin clone koompi.clock`). Nothing
+else can be forked that way yet.
 
 **Is it a port of an upstream (end-4) fix?**
 See `docs/agents/contributing.md` for the manual port workflow — there's no

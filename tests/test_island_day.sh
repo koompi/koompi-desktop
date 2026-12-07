@@ -3,7 +3,8 @@
 # real Island and two bar pomodoro chips in Hyprland nested in a headless KWin, on a private bus and its own runtime
 # dir, with a seeded to-do file, a calendar served from a file:// link, weather off and a battery from a stand-in
 # koompi-shelld. Keys are real, through wtype. It reads back: the to-do rows in order, a tick marking the task done
-# and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, weather that is
+# and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, the
+# islandCalendar, islandTodo and islandTimer shortcuts opening and closing their page, weather that is
 # off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
 # passing over an unknown name, the event days dotted, Space
 # starting the pomodoro on the Timer page, and a phase end raising one peek and no notification. curl is shimmed:
@@ -21,11 +22,22 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 [[ -f "$SHELL_ROOT/modules/koompi/island/pages/TimerPage.qml" ]] || fail "there is no Timer page (island/pages/TimerPage.qml)"
 grep -nE 'w-upnext|w-weather|w-todo|w-timer|calendarPage|todoPage|timerPage' "$SR"/SidebarRightContent.qml "$SR"/SidebarRight.qml \
     && fail "the right panel still carries its cards or the calendar, to-do and timer drawer pages"
-for row in "C|islandCalendar" "D|islandTodo" "T|islandTimer"; do
-    grep -qE "^hl\.bind\(\"SUPER \+ ALT \+ ${row%%|*}\", hl\.dsp\.global\(\"quickshell:${row#*|}\"\)" "$BINDS" \
-        || fail "keybinds.lua does not bind SUPER + ALT + ${row%%|*} to quickshell:${row#*|}"
-done
-echo "ok   static: Day and Timer pages exist, the right panel has no cards or moved drawers, Super+Alt+C/D/T open the island"
+grep -nE 'sidebarRight(Calendar|Todo|Timer)' "$SR"/SidebarRightContent.qml "$SR"/SidebarRight.qml "$BINDS" \
+    && fail "a calendar, to-do or timer shortcut of the right panel is still named"
+grep -nE 'showDrawer\("(calendar|todo|timer)"\)|case "(calendar|todo|timer)"' "$SR"/SidebarRightContent.qml "$SR"/SidebarRight.qml \
+    && fail "the right panel still opens or dispatches a calendar, to-do or timer drawer"
+while IFS='|' read -r key name description; do
+    line="$(grep -F "\"SUPER + ALT + $key\"" "$BINDS")"
+    [[ "$(grep -c . <<< "$line")" -eq 1 ]] || fail "SUPER + ALT + $key is bound $(grep -c . <<< "$line") times"
+    grep -qE "^hl\.bind\(\"SUPER \+ ALT \+ $key\", hl\.dsp\.global\(\"quickshell:$name\"\)" <<< "$line" \
+        || fail "keybinds.lua does not bind SUPER + ALT + $key to quickshell:$name: $line"
+    grep -qF "description = \"$description\"" <<< "$line" || fail "SUPER + ALT + $key is not described as \"$description\": $line"
+done <<'EOF'
+C|islandCalendar|Shell: Island - calendar
+D|islandTodo|Shell: Island - to-do list
+T|islandTimer|Shell: Island - timer
+EOF
+echo "ok   static: Day and Timer pages exist, the right panel has no cards or moved drawers, Super+Alt+C/D/T are bound once to the island, as the cheatsheet says"
 
 for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype curl; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit 0; }
@@ -234,6 +246,22 @@ call island pageWith day todo; sleep 1
 check "pageWith day todo puts it in the add field" "$(call probe focused)" day-todo-field
 call island close; sleep 0.5
 
+# the shortcuts Super+Alt+C, D and T dispatch, as the cheatsheet runs a row: wtype's keys never reach a bind
+shortcut() { hyprctl dispatch "hl.dsp.global(\"quickshell:$1\")" > /dev/null 2>&1; sleep 1; }
+shortcut islandCalendar
+check "islandCalendar opens the Day page" "$(call probe snap)" "open day"
+check "with the focus in the month" "$(call probe focused)" day-calendar-grid
+shortcut islandCalendar
+check "and again closes it" "$(call probe snap)" "rest -"
+shortcut islandTodo
+check "islandTodo puts the focus in the add field" "$(call probe focused)" day-todo-field
+shortcut islandTodo
+check "and again closes it" "$(call probe snap)" "rest -"
+shortcut islandTimer
+check "islandTimer opens the Timer page" "$(call probe snap)" "open timer"
+shortcut islandTimer
+check "and again closes it" "$(call probe snap)" "rest -"
+
 call island page timer; sleep 1.5
 check "page timer opens the Timer page" "$(call probe snap)" "open timer"
 keys -k space
@@ -267,4 +295,4 @@ errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|island: p
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" >&2; fail "the pages logged errors"; }
 [[ ! -s "$WORK/net.log" ]] || { cat "$WORK/net.log" >&2; fail "something reached for the network"; }
 grep -q "notify-send Pomodoro" "$WORK/notify.log" 2> /dev/null && fail "the phase end still sent a notification; the peek is its one voice"
-echo "ok   island day: tasks in order, tick and add, focus by argument, weather off, tiles by key, event days, Space starts the timer, one peek and no notification, nothing fetched"
+echo "ok   island day: tasks in order, tick and add, focus by argument and by shortcut, weather off, tiles by key, event days, Space starts the timer, one peek and no notification, nothing fetched"

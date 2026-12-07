@@ -1,7 +1,7 @@
 # Navigation model
 
 This document fixes which shell surface owns what, so a new feature has one obvious home and a shortcut has one meaning.
-It describes the desktop as shipped, and marks separately what is decided but not yet built.
+It describes the desktop as shipped.
 Where this document and the code disagree, the code is the defect.
 
 Source of truth for the bindings themselves is `dots/.config/hypr/hyprland/keybinds.lua`, for gestures `dots/.config/hypr/hyprland/general.lua`, and for surface state `dots/.config/quickshell/koompi/GlobalStates.qml`.
@@ -32,7 +32,6 @@ The action scope (`/`) with nothing typed after it lists every command under its
 On the current app row the desktop entry's actions are labelled buttons in place of its second line; other rows show none until the pointer is on them.
 Groups are headings, not levels, so there is no drilling and no back key, and a command the machine cannot run is absent rather than greyed — a laptop with no fingerprint reader never sees the enrolment row.
 An empty query is the grid, the apps used most first, so the engine's Recent rows are not drawn.
-Phase 2 changes several of these surfaces; what is decided but not yet built is in "Decided for Phase 2, not yet built" below, and the tables here change as each piece ships.
 
 The assistant is a utility surface, not a role, and it comes in two sizes on one thread: the island's Ask, one line under the bar (`Super+O`), and the Intelligence window, a card centred in the space the bar leaves, over a dimmed desktop (`modules/koompi/intelligence/`, state `intelligenceOpen`).
 The window's Chat pane is the full chat from `modules/koompi/aiChat/` in one column of 720 px at most: the transcript with its approval cards, the composer with its slash commands and attachments, and the status line with the model picker; Threads, Memory, Activity and Context are its other panes, on a rail of icons at the card's left (`Ctrl+B` spells them out).
@@ -47,7 +46,7 @@ A code block or an answer's words pass `Tab` on; a code block being edited inden
 Scrolled up, the arrow to the newest message is the stop after the conversation; pressed by key, it goes to the end and leaves the keys on the newest message.
 `tests/test_keyboard_assistant.sh` drives this with real keys.
 
-**Today** is the right sidebar, now the Notification Center, and it is built: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
+**Today** is the right panel, quick settings over the notifications: a header of one row, the Quick settings title, then Edit, pin, settings and power; under it the quick settings, then the notifications in a list of their own that scrolls inside the panel.
 The bar's clock shows the date directly above, so the header does not repeat it.
 The notifications are grouped by app, each group with its own clear button (`Tab` reaches a group, `Enter` expands it, `Delete` clears it; on one of a notice's buttons `Enter` and `Space` press that button and `Delete` clears that notice, not the group), then Clear all.
 A System group follows, collapsed: the senders in `notifications.systemApps` (KOOMPI and the kernel's memory notices by default) land there, identical summaries fold into one row with a count such as "Memory shortage avoided ×6", and a system notice never peeks louder than normal urgency, so it never stays on screen the way a critical one does.
@@ -110,13 +109,18 @@ Typing puts the ranked list where the grid and its dots were, on one fade (`elem
 A row is the icon, the name with the typed letters drawn heavier (never an accent colour), and a quiet second line: a file's folder and date, elided in the middle; an app's own comment; a command's group; else the kind. A name too long for one line takes a second before it elides; a file's stays on one, cut in the middle so its ending shows. A command's chord is keycaps at the right. The current row sits on the grid's plate and wears its ring, its second line in the text's colour, because the plate over glass leaves the quiet one under 4.5:1; the row under the pointer takes a lighter plate.
 `Up` and `Down` move the current row, `Enter` runs it, `Right` at the end of the text or `Tab` reaches its actions, `Shift+Delete` takes a clipboard entry out, and `Escape` puts a preview away, then clears the query, then closes.
 The emoji scope is a grid 8 wide with the name of the emoji under the keys in a line beneath it; the clipboard scope is the list, text entries on two lines and pictures as a preview under their kind and size, each with a quiet mark of what it is (text, a link, a picture). A scope that finds nothing says “Nothing matches” with what was typed, less its sigil, once the answer has had half a second to come; an empty one says “Nothing here yet”. A sigil's scope is named at the field's right end; there is no footer of scopes, because "Show all" retypes the query in its sigil and so teaches it.
-Attached, it is the bar's own surface grown down at the left: its fill is the bar's `barSurface` every frame, a fillet where its right side meets the bar and where its foot meets the screen's edge, and it is square over the bar's hug corner: Hyprland blurs the wallpaper in under any layer more than 0.2 opaque, which replaces the bar's pixels there with the glass the bar shows, so the square reads as the bar, where a round laid on the hug's round let a hairline of wallpaper through (`LaunchpadShape.qml`; in game mode, with the blur off, it takes the round). There is no line at the join, and the list changing height under it moves nothing, because the column does not change size.
+Attached, it is the bar's own surface grown down at the left: its fill is the bar's `barSurface` every frame, a fillet where its right side meets the bar and where its foot meets the screen's edge, and it is square over the bar's hug corner: Hyprland blurs the wallpaper in under any layer more than 0.2 opaque, which replaces the bar's pixels there with the glass the bar shows, so the square reads as the bar, where a round laid on the hug's round let a hairline of wallpaper through (`modules/koompi/bar/BarHungShape.qml`, which draws the right panel too; in game mode, with the blur off, it takes the round). There is no line at the join, and the list changing height under it moves nothing, because the column does not change size.
 It slides out of the screen's left edge on the right panel's entry and exit roles (`elementMoveEnter`, `elementMoveExit`), its top on the bar's edge every frame and its icons fading in behind the moving edge; with Reduce Motion it fades in 100 ms where it stands.
 With a floating, hidden, bare or vertical bar, on a screen without a bar, or over a fullscreen window, it is a floating card one gap in from the corner, in the theme's colours.
 `Escape` (after clearing a query), a click outside, the logo or `Super` again, launching an app or running a row, and opening the island or the right panel each close it, and opening it closes them: one surface hangs from the bar at a time (`GlobalStates.qml`; a pinned right panel is tiled, not hanging, and stays).
 Its window's screen and visibility come from `LaunchpadState` and the bar there, never from the window's own `screen` (the quickshell 0.3.2 crash the island's tab hit).
 The old Search names still work for binds and scripts written against them: the shortcuts `searchToggleRelease`, `searchToggle`, `overviewClipboardToggle` and `overviewEmojiToggle`, and the IPC target `search` (`toggle`, `open`, `close`, `clipboardToggle`; its `workspacesToggle` is the overview's). `searchToggleReleaseInterrupt` keeps its name: it is the wrapper below.
 IPC target `launchpad`: `toggle`, `open`, `close`, `clipboard`, `emoji`, `keys` (where the keys are, each row on screen and the column's two text colours, as JSON), and the readable `opened`, `screen`, `attached`, `reveal`, `card`, `grid`, `searching`, `query`, `mode` (`grid`, `list` or `emoji`), `listed` (the fade, 0 to 1) and `frames` (frame times, recorded only with `KOOMPI_LAUNCHPAD_FRAMES=1`) that `tests/test_launcher_card.sh` reads.
+
+**Overview** shows the desks in use on its screen side by side, each with its windows as tiles where they sit, and one empty slot for the next free desk, the bar's rule (`modules/koompi/overview/`, `workspace-slots.js`).
+A click on a tile goes to that window and a click on a desk goes to the desk; a middle-click closes a window; dragging a tile onto another desk moves the window there and stays where you are.
+Typing filters the windows by title and app, `Escape` clears the filter and then closes, and the keys are in "The bar, the list's actions and the overview by keyboard" below.
+`tests/test_overview_tiling.sh`, `tests/test_overview_grid.sh` and `tests/test_overview_groups.sh` hold it.
 
 ## Entry points
 
@@ -290,6 +294,8 @@ Each chord closes the column only from its own scope, which is what makes `Super
 | `Super+drag` | move, and drop into a screen edge to take that half |
 | `Super+right-drag` | resize |
 | `Super+arrows` | focus in direction |
+| `Alt+Tab` | back to the window used before, on any workspace |
+| `Alt+Shift+Tab` | next window on this workspace |
 | `Super+Shift+arrows` | move in direction |
 | `Super+Q` | close |
 | `Super+Shift+Alt+Q` | force quit |
@@ -312,6 +318,8 @@ The group chords sit on `Super+Alt` and `Super+Shift+G` (`hyprland/keybinds_grou
 The tab strip is Hyprland's groupbar, coloured from the fixed palette (`group` in `matugen/templates/hyprland/colors.lua`, shape in `hyprland/groups.lua`): the tab on show is raised (`surface_bright`) with its title in `on_surface`, the others are a quiet surface, and the group's border is the green (`primary`).
 The bar's app identity ends with `· 2/3` after the title while the focused window is in a group (`ActiveWindow.qml`, read from the window's `grouped` list, which the shell daemon already refetches on `togglegroup`, `moveintogroup` and `moveoutofgroup`).
 The overview draws a group as one tile, the tab on show, with a badge counting its tabs; typing a filter matches every tab's title.
+
+There is no app switcher: the overview (`Super+Tab`) is where a window is picked, and `Alt+Tab` draws nothing (`keybinds.lua`).
 
 `Alt+F4` is caught and answered with a notification pointing at `Super+Q`, and is left non-consuming so Windows VMs still receive it.
 
@@ -634,7 +642,7 @@ The right panel arrives and leaves through the shell's own move (below), and its
 A panel that hangs from the bar comes out from beneath it, never across it.
 The founder asked for it on 2026-10-11, for a smoother drop: a card that slides down from the screen edge passes over the bar on its way, and the eye reads that as two things colliding.
 So such a panel's window starts at the bar's lower edge and clips its content, the card moves inside it with the enter and exit roles from a `reveal` property, the window stays visible until `reveal` reaches 0, and Hyprland does not animate the layer (`no_anim`).
-The island does this, growing down out of its tab; the apps card and the right panel come in from the screen's left and right edges instead, their tops on the bar's edge every frame, so they do not cross the bar either. The island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector, appears in place (Hyprland's popin). `tests/test_panel_under_bar.sh` fails on any `slide top` layer rule, and `tests/test_right_panel_flush.sh` reads the right panel's slide and its height frame by frame.
+The island does this, growing down out of its tab; the apps card and the right panel come in from the screen's left and right edges instead, their tops on the bar's edge every frame, so they do not cross the bar either. The island's size follows its page with `elementResize`, and a page's content swaps with `elementMoveFast`. Anything else under the bar, such as the wallpaper selector, appears in place (Hyprland's popin). `tests/test_right_panel_flush.sh` fails on any `slide top` layer rule and reads the right panel's slide and its height frame by frame.
 A bar popup is not animated by Hyprland (`no_anim` on `quickshell:barMenu`): its glass comes at once, so nothing under the blur's 0.2 floor shows, the card grows from 97.5 % and its rows fade in on `elementMoveFast`, and under Reduce Motion the fade alone.
 
 `appearance.reduceMotion` (Settings, Quick, off by default) stops every spatial move in the shell, leaves fades at 100 ms, and turns Hyprland's animations off.
@@ -646,8 +654,8 @@ A loop whose duration can reach 0 stops under Reduce Motion, as `ThinkingIndicat
 ## The tour is a utility surface, not a role
 
 `20260804-guided-tour` adds a guided walkthrough of the whole desktop, and it joins **no** role.
-The rule below says a new capability joins an existing role or this document changes first, so the exception is worth stating rather than leaving to be rediscovered: the Roles table describes the five surfaces that may claim a primary gesture or a bare `Super` chord, and the model already carries utility surfaces outside it - the cheatsheet, the session menu, the wallpaper selector.
-The tour joins that category. The Roles table stays at five.
+The rule below says a new capability joins an existing role or this document changes first, so the exception is worth stating rather than leaving to be rediscovered: the Roles table describes the four surfaces that may claim a primary gesture or a bare `Super` chord, and the model already carries utility surfaces outside it - the cheatsheet, the session menu, the wallpaper selector.
+The tour joins that category. The Roles table stays at four.
 
 Its entry point is `SUPER + SHIFT + Slash`, beside the cheatsheet on purpose: the tour is what a new user needs before the cheatsheet means anything, and the cheatsheet is what they reach for afterwards.
 
@@ -658,55 +666,7 @@ That is the same reason the bar and the on-screen keyboard are persistent.
 KOOMPI is keyboard first, so the tour teaches the tiling moves before the mouse: focus with `Super+arrows`, move with `Super+Shift+arrows`, send to a desk with `Super+Alt+number`, `Alt+Tab` back to the last window.
 The cheatsheet puts the Window group in the first column and lists those rows first, in that order (`FIRST` in `cheatsheet-binds.js`, not the order of `keybinds.lua`).
 
-## Decided for Phase 2, not yet built
-
-Source: `docs/design/ux-audit-2026-10-07.md`, decisions D2, D3 and D4, and jobs J17 to J24 in the UX campaign.
-Each row moves into the tables above when its job ships.
-
-### Roles
-
-The five roles stay five.
-Two of them gain a second surface, and no new role is created.
-
-| Role | Change | Surface | Opened by | State |
-| --- | --- | --- | --- | --- |
-| Overview | gains the app switcher, its keyboard reflex for "take me back to that app" | `modules/koompi/appSwitcher/` | `Alt+Tab` held | `appSwitcherOpen` |
-| Overview | becomes Mission Control: the desks in use side by side, each drawn with its tiles where they sit, plus a `+` for the next free one; click a desk, drag a window onto a desk, arrows and `Enter`, typing filters | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
-| Today | the right sidebar becomes the Notification Center: date, notifications grouped by app, a System group; the events, weather, to-do and timer went to the island's Day and Timer pages | `SidebarRight.qml` | `Super+N`, the clock | `sidebarRightOpen` |
-
-Quick settings and notifications answer one question, what the machine is doing, so they share one panel on the right edge.
-The app switcher joins Overview rather than founding a role: it answers "where are my windows" for the one window you want, and it claims no `Super` chord.
-
-### Entry points
-
-| Surface | Keyboard | Bar | Corner | Gesture | IPC |
-| --- | --- | --- | --- | --- | --- |
-| App switcher | `Alt+Tab`, `Alt+Shift+Tab` while held; a quick tap switches to the previous app without drawing | none | none | none | yes, `appSwitcher` |
-| Right panel | `Super+N` | the clock; a dot after the time while notifications are unread | top-right | none | yes, `sidebarRight` |
-| Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up or down toggles it | yes |
-
-The panel button that wrapped the status indicators is gone.
-The clock is the panel's one bar button; Wi-Fi, the battery and the microphone light open it on their own list, and the update glyph keeps its own hit area beside them.
-
-### Keyboard map
-
-| Keys | Action |
-| --- | --- |
-| `Alt+Tab` | app switcher: next app; release Alt to switch |
-| `Alt+Shift+Tab` | app switcher: previous app |
-| `Q`, `Escape`, arrows while `Alt` holds the switcher | close the selected app, cancel, move |
-| `Alt+grave` | next window of the current app, nothing drawn |
-
-`Super+grave` stays the terminal widget; window cycling takes `Alt+grave`, the switcher's own modifier.
-
-### Panel contract
-
-| Surface | Grab | Keyboard focus |
-| --- | --- | --- |
-| Notification Center | dismissable, unchanged from the right sidebar | gated on `sidebarRightOpen` |
-| App switcher | none: it lives while Alt is held and closes on release, `Escape` or a commit | `None`; its keys arrive as Hyprland binds in the `appswitcher` submap, so the window being left keeps focus until the switch |
-
-### Workspaces
+## Workspaces
 
 The bar shows the workspaces in use: the occupied desks out of the ten there are, the active desk if it is empty, and one empty "new desk" slot (the lowest free number), from one shared rule in `modules/common/functions/workspace-slots.js`.
 Desk numbers are fixed. Nothing is renumbered, created or destroyed by the bar, so `Super+<number>` always reaches that desk, and a gap stays a gap: desks 1, 2 and 5 in use draw 1, 2, 5 and an empty 3.

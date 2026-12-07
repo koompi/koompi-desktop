@@ -40,8 +40,9 @@ When a file is over the cap it is doing more than one thing, and the fix is to s
 Data that happens to be in a source file (a defaults schema, an emoji table) belongs in a data file, where no length rule applies.
 
 The file cap is enforced by `tests/test_file_length.sh` as a ratchet.
-Files that were over the cap on the day the rule landed are listed in `tests/file-length-allow.txt` with their line count at the time.
-A listed file may only shrink: the test fails if it grows past its listed count, and the row is removed once it is under the cap.
+Files that were over the cap on the day the rule landed are listed in `tests/file-length-allow.txt` with their line count.
+A listed file is held to that count: the test fails if it grows past it, fails if it shrinks below it until the row is lowered to the new count, and fails once it is within the cap until the row is removed.
+So an allowance only comes down, and a file that shrank cannot grow back into the room it left.
 A new file over the cap fails outright.
 The function cap is not yet checked by a test; it is the bar for review.
 

@@ -3,8 +3,9 @@
 # hide the note, so on a machine without bun/node/python-evdev around fifteen
 # tests went green while checking nothing (BUG-AUDIT M4). Runs a copy of run.sh
 # over three stand-in tests (one passes, one skips, one fails) and checks the
-# three counts, that the skip note is shown, and that only a failure makes the
-# run exit non-zero.
+# three counts, that the skip note is shown and named again at the end beside
+# its test (CI's summary is that block), and that only a failure makes the run
+# exit non-zero.
 set -uo pipefail
 
 TESTS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,6 +33,8 @@ grep -q -- '-- test_b_skip.sh (skipped)' <<< "$out" \
     || fail "the skipped test is not marked as skipped"
 grep -q 'skipped: test_b_skip.sh' <<< "$out" \
     || fail "the skipped test is not listed at the end"
+grep -qx '  test_b_skip.sh: bun not installed; skipping' <<< "$out" \
+    || fail "the skipped test's reason is not named at the end"
 grep -q 'failed: test_c_fail.sh' <<< "$out" \
     || fail "the failing test is not listed at the end"
 
@@ -50,6 +53,8 @@ out="$(NO_COLOR=1 bash "$tmp/run.sh" 2>&1)"
 grep -qx '1 passed, 2 skipped, 0 failed' <<< "$out" \
     || fail "a 'skip:' line is not counted as a skip:
 $out"
+grep -qx '  test_d_skip.sh: skip: no cargo; nothing built' <<< "$out" \
+    || fail "a 'skip:' test's reason is not named at the end"
 
 (( failed == 0 )) || exit 1
 echo "ok: run.sh reports passed, skipped and failed separately and exits non-zero only on a failure"

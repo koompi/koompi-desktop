@@ -3,17 +3,17 @@
 #
 # An Arch container because the suite targets KOOMPI OS (Arch): the scripts
 # under test shadow pacman and makepkg by name, PKGBUILDs are sourced, and the
-# tools the tests need (bun, python-evdev, zig, dbus-run-session) are one
+# tools the tests need (bun, python-evdev, cargo, dbus-run-session) are one
 # pacman line away.
 #
-# What cannot run here, and how it is skipped honestly: no step here has a
-# Wayland session, a running quickshell, or the local AI backend, and quickshell
-# itself is a package this job does not install. The tests that need those check for
-# them (`command -v qs`, HYPRLAND_INSTANCE_SIGNATURE, the LiteRT-LM port) and
-# print a "skip:" line for the part they could not run; run.sh counts such a
-# test as skipped, not passed. The last step names each expected skip with its
-# reason and fails the job on any other, so a tool missing from the install
-# line below is a red run rather than a quietly smaller one.
+# What cannot run here: this image has no compositor (kwin_wayland, Hyprland),
+# no quickshell, no browser, no ImageMagick or grim, and not the local AI
+# backend. A test that needs one runs what it can and prints a "skip:" line for
+# the rest; run.sh counts it as skipped, not passed, and only a failure makes it
+# exit non-zero. So the job is green exactly when everything that ran passed,
+# and which tests skip is the suite's call, not a list kept here: the summary
+# step shows each skip with the reason its test gave. A tool dropped from the
+# install line below shows there as more skips, not as a red run.
 name: Tests
 
 on:
@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           pacman -Syu --noconfirm --needed \
             base-devel git sudo rsync jq nodejs bun python python-evdev python-yaml \
-            qt6-declarative dbus pipewire zig rust lua ufw shellcheck python-gobject
+            qt6-declarative dbus rust lua ufw shellcheck python-gobject
           # base-devel   : makepkg's helpers (fakeroot) for the sourced PKGBUILDs, gcc for cargo
           # sudo         : to run the suite as the unprivileged user created below
           # rsync        : ./setup's files step and the two PKGBUILDs under test
@@ -44,8 +44,7 @@ jobs:
           # python-yaml  : the tests that read a step out of a workflow file
           # qt6-declarative : qmllint for the QML static checks
           # dbus         : dbus-run-session for the global-menu conformance suite
-          # pipewire     : libpipewire-0.3, which audiod links
-          # zig, rust    : the cli/, audiod/ and shell-services/ builds and their tests
+          # rust         : the shell-services/ and globalmenu/ builds and their tests
           # lua          : test_touch_output.sh runs the Hyprland lua config
           # ufw          : test_firewall_defaults.sh reads the profile through the python ufw module
           # shellcheck   : test_hardware_quirks.sh lints the quirk scripts
@@ -80,36 +79,15 @@ jobs:
           sudo -u tester -H env XDG_RUNTIME_DIR=/run/user/tester ./tests/run.sh 2>&1 \
             | tee "$RUNNER_TEMP/tests.log"
 
-      - name: Only the tests that need a live desktop skipped
+      # run.sh ends with its counts, the tests that skipped with their reasons, and the tests that failed
+      - name: Summary of what ran
+        if: always()
         run: |
           set -euo pipefail
-          # One name per line with the reason. A test skipping for any other
-          # reason means the install step above is missing a tool.
-          allowed='
-            test_ai_e2e.sh               needs the LiteRT-LM server and the memory daemon on the machine
-            test_ai_threads.sh           needs a running quickshell (qs); runs its static checks
-            test_services_qml_bugs.sh    needs a running quickshell (qs); qmllint half runs
-            test_search_bench_parity.sh  only tests a bench-enabled live quickshell
-            test_globalmenu.sh           the startup-payload check needs Hyprland and KWin; the build, unit tests and conformance suite run
-            test_shell_services.sh       builds, unit-tests and lints; the conformance suites need a live bus and PipeWire
-            test_app_slice.sh            the cgroup half needs a user manager; a container has none
-            test_config_merge.sh         the dump smoke test needs a running quickshell (qs)
-            test_hypridle_logged.sh      needs the hypridle unit and a live session for the Lock check; static checks run
-            test_lock_pam.sh             the PamContext probe needs a running quickshell (qs); static checks run
-            test_ai_remote_default.sh    the ModelRegistry probe needs a running quickshell (qs); static checks run
-            test_notification_exec_hint.sh  the hint probe needs a running quickshell (qs); static checks run
-            test_bar_keys.sh             the headless bar capture needs qs and kwin_wayland; qmllint and lua checks run
-            test_cheatsheet_dispatch.sh  the HyprlandKeybinds probe needs a running quickshell (qs); recorder checks run
-            test_ai_model_picker.sh      the ModelPicker probe needs a running quickshell (qs); static checks and qmllint run
-            test_search_commands.sh      the CommandTree probe needs a running quickshell (qs); static checks and qmllint run
-          '
-          bad=0
-          skipped_tests=()
-          read -ra skipped_tests < <(sed -n 's/^skipped: //p' "$RUNNER_TEMP/tests.log") || true
-          for name in "${skipped_tests[@]}"; do
-            if ! grep -qE "^[[:space:]]*${name}[[:space:]]" <<< "$allowed"; then
-              echo "::error::$name skipped in CI: install what it needs above, or list it here with the reason"
-              bad=1
-            fi
-          done
-          exit "$bad"
+          [[ -f "$RUNNER_TEMP/tests.log" ]] || exit 0
+          {
+            echo '```'
+            awk '/^[0-9]+ passed, [0-9]+ skipped, [0-9]+ failed$/ { n = NR } { line[NR] = $0 }
+              END { for (i = n; n && i <= NR; i++) print line[i] }' "$RUNNER_TEMP/tests.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

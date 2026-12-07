@@ -38,7 +38,7 @@ Everything after this depends on it.
 
 - [ ] Generate the key. Ship the public half as a new `koompi-keyring` package (pacman-key populate hook), and pull it into the ISO.
 - [ ] `build-repo.sh`: build every `koompi-*` PKGBUILD in a clean chroot (`makechrootpkg`), sign each package, and run `repo-add --sign`.
-- [ ] Build the AUR dependencies into `[koompi]` too. Known: `qt6-avif-image-plugin`. List the rest from `sdata/deps-info.md` and the PKGBUILD `depends`.
+- [ ] Build the AUR dependencies into `[koompi]` too. Known: `qt6-avif-image-plugin`. List the rest from the PKGBUILD `depends`.
 - [ ] `build-packages.yml`: build, sign and publish on a tag or a manual run. Uncomment the sign and publish steps.
 - [ ] A weekly CI run that rebuilds against current Arch. Arch rolls, so a break must show up here before a user hits it.
 
@@ -78,11 +78,11 @@ Everything after this depends on it.
 
 ## Phase 4: installer C, the Zig TUI (about 3–4 weeks, after A ships)
 
-- [ ] Wire `installer/src/archinstall.zig` to emit the same `archinstall` config A uses. That config is already proven, so C changes no install logic.
-  Generate it from the pinned `archinstall`'s own schema; its JSON drifts between releases.
+- [x] Feed `archinstall` the config A uses. Built as a contract rather than a Zig copy of the config: C writes an answers file (`installer/src/answers.zig`) and runs `koompi-install --answers`, which writes the config, so C changes no install logic.
+  `sdata/dist-arch/iso/test/check-archinstall-config.py` loads that config through the pinned `archinstall`'s own code, because its JSON drifts between releases.
 - [ ] Build the 10 screens in `installer/docs/ui-ux.md`, with one destructive confirm gate.
 - [ ] Run the progress screen off `archinstall`'s output.
-- [ ] Autostart C on tty1 in place of the `koompi-install` banner. Keep `koompi-install` (A) one keystroke away as the fallback.
+- [x] Autostart C on tty1 in place of the `koompi-install` banner. Keep `koompi-install` (A) one keystroke away as the fallback (`sdata/dist-arch/iso/koompi/airootfs/root/.automated_script.sh`).
 - [ ] The same matrix as Phase 2 passes through C.
 
 ## Later, not in v1

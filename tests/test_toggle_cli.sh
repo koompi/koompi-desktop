@@ -5,8 +5,7 @@
 # missing, or too old to know the target, so every cell of the table (three
 # switches x four verbs) is driven without an IPC call reaching the session.
 # The notification chords (O12) are three files wide, keybinds_shell_extra.lua
-# -> hyprland.lua -> Notifications.qml, so their names are pinned to each other
-# the way test_sidebar_drawer_binds.sh pins the drawer binds.
+# -> hyprland.lua -> Notifications.qml, so their names are pinned to each other.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
