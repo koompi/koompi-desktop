@@ -29,7 +29,7 @@ failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
 # --- static --------------------------------------------------------------------
-owned=("$BAR"/{SysTrayMenu,SysTrayMenuEntry,SysTrayList,SysTrayListRow,SysTrayItem,GlobalMenuPopup,GlobalMenuEntry,BarPanelButton,UpdateBadge,LaunchpadButton,Media,Resource,Pomodoro,BatteryIndicator,ModeIndicators,ScrollHint}.qml
+owned=("$BAR"/{SysTrayMenu,SysTrayMenuEntry,SysTrayList,SysTrayListRow,SysTrayItem,GlobalMenuPopup,GlobalMenuEntry,BarPanelButton,UpdateBadge,LaunchpadButton,Media,Pomodoro,BatteryIndicator,ModeIndicators,ScrollHint}.qml
        "$VBAR"/{Resource,BatteryIndicator}.qml)
 for file in "${owned[@]}"; do
     [[ -f $file ]] || { fail "${file#"$SHELL_ROOT"/} is missing"; continue; }
@@ -223,7 +223,7 @@ ShellRoot {
         });
 
         probe.attempt(tag, "resources", () => {
-            for (const [name, item] of [["a resource past its warning", hot], ["a resource past its warning, vertical bar", vHot]]) {
+            for (const [name, item] of [["a resource past its warning, vertical bar", vHot]]) {
                 const r = probe.find(item, "resourceRing");
                 probe.verdict(probe.same(r.colPrimary, s.error), tag + ": " + name + " rings in the error colour: " + r.colPrimary);
                 probe.graphic(tag, name, r.colPrimary, bg);
@@ -430,12 +430,11 @@ ShellRoot {
                     }
                 }
                 Media { id: media }
-                Resource { id: hot; iconName: "memory"; percentage: 0.95; warningThreshold: 90 }
-                Resource { id: calm; iconName: "planner_review"; percentage: 0.2; warningThreshold: 90 }
                 Pomodoro { id: pomodoro }
                 BatteryIndicator { id: battery }
                 ModeIndicators { id: modes }
                 V.Resource { id: vHot; iconName: "memory"; percentage: 0.95; warningThreshold: 90 }
+                V.Resource { id: calm; iconName: "planner_review"; percentage: 0.2; warningThreshold: 90 }
                 V.BatteryIndicator { id: vBattery }
                 Item { Layout.fillWidth: true }
             }

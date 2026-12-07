@@ -21,15 +21,6 @@ Item { // Bar content region
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
     readonly property int centerSideModuleWidth: (useShortenedForm == 2) ? Appearance.sizes.barCenterSideModuleWidthHellaShortened : (useShortenedForm == 1) ? Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth
 
-    component VerticalBarSeparator: Rectangle {
-        Layout.topMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.bottomMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.fillHeight: true
-        implicitWidth: 1
-        // an inline component cannot see root: the window carries the scheme
-        color: QsWindow.window?.barScheme?.separator ?? Appearance.colors.colOutlineVariant
-    }
-
     // Glass, after the macOS menu bar. Over the wallpaper the bar is blurred glass with a flat
     // tint (Hyprland blurs the quickshell:bar layer from 0.2 alpha), keeping the hug shape and
     // its corners. The tint is as light as legibility allows: the bar measures the wallpaper
