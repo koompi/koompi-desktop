@@ -474,7 +474,7 @@ ShellRoot {
 QML
 
 # what the lights look for: a recorder (pidof answers for one here, so no process is named after one that
-# the founder's own bar would see) and Kiri's pid file in this session's runtime dir, naming a live process
+# the founder's own bar would see) and a Kiri session on this session's dictation socket (tests/kiri-standin.py)
 mkdir -p "$WORK/bin"
 printf '#!/usr/bin/env bash\n[[ $1 == wf-recorder ]] && echo 4242\n' > "$WORK/bin/pidof"
 chmod +x "$WORK/bin/pidof"
@@ -482,8 +482,10 @@ cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash
 cd "$WORK/shell"
 unset HYPRLAND_INSTANCE_SIGNATURE
-echo \$\$ > "\$XDG_RUNTIME_DIR/kiri-voice.pid"
+python3 -I "$REPO_ROOT/tests/kiri-standin.py" --state listening --hold < /dev/null > "$WORK/kiri.log" 2>&1 &
+kiri=\$!
 timeout 80 qs -p "$WORK/shell/widgets_probe.qml" > "$WORK/qs.log" 2>&1
+kill "\$kiri" 2>/dev/null
 SH
 chmod +x "$WORK/inner.sh"
 

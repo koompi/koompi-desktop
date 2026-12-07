@@ -17,6 +17,15 @@ Singleton {
     // a peek is a glance: past two OSD widths the line elides
     readonly property real peekMaxWidth: Appearance.sizes.osdWidth * 2
     readonly property real peekBarWidth: Appearance.sizes.osdWidth / 2
+    // dictation's level is a glance at the mic, not a value to read: half the peek's bar, so the words get the room
+    readonly property real dictationLevelWidth: root.peekBarWidth / 2
+    // how long a dictation's last word stays, in written ms from when it is said: the confirmation is brief, an error is
+    // read
+    readonly property var dictationLast: ({
+            "done": 1200,
+            "no_speech": 1600,
+            "error": 6000
+        })
 
     readonly property real fillet: Appearance.rounding.small
     readonly property real padding: Appearance.spacing.normal

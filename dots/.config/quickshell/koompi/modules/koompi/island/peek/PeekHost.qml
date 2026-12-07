@@ -8,8 +8,8 @@ import qs.modules.common
 import qs.modules.koompi.island.pages.timer
 
 // one peek at a time, and what raises them: volume, brightness, gamma, the volume warning, a koompi-osd line,
-// a layout switch, a pomodoro phase, a notification. Built with the island's Scope, so the osd targets and keys
-// answer with no window.
+// a layout switch, a pomodoro phase, a notification, Kiri's dictation. Built with the island's Scope, so the osd
+// targets and keys answer with no window.
 Scope {
     id: root
 
@@ -62,6 +62,12 @@ Scope {
     Timer {
         id: hold
         onTriggered: root.spec = null
+    }
+
+    // before Notices: when a peek ends, a dictation takes the island back before a waiting notice is shown
+    DictationPeek {
+        island: root.island
+        host: root
     }
 
     Notices {

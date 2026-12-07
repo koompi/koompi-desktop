@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs
 import qs.services
 import qs.modules.common
@@ -32,32 +31,17 @@ GridLayout {
     property bool vertical: false
     readonly property var tooltipEdges: (!Config.options.bar.bottom && !Config.options.bar.vertical) ? Edges.Bottom : Edges.Top
 
-    // Kiri marks a running dictation with $XDG_RUNTIME_DIR/kiri-voice.pid
-    // (kiri/src/ui/voice.rs, voice_pid_path). The file outlives a crash, so the
-    // pid is checked against /proc before the light goes on. Same 2s poll as
-    // ScreenRecording, and paused while locked for the same reason.
-    property bool dictating: false
+    // a Kiri dictation is running: its session is connected to the shell (Dictation), and a Kiri that dies takes the
+    // connection with it. The island's peek shows a session; the light shows it only while the island does not (the
+    // island open, another peek in front for a moment, or a session the shell left to Kiri's own pill), so the session
+    // is on one surface of the shell at a time.
+    readonly property bool dictating: Dictation.running
 
     rowSpacing: 0
     columnSpacing: 0
     columns: root.vertical ? 1 : 16
     // a hidden layout hides its children, so this reads their flags, not its own size
     visible: root.children.some(c => c.reveal)
-
-    Process {
-        id: kiriCheck
-        command: ["bash", "-c", "read -r pid < \"${XDG_RUNTIME_DIR:-/tmp}/kiri-voice.pid\" && [[ -d /proc/$pid ]]"]
-        onExited: exitCode => root.dictating = (exitCode === 0)
-    }
-
-    Timer {
-        running: PowerSaving.awake
-        repeat: true
-        interval: PowerSaving.interval(2000)
-        triggeredOnStart: true
-        onTriggered: if (!kiriCheck.running)
-            kiriCheck.running = true
-    }
 
     // the bar's keys (BarKeys): each light that is on, Enter doing what its click does
     function keyStops(): var {
@@ -164,7 +148,7 @@ GridLayout {
     }
     ModeIndicator {
         objectName: "modeDictation"
-        reveal: root.dictating
+        reveal: root.dictating && !Dictation.shown
         // a live microphone is a recording, in the recording light's colour; its own glyph tells it from an app's mic
         icon: "speech_to_text"
         iconColor: root.barScheme.error
