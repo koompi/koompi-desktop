@@ -17,7 +17,7 @@ setup_shell_services() {
         warn "re-run: ./setup install --only-setups"
         return 0
     fi
-    ( cd "$src" && run cargo build --release --locked -p koompi-shelld --target-dir "$build_root" )
+    run_in_dir "$src" cargo build --release --locked -p koompi-shelld --target-dir "$build_root"
     run install -Dm755 "$binary" "$XDG_BIN_HOME/koompi-shelld"
     manifest_add "$XDG_BIN_HOME/koompi-shelld"
     ok "koompi-shelld installed"
