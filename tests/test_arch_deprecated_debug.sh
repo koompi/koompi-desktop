@@ -19,6 +19,7 @@ trap 'rm -f "$calls"' EXIT
 INSTALLED=(
     illogical-impulse-microtex-git-debug
     illogical-impulse-quickshell-git
+    koompi-bibata-modern-classic-bin
     koompi-basic
     firefox
 )
@@ -64,7 +65,7 @@ removal="$(grep -m1 '^-Rdd' -- "$calls")" || {
     exit 1
 }
 
-for expected in illogical-impulse-microtex-git-debug illogical-impulse-quickshell-git; do
+for expected in illogical-impulse-microtex-git-debug illogical-impulse-quickshell-git koompi-bibata-modern-classic-bin; do
     grep -qw -- "$expected" <<< "$removal" || {
         printf 'removal did not include %s\n  got: %s\n' "$expected" "$removal" >&2
         exit 1

@@ -32,13 +32,13 @@ ARCH_DEP_PKGBUILDS=(
     koompi-widgets
     koompi-hyprland
     koompi-microtex-git
-    koompi-bibata-modern-classic-bin
     koompi-icons
 )
 
 # Package names from the pre-KOOMPI era, plus koompi-quickshell-git (replaced by
-# Arch's quickshell) and otf-space-grotesk (replaced by ttf-koompi-space-grotesk;
-# both installed would be two "Space Grotesk" families). Left installed they sit as orphans and, worse, the -git
+# Arch's quickshell), otf-space-grotesk (replaced by ttf-koompi-space-grotesk;
+# both installed would be two "Space Grotesk" families) and koompi-bibata-modern-classic-bin
+# (the cursor is Adwaita). Left installed they sit as orphans and, worse, the -git
 # builds shadow the repo versions the metas now pull in.
 arch_drop_deprecated() {
     local superseded=(
@@ -52,6 +52,7 @@ arch_drop_deprecated() {
         {hyprland-qtutils,hyprlock,xdg-desktop-portal-hyprland,hyprcursor}-git
         {hyprwayland-scanner,hyprland}-git
         koompi-quickshell-git
+        koompi-bibata-modern-classic-bin
     )
     # Naming the -debug siblings is the only way they go. makepkg's
     # create_debug_package() empties the split package's conflicts, provides and
