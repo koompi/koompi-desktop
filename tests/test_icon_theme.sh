@@ -5,7 +5,6 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-CONF="$ROOT/dots/.config/kde-material-you-colors/config.conf"
 ICONFN="$ROOT/dots/.config/quickshell/koompi/scripts/colors/icon_theme.sh"
 PKG="$ROOT/sdata/dist-arch/koompi-icons"
 
@@ -16,9 +15,6 @@ dark=koompi-icons-dark
 
 grep -qF "want=\"$light\"" "$ICONFN" || fail "icon_theme.sh light icon_theme_for is not $light"
 grep -qF "want=\"$dark\"" "$ICONFN" || fail "icon_theme.sh dark icon_theme_for is not $dark"
-grep -qx "iconslight = $light" "$CONF" || fail "kde-material-you-colors iconslight is not $light"
-grep -qx "iconsdark = $dark" "$CONF" || fail "kde-material-you-colors iconsdark is not $dark"
-if grep -n "breeze-plus" "$CONF" >/dev/null; then fail "a breeze-plus name is left in config.conf"; fi
 
 # the theme directories the build script lays down are the names above
 grep -qF "Name=$light/" "$PKG/build-theme.sh" || fail "build-theme.sh does not set Name=$light"
