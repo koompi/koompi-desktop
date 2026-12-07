@@ -8,8 +8,10 @@ import Quickshell.Io
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import "ask.js" as AskJs
+import "translate.js" as TranslateJs
 import qs.modules.koompi.island
+// the island's labelled button, Ask's and Translate's
+import qs.modules.koompi.island.pages.ask
 
 // Source left, result right, each under its language. Online, and only on Enter.
 FocusScope {
@@ -51,8 +53,8 @@ FocusScope {
 
     function labelFor(value: string, isSource: bool): string {
         if (value.length === 0 || value === "auto")
-            return isSource ? Translation.tr("Detect language") : (AskJs.findLanguage(root.languages, root.localeCode)?.name ?? Qt.locale().nativeLanguageName);
-        return AskJs.findLanguage(root.languages, value)?.name ?? value;
+            return isSource ? Translation.tr("Detect language") : (TranslateJs.findLanguage(root.languages, root.localeCode)?.name ?? Qt.locale().nativeLanguageName);
+        return TranslateJs.findLanguage(root.languages, value)?.name ?? value;
     }
 
     function translate(): void {
@@ -103,7 +105,7 @@ FocusScope {
         command: ["trans", "-no-ansi", "-list-all"]
         stdout: StdioCollector {
             id: listOut
-            onStreamFinished: root.languages = AskJs.parseLanguages(listOut.text)
+            onStreamFinished: root.languages = TranslateJs.parseLanguages(listOut.text)
         }
     }
 
@@ -271,6 +273,7 @@ FocusScope {
             }
             AskButton {
                 id: copyButton
+                objectName: "translateCopy"
                 symbol: "content_copy"
                 label: Translation.tr("Copy")
                 enabled: runner.result.length > 0 && !runner.running

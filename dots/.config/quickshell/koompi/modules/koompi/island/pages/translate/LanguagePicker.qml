@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import "ask.js" as AskJs
+import "translate.js" as TranslateJs
 import Quickshell
 import qs.modules.koompi.island
 
@@ -21,7 +21,7 @@ FocusScope {
     signal dismissed
 
     readonly property var shown: {
-        const list = AskJs.filterLanguages(root.languages, filter.text);
+        const list = TranslateJs.filterLanguages(root.languages, filter.text);
         if (!root.withDetect || filter.text.trim().length > 0)
             return list;
         return [{ "code": "auto", "name": Translation.tr("Detect language"), "own": "" }, ...list];

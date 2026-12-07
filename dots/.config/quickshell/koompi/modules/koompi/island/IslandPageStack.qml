@@ -102,6 +102,9 @@ FocusScope {
                 active: root.island.pagesLive
                 sourceComponent: root.island.pages.component(slot.modelData.id)
                 onLoaded: {
+                    // a page that sends to another, as Ask and Translate do on Tab
+                    if ("island" in item)
+                        item.island = root.island;
                     if ("maxWidth" in item)
                         item.maxWidth = Qt.binding(() => root.maxWidth);
                     if ("maxHeight" in item)

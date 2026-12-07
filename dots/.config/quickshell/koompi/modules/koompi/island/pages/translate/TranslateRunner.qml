@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell.Io
-import "ask.js" as AskJs
+import "translate.js" as TranslateJs
 
 // One trans process per request; a new request stops the one before it.
 QtObject {
@@ -40,7 +40,7 @@ QtObject {
         root.result = "";
         root.failed = false;
         const p = root.procComponent.createObject(root, {
-            "command": AskJs.transArgv(text, engine, source, target)
+            "command": TranslateJs.transArgv(text, engine, source, target)
         });
         root.proc = p;
         p.running = true;
