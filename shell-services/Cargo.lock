@@ -255,11 +255,9 @@ dependencies = [
 name = "koompi-brightness"
 version = "0.1.0"
 dependencies = [
- "futures-util",
  "koompi-service",
  "tokio",
  "zbus",
- "zvariant",
 ]
 
 [[package]]
