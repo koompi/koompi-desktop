@@ -9,8 +9,7 @@
 # anything can compile it.
 #
 # The #[ignore]d tests stay ignored: they want a private dbus-daemon, a live
-# inhibitor or the user's seat, and the tray watcher ones would take the tray off
-# the desktop of whoever runs ./tests/run.sh.
+# inhibitor or the user's seat.
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -103,7 +102,7 @@ fi
 # brightness keeps ddcutil for external panels, which have no logind path, and
 # lyrics runs curl for the one lookup a user consents to (no http client crate,
 # see UI_PATTERN). Adding a third means changing this line.
-subprocess_free=(bluetooth hyprland mpris network notifications power session shelld tray)
+subprocess_free=(bluetooth hyprland mpris network power session shelld)
 printf '%s\n' "${subprocess_free[@]}" | sort > "$tmp/free_expected"
 grep -vxE 'service|brightness|lyrics' "$tmp/present" > "$tmp/free_actual"
 if ! diff -q "$tmp/free_expected" "$tmp/free_actual" > /dev/null; then

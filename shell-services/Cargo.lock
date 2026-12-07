@@ -306,19 +306,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "koompi-notifications"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "koompi-service",
- "serde",
- "serde_json",
- "tokio",
- "zbus",
- "zvariant",
-]
-
-[[package]]
 name = "koompi-power"
 version = "0.1.0"
 dependencies = [
@@ -368,18 +355,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
-]
-
-[[package]]
-name = "koompi-tray"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "koompi-service",
- "serde",
- "tokio",
- "zbus",
- "zvariant",
 ]
 
 [[package]]

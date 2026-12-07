@@ -2,8 +2,6 @@
 //!
 //! State travels over [`tokio::sync::watch`]: last value wins, so a consumer that fell
 //! behind sees what is true now rather than a queue of states that are already wrong.
-//! Events travel over [`tokio::sync::broadcast`], reserved for what must not be dropped,
-//! which in this campaign means notifications and tray menu activations.
 //!
 //! No crate here may depend on a toolkit, a windowing library or a drawing crate.
 

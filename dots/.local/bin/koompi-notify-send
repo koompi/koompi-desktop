@@ -5,8 +5,7 @@
 # Argv-safe org.freedesktop.Notifications sender: title and body each travel as their
 # own busctl argv element, never concatenated into a shell string, so a hostile title
 # or body can never reach a shell. Talks to whichever process owns the standard bus
-# name (Quickshell's NotificationServer today, per shell-services/notifications'
-# lib.rs doc comment) — daemon-agnostic by design.
+# name (Quickshell's NotificationServer today) — daemon-agnostic by design.
 #
 # --exec encodes its program+args as a literal JSON array (e.g.
 # ["/usr/bin/xdg-open","/home/user/Pictures/foo.png"]) under the private

@@ -28,8 +28,7 @@ the protocol can grow without a version bump.
 | `mpris` | `koompi-mpris` | the island's `MediaClock.qml`, `Lyrics` |
 | `lyrics` | `koompi-lyrics` | the island's `Lyrics` |
 
-The other four crates get a `service` name here as each is wired up. A consumer that asks
-for one that is not compiled in gets `unknown_service`, never silence.
+A consumer that asks for a service not named here gets `unknown_service`, never silence.
 
 ## State is a snapshot, not a diff
 
@@ -41,11 +40,6 @@ no shadow copy to diff against and inventing one would be inventing state.
 
 Consecutive changes inside 100 ms coalesce into one `state`, so a wifi scan landing 30
 access points does not write 30 lines. Override with `KOOMPI_SHELLD_DEBOUNCE_MS`.
-
-Events that must not be dropped travel separately and are the reason
-`tokio::sync::broadcast` exists in `koompi-service`. `network` and `power` have none.
-The first will be `notifications`. `koompi-mpris` has one, for a track that starts and ends
-between two snapshots, and it is not on the wire yet.
 
 ## Nothing runs until it is asked for
 
