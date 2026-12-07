@@ -1,7 +1,7 @@
 groups=(koompi)
 pkgname=koompi-basic
 pkgver=1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='KOOMPI Basic Dependencies'
 arch=(any)
 license=(None)
@@ -11,6 +11,8 @@ depends=(
   cliphist
   cmake
   zig
+  # cargo: setup builds koompi-shelld and the global menu daemon; rustup provides it too
+  rust
   curl
   wget
   ripgrep
