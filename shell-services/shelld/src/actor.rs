@@ -26,10 +26,10 @@ pub trait Managed: Sized + Send + Sync + 'static {
 
     fn encode(state: &Self::State) -> Value;
 
-    /// False means the backing daemon went away while we were holding it, which is an
-    /// outage to announce rather than a state to publish.
-    fn healthy(_state: &Self::State) -> bool {
-        true
+    /// Why the backing daemon went away while we were holding it: an outage to announce,
+    /// with this as its message, rather than a state to publish. `None` is healthy.
+    fn fault(_state: &Self::State) -> Option<String> {
+        None
     }
 
     fn set_poll_rate(&self, _rate: PollRate) {}
@@ -48,11 +48,11 @@ pub enum Job<C> {
 
 pub type Jobs<M> = mpsc::Sender<Job<<M as Managed>::Cmd>>;
 
-/// Why an inner loop gave up: the subscription was torn down, or the service was lost and
-/// should be reconnected.
+/// Why the loop serving a connected service gave up: the subscription was torn down, or
+/// the service was lost, for the reason given, and should be reconnected.
 enum Exit {
     Shutdown,
-    Lost,
+    Lost(String),
 }
 
 /// The receiver fires once this service has put its first `state` or `unavailable` on the
@@ -91,10 +91,10 @@ async fn run<M: Managed>(
                         let _ = ready.send(());
                     }
                 }
-                match idle::<M>(&mut jobs, &out, &mut rate, backoff.next_delay()).await {
-                    Exit::Shutdown => return,
-                    Exit::Lost => continue,
+                if !idle::<M>(&mut jobs, &out, &mut rate, backoff.next_delay()).await {
+                    return;
                 }
+                continue;
             }
         };
 
@@ -108,32 +108,29 @@ async fn run<M: Managed>(
 
         match serve(&service, &mut jobs, &out, &mut serial, debounce, sent).await {
             Exit::Shutdown => return,
-            Exit::Lost => {
+            Exit::Lost(why) => {
                 announced = true;
-                out.send(proto::unavailable(
-                    M::NAME,
-                    "disconnected",
-                    format!("{} stopped answering", M::NAME),
-                ));
+                out.send(proto::unavailable(M::NAME, "disconnected", why));
             }
         }
     }
 }
 
 /// Down and waiting to retry. Commands are still answered, because a consumer that fires
-/// one into a service it cannot see deserves an error rather than silence.
+/// one into a service it cannot see deserves an error rather than silence. False once the
+/// subscription is torn down.
 async fn idle<M: Managed>(
     jobs: &mut mpsc::Receiver<Job<M::Cmd>>,
     out: &Out,
     rate: &mut PollRate,
     delay: Duration,
-) -> Exit {
+) -> bool {
     let deadline = Instant::now() + delay;
     loop {
         tokio::select! {
-            _ = tokio::time::sleep_until(deadline) => return Exit::Lost,
+            _ = tokio::time::sleep_until(deadline) => return true,
             job = jobs.recv() => match job {
-                None => return Exit::Shutdown,
+                None => return false,
                 Some(Job::SetPollRate(new_rate)) => *rate = new_rate,
                 // the outage was announced when it started; there is no state to resend
                 Some(Job::Resend(done)) => { let _ = done.send(()); }
@@ -170,15 +167,15 @@ async fn serve<M: Managed>(
             // lands inside the window collapses into the one borrow_and_update below
             changed = rx.changed(), if due.is_none() => {
                 if changed.is_err() {
-                    return Exit::Lost;
+                    return Exit::Lost(format!("{} stopped answering", M::NAME));
                 }
                 due = Some(Instant::now() + debounce);
             }
             _ = sleep_until(due), if due.is_some() => {
                 due = None;
                 let state = rx.borrow_and_update().clone();
-                if !M::healthy(&state) {
-                    return Exit::Lost;
+                if let Some(why) = M::fault(&state) {
+                    return Exit::Lost(why);
                 }
                 let state = M::encode(&state);
                 if state != sent {
@@ -237,20 +234,22 @@ mod tests {
     struct Shown {
         visible: u32,
         hidden: u32,
+        fault: Option<String>,
     }
 
-    static FEED: Mutex<Option<watch::Receiver<Shown>>> = Mutex::new(None);
+    /// One feed per test, so the tests can run side by side.
+    static FEEDS: [Mutex<Option<watch::Receiver<Shown>>>; 2] = [Mutex::new(None), Mutex::new(None)];
 
-    struct Fake(watch::Receiver<Shown>);
+    struct Fake<const N: usize>(watch::Receiver<Shown>);
 
-    impl Managed for Fake {
+    impl<const N: usize> Managed for Fake<N> {
         type State = Shown;
         type Cmd = ();
 
         const NAME: &'static str = "fake";
 
         async fn connect(_rate: PollRate) -> koompi_service::Result<Self> {
-            let feed = FEED.lock().unwrap().clone();
+            let feed = FEEDS[N].lock().unwrap().clone();
             feed.map(Fake).ok_or_else(|| Error::Unavailable("fake".into()))
         }
 
@@ -262,9 +261,24 @@ mod tests {
             json!({"visible": state.visible})
         }
 
+        fn fault(state: &Shown) -> Option<String> {
+            state.fault.clone()
+        }
+
         async fn apply(self: Arc<Self>, _cmd: ()) -> Outcome {
             Ok(())
         }
+    }
+
+    async fn started<const N: usize>() -> (watch::Sender<Shown>, mpsc::UnboundedReceiver<String>) {
+        let (feed, rx) = watch::channel(Shown::default());
+        *FEEDS[N].lock().unwrap() = Some(rx);
+        let (out, lines) = Out::capture();
+        let (jobs, ready) = spawn::<Fake<N>>(out, PollRate::NORMAL, Duration::from_millis(10));
+        ready.await.unwrap();
+        // the actor stops when its jobs close, and the test outlives this function
+        std::mem::forget(jobs);
+        (feed, lines)
     }
 
     async fn next_line(lines: &mut mpsc::UnboundedReceiver<String>) -> Option<Value> {
@@ -274,11 +288,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_change_the_wire_does_not_carry_puts_no_line_on_it() {
-        let (feed, rx) = watch::channel(Shown::default());
-        *FEED.lock().unwrap() = Some(rx);
-        let (out, mut lines) = Out::capture();
-        let (_jobs, ready) = spawn::<Fake>(out, PollRate::NORMAL, Duration::from_millis(10));
-        ready.await.unwrap();
+        let (feed, mut lines) = started::<0>().await;
         assert_eq!(next_line(&mut lines).await.unwrap()["serial"], json!(1));
 
         feed.send_modify(|state| state.hidden += 1);
@@ -288,5 +298,18 @@ mod tests {
         let line = next_line(&mut lines).await.expect("a visible change was not sent");
         assert_eq!(line["state"], json!({"visible": 7}));
         assert_eq!(line["serial"], json!(2));
+    }
+
+    #[tokio::test]
+    async fn a_service_lost_while_held_says_why_on_the_wire() {
+        let (feed, mut lines) = started::<1>().await;
+        next_line(&mut lines).await.expect("the first state");
+
+        let why = "protocol: j/clients: expected value at line 1 column 1";
+        feed.send_modify(|state| state.fault = Some(why.into()));
+        let line = next_line(&mut lines).await.expect("the outage was not announced");
+        assert_eq!(line["type"], json!("unavailable"));
+        assert_eq!(line["reason"], json!("disconnected"));
+        assert_eq!(line["message"], json!(why));
     }
 }

@@ -141,8 +141,8 @@ impl Managed for Mpris {
         mpris_wire::encode(view)
     }
 
-    fn healthy(view: &View) -> bool {
-        !view.lost
+    fn fault(view: &View) -> Option<String> {
+        view.lost.then(|| "the session bus closed".to_owned())
     }
 
     // No `set_poll_rate`: the crate's one wait, on a player that took its name before it

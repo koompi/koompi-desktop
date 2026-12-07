@@ -124,10 +124,14 @@ impl Worker {
         let mut layouts = LayoutIndex::load(BASE_LST).await.unwrap_or_default();
 
         loop {
-            let _ = self.session(&mut layouts, &mut backoff).await;
+            let why = match self.session(&mut layouts, &mut backoff).await {
+                Ok(()) => "hyprland closed its event socket".to_owned(),
+                Err(error) => error.to_string(),
+            };
             self.state_tx.send_if_modified(|state| {
                 let was = state.connected;
                 state.connected = false;
+                state.fault = Some(why);
                 was
             });
             backoff.wait().await;
@@ -140,6 +144,7 @@ impl Worker {
         self.state_tx.send_if_modified(|state| {
             let was = state.connected;
             state.connected = true;
+            state.fault = None;
             !was
         });
         backoff.reset();

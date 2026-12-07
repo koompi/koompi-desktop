@@ -412,12 +412,17 @@ impl Worker {
     async fn run(self) {
         let mut backoff = Backoff::default();
         loop {
-            if self.session().await.is_ok() {
-                backoff.reset();
-            }
+            let why = match self.session().await {
+                Ok(()) => {
+                    backoff.reset();
+                    "NetworkManager left the bus".to_owned()
+                }
+                Err(error) => error.to_string(),
+            };
             self.tx.send_if_modified(|state| {
                 let was = state.available;
                 state.available = false;
+                state.fault = Some(why);
                 was
             });
             backoff.wait().await;
@@ -660,6 +665,7 @@ async fn apply(
     if refresh.manager || refresh.devices || refresh.active {
         let manager = get_all(&ctx.conn, NM_PATH, MANAGER_IFACE).await?;
         state.available = true;
+        state.fault = None;
 
         if refresh.manager {
             state.version = props::text(&manager, "Version").unwrap_or_default();

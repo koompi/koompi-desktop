@@ -4,6 +4,7 @@
 #   - no binary: one line says so, and nothing is retried or looked for anywhere else
 #   - a binary that exits before its hello is retried, each time later than the last
 #   - with no KOOMPI_SHELLD, the one setups.sh installs in ~/.local/bin is the one started
+#   - a service the daemon cannot reach is logged with the daemon's reason
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -89,10 +90,14 @@ if [[ $starts != 3 ]] || ! awk -v a="${first:-0}" -v b="${second:-0}" 'BEGIN { e
 fi
 echo "ok   a daemon that dies at once: $starts starts, ${gaps% } s apart"
 
-# 3. No KOOMPI_SHELLD: the installed one runs.
+# 3. No KOOMPI_SHELLD: the installed one runs. Its outage reaches the log with the daemon's reason, which is all a
+#    person looking at an empty wifi list has to go on.
 probe installed 4000
 [[ -s "$WORK/installed.starts" ]] || { log_tail installed; fail "with no KOOMPI_SHELLD, ~/.local/bin/koompi-shelld was not started"; }
 echo "ok   with no KOOMPI_SHELLD the one in ~/.local/bin is started"
+grep -q 'network unavailable: no_daemon - probe-reason: NetworkManager is not on the bus' "$WORK/installed.log" \
+    || { log_tail installed; fail "a service's outage left its reason out of the shell log"; }
+echo "ok   an outage is in the shell log with the daemon's reason"
 
 (( failed == 0 )) || exit 1
 echo "ok"

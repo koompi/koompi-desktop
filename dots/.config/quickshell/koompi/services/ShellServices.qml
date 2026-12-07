@@ -142,6 +142,8 @@ Singleton {
                 root.lyrics = root.wanted.lyrics ? payload.state : null;
             break;
         case "unavailable":
+            // the daemon says this once per outage, and the log is where a missing wifi list is explained
+            console.warn("[ShellServices]", payload.service, "unavailable:", payload.reason, "-", payload.message ?? "");
             root.outages = Object.assign({}, root.outages, {
                 [payload.service]: payload.reason
             });

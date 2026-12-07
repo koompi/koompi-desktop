@@ -130,6 +130,8 @@ pub struct HyprlandState {
     pub keyboard: Keyboard,
     pub submap: String,
     pub connected: bool,
+    /// Why the last session with the compositor ended, kept until the next one is up.
+    pub fault: Option<String>,
 }
 
 impl HyprlandState {

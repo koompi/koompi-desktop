@@ -78,7 +78,7 @@ impl Managed for Lyrics {
         encode(state)
     }
 
-    // No `healthy`: losing the session bus ends `follow`, which stops the crate's task
+    // No `fault`: losing the session bus ends `follow`, which stops the crate's task
     // and closes its watch, and that is what the actor reconnects on.
 
     // No `set_poll_rate`: nothing here polls. A line change is a timer set for the moment

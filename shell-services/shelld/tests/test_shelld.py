@@ -34,6 +34,7 @@ import json
 import os
 import select
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -454,6 +455,111 @@ def test_the_hyprland_state_is_the_compositors_own_json():
         "hyprland is read-only: a dispatch is refused rather than run",
     )
     daemon.close()
+
+
+class StubCompositor:
+    """A Hyprland instance directory of its own, both sockets, answering from the crate's
+    captured fixtures until `broken` makes `j/clients` answer with what is not JSON."""
+
+    FIXTURES = os.path.join(HERE, "..", "..", "hyprland", "tests", "fixtures")
+    REPLIES = {
+        "j/clients": "clients.json",
+        "j/workspaces": "workspaces.json",
+        "j/activeworkspace": "activeworkspace.json",
+        "j/activewindow": "activewindow.json",
+        "j/monitors": "monitors.json",
+        "j/layers": "layers.json",
+        "j/devices": "devices.json",
+        "binds": "binds.txt",
+    }
+
+    def __init__(self):
+        # under /tmp: a socket path has to fit in 108 bytes
+        self.runtime = tempfile.mkdtemp(prefix="shelld-hypr-", dir="/tmp")
+        instance = os.path.join(self.runtime, "hypr", "stub")
+        os.makedirs(instance)
+        self.broken = False
+        self.events = None
+        self.servers = [
+            self._listen(os.path.join(instance, ".socket.sock"), self._answer),
+            self._listen(os.path.join(instance, ".socket2.sock"), self._hold),
+        ]
+
+    def env(self):
+        return {"HYPRLAND_INSTANCE_SIGNATURE": "stub", "XDG_RUNTIME_DIR": self.runtime}
+
+    def _listen(self, path, handle):
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        server.bind(path)
+        server.listen(16)
+
+        def loop():
+            while True:
+                try:
+                    conn, _ = server.accept()
+                except OSError:
+                    return
+                handle(conn)
+
+        threading.Thread(target=loop, daemon=True).start()
+        return server
+
+    def _answer(self, conn):
+        with conn:
+            request = b""
+            while True:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    break
+                request += chunk
+            command = request.decode().strip()
+            reply = ""
+            if command == "j/clients" and self.broken:
+                reply = "not json"
+            elif command in self.REPLIES:
+                with open(os.path.join(self.FIXTURES, self.REPLIES[command])) as f:
+                    reply = f.read()
+            conn.sendall(reply.encode())
+
+    def _hold(self, conn):
+        self.events = conn
+
+    def post(self, line):
+        self.events.sendall((line + "\n").encode())
+
+    def close(self):
+        for server in self.servers:
+            server.close()
+        if self.events is not None:
+            self.events.close()
+        shutil.rmtree(self.runtime, ignore_errors=True)
+
+
+def test_a_compositor_that_stops_making_sense_is_an_outage_that_says_why():
+    """The crate dropped the error that ended its session, so the outage only said that
+    hyprland stopped answering. Against a stub compositor, never the live one."""
+    compositor = StubCompositor()
+    daemon = Daemon(**compositor.env())
+    try:
+        daemon.send(cmd="subscribe", id=92, services=["hyprland"])
+        _, state = daemon.wait_for(is_state("hyprland"), timeout=10)
+        check(state is not None, "the stub compositor's state arrives")
+        if state is None:
+            return
+        compositor.broken = True
+        compositor.post("openwindow>>55946b5f3910,1,kitty,kitty")
+        _, outage = daemon.wait_for(
+            lambda m: m.get("type") == "unavailable" and m.get("service") == "hyprland",
+            timeout=10,
+        )
+        message = (outage or {}).get("message", "")
+        check(
+            "j/clients" in message,
+            "the outage names the query that failed and why (got %r)" % message,
+        )
+    finally:
+        daemon.close()
+        compositor.close()
 
 
 def test_the_brightness_state_is_a_fraction_of_the_panels_own_units():
@@ -1327,6 +1433,7 @@ SEAT_TESTS = (
     test_the_network_state_carries_what_the_qml_binds_to,
     test_the_charge_threshold_write_path_answers_without_moving_the_pack,
     test_the_hyprland_state_is_the_compositors_own_json,
+    test_a_compositor_that_stops_making_sense_is_an_outage_that_says_why,
     test_the_brightness_state_is_a_fraction_of_the_panels_own_units,
     test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for,
     test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,

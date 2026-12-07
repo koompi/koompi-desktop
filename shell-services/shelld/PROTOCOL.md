@@ -104,7 +104,8 @@ A service that goes unavailable while running is retried with the backoff in
 | `message` | string | human readable. Not stable; do not match on it |
 
 `no_daemon` is the backing service absent from the bus, `refused` is present but declining
-to answer, `disconnected` is having lost one that was working.
+to answer, `disconnected` is having lost one that was working. The `message` of a
+`disconnected` names what ended it, such as a reply the daemon could not read.
 
 ### `reply`
 

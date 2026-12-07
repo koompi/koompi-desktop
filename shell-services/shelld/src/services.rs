@@ -60,8 +60,11 @@ impl Managed for NetworkService {
         wire::network(state)
     }
 
-    fn healthy(state: &NetworkState) -> bool {
-        state.available
+    fn fault(state: &NetworkState) -> Option<String> {
+        (!state.available).then(|| {
+            let why = state.fault.as_deref();
+            why.unwrap_or("NetworkManager stopped answering").to_owned()
+        })
     }
 
     fn set_poll_rate(&self, rate: PollRate) {
@@ -242,7 +245,7 @@ impl Managed for BluetoothService {
         wire::bluetooth(state)
     }
 
-    // No `healthy`: a seat with no adapter publishes `available: false` and is a working
+    // No `fault`: a seat with no adapter publishes `available: false` and is a working
     // seat. Losing BlueZ itself closes the object manager's signal streams, which ends the
     // crate's task and drops the watch sender, and that is what the actor reconnects on.
 
@@ -305,8 +308,11 @@ impl Managed for HyprlandService {
         wire::hyprland(state)
     }
 
-    fn healthy(state: &HyprlandState) -> bool {
-        state.connected
+    fn fault(state: &HyprlandState) -> Option<String> {
+        (!state.connected).then(|| {
+            let why = state.fault.as_deref();
+            why.unwrap_or("hyprland stopped answering").to_owned()
+        })
     }
 
     fn set_poll_rate(&self, rate: PollRate) {

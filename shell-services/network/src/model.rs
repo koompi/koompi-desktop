@@ -124,6 +124,8 @@ impl ActiveConnection {
 pub struct NetworkState {
     /// NetworkManager answered. False is `Error::Unavailable` territory, not a fault.
     pub available: bool,
+    /// Why the last session with NetworkManager ended, kept until the next one is up.
+    pub fault: Option<String>,
     pub version: String,
     pub state: NmState,
     /// D09 item 7. `Portal` is the answer `Network.qml` opens a browser to guess at.
@@ -229,6 +231,7 @@ mod tests {
     fn this_seat() -> NetworkState {
         NetworkState {
             available: true,
+            fault: None,
             version: "1.58.0".into(),
             state: NmState::ConnectedGlobal,
             connectivity: Connectivity::Full,
