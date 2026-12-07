@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The branded idle layer (O32) is wired through three files that nothing else
 # ties together: the module under modules/koompi/screensaver, the one loader
-# line in KoompiFamily.qml, and the hypridle listener that is its only switch.
+# line in shell.qml, and the hypridle listener that is its only switch.
 # Drop any one and the layer is silently gone. This checks each stays, that the
 # listener fires before the lock so the lock replaces the layer rather than the
 # other way round, and that the layer never writes the backlight: hypridle.conf
@@ -11,7 +11,7 @@ set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SHELL_ROOT="$ROOT/dots/.config/quickshell/koompi"
 MODULE="$SHELL_ROOT/modules/koompi/screensaver"
-FAMILY="$SHELL_ROOT/panelFamilies/KoompiFamily.qml"
+FAMILY="$SHELL_ROOT/shell.qml"
 STATES="$SHELL_ROOT/GlobalStates.qml"
 IDLE_CONF="$ROOT/dots/.config/hypr/hypridle.conf"
 
@@ -22,11 +22,11 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 mapfile -t qml_files < <(find "$MODULE" -name '*.qml' | sort)
 (( ${#qml_files[@]} > 0 )) || { fail "no QML under $MODULE"; exit 1; }
 
-# 1. The family loads it exactly once, and the state bool it toggles exists.
+# 1. The shell loads it exactly once, and the state bool it toggles exists.
 count="$(grep -c 'component: Screensaver {}' "$FAMILY")"
-(( count == 1 )) || fail "KoompiFamily.qml loads Screensaver $count times, wanted 1"
+(( count == 1 )) || fail "shell.qml loads Screensaver $count times, wanted 1"
 grep -q '^import qs.modules.koompi.screensaver$' "$FAMILY" \
-    || fail "KoompiFamily.qml does not import qs.modules.koompi.screensaver"
+    || fail "shell.qml does not import qs.modules.koompi.screensaver"
 grep -q 'property bool screensaverOpen: false' "$STATES" \
     || fail "GlobalStates.qml has no screensaverOpen"
 

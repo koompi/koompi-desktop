@@ -21,16 +21,16 @@ if [[ -n "$offenders" ]]; then
     echo "a service imports a UI package, which makes the dependency circular:" >&2
     echo "$offenders" >&2
     echo >&2
-    echo "Move whatever needs the UI into modules/ or into panelFamilies/." >&2
+    echo "Move whatever needs the UI into modules/ or into shell.qml." >&2
     exit 1
 fi
 
-# The windows a service used to own are loaded by the panel family instead. If they
+# The windows a service used to own are loaded by shell.qml instead. If they
 # stop being loaded there, nothing opens them and the feature is silently gone.
-FAMILY="$SHELL_ROOT/panelFamilies/KoompiFamily.qml"
+FAMILY="$SHELL_ROOT/shell.qml"
 for window in FeedbackWindow CorrectionWindow MemoryBrowserWindow Intelligence; do
     grep -q "component: $window" "$FAMILY" \
-        || { echo "$window is no longer loaded by KoompiFamily.qml" >&2; exit 1; }
+        || { echo "$window is no longer loaded by shell.qml" >&2; exit 1; }
 done
 
 # services/ may use qs.modules.common - that is shared, not UI - so say what stayed

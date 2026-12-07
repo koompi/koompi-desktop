@@ -55,7 +55,6 @@ cp "$WORK/cfg/p1.json" "$HOME_DIR/.config/koompi/config.json"
 cat > "$WORK/shell/corner_probe.qml" <<'QML'
 import qs
 import qs.modules.common
-import qs.panelFamilies
 import qs.modules.koompi.screenCorners
 import qs.modules.koompi.sidebarRight
 import Quickshell
@@ -70,8 +69,8 @@ ShellRoot {
     readonly property var otherFlags: Object.keys(GlobalStates).filter(k => k.endsWith("Open") && typeof GlobalStates[k] === "boolean" && k !== "sidebarRightOpen")
     Component.onCompleted: root.otherFlags.forEach(k => GlobalStates[k + "Changed"].connect(() => root.otherToggles++))
 
-    PanelLoader { component: ScreenCorners {} }
-    PanelLoader { component: SidebarRight {} }
+    LazyLoader { active: Config.ready; component: ScreenCorners {} }
+    LazyLoader { active: Config.ready; component: SidebarRight {} }
 
     Connections {
         target: GlobalStates

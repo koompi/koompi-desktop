@@ -28,10 +28,10 @@ grep -q '"hyprland.keybinds_ai"' "$SHELL_ROOT/services/HyprlandKeybinds.qml" \
     || fail "HyprlandKeybinds.qml does not replay hyprland.keybinds_ai, so the cheatsheet would not list the stop key"
 grep -q 'name: "aiControlStop"' "$CONTROL" || fail "AiControl.qml has no aiControlStop global shortcut"
 grep -q 'target: "aiControl"' "$CONTROL" || fail "AiControl.qml has no aiControl IPC target"
-grep -q 'PanelLoader { component: AiControl {} }' "$SHELL_ROOT/panelFamilies/KoompiFamily.qml" \
-    || fail "KoompiFamily does not load AiControl, so its stop key would not exist"
+grep -q 'PanelLoader { component: AiControl {} }' "$SHELL_ROOT/shell.qml" \
+    || fail "shell.qml does not load AiControl, so its stop key would not exist"
 (( $(wc -l < "$CONTROL") <= 400 )) || fail "AiControl.qml is over the 400-line cap"
-(( failed )) || echo "ok   source: the key, the shortcut, the IPC target, the family loads it"
+(( failed )) || echo "ok   source: the key, the shortcut, the IPC target, the shell loads it"
 
 # --- headless ----------------------------------------------------------------
 for tool in qs kwin_wayland dbus-run-session; do

@@ -27,10 +27,11 @@ hits="$(grep -rnE 'qs\.modules\.waffle|WaffleFamily|panelFamily|modules/waffle' 
 [[ -z "$hits" ]] || fail "something in the shell still names the waffle family or the panelFamily switch:
 $hits"
 grep -nE 'property [a-zA-Z<>]+ (panelFamily|waffles)\b' "$SHELL_ROOT/modules/common/Config.qml" && fail "Config.qml still declares panelFamily or waffles"
-grep -q 'component: KoompiFamily {}' "$SHELL_ROOT/shell.qml" || fail "shell.qml does not load KoompiFamily"
+grep -q 'component: Bar {}' "$SHELL_ROOT/shell.qml" || fail "shell.qml does not load the bar"
+[[ -e "$SHELL_ROOT/panelFamilies" ]] && fail "panelFamilies/ is back; shell.qml loads every surface itself"
 grep -nE 'identifier|families' "$SHELL_ROOT/shell.qml" && fail "shell.qml still picks a family"
 grep -rnE 'quickshell:w(NotificationCenter|OnScreenDisplay|StartMenu|TaskView)' "$HYPR/hyprland" && fail "rules.lua still has the waffle layers' rules"
-ok "static: no modules/waffle, no WaffleFamily, no fluent icons, no panelFamily key, and shell.qml loads one family"
+ok "static: no modules/waffle, no WaffleFamily, no fluent icons, no panelFamily key, and shell.qml loads the surfaces itself"
 
 # --- Ctrl+Super+P is bound to nothing -------------------------------------------
 grep -rnE '"CTRL \+ SUPER \+ P"|panelFamilyCycle' "$HYPR" && fail "a Hyprland file still binds Ctrl+Super+P or the panel family shortcut"
