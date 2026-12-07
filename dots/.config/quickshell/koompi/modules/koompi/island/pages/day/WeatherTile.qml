@@ -15,7 +15,7 @@ DayTile {
     readonly property bool on: Config.options.bar.weather.enable
 
     objectName: "day-tile-weather"
-    icon: "partly_cloudy_day"
+    icon: now.item?.glyph ?? "partly_cloudy_day"
     label: now.item?.place ?? Translation.tr("Weather")
 
     Loader {
@@ -25,6 +25,7 @@ DayTile {
         active: root.on
         sourceComponent: ColumnLayout {
             readonly property string place: Weather.data.city ? `${Weather.data.city}` : Translation.tr("Weather")
+            readonly property string glyph: Icons.getWeatherIcon(Weather.data.wCode) ?? "partly_cloudy_day"
             spacing: Appearance.spacing.hairline
 
             StyledText {

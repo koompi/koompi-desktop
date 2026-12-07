@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # J21: the weather card shows today's high and low and the condition in words. wttr's j1 JSON, from a shimmed
 # curl (no network), goes through the real Weather service's jq filter; the fields are read back over IPC.
+# The island's weather tile draws the condition's own glyph (rain here), not one cloud for every weather, and the
+# service keeps only the fields the tile shows.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,13 +22,13 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/home/.local/state/quickshell/user" "$WORK/home/.config/koompi" "$WORK/bin" "$WORK/rt" "$WORK/shell"
 chmod 700 "$WORK/rt"
 echo greeted > "$WORK/home/.local/state/quickshell/user/first_run.txt"
-printf '{"windows": {"workspaceHelp": false}}\n' > "$WORK/home/.config/koompi/config.json"
+printf '{"windows": {"workspaceHelp": false}, "bar": {"weather": {"enable": true}}}\n' > "$WORK/home/.config/koompi/config.json"
 for entry in "$SHELL_ROOT"/*; do ln -s "$entry" "$WORK/shell/$(basename -- "$entry")"; done
 
 cat > "$WORK/bin/curl" <<'SH'
 #!/usr/bin/env bash
 cat <<'JSON'
-{"current_condition":[{"temp_C":"28","temp_F":"82","FeelsLikeC":"31","FeelsLikeF":"88","humidity":"70","weatherCode":"116","weatherDesc":[{"value":"Partly cloudy"}],"winddir16Point":"N","windspeedKmph":"9","windspeedMiles":"5","precipMM":"0","precipInches":"0","visibility":"10","visibilityMiles":"6","pressure":"1010","pressureInches":"30","uvIndex":"5"}],
+{"current_condition":[{"temp_C":"28","temp_F":"82","FeelsLikeC":"31","FeelsLikeF":"88","humidity":"70","weatherCode":"296","weatherDesc":[{"value":"Light rain"}],"winddir16Point":"N","windspeedKmph":"9","windspeedMiles":"5","precipMM":"0","precipInches":"0","visibility":"10","visibilityMiles":"6","pressure":"1010","pressureInches":"30","uvIndex":"5"}],
 "nearest_area":[{"areaName":[{"value":"Phnom Penh"}]}],
 "weather":[{"maxtempC":"34","mintempC":"25","maxtempF":"93","mintempF":"77","astronomy":[{"sunrise":"06:00 AM","sunset":"06:00 PM"}]}]}
 JSON
@@ -37,16 +39,21 @@ chmod +x "$WORK/bin/koompi-shelld"
 
 cat > "$WORK/shell/wx_probe.qml" <<'QML'
 import qs.services
+import qs.modules.koompi.island.pages.day
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 ShellRoot {
     Component.onCompleted: Weather.getData()
+    WeatherTile { id: weatherTile }
     IpcHandler {
         target: "probe"
         function weather(): string {
             return `${Weather.data.city}|${Weather.data.condition}|${Weather.data.high}|${Weather.data.low}`;
+        }
+        function glyph(): string {
+            return `${weatherTile.icon}|${Object.keys(Weather.data).sort().join(",")}`;
         }
     }
 }
@@ -64,6 +71,7 @@ for _ in \$(seq 1 20); do
     sleep 0.5
 done
 echo "\$r" > "$WORK/reading"
+qs -p wx_probe.qml ipc call probe glyph > "$WORK/glyph" 2> /dev/null
 kill \$pid
 SH
 chmod +x "$WORK/inner.sh"
@@ -76,5 +84,9 @@ env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY \
         --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 
 got="$(cat "$WORK/reading" 2> /dev/null)"
-[[ "$got" == "Phnom Penh|Partly cloudy|34°C|25°C" ]] || { tail -15 "$WORK/qs.log" >&2; fail "weather fields: got '$got'"; }
+[[ "$got" == "Phnom Penh|Light rain|34°C|25°C" ]] || { tail -15 "$WORK/qs.log" >&2; fail "weather fields: got '$got'"; }
 echo "ok   probe: place, condition in words, today's high and low from the fixture"
+glyph="$(cat "$WORK/glyph" 2> /dev/null)"
+[[ "${glyph%%|*}" == "rainy" ]] || { tail -15 "$WORK/qs.log" >&2; fail "the weather tile draws '${glyph%%|*}' for light rain, wanted the rain glyph"; }
+[[ "${glyph#*|}" == "city,condition,high,low,temp,wCode" ]] || fail "the service keeps fields the tile never shows: ${glyph#*|}"
+echo "ok   probe: the tile draws rain for rain, and the service keeps only what the tile shows"
