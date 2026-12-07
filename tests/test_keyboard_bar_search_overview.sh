@@ -12,7 +12,8 @@
 #     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key;
 #     Enter on the clock opens the right panel; in light the ring is the light bar's text
 #   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
-#     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does
+#     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does; a Kiri
+#     dictation is the island's peek and lights nothing on the bar
 #   mics: the two microphone lights, lit by stand-ins for Privacy and Audio (no PipeWire, no sound device): Right stops
 #     on each with one ring, dark and light; Enter on the muted light unmutes, Enter on the in-use light opens the
 #     right panel
@@ -132,7 +133,7 @@ if [[ " $parts " == *" items "* ]]; then
     before=$failed
     run_part items
     # every item in the order drawn, the desks aside (as many as the bar draws)
-    full='["logo","window","menu:File","menu:Edit","media","help","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","mode:modeDictation","updates","layout","network","battery","clock"]'
+    full='["logo","window","menu:File","menu:Edit","media","help","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","updates","layout","network","battery","clock"]'
     stops="$(reading i_enter | jq -c '.stops // []')"
     want i_enter ".on and .stop == \"logo\" and ([.stops[] | select(startswith(\"desk:\") | not)] == $full) and ([.stops[] | select(startswith(\"desk:\"))] | length) >= 1" \
         "every item is on the bar at once, in the order drawn"
@@ -155,14 +156,15 @@ if [[ " $parts " == *" items "* ]]; then
     expect i_recording '^1 0 out$' "Enter on the recording light stops the recording (record.sh's pkill) and the light goes out"
     expect i_keep_awake '^off out [1-9]' "Enter on keep awake turns it off (its inhibitor was the session's stub)"
     expect i_dnd '^off out$' "Enter on Do Not Disturb turns it off"
-    expect i_dictation '^1 out$' "Enter on dictation runs kiri voice, which stops it, and the light goes out"
+    expect i_dictation '^peek out$' "a Kiri dictation is the island's peek, and the bar's dictation light stays out"
+    expect i_dictation_gone '^rest out$' "Kiri gone, its peek goes and no light is left"
     want i_updates '.updates' "Enter on the updates badge opens its card"
     want i_updates_closed '.updates | not' "Escape closes the updates card"
     want i_layout '.before != .after' "Enter on the layout switches to the next one"
     for name in network battery clock; do
         expect "i_$name" '^1 \{"on":false\}$' "Enter on the $name opens the right panel, which takes the keys"
     done
-    (( failed == before )) && echo "ok   items: a full bar's $(jq length <<< "$stops") stops ($(jq -r 'join(" ")' <<< "$stops")) each take one ring in the bar's text colour, dark and light; Enter on each does its click: the launchpad, the window's and the app's menus, the media page, the desk (Down: the overview), the hint dismissed, the timer page, the tray app and list, recording, keep awake, Do Not Disturb and dictation off, the updates card, the next layout, the right panel from the network, the battery and the clock"
+    (( failed == before )) && echo "ok   items: a full bar's $(jq length <<< "$stops") stops ($(jq -r 'join(" ")' <<< "$stops")) each take one ring in the bar's text colour, dark and light; Enter on each does its click: the launchpad, the window's and the app's menus, the media page, the desk (Down: the overview), the hint dismissed, the timer page, the tray app and list, recording, keep awake and Do Not Disturb off, a dictation in the island and not on the bar, the updates card, the next layout, the right panel from the network, the battery and the clock"
     finish items
 fi
 

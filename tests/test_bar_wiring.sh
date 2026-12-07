@@ -192,13 +192,15 @@ cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash
 cd "$WORK/shell"
 unset HYPRLAND_INSTANCE_SIGNATURE
-echo \$\$ > "$WORK/rt/kiri-voice.pid"
 wf-recorder 120 &
 rec=\$!
+# a Kiri dictation: a session connected to the shell's dictation socket, as kiri voice keeps one (services/Dictation.qml)
+python3 -I "$REPO_ROOT/tests/kiri-standin.py" --state listening --hold < /dev/null > "$WORK/kiri.log" 2>&1 &
+kiri=\$!
 probe="$WORK/shell/wiring_probe.qml"
 qs -p "\$probe" > "$WORK/qs.log" 2>&1 &
 wait \$!
-kill "\$rec" 2>/dev/null
+kill "\$rec" "\$kiri" 2>/dev/null
 SH
 chmod +x "$WORK/inner.sh"
 

@@ -27,7 +27,8 @@ palette dark
 printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
 # The mode lights' processes are this session's own, never the host's (which share /proc): a recording is "running"
 # while $HOME/recording exists, and stopping it (scripts/videos/record.sh: pgrep, then pkill) is written down and
-# removes it; Kiri's dictation is a sleep whose pid is in its pid file; keep awake's inhibitor asks logind for nothing.
+# removes it; Kiri's dictation is tests/kiri-standin.py on this session's dictation socket, its pid in Kiri's pid file;
+# keep awake's inhibitor asks logind for nothing.
 printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; *" wf-recorder "*) [[ -e %q ]] && echo 4242 && exit 0; exit 1 ;; esac\nexec %q "$@"\n' \
     "$HOME/recording" "$(command -v pidof)" > "$HOME/stubs/pidof"
 printf '#!/usr/bin/env bash\n[[ $* == wf-recorder ]] || exec %q "$@"\n[[ -e %q ]]\n' "$(command -v pgrep)" "$HOME/recording" > "$HOME/stubs/pgrep"
@@ -389,16 +390,15 @@ fi
 
 # -------------------------------------------------------------------------------------------------- every item
 # Every item the bar can hold, all at once: the app's menus, a playing track, the workspace hint, a running timer, a
-# pinned tray icon and the tray's list, the mode lights that can be lit here (recording, keep awake, Do Not Disturb,
-# dictation; the two microphone lights need PipeWire, which this session does not run), the updates badge, the
-# layout, the network, a battery and the clock. The keys stop on each with one ring; Enter on each does its click.
+# pinned tray icon and the tray's list, the mode lights that can be lit here (recording, keep awake, Do Not Disturb;
+# the two microphone lights need PipeWire, which this session does not run, and a dictation is the island's peek, not
+# a light), the updates badge, the layout, the network, a battery and the clock. The keys stop on each with one ring;
+# Enter on each does its click.
 if [[ $part == items ]]; then
     # record.sh reads the save path with jq -r, which turns a missing key into a directory named "null"
     printf '{"windows": {"workspaceHelp": true}, "screenRecord": {"savePath": "%s"}}\n' "$HOME/Videos" > "$HOME/.config/koompi/config.json"
     printf '{"timer": {"pomodoro": {"running": true, "start": %s}}}\n' "$(date +%s)" > "$XDG_STATE_HOME/quickshell/states.json"
     touch "$HOME/recording"
-    sleep 600 &
-    echo "$!" > "$XDG_RUNTIME_DIR/kiri-voice.pid"
     # a player playing a track (MprisController takes any bus but a browser's duplicate)
     cat > "$HOME/mpris.py" << 'PY'
 import signal, sys
@@ -463,7 +463,7 @@ PY
     call notifications silent on > /dev/null
     hl 'hl.dsp.focus({ window = "class:alpha" })'
     for name in menu:File media help timer tray:Fcitx tray mode:modeRecording mode:modeKeepAwake mode:modeDoNotDisturb \
-        mode:modeDictation updates layout network battery clock; do
+        updates layout network battery clock; do
         await stops_have "$name"
     done
     sleep 1
@@ -564,9 +564,16 @@ PY
     press mode:modeDoNotDisturb
     await stop_gone mode:modeDoNotDisturb
     note i_dnd "$(call notifications silent status) $(stops_have mode:modeDoNotDisturb && echo lit || echo out)"
-    press mode:modeDictation
-    await stop_gone mode:modeDictation
-    note i_dictation "$(grep -c '^kiri voice$' "$KB_OUT/modes.log") $(stops_have mode:modeDictation && echo lit || echo out)"
+    # a dictation is the island's peek, and so not a light on the bar: one surface at a time
+    island_is() { [[ $(prop island state) == "$1" ]]; }
+    python3 -I "$REPO_ROOT/tests/kiri-standin.py" --state listening --hold < /dev/null > "$KB_OUT/kiri.log" 2>&1 &
+    kiri=$!
+    await island_is peek
+    sleep 0.6
+    note i_dictation "$(prop island state) $(stops_have mode:modeDictation && echo lit || echo out)"
+    kill "$kiri"
+    await island_is rest
+    note i_dictation_gone "$(prop island state) $(stops_have mode:modeDictation && echo lit || echo out)"
     press updates
     sleep 0.4
     note i_updates "$(bk | jq -c '{updates}')"
