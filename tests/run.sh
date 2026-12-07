@@ -74,6 +74,7 @@ passed=0
 skipped=0
 failed=0
 skips=()
+skip_reasons=()
 failures=()
 
 for test in "$TESTS_DIR"/test_*.sh; do
@@ -101,6 +102,8 @@ for test in "$TESTS_DIR"/test_*.sh; do
         printf '%s  --%s %s (skipped)\n' "${C_YELLOW}" "${C_RST}" "$name"
         skipped=$((skipped + 1))
         skips+=("$name")
+        reason="${notes%%$'\n'*}"
+        skip_reasons+=("$name: ${reason#"${reason%%[![:space:]]*}"}")
     else
         printf '%s  ok%s %s\n' "${C_GREEN}" "${C_RST}" "$name"
         passed=$((passed + 1))
@@ -119,7 +122,11 @@ if [[ -s "$scratch/easyeffects.calls" ]]; then
 fi
 
 printf '\n%s%d passed, %d skipped, %d failed%s\n' "${C_BOLD}" "$passed" "$skipped" "$failed" "${C_RST}"
-(( skipped == 0 )) || printf 'skipped: %s\n' "${skips[*]}" >&2
+# each skip with the first reason its test gave; CI's summary is this block
+(( skipped == 0 )) || {
+    printf 'skipped: %s\n' "${skips[*]}" >&2
+    printf '  %s\n' "${skip_reasons[@]}" >&2
+}
 (( failed == 0 )) || {
     printf 'failed: %s\n' "${failures[*]}" >&2
     exit 1
