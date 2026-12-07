@@ -84,6 +84,7 @@ Resting the pointer on a chip for 250 ms opens its page without the keyboard (`i
 Opening it times out the notification on screen, as opening the right panel does, and closes the right panel unless it is pinned (one surface hangs from the bar at a time); one that arrives while it is open waits and peeks when it closes.
 Attached, it is the bar's own surface grown down, a fillet each side: its fill is the bar's `barSurface` every frame, never a tint of the band under it, so there is no line where the two meet.
 With a floating, hidden or vertical bar, or over a fullscreen window, it is a card one gap below the edge that comes out from under it, and there is no tab.
+Over a fullscreen window means a window Hyprland holds fullscreen (`Super+F`, or the app's own request) on what that screen shows: its workspace, or a special workspace shown over it, such as Telegram's (`Super+T`); a maximized window (`Super+D`) and client-only fullscreen (`Super+Alt+F`) keep the bar. The island, the apps column and the right panel ask the one check, `services/FullscreenCover.qml` (`tests/test_fullscreen_cover.sh`).
 It is not built while the screen is locked.
 With `island.enable` off (Settings, Interface, Island) it has no chips and does not open, but peeks still show.
 IPC target `island`: `toggle`, `open`, `close`, `page <id>`, `pageWith <id> <arg>`, `peek <icon> <text> <progress> <ms>` (progress 0 to 100, below 0 for no bar; ms 0 for `osd.timeout`), and the readable `state` (`rest`, `peek`, `open`), `current` (the open page, else empty) and `built`.
