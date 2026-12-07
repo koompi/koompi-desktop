@@ -2,7 +2,8 @@
 # The right panel hangs flush from the bar and the screen's right edge, the apps card's mirror, as tall as what it
 # holds. The checks that read files run here; the sessions are tests/right-panel-flush-session.sh, which nests everything
 # it starts (a headless KWin on a private bus, a HOME and runtime dir of its own; Hyprland inside it through
-# tests/with-nested-hyprland.sh): the card's height and its one move at 1920x1200 and 1366x768, Super+N and the ways to
+# tests/with-nested-hyprland.sh): the card's height and its one move at 1920x1200 and 1366x768, its layer's top on the
+# bar's lower edge every frame (so it keeps to the bar's zone, adding no margin of its own), Super+N and the ways to
 # close, the pin, two outputs, and the join with the bar.
 set -uo pipefail
 
@@ -32,6 +33,7 @@ if [[ -f $WIN ]]; then
         grep -qE "^ +$name: " <<< "$block" || fail "the panel's hang, a BarHang, does not say '$name'"
     done
     grep -qE 'anchors\.(leftMargin|margins)|elevationMargin \* 2' "$WIN" && fail "the panel's content still sits a margin inside its window"
+    grep -q 'clip: true' "$WIN" || fail "the panel's window does not clip, so its card would show outside its edge on its way in"
 else
     fail "modules/koompi/sidebarRight/SidebarRightWindow.qml, the panel's window, is missing"
 fi
@@ -41,7 +43,9 @@ grep -q 'function onIslandOpenChanged' "$SR/SidebarRight.qml" || fail "the islan
 grep -q 'namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2' "$HYPR/rules.lua" \
     || fail "rules.lua does not cut the panel from the bar's glass at the bar's cutoff (ignore_alpha 0.2)"
 grep -q 'namespace = "quickshell:sidebarRight" }, no_anim = true' "$HYPR/rules.lua" || fail "rules.lua lets Hyprland animate the panel's layer; the shell slides it"
-(( failed )) || echo "PASS static: one panel window on the screen SidebarRight chose, never reading its own; the shared shape mirrored in the bar's own surface; no card edge or margin of its own; one place that says out and flush"
+# a panel that hangs from the bar comes out from beneath it (docs/navigation.md, Motion); slide top starts at the screen's edge
+grep -nE 'animation *= *"slide top"' "$HYPR/rules.lua" && fail "a layer slides down from the screen's top edge, across the bar"
+(( failed )) || echo "PASS static: one panel window on the screen SidebarRight chose, never reading its own, clipped; the shared shape mirrored in the bar's own surface; no card edge or margin of its own; one place that says out and flush; no layer slides across the bar"
 
 for part in "room 1920x1200" "room 1366x768" doors pinned screens join; do
     # shellcheck disable=SC2086
