@@ -2,13 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.modules.koompi.island
 
 // Kiri's dictation in the peek, from the peek's own parts: a mic glyph, the live level as the peek's bar in the bar's
 // text colour, and the words heard so far on one line, the newest kept in view. Finishing says so, done shows what was
 // typed beside a check, and an error says what happened in plain words with the fix on a line under it. No plate: while
-// the mic is live its glyph takes the bar's recording-light colour, as the bar's own dictation light did.
+// the mic is live, and for an error, its glyph takes the bar's recording-light colour, as the bar's own dictation light
+// did, held to 3:1 where the island is drawn.
 Item {
     id: root
 
@@ -17,6 +19,24 @@ Item {
     readonly property bool listening: root.phase === "listening"
     readonly property bool failed: root.phase === "error"
     readonly property var says: root.failed ? root.problem() : root.status()
+    // the recording-light colour, moved toward the text colour only as far as it must to keep 3:1 on the faintest
+    // ground the island is drawn on: the grey where its subtext is just 4.5:1, which the bar's floor (BarFloor) never
+    // lets the glass under it go past. The bar's own lights are held to its strip's faintest, which a band under the
+    // island can be fainter than.
+    readonly property color live: {
+        const k = root.scheme.own, fg = root.scheme.fg, c = root.scheme.error;
+        const ls = k.luminance(root.scheme.subtext), light = k.luminance(fg) > ls;
+        const y = Math.max(0, light ? (ls + 0.05) / 4.5 - 0.05 : (ls + 0.05) * 4.5 - 0.05);
+        const v = y <= 0.0031308 ? y * 12.92 : 1.055 * Math.pow(y, 1 / 2.4) - 0.055;
+        const ground = Qt.rgba(v, v, v, 1);
+        // on the text's side of that grey, so a ground further from the text is further from the glyph too
+        for (let step = 0; step <= 20; step++) {
+            const mixed = step === 0 ? c : ColorUtils.mix(fg, c, step / 20);
+            if (k.contrast(mixed, ground) >= 3 && (k.luminance(mixed) > y) === light)
+                return mixed;
+        }
+        return fg;
+    }
     // the words take the peek's whole width from the first one on, so a new word moves nothing but the line
     readonly property bool wide: root.listening && Dictation.words.length > 0
     readonly property real natural: root.wide ? IslandMetrics.peekMaxWidth : row.implicitWidth + 2 * Appearance.spacing.large
@@ -94,7 +114,7 @@ Item {
             text: root.says[0]
             fill: 1
             iconSize: Appearance.font.pixelSize.larger
-            color: root.listening || root.failed ? root.scheme.error : root.scheme.fg
+            color: root.listening || root.failed ? root.live : root.scheme.fg
         }
 
         StyledProgressBar {
