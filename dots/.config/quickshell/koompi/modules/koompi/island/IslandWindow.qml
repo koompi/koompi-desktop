@@ -124,24 +124,29 @@ PanelWindow {
     function handleKey(event: var): void {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0;
-        if (event.key === Qt.Key_Escape)
+        const digit = ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9 ? win.availablePages()[event.key - Qt.Key_1] ?? "" : "";
+        if (event.key === Qt.Key_Escape) {
             win.island.close();
-        else if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab))
+        } else if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+            win.island.hold();
             win.island.nextPage(back ? -1 : 1);
-        else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !win.typing())
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !win.typing()) {
+            win.island.hold();
             win.island.nextPage(event.key === Qt.Key_Left ? -1 : 1);
-        else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && win.availablePages()[event.key - Qt.Key_1])
+        } else if (digit.length > 0) {
             // Ctrl and a digit: the page row's marks by position (1 to 5 today), as the row's tips say; it works while typing
-            win.island.switchTo(win.availablePages()[event.key - Qt.Key_1]);
-        else
+            win.island.hold();
+            win.island.switchTo(digit);
+        } else {
             return;
+        }
         event.accepted = true;
     }
 
     // A grab signed up before the surface is mapped is cleared at once, and that reads as a click away:
     // the island's first open, building its window, closed itself. So wait for the mapped window.
     function updateDismissable(): void {
-        if (win.backingWindowVisible && win.island.held && GlobalStates.islandOpen)
+        if (win.backingWindowVisible && GlobalStates.islandOpen)
             GlobalFocusGrab.addDismissable(win);
         else
             GlobalFocusGrab.removeDismissable(win);
@@ -153,7 +158,8 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "quickshell:island"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: win.island.held && GlobalStates.islandOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // open however it was opened, by hover too, the shell's grab brings it the keyboard and a click away ends it
+    WlrLayershell.keyboardFocus: GlobalStates.islandOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // no zone of its own, and none it waits on: it starts where the island says the edge is, and tiled windows keep
     // their place under the tab
     exclusionMode: ExclusionMode.Ignore

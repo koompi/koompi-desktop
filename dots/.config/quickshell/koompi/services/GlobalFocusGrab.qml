@@ -50,10 +50,12 @@ Singleton {
         }
     }
 
-    // climb from the focused item: a tree walk inside a binding re-runs for every item added to the tree
+    // climb from the focused item: a tree walk inside a binding re-runs for every item added to the tree. Only a window
+    // that has the keyboard counts: Qt reports a focused item in a window without it, and letting the persistent
+    // windows in then would let Hyprland hand the keyboard to one of them (the bar) instead
     function focusIn(window) {
         const content = window?.contentItem;
-        let item = content?.Window.window?.activeFocusItem ?? null;
+        let item = content?.Window.active ? content.Window.window?.activeFocusItem ?? null : null;
         while (item && item !== content)
             item = item.parent;
         return item !== null;

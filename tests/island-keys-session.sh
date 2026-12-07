@@ -88,7 +88,10 @@ PY
 point() { pointer "$1" "$2" none; }
 click() { pointer "$1" "$2" click; }
 
-hl 'hl.dsp.exec_cmd("kitty -o confirm_os_window_close=0 --class alpha")'
+# the terminal writes what it is typed to $IK_OUT/typed, so a check can see the keys come back to it
+printf '#!/usr/bin/env bash\nstty -icanon -echo -isig\nexec cat > %q\n' "$IK_OUT/typed" > "$HOME/typed.sh"
+chmod +x "$HOME/typed.sh"
+hl "hl.dsp.exec_cmd(\"kitty -o confirm_os_window_close=0 --class alpha $HOME/typed.sh\")"
 for _ in $(seq 1 40); do [[ $(hyprctl clients -j | jq 'length') == 1 ]] && break; sleep 0.25; done
 python3 -I "$HOME/mpris.py" 2>> "$IK_OUT/mpris.err" &
 qs -c koompi >> "$IK_OUT/qs.log" 2>&1 &
@@ -109,7 +112,7 @@ read -r CX CY < <(call bar keys | jq -r 'if .stop == "media" then "\(.at[0]) \(.
 kk escape
 note chip "$CX $CY"
 
-for way in super_m super_o chip tab peek hover; do
+for way in super_m super_o chip tab peek hover hoveronly; do
     call island close
     sleep 0.6
     click "$((MW / 2))" "$((MH - 200))"
@@ -126,6 +129,10 @@ for way in super_m super_o chip tab peek hover; do
             sleep 0.8
             note peek.peeking "$(prop state)"
             kk super+m ;;
+        hoveronly)
+            # the pointer rests on the chip and stays there: no click, the keys alone
+            point "$CX" "$CY"
+            sleep 1.2 ;;
         hover)
             point "$CX" "$CY"
             sleep 1
@@ -140,4 +147,38 @@ for way in super_m super_o chip tab peek hover; do
         note "$way.$key" "$(prop state) $(prop current)"
     done
 done
+
+# opened by hover and left alone, the island closes when the pointer goes and the terminal has the keys again
+away() { point "$((MW / 2))" "$((MH - 200))"; }
+reset() {
+    call island close
+    sleep 0.6
+    click "$((MW / 2))" "$((MH - 200))"
+    hl 'hl.dsp.focus({ window = "class:alpha" })'
+    sleep 0.6
+}
+reset
+point "$CX" "$CY"
+sleep 1.2
+note hoverleave.open "$(prop state) $(prop current)"
+away
+sleep 1.2
+note hoverleave.left "$(prop state)"
+kk x y z
+sleep 0.4
+note hoverleave.typed "$(tail -c 3 "$IK_OUT/typed" 2> /dev/null)"
+
+# opened by hover and given a key, it is held: it stays when the pointer goes, Escape closes it, the terminal types
+reset
+point "$CX" "$CY"
+sleep 1.2
+kk ctrl+2
+away
+sleep 1.2
+note hoverheld.away "$(prop state) $(prop current)"
+kk escape
+note hoverheld.escape "$(prop state)"
+kk a b c
+sleep 0.4
+note hoverheld.typed "$(tail -c 3 "$IK_OUT/typed" 2> /dev/null)"
 exit 0

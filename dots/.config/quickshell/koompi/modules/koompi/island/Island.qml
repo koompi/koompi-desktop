@@ -8,7 +8,8 @@ import qs.modules.common
 import qs.modules.koompi.island.peek
 
 // The island (docs/design/island-2026-11.md): chips in the bar at rest, a peek under the bar, one page when open.
-// Hover opens it without the keyboard; a key, IPC or a click holds it, focused, until Escape or a click away.
+// Open, it has the keyboard however it was opened. Hover opens it until the pointer leaves; a key it takes, IPC or a
+// click holds it until Escape or a click away.
 Scope {
     id: root
 

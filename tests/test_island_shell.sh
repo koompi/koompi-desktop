@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The island (docs/design/island-2026-11.md, docs/navigation.md Roles): one window under the bar's centre that is
-# not built at rest, peeks without input, opens on a page by key or IPC with the keyboard, opens on a chip hover
-# without it, and is off with island.enable. A probe runs the real Island scope in a headless KWin on a private bus
+# not built at rest, peeks without input, opens on a page by key or IPC with the keyboard, opens on a chip hover with it
+# too, and is off with island.enable. A probe runs the real Island scope in a headless KWin on a private bus
 # and its own runtime dir, drives it over its own IPC target, and reads state, keyboard focus and input mask from
 # the window. island.hoverOpen is written through Config and read back from config.json and from a second start.
 set -uo pipefail
@@ -101,7 +101,7 @@ check "and leaves it open" "$(prop state)" open
 call island close; sleep 0.3
 
 call probe chip media true; sleep 0.6
-check "a chip hover opens the page without the keyboard" "$(call probe snap)" "open None true media"
+check "a chip hover opens the page with the keyboard, so its keys work" "$(call probe snap)" "open OnDemand true media"
 call probe hold; sleep 0.2
 check "a click inside holds it, with the keyboard" "$(call probe snap)" "open OnDemand true media"
 call probe chip media false; sleep 0.8
@@ -147,4 +147,4 @@ plain="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/qs.log")"
 grep -q '^FAIL ' "$WORK/kwin.log" && { grep -E 'WARN|ERROR' <<< "$plain" | grep -v 'Signal detected' | head -40 >&2; fail "the island did not behave as the design says"; }
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|island: page|nope' <<< "$plain")"
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" >&2; fail "the island logged errors"; }
-echo "ok   island: not built at rest, peek without input, open with the keyboard, hover without it, off with enable, hoverOpen persists"
+echo "ok   island: not built at rest, peek without input, open with the keyboard, by hover too, off with enable, hoverOpen persists"

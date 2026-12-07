@@ -41,10 +41,11 @@ expect layout "us,kh" "setup: the keyboard has the repo's two layouts, us and kh
 expect peek.peeking "peek" "setup: the island peeks"
 expect hover.hovered "open media" "setup: the pointer resting on the media chip opens Now Playing"
 
-declare -A first=([super_m]=media [super_o]=ask [chip]=media [tab]=media [peek]=media [hover]=media)
+declare -A first=([super_m]=media [super_o]=ask [chip]=media [tab]=media [peek]=media [hover]=media [hoveronly]=media)
 declare -A name=([super_m]="Super+M" [super_o]="Super+O" [chip]="a click on the media chip" [tab]="a click on the tab"
-    [peek]="a peek, then Super+M" [hover]="the pointer on the media chip, then a click in the card")
-for way in super_m super_o chip tab peek hover; do
+    [peek]="a peek, then Super+M" [hover]="the pointer on the media chip, then a click in the card"
+    [hoveronly]="the pointer resting on the media chip, no click")
+for way in super_m super_o chip tab peek hover hoveronly; do
     expect "$way.before" "rest alpha" "${name[$way]}: at rest, the terminal has the keyboard"
     expect "$way.open" "open ${first[$way]}" "${name[$way]} opens the island on ${first[$way]}"
     expect "$way.ctrl+2" "open day" "${name[$way]}, then Ctrl+2: the Day page"
@@ -53,6 +54,13 @@ for way in super_m super_o chip tab peek hover; do
     expect "$way.right" "open day" "${name[$way]}, then Right: the next page"
     expect "$way.escape" "rest" "${name[$way]}, then Escape closes the island"
 done
+
+expect hoverleave.open "open media" "hover alone opens the island on Now Playing"
+expect hoverleave.left "rest" "opened by hover and left alone, it closes when the pointer goes"
+expect hoverleave.typed "xyz" "after a hover-open closes, the terminal has the keys again"
+expect hoverheld.away "open day" "opened by hover, Ctrl+2 holds it: it stays on Day when the pointer goes"
+expect hoverheld.escape "rest" "held that way, Escape closes it"
+expect hoverheld.typed "abc" "after it closes, the terminal has the keys again"
 
 plain="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" 2> /dev/null)"
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|is not a type|is not defined' <<< "$plain" | grep -E 'koompi/island/' | head -5)"
