@@ -1,7 +1,7 @@
 groups=(koompi)
 pkgname=koompi-fonts-themes
 pkgver=1.0
-pkgrel=11
+pkgrel=12
 pkgdesc='KOOMPI Fonts and Theming Dependencies'
 arch=(any)
 license=(None)
@@ -36,6 +36,5 @@ depends=(
   ttf-koompi-star
   ttf-material-symbols-variable-git
   ttf-readex-pro
-  ttf-rubik-vf
   ttf-twemoji
 )

@@ -46,7 +46,7 @@ arch_drop_deprecated() {
         illogical-impulse-{quickshell-git,audio,backlight,basic,bibata-modern-classic-bin}
         illogical-impulse-{fonts-themes,hyprland,kde,microtex-git,portal,python}
         illogical-impulse-{screencapture,toolkit,widgets}
-        koompi-quickshell-git matugen-bin hyprland-qtutils
+        matugen-bin hyprland-qtutils
         otf-space-grotesk
         {quickshell,hyprutils,hyprpicker,hyprlang,hypridle,hyprland-qt-support}-git
         {hyprland-qtutils,hyprlock,xdg-desktop-portal-hyprland,hyprcursor}-git
