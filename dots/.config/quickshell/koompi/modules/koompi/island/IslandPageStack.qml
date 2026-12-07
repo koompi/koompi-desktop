@@ -53,8 +53,9 @@ FocusScope {
         root.takeFocus();
     }
 
+    // only once the window has the keyboard: a focused item here lets the bar into the grab that brings it
     function takeFocus(): void {
-        if (!root.island.opened || !root.island.held)
+        if (!root.island.opened || !root.island.held || !root.Window.active)
             return;
         const target = root.current?.initialFocusItem ?? null;
         if (target)
@@ -75,6 +76,7 @@ FocusScope {
             root.takeFocus();
         }
     }
+    Window.onActiveChanged: root.takeFocus()
     Component.onCompleted: Qt.callLater(root.sync)
 
     Repeater {
