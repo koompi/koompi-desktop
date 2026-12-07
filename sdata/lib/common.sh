@@ -190,6 +190,14 @@ confirm() {
     [[ -z "$reply" || "$reply" =~ ^[yY] ]]
 }
 
+# confirm() for an extra most machines should not get: no unless typed, and --yes is not a yes.
+offer() {
+    [[ "$ASSUME_YES" == true ]] && return 1
+    local reply
+    read -rp "${C_BOLD}$1${C_RST} [y/N] " reply
+    [[ "$reply" =~ ^[yY] ]]
+}
+
 require_not_root() {
     [[ "$(id -u)" -ne 0 ]] || die "do not run this as root or with sudo; it installs into \$HOME and calls sudo itself where needed"
 }

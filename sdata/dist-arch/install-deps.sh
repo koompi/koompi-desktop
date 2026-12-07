@@ -105,9 +105,9 @@ fi
 unset _koompi_pending
 
 # ~600 KiB itself, but on a machine without KDE it drags in ~600 MiB of Plasma.
-# Only worth it for media-position reporting out of Firefox.
+# Only worth it for media-position reporting out of Firefox, so it is offered, never assumed.
 if ! pacman -Qq plasma-browser-integration >/dev/null 2>&1; then
-    if confirm "Install plasma-browser-integration? (browser media position in the shell; pulls KDE libraries)"; then
+    if offer "Install plasma-browser-integration? (browser media position in the shell; pulls about 600 MiB of KDE libraries)"; then
         run sudo pacman -S --needed --noconfirm plasma-browser-integration
     fi
 fi
