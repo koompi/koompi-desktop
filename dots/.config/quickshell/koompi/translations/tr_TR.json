@@ -1471,5 +1471,21 @@
   "Go to the previous control": "Önceki denetime geç",
   "In the messages: the message above or below": "İletilerde: üstteki veya alttaki ileti",
   "Nothing matches “%1”": "“%1” ile eşleşen bir şey yok",
-  "Nothing here yet": "Burada henüz bir şey yok"
+  "Nothing here yet": "Burada henüz bir şey yok",
+  "Starting": "Başlatılıyor",
+  "Listening": "Dinleniyor",
+  "Transcribing": "Yazıya dökülüyor",
+  "Didn't hear anything": "Hiçbir şey duyulmadı",
+  "Khmer dictation isn't available yet": "Khmerce dikte henüz kullanılamıyor",
+  "There's no Khmer speech model on this computer": "Bu bilgisayarda Khmerce konuşma modeli yok",
+  "No English speech model": "İngilizce konuşma modeli yok",
+  "In a terminal, run %1": "Bir terminalde %1 komutunu çalıştırın",
+  "The speech model didn't load": "Konuşma modeli yüklenmedi",
+  "Details are in %1": "Ayrıntılar %1 içinde",
+  "Can't open the microphone": "Mikrofon açılamıyor",
+  "Another app may be using it": "Başka bir uygulama kullanıyor olabilir",
+  "Microphone busy, trying again": "Mikrofon meşgul, yeniden deneniyor",
+  "Couldn't type the text": "Metin yazılamadı",
+  "It's on the clipboard: press Ctrl+V": "Panoda: Ctrl+V tuşlarına basın",
+  "Dictation stopped": "Dikte durdu"
 }

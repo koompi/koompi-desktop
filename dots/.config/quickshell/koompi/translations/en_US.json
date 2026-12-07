@@ -1471,5 +1471,21 @@
   "Go to the previous control": "Go to the previous control",
   "In the messages: the message above or below": "In the messages: the message above or below",
   "Nothing matches “%1”": "Nothing matches “%1”",
-  "Nothing here yet": "Nothing here yet"
+  "Nothing here yet": "Nothing here yet",
+  "Starting": "Starting",
+  "Listening": "Listening",
+  "Transcribing": "Transcribing",
+  "Didn't hear anything": "Didn't hear anything",
+  "Khmer dictation isn't available yet": "Khmer dictation isn't available yet",
+  "There's no Khmer speech model on this computer": "There's no Khmer speech model on this computer",
+  "No English speech model": "No English speech model",
+  "In a terminal, run %1": "In a terminal, run %1",
+  "The speech model didn't load": "The speech model didn't load",
+  "Details are in %1": "Details are in %1",
+  "Can't open the microphone": "Can't open the microphone",
+  "Another app may be using it": "Another app may be using it",
+  "Microphone busy, trying again": "Microphone busy, trying again",
+  "Couldn't type the text": "Couldn't type the text",
+  "It's on the clipboard: press Ctrl+V": "It's on the clipboard: press Ctrl+V",
+  "Dictation stopped": "Dictation stopped"
 }

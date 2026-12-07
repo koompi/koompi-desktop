@@ -1478,5 +1478,21 @@
   "Go to the previous control": "Перейти до попереднього елемента",
   "In the messages: the message above or below": "У повідомленнях: повідомлення вище або нижче",
   "Nothing matches “%1”": "Нічого не знайдено за запитом «%1»",
-  "Nothing here yet": "Тут поки нічого немає"
+  "Nothing here yet": "Тут поки нічого немає",
+  "Starting": "Запуск",
+  "Listening": "Слухаю",
+  "Transcribing": "Розшифрування",
+  "Didn't hear anything": "Нічого не почуто",
+  "Khmer dictation isn't available yet": "Диктування кхмерською ще недоступне",
+  "There's no Khmer speech model on this computer": "На цьому комп'ютері немає мовної моделі для кхмерської",
+  "No English speech model": "Немає мовної моделі для англійської",
+  "In a terminal, run %1": "У терміналі виконайте %1",
+  "The speech model didn't load": "Мовна модель не завантажилася",
+  "Details are in %1": "Подробиці в %1",
+  "Can't open the microphone": "Не вдається відкрити мікрофон",
+  "Another app may be using it": "Можливо, ним користується інший застосунок",
+  "Microphone busy, trying again": "Мікрофон зайнятий, пробую ще раз",
+  "Couldn't type the text": "Не вдалося ввести текст",
+  "It's on the clipboard: press Ctrl+V": "Він у буфері обміну: натисніть Ctrl+V",
+  "Dictation stopped": "Диктування зупинено"
 }

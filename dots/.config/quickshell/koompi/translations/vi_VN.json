@@ -1478,5 +1478,21 @@
   "Go to the previous control": "Về điều khiển trước",
   "In the messages: the message above or below": "Trong tin nhắn: tin nhắn ở trên hoặc ở dưới",
   "Nothing matches “%1”": "Không có kết quả nào khớp với “%1”",
-  "Nothing here yet": "Chưa có gì ở đây"
+  "Nothing here yet": "Chưa có gì ở đây",
+  "Starting": "Đang khởi động",
+  "Listening": "Đang nghe",
+  "Transcribing": "Đang chép lời",
+  "Didn't hear anything": "Không nghe thấy gì",
+  "Khmer dictation isn't available yet": "Chưa thể đọc chính tả tiếng Khmer",
+  "There's no Khmer speech model on this computer": "Máy này chưa có mô hình giọng nói tiếng Khmer",
+  "No English speech model": "Chưa có mô hình giọng nói tiếng Anh",
+  "In a terminal, run %1": "Trong terminal, chạy %1",
+  "The speech model didn't load": "Không tải được mô hình giọng nói",
+  "Details are in %1": "Chi tiết có trong %1",
+  "Can't open the microphone": "Không mở được micrô",
+  "Another app may be using it": "Có thể ứng dụng khác đang dùng",
+  "Microphone busy, trying again": "Micrô đang bận, đang thử lại",
+  "Couldn't type the text": "Không gõ được văn bản",
+  "It's on the clipboard: press Ctrl+V": "Đã có trong bộ nhớ tạm: nhấn Ctrl+V",
+  "Dictation stopped": "Đã dừng đọc chính tả"
 }

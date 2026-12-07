@@ -1471,5 +1471,21 @@
   "Go to the previous control": "Ke kontrol sebelumnya",
   "In the messages: the message above or below": "Di pesan: pesan di atas atau di bawah",
   "Nothing matches “%1”": "Tidak ada yang cocok dengan “%1”",
-  "Nothing here yet": "Belum ada apa-apa di sini"
+  "Nothing here yet": "Belum ada apa-apa di sini",
+  "Starting": "Memulai",
+  "Listening": "Mendengarkan",
+  "Transcribing": "Mentranskripsi",
+  "Didn't hear anything": "Tidak terdengar apa pun",
+  "Khmer dictation isn't available yet": "Dikte bahasa Khmer belum tersedia",
+  "There's no Khmer speech model on this computer": "Tidak ada model suara bahasa Khmer di komputer ini",
+  "No English speech model": "Tidak ada model suara bahasa Inggris",
+  "In a terminal, run %1": "Di terminal, jalankan %1",
+  "The speech model didn't load": "Model suara gagal dimuat",
+  "Details are in %1": "Detailnya ada di %1",
+  "Can't open the microphone": "Tidak dapat membuka mikrofon",
+  "Another app may be using it": "Mungkin sedang dipakai aplikasi lain",
+  "Microphone busy, trying again": "Mikrofon sibuk, mencoba lagi",
+  "Couldn't type the text": "Teks tidak dapat diketik",
+  "It's on the clipboard: press Ctrl+V": "Teks ada di papan klip: tekan Ctrl+V",
+  "Dictation stopped": "Dikte berhenti"
 }

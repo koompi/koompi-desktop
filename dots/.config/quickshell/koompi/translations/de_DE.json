@@ -1471,5 +1471,21 @@
   "Go to the previous control": "Zum vorherigen Element gehen",
   "In the messages: the message above or below": "In den Nachrichten: die Nachricht darüber oder darunter",
   "Nothing matches “%1”": "Keine Treffer für „%1“",
-  "Nothing here yet": "Hier ist noch nichts"
+  "Nothing here yet": "Hier ist noch nichts",
+  "Starting": "Wird gestartet",
+  "Listening": "Hört zu",
+  "Transcribing": "Wird transkribiert",
+  "Didn't hear anything": "Nichts gehört",
+  "Khmer dictation isn't available yet": "Khmer-Diktat ist noch nicht verfügbar",
+  "There's no Khmer speech model on this computer": "Auf diesem Computer gibt es kein Khmer-Sprachmodell",
+  "No English speech model": "Kein englisches Sprachmodell",
+  "In a terminal, run %1": "Führe in einem Terminal %1 aus",
+  "The speech model didn't load": "Das Sprachmodell wurde nicht geladen",
+  "Details are in %1": "Details stehen in %1",
+  "Can't open the microphone": "Das Mikrofon lässt sich nicht öffnen",
+  "Another app may be using it": "Vielleicht verwendet es eine andere App",
+  "Microphone busy, trying again": "Mikrofon belegt, neuer Versuch",
+  "Couldn't type the text": "Der Text konnte nicht eingegeben werden",
+  "It's on the clipboard: press Ctrl+V": "Er ist in der Zwischenablage: Strg+V drücken",
+  "Dictation stopped": "Diktat beendet"
 }

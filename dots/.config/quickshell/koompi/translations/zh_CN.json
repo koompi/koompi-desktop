@@ -1478,5 +1478,21 @@
   "Go to the previous control": "转到上一个控件",
   "In the messages: the message above or below": "在消息中：上一条或下一条消息",
   "Nothing matches “%1”": "没有与“%1”匹配的结果",
-  "Nothing here yet": "这里还没有内容"
+  "Nothing here yet": "这里还没有内容",
+  "Starting": "正在启动",
+  "Listening": "正在聆听",
+  "Transcribing": "正在转写",
+  "Didn't hear anything": "没有听到声音",
+  "Khmer dictation isn't available yet": "高棉语听写暂不可用",
+  "There's no Khmer speech model on this computer": "这台电脑上没有高棉语语音模型",
+  "No English speech model": "没有英语语音模型",
+  "In a terminal, run %1": "在终端中运行 %1",
+  "The speech model didn't load": "语音模型未能加载",
+  "Details are in %1": "详情见 %1",
+  "Can't open the microphone": "无法打开麦克风",
+  "Another app may be using it": "可能有其他应用正在使用",
+  "Microphone busy, trying again": "麦克风被占用，正在重试",
+  "Couldn't type the text": "无法输入文字",
+  "It's on the clipboard: press Ctrl+V": "已在剪贴板中：按 Ctrl+V",
+  "Dictation stopped": "听写已停止"
 }

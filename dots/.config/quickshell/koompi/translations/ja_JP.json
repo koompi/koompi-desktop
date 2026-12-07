@@ -1478,5 +1478,21 @@
   "Go to the previous control": "前の項目へ移動",
   "In the messages: the message above or below": "メッセージ内：上または下のメッセージ",
   "Nothing matches “%1”": "「%1」に一致するものはありません",
-  "Nothing here yet": "まだ何もありません"
+  "Nothing here yet": "まだ何もありません",
+  "Starting": "開始中",
+  "Listening": "聞き取り中",
+  "Transcribing": "文字起こし中",
+  "Didn't hear anything": "何も聞こえませんでした",
+  "Khmer dictation isn't available yet": "クメール語の音声入力はまだ使えません",
+  "There's no Khmer speech model on this computer": "このコンピューターにはクメール語の音声モデルがありません",
+  "No English speech model": "英語の音声モデルがありません",
+  "In a terminal, run %1": "ターミナルで %1 を実行してください",
+  "The speech model didn't load": "音声モデルを読み込めませんでした",
+  "Details are in %1": "詳細は %1 にあります",
+  "Can't open the microphone": "マイクを開けません",
+  "Another app may be using it": "別のアプリが使用中の可能性があります",
+  "Microphone busy, trying again": "マイクが使用中です。再試行しています",
+  "Couldn't type the text": "テキストを入力できませんでした",
+  "It's on the clipboard: press Ctrl+V": "クリップボードにあります。Ctrl+V を押してください",
+  "Dictation stopped": "音声入力を停止しました"
 }

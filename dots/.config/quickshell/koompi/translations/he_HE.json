@@ -1478,5 +1478,21 @@
   "Go to the previous control": "מעבר לפקד הקודם",
   "In the messages: the message above or below": "בהודעות: ההודעה שמעל או שמתחת",
   "Nothing matches “%1”": "אין תוצאות עבור ”%1”",
-  "Nothing here yet": "אין כאן עדיין כלום"
+  "Nothing here yet": "אין כאן עדיין כלום",
+  "Starting": "מתחיל",
+  "Listening": "מאזין",
+  "Transcribing": "מתמלל",
+  "Didn't hear anything": "לא נשמע דבר",
+  "Khmer dictation isn't available yet": "הכתבה בחמרית עדיין לא זמינה",
+  "There's no Khmer speech model on this computer": "אין במחשב הזה מודל דיבור בחמרית",
+  "No English speech model": "אין מודל דיבור באנגלית",
+  "In a terminal, run %1": "בטרמינל, הריצו %1",
+  "The speech model didn't load": "מודל הדיבור לא נטען",
+  "Details are in %1": "הפרטים נמצאים ב־%1",
+  "Can't open the microphone": "לא ניתן לפתוח את המיקרופון",
+  "Another app may be using it": "ייתכן שאפליקציה אחרת משתמשת בו",
+  "Microphone busy, trying again": "המיקרופון תפוס, מנסה שוב",
+  "Couldn't type the text": "לא ניתן היה להקליד את הטקסט",
+  "It's on the clipboard: press Ctrl+V": "הוא בלוח ההעתקה: הקישו Ctrl+V",
+  "Dictation stopped": "ההכתבה נעצרה"
 }
