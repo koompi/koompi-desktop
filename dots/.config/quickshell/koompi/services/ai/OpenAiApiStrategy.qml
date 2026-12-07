@@ -28,7 +28,7 @@ ApiStrategy {
             try {
                 if (call.arguments && call.arguments.length > 0) args = JSON.parse(call.arguments);
             } catch (e) {
-                console.log("[AI] OpenAI: Could not parse tool call arguments: ", e);
+                console.warn("[AI] OpenAI: Could not parse tool call arguments: ", e);
             }
             const id = `${(call.id && call.id.length > 0) ? call.id : "call"}_${k}`;
             calls.push({ name: call.name, args: args, id: id });
@@ -195,7 +195,7 @@ ApiStrategy {
             }
             
         } catch (e) {
-            console.log("[AI] OpenAI: Could not parse line: ", e);
+            console.warn("[AI] OpenAI: Could not parse line: ", e);
             message.rawContent += line;
             message.content += line;
             heldBody += line;

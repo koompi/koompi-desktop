@@ -99,7 +99,7 @@ ApiStrategy {
                     const tc = dataJson.choices[0].delta.tool_calls[k];
                     let functionArgs = {};
                     try { functionArgs = JSON.parse(tc.function.arguments) || {}; } // Args are given as string???
-                    catch (e) { console.log("[AI] Mistral: Could not parse tool call arguments: ", e); }
+                    catch (e) { console.warn("[AI] Mistral: Could not parse tool call arguments: ", e); }
                     const id = tc.id ?? `call_${k}`;
                     calls.push({ name: tc.function.name, args: functionArgs, id: id });
                     wire.push({ "id": id, "name": tc.function.name, "arguments": tc.function.arguments ?? "{}" });
@@ -151,7 +151,7 @@ ApiStrategy {
             }
             
         } catch (e) {
-            console.log("[AI] Mistral: Could not parse line: ", e);
+            console.warn("[AI] Mistral: Could not parse line: ", e);
             message.rawContent += line;
             message.content += line;
         }

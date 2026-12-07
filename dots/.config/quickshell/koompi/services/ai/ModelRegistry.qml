@@ -179,7 +179,7 @@ QtObject {
                     });
                     root.modelList = Object.keys(root.models);
                 } catch (e) {
-                    console.log("Could not fetch Ollama models:", e);
+                    console.warn("Could not fetch Ollama models:", e);
                 }
             }
         }
@@ -215,7 +215,7 @@ QtObject {
                     root.modelList = Object.keys(root.models);
                     root.warmLitertLm();
                 } catch (e) {
-                    console.log("Could not fetch LiteRT-LM models:", e);
+                    console.warn("Could not fetch LiteRT-LM models:", e);
                 }
             }
         }

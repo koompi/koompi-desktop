@@ -34,7 +34,6 @@ QtObject {
         if (!model?.requires_key || model?.auth === "chatgpt") return true; // its bearer comes from chatgpt_auth.py
         if (!root.keyringReady) {
             if (kind === "compact" && root._deferred?.kind === "send") {
-                console.log("[AI] compaction skipped: a message is already waiting on the keyring");
                 return false;
             }
             root._deferred = { "send": send, "kind": kind, "modelId": root.engine.currentModelId };

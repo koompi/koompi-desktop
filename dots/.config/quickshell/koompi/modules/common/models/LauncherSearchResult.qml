@@ -26,9 +26,7 @@ QtObject {
     property string scopePrefix: ""
     // run it without closing Search (a "Show all" row changes the query)
     property bool keepOpen: false
-    property var execute: () => {
-        print("Not implemented");
-    }
+    property var execute: () => {}
     property var actions: []
     
     // Stuff needed for DesktopEntry 

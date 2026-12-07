@@ -47,7 +47,6 @@ Singleton {
     }
 
     onLanguageCodeChanged: {
-        print("[Translation] Language changed to", root.languageCode);
         translationFileView.languageCode = root.languageCode;
         generatedTranslationFileView.languageCode = root.languageCode;
         translationFileView.reread();
@@ -133,7 +132,7 @@ Singleton {
                 var jsonData = JSON.parse(textContent);
                 translationReader.contentLoaded(jsonData ?? {});
             } catch (e) {
-                console.log("[Translation] Failed to load translations:", e);
+                console.warn("[Translation] Failed to load translations:", e);
                 translationReader.contentLoaded({});
             }
         }

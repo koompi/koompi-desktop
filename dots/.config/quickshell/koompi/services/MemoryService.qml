@@ -139,7 +139,6 @@ Singleton {
         const queued = root._queue;
         root._queue = [];
         for (let i = 0; i < queued.length; i++) root._send(queued[i], null);
-        if (queued.length > 0) console.log(`[MemoryService] flushed ${queued.length} queued event(s)`);
     }
 
     /* ---- the daemon's ops, one function each ---- */
@@ -335,7 +334,6 @@ Singleton {
             root.reinforce(memory.id, null);
         }
         root.lastRecallUsed = used;
-        if (used.length > 0) console.log(`[MemoryService] reinforced ${used.length} recalled memor(ies): ${used.join(", ")}`);
     }
 
     /* ---- the browser ---- */
@@ -382,10 +380,9 @@ Singleton {
                 root.restartAttempts = 0;
                 root.provider = msg.provider ?? "";
                 root.dim = msg.dim ?? 0;
-                console.log(`[MemoryService] ready: provider=${root.provider} dim=${root.dim}`);
                 root._flushQueue();
             } else {
-                console.log("[MemoryService] unsolicited line:", line);
+                console.warn("[MemoryService] unsolicited line:", line);
             }
             return;
         }

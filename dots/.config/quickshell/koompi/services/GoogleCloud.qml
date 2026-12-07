@@ -72,7 +72,7 @@ Singleton {
                     root.tokenError = false;
                 } catch(e) {
                     root.tokenError = true;
-                    print("[GoogleCloud] Failed to parse token response: " + e + "\n" + out)
+                    console.warn("[GoogleCloud] Failed to parse token response: " + e)
                 }
                 root.tokenReady = true;
             }

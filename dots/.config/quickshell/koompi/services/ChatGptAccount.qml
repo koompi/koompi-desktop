@@ -212,7 +212,7 @@ Singleton {
         }
         // stderr carries the helper's own wording; it goes to the journal, not the page
         stderr: SplitParser {
-            onRead: line => console.log(`[ChatGptAccount] ${line}`)
+            onRead: line => console.warn(`[ChatGptAccount] ${line}`)
         }
         onExited: (exitCode, exitStatus) => {
             root.signInUrl = "";
@@ -239,7 +239,7 @@ Singleton {
             id: modelsOut
         }
         stderr: SplitParser {
-            onRead: line => console.log(`[ChatGptAccount] ${line}`)
+            onRead: line => console.warn(`[ChatGptAccount] ${line}`)
         }
         onExited: (exitCode, exitStatus) => {
             const text = modelsOut.text;

@@ -73,7 +73,7 @@ QtObject {
     function expireRequest() {
         if (!proc.running) return;
         root._timedOut = true;
-        console.log(`[AI] request exceeded its ${root.deadlineSec}s deadline, killing curl`);
+        console.warn(`[AI] request exceeded its ${root.deadlineSec}s deadline, killing curl`);
         proc.running = false;
     }
 
@@ -252,7 +252,7 @@ QtObject {
                     }
 
                 } catch (e) {
-                    console.log("[AI] Could not parse response: ", e);
+                    console.warn("[AI] Could not parse response: ", e);
                     proc.message.rawContent += data;
                     proc.message.content += data;
                 }
@@ -271,7 +271,6 @@ QtObject {
             if (root._timedOut) {
                 root._timedOut = false;
                 const waited = Math.round((Date.now() - root._sentAt) / 1000);
-                console.log(`[AI] curl exited ${exitCode} after the deadline, slot released`);
                 root.engine.addMessage(
                     Translation.tr("No reply after %1s, so the request was stopped and the model's slot freed. Try again, or ask something shorter.").arg(waited),
                     root.engine.interfaceRole);

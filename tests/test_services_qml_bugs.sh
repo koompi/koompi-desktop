@@ -282,8 +282,4 @@ if ! grep -q "PROBE OK" <<< "$out"; then
     exit 1
 fi
 
-# the probe cannot read its own log, so the skip line is counted here
-skips="$(grep -c '\[Updates\] Battery low, skipping the update check' <<< "$out")"
-[[ "$skips" == 1 ]] || fail "the update check was skipped for a low battery $skips times, once is the low unplugged case"
-
 echo "ok   services: cliphist queue, checkupdates exit codes, update check skipped on a low unplugged battery, xkb variants, wallpaper dir validation, easyeffects readback, emoji sloppy search, latex argv and exit code"

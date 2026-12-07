@@ -44,12 +44,7 @@ Singleton {
 
     function load() {}
     function refresh() {
-        if (!available || root.forced > 0) return;
-        if (root.batteryTooLow) {
-            print("[Updates] Battery low, skipping the update check");
-            return;
-        }
-        print("[Updates] Checking for system updates")
+        if (!available || root.forced > 0 || root.batteryTooLow) return;
         checkUpdatesProc.running = true;
     }
 
@@ -60,10 +55,7 @@ Singleton {
         interval: PowerSaving.interval(Config.options.updates.checkInterval * 60 * 1000)
         repeat: true
         running: root.settled && Config.ready && Config.options.updates.enableCheck
-        onTriggered: {
-            print("[Updates] Periodic update check due")
-            root.refresh();
-        }
+        onTriggered: root.refresh()
     }
 
     Process {

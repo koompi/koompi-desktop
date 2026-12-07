@@ -50,7 +50,6 @@ ApplicationWindow {
         command: ["bash", "-c", randomWallProc.scriptPath]
         stdout: SplitParser {
             onRead: data => {
-                console.log(`Random wall proc output: ${data}`);
                 randomWallProc.status = data.trim();
             }
         }

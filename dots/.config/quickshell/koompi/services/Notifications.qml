@@ -86,7 +86,6 @@ Singleton {
     function invokeExec(id) {
         const notif = root.list.find((notif) => notif.notificationId === id);
         if (!notif || notif.execArgv.length === 0) return false;
-        console.log("[Notifications] Running exec hint for notification ID: " + id + ": " + JSON.stringify(notif.execArgv));
         Quickshell.execDetached(root.execCommand(notif.execArgv));
         root.discardNotification(id);
         return true;
@@ -99,7 +98,6 @@ Singleton {
         onTriggered: () => {
             const index = root.list.findIndex((notif) => notif.notificationId === notificationId);
             const notifObject = root.list[index];
-            print("[Notifications] Notification timer triggered for ID: " + notificationId + ", transient: " + notifObject?.isTransient);
             // discarded before the timeout
             if (!notifObject) {
                 destroy();
@@ -223,7 +221,6 @@ Singleton {
     }
 
     function discardNotification(id) {
-        console.log("[Notifications] Discarding notification with ID: " + id);
         const index = root.list.findIndex((notif) => notif.notificationId === id);
         const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => notif.id + root.idOffset === id);
         if (index !== -1) {
@@ -264,16 +261,14 @@ Singleton {
     }
 
     function attemptInvokeAction(id, notifIdentifier) {
-        console.log("[Notifications] Attempting to invoke action with identifier: " + notifIdentifier + " for notification ID: " + id);
         const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => notif.id + root.idOffset === id);
-        console.log("Notification server index: " + notifServerIndex);
         if (notifServerIndex !== -1) {
             const notifServerNotif = notifServer.trackedNotifications.values[notifServerIndex];
             const action = notifServerNotif.actions.find((action) => action.identifier === notifIdentifier);
             action.invoke()
         } 
         else {
-            console.log("Notification not found in server: " + id)
+            console.warn("Notification not found in server: " + id)
         }
         root.discardNotification(id);
     }
@@ -366,17 +361,15 @@ Singleton {
                 maxId = Math.max(maxId, notif.notificationId)
             })
 
-            console.log("[Notifications] File loaded")
             root.idOffset = maxId
             root.initDone()
         }
         onLoadFailed: (error) => {
             if(error == FileViewError.FileNotFound) {
-                console.log("[Notifications] File not found, creating new file.")
                 root.list = []
                 notifFileView.setText(stringifyList(root.list));
             } else {
-                console.log("[Notifications] Error loading file: " + error)
+                console.warn("[Notifications] Error loading file: " + error)
             }
         }
     }
