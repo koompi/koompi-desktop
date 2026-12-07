@@ -32,8 +32,9 @@ fails the step instead of hanging the install.
 
 Both recipes are **sourced** by `sdata/install/deps.sh` and `sdata/install/apps.sh`,
 not executed, so they can use `run`, `step`, `info`, `warn`, `err`, `die`,
-`have` and `confirm` from `lib/common.sh`, and can read `REPO_ROOT` and the
-`OS_*` variables.
+`have`, `confirm` and `offer` from `lib/common.sh`, and can read `REPO_ROOT` and
+the `OS_*` variables. `confirm` defaults to yes and `--yes` answers it; `offer` is
+for an extra most machines should not get, so it defaults to no and `--yes` skips it.
 
 `install-apps.sh` has to work under `--only-apps`, which means the dependency
 recipe never ran. Anything it needs from that file it must set up itself.
