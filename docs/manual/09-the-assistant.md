@@ -88,8 +88,9 @@ A red microphone appears in the top strip while it is.
 
 ## The translator
 
-The translator is in the island, as the other face of its one-line Ask field.
-`Super+O` opens the island on that field; press `Tab` in it, and `Tab` again goes back.
+The translator is in the island, the page after Ask.
+`Super+O` opens the island on Ask's field; press `Tab` in it for the translator, and `Tab` again goes back.
+With the island open, `Ctrl+5` goes straight to it.
 Type, then press Enter; nothing is sent while you type.
 It is online: the text goes to the engine the island names under the panes, Google unless `language.translator.engine` in your config says otherwise.
 The two languages above the panes are the ones it uses; click one to change it.

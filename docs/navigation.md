@@ -75,7 +75,7 @@ A click on the tab toggles the island (open, the padding where the tab was takes
 Beside the workspaces sit two chips, what is playing on the left and a running pomodoro on the right.
 A peek is a pill under the bar: one icon, one line and an optional bar, no keyboard and no pointer input, gone after `osd.timeout` or its own duration, and never over an open island; attached, it grows out of the tab and folds back into it.
 The peek is the on-screen display: volume and mute, brightness, night-light gamma, the volume protection warning, a keyboard layout switch and `koompi osd` lines draw in it (`island/peek/PeekHost.qml`).
-Open, it shows one page and under it the page row: each page's own glyph, the current one on a plate, one per page that has something to show; a click on a glyph switches to that page, `Ctrl+1` to `Ctrl+4` reach the glyphs by place from the keyboard, text field or not, and a rest on a glyph names its page and that key.
+Open, it shows one page and under it the page row: each page's own glyph, the current one on a plate, one per page that has something to show; a click on a glyph switches to that page, `Ctrl+1` to `Ctrl+5` reach the glyphs by place from the keyboard, text field or not, and a rest on a glyph names its page and that key.
 A switch is one move: the card goes to the new page's size while the old page fades where it stands and the new one fades in, on one progress inside 200 ms; with Reduce Motion the size snaps (a growing side first, a shrinking side last) and the fades take 100 ms.
 A tooltip in the island waits half a second and opens outside the card, under it (above it under a bottom bar), level with its control; a glyph that says what it does has no tooltip.
 Resting the pointer on a chip for 250 ms opens its page without the keyboard (`island.hoverOpen`), and leaving the chip and the island for 300 ms closes it.
@@ -97,7 +97,7 @@ Day is two glance tiles chosen in `island.widgets` (weather, the week, focus tod
 Timer is the pomodoro and the stopwatch: `Space` starts and pauses, `R` resets, `L` takes a lap, `PageUp` and `PageDown` switch between them; it opens on the stopwatch only while the stopwatch runs alone.
 When a pomodoro phase ends the island peeks the phase that began (focus, break or long break), once however many bars carry the chip, and on a screen with no chip; no notification is sent beside it.
 A notification peeks in the island as one line: the app's picture and name and its summary, the newest only, with +1, +2 for the others waiting behind it. Nothing stacks. It leaves after `notifications.timeout`, stays while the pointer is on it, and a click does its default or only action, else its `--exec`, else opens the right panel. A critical one stays; a low one goes to the list only; under Do Not Disturb only a critical one peeks. It waits while the island is open and behind the shell's own peeks (`island/peek/Notices.qml`, `services/notice-rules.js`).
-Its pages, in the order the page row shows them, are Now Playing, Day, Timer and Ask, whose field turns into Translate with `Tab` (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`).
+Its pages, in the order the page row shows them, are Now Playing, Day, Timer, Ask and Translate (`island/IslandPages.qml`; the design is `docs/design/island-2026-11.md`); `Tab` in Ask's field goes to Translate and `Tab` in Translate's comes back, and both show only while `policies.ai` is not 0.
 
 **Apps and search** is one column at the screen's top left, flush against the bar's lower edge and the screen's left edge (`modules/koompi/launchpad/`, layer `quickshell:launchpad`).
 The KOOMPI logo at the bar's left end is its button, whatever `policies.ai` says: a click opens the column on that logo's screen and draws the logo toggled; a click again closes it, and a click on another screen's logo moves it there.
@@ -136,7 +136,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
-| Island | `Super+M`, and straight to a page: `Super+Alt+C` calendar, `Super+Alt+D` to-do, `Super+Alt+T` timer, `Super+O` Ask; inside, `Ctrl+1` to `Ctrl+4` pick a page, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, step through them, `Escape` closes | the tab under the bar's centre toggles it; the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
+| Island | `Super+M`, and straight to a page: `Super+Alt+C` calendar, `Super+Alt+D` to-do, `Super+Alt+T` timer, `Super+O` Ask; inside, `Ctrl+1` to `Ctrl+5` pick a page, `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Left` and `Right` outside a text field, step through them, `Escape` closes | the tab under the bar's centre toggles it; the media chip left of the workspaces and the timer chip right of them: a 250 ms rest opens their page unfocused, a click on either opens its page held and a second click closes it (with `island.enable` off the timer chip's click starts and pauses the pomodoro) | none | none | yes, `island` |
 | Update badge | none | its own glyph, no count, left of the status cluster (layout, Wi-Fi, battery) while updates are pending; click opens the updates popup (count, last check, Update now, Check again), click again or outside closes it, middle-click rechecks | none | none | no |
 
 The update badge is deliberately not part of any panel button: it used to sit inside the one that opened the right sidebar, and a click aimed at the panel could start a system upgrade.
@@ -269,7 +269,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+Alt+C` | the island's Day page, the month focused; again closes it |
 | `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
 | `Super+Alt+T` | the island's Timer page; again closes it |
-| `Super+O` | the island's Ask page, cursor in the field; `Tab` turns it into Translate and back |
+| `Super+O` | the island's Ask page, cursor in the field; `Tab` goes to the Translate page and back |
 | `Super+J` | bar |
 | `Super+B` | the bar takes the keys, on the app's first menu title; again, or `Escape`, gives them back |
 | `Ctrl+Alt+Delete` | session menu: every tile is labelled; Shut down, Restart and Restart to firmware setup count down ten seconds first, and Escape or any other key cancels |
