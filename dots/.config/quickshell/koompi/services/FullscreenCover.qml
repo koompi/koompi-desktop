@@ -14,16 +14,21 @@ import Quickshell.Hyprland
  * fullscreen in the window's toplevel state, so neither counts. A special workspace that is hidden shows nothing.
  * Quickshell 0.3.2 reads no activespecial event: a monitor's activeWorkspace is always the workspace under a special
  * one. The special workspace a screen shows is Hyprland's own monitor list, asked again each time one is shown or
- * hidden.
+ * hidden, and goes by name: Hyprland 0.57 gives a special workspace no id. The bar's glass reads it too (BarUnder).
  */
 Singleton {
     id: root
+
+    // the name of the special workspace shown over the screen's own, "" when none
+    function special(screen: var): string {
+        return Hyprland.monitorFor(screen)?.lastIpcObject?.specialWorkspace?.name ?? "";
+    }
 
     function covers(screen: var): bool {
         const monitor = Hyprland.monitorFor(screen);
         if (!monitor)
             return false;
-        const special = monitor.lastIpcObject?.specialWorkspace?.name ?? "";
+        const special = root.special(screen);
         const shown = [monitor.activeWorkspace];
         if (special.length > 0)
             shown.push(Hyprland.workspaces.values.find(ws => ws.name === special));

@@ -50,6 +50,7 @@ Item { // Bar content region
     readonly property BarUnder under: BarUnder {
         monitor: root.monitorData
         workspaceId: root.workspaceId
+        special: FullscreenCover.special(root.screen)
         watching: Config.options.bar.showBackground && Config.options.bar.smartTransparency
     }
     readonly property bool windowUnderBar: root.under.under
