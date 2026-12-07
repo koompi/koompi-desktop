@@ -24,9 +24,6 @@ Singleton {
     property int count: root.forced
     property var lastChecked: null
 
-    readonly property bool updateAdvised: available && count > Config.options.updates.adviseUpdateThreshold
-    readonly property bool updateStronglyAdvised: available && count > Config.options.updates.stronglyAdviseUpdateThreshold
-
     // checkupdates syncs a temporary pacman database, so at login it competed
     // with the shell drawing its first frame. Nothing here is urgent - hold off
     // until the desktop has been up long enough to be idle. That first check,
