@@ -1487,5 +1487,5 @@
   "Couldn't type the text": "No se pudo escribir el texto",
   "It's on the clipboard: press Ctrl+V": "Está en el portapapeles: pulsa Ctrl+V",
   "Dictation stopped": "Dictado detenido",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Cámbialo cuando quieras con /dark, /light, /wallpaper en el lanzador\nSi los colores del shell no cambian, pulsa Ctrl+Super+R para reiniciarlo"
 }

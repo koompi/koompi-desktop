@@ -1093,7 +1093,7 @@
   "I've been getting things wrong": "I've been getting things wrong",
   "Tell the assistant something durable about yourself and it will land here.": "Tell the assistant something durable about yourself and it will land here.",
   "Record screen with sound": "Record screen with sound",
-  "Unknown command:": "Unknown command:",
+  "Unknown command:": "未知命令：",
   "Dark at %1, light at %2": "Dark at %1, light at %2",
   "unknown": "unknown",
   "Leaves this machine": "Leaves this machine",
@@ -1494,5 +1494,5 @@
   "Couldn't type the text": "无法输入文字",
   "It's on the clipboard: press Ctrl+V": "已在剪贴板中：按 Ctrl+V",
   "Dictation stopped": "听写已停止",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "稍后可在启动器中通过 /dark、/light、/wallpaper 随时更改\n如果 Shell 的配色没有变化，请按 Ctrl+Super+R 重新启动它"
 }
