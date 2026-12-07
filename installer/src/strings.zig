@@ -14,8 +14,6 @@ pub const k_enter = "Enter";
 pub const k_esc = "Esc";
 pub const k_quit = "Ctrl+C";
 pub const k_arrows = "Up/Down";
-pub const k_tab = "Tab";
-pub const k_space = "Space";
 pub const f_continue = "continue";
 pub const f_choose = "choose";
 pub const f_back = "back";
@@ -23,7 +21,6 @@ pub const f_quit = "quit";
 pub const f_move = "move";
 pub const f_type = "type to search";
 pub const f_field = "next field";
-pub const f_toggle = "on/off";
 
 pub const too_small = "Make the window at least 80x24.";
 
@@ -44,7 +41,6 @@ pub const net_offline = "Not connected.";
 pub const net_why = "Needed for the install, and again on the first start.";
 pub const net_connect = "Connect to Wi-Fi or a network";
 pub const net_retry = "Check again";
-pub const net_continue_needs = "Connect first: the install cannot run offline.";
 
 pub const kb_h = "Keyboard layout";
 pub const tz_h = "Time zone";
@@ -61,7 +57,6 @@ pub const disk_usb = "USB";
 pub const disk_probe_failed = "Could not list the disks.";
 
 pub const enc_h = "Encrypt the disk?";
-pub const enc_toggle = "Encrypt";
 pub const enc_on = "On";
 pub const enc_off = "Off";
 pub const enc_why = "Asked at every start. Forget it and your files are gone.";

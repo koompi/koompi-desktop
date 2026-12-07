@@ -127,11 +127,6 @@ pub fn isRoot() bool {
     return linux.geteuid() == 0;
 }
 
-pub fn sleepMs(ms: u32) void {
-    const ts: linux.timespec = .{ .sec = @intCast(ms / 1000), .nsec = @intCast(@as(u64, ms % 1000) * std.time.ns_per_ms) };
-    _ = linux.nanosleep(&ts, null);
-}
-
 pub fn nowMs() i64 {
     var ts: linux.timespec = undefined;
     _ = linux.clock_gettime(linux.CLOCK.MONOTONIC, &ts);

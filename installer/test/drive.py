@@ -142,7 +142,7 @@ def start(binary, extra_env=None, args=None):
     return Run(binary, args, env), env
 
 
-def to_review(r, online_needed=True):
+def to_review(r):
     r.wait_for("Install KOOMPI on this computer")
     r.snap("welcome")
     r.keys(ENTER)
