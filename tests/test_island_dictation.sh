@@ -428,6 +428,18 @@ session m --state starting
 say m '{"state":"error","reason":"paste_failed","lang":"en","fix":"","message":"Paste failed","hint":"Text is in clipboard - press Ctrl+V"}'
 sleep 0.4
 check "paste failed: where the text is" "$(snap 8,9,10)" "content_paste|Couldn't type the text|It's on the clipboard: press Ctrl+V"
+# every other reason Kiri sends, and one it may send later, which the peek says in Kiri's own words
+# shellcheck disable=SC2088 # the peek shows the tilde, it is not a path here
+log='~/.local/share/kiri/voice.log'
+for want in "model_failed|error|The speech model didn't load|Details are in $log" \
+    "mic|mic_off|Can't open the microphone|Another app may be using it" \
+    "mic_busy|mic_off|Microphone busy, trying again|-" \
+    "crashed|error|Dictation stopped|Details are in $log" \
+    "later|error|Kiri's own words|Kiri's own hint"; do
+    say m "{\"state\":\"error\",\"reason\":\"${want%%|*}\",\"lang\":\"en\",\"fix\":\"\",\"message\":\"Kiri's own words\",\"hint\":\"Kiri's own hint\"}"
+    sleep 0.3
+    check "  ${want%%|*}: what is wrong, and where to look" "${want%%|*}|$(snap 8,9,10)" "$want"
+done
 say m '{"state":"cancelled"}'
 hangup m
 
