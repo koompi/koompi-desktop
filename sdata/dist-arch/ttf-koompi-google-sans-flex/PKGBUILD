@@ -1,0 +1,24 @@
+# ttf-koompi-google-sans-flex - Google Sans Flex, the shell's main, numbers and
+# title face (Config.qml), as Google Fonts' variable TTF.
+#
+# NOTE (source): the one file from google/fonts on GitHub, ofl/googlesansflex,
+# pinned to a commit so the checksum holds. No Arch or AUR package carries it.
+groups=(koompi)
+pkgname=ttf-koompi-google-sans-flex
+pkgver=5.000
+pkgrel=1
+_commit=fa826bb2a3e26df8c1bee99351fc0d039aeed7d2
+pkgdesc='Google Sans Flex variable font (Google Fonts build) for the KOOMPI shell'
+arch=(any)
+url='https://github.com/googlefonts/googlesans-flex'
+license=('OFL-1.1')
+depends=(fontconfig)
+source=("GoogleSansFlex.ttf::https://raw.githubusercontent.com/google/fonts/${_commit}/ofl/googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf"
+        "OFL.txt::https://raw.githubusercontent.com/google/fonts/${_commit}/ofl/googlesansflex/OFL.txt")
+sha256sums=('a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba'
+            'fc13d69f63e36d284b6e383d4d1463d8ad404f0aa065e57cf961252d51063137')
+
+package() {
+  install -Dm644 GoogleSansFlex.ttf "$pkgdir/usr/share/fonts/TTF/GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf"
+  install -Dm644 OFL.txt "$pkgdir/usr/share/licenses/$pkgname/OFL.txt"
+}

@@ -1,3 +1,6 @@
 /*/*.tar.*
 /*/pkg/
 /*/src/
+# makepkg downloads its sources next to the PKGBUILD; untracked, they stop the updater pulling
+/ttf-koompi-google-sans-flex/GoogleSansFlex.ttf
+/ttf-koompi-google-sans-flex/OFL.txt

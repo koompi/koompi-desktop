@@ -22,6 +22,7 @@ ARCH_DEP_PKGBUILDS=(
     koompi-backlight
     ttf-koompi-star
     ttf-koompi-space-grotesk
+    ttf-koompi-google-sans-flex
     koompi-fonts-themes
     koompi-kde
     koompi-portal
