@@ -10,7 +10,7 @@
 # external git repo, so it does not read ../../../dots through $startdir and
 # builds unchanged in a clean chroot.
 #
-# PKGVER NOTE: sdata/dist-arch/README.md asks for no pkgver() because makepkg
+# PKGVER NOTE: sdata/README.md asks for no pkgver() because makepkg
 # rewrites the tracked PKGBUILD. That only happens when pkgver() disagrees with
 # the recorded pkgver. Here `source` is pinned to $_commit and pkgver() derives
 # the version from that same commit, so it always reproduces the value below and
