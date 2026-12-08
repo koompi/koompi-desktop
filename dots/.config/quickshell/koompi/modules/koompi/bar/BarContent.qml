@@ -183,12 +183,6 @@ Item { // Bar content region
                 // bare text, so screenRounding lands on its glyphs; the star is
                 // centred in a button, so its box has to start that much sooner.
                 Layout.leftMargin: Appearance.rounding.screenRounding - launchpadButton.iconInset
-                // Resting veil, not transparent: the star's blades are separated
-                // by hairline gaps that vanish against the bar without a field
-                // behind them. Thinner than colBarElementBackground - this one
-                // only has to separate the star, not carry a label.
-                // the target, not the fade: RippleButton eases its background itself
-                colBackground: barLeftSideMouseArea.hovered ? root.scheme.target.element : ColorUtils.transparentize(root.scheme.target.fg, 0.965)
             }
 
             ActiveWindow {

@@ -27,14 +27,14 @@ RippleButton {
     // glyph, not the box, lines up with the clock at the other end.
     readonly property real iconInset: (implicitWidth - distroIcon.width) / 2
     buttonRadius: Appearance.rounding.full
-    // RippleButton eases its background itself: it takes where the scheme goes, not its fade;
-    // opening fades the plate in from a clear one of its own ink, not from the theme's clear hover
-    colBackground: ColorUtils.transparentize(root.barScheme.target.elementActive, 1)
-    colBackgroundHover: root.barScheme.target.hover
-    colRipple: root.barScheme.pressed
-    colBackgroundToggled: root.barScheme.target.elementActive
-    colBackgroundToggledHover: root.barScheme.target.pressed
-    colRippleToggled: root.barScheme.pressed
+    // The plain mark, no plate behind it at rest, under the pointer, pressed or with the card open (Rithy, 2026-12-08):
+    // the card hanging from it is what shows it open. The bar's keys still draw their ring round it.
+    readonly property color clear: ColorUtils.transparentize(root.barScheme.target.fg, 1)
+    colBackground: root.clear
+    colBackgroundHover: root.clear
+    colBackgroundToggled: root.clear
+    colBackgroundToggledHover: root.clear
+    rippleEnabled: false
     toggled: GlobalStates.launchpadOpen && LaunchpadState.screen?.name === root.barScreen?.name
 
     onPressed: root.activate()

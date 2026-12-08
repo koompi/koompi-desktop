@@ -48,10 +48,19 @@ grep -qE '^\s*scheme: root\.barScheme' "$BAR/SysTrayItem.qml" && grep -qE '^\s*f
     || fail "a tray icon's menu does not take the bar's scheme and surface"
 grep -qE '^\s*scheme: list\.scheme' "$BAR/SysTrayList.qml" && grep -qE '^\s*fill: list\.surface' "$BAR/SysTrayList.qml" \
     || fail "an app's menu beside the tray list does not take the list's scheme and surface"
-for file in BarPanelButton UpdateBadge LaunchpadButton; do
+for file in BarPanelButton UpdateBadge; do
     grep -qE 'colBackgroundToggled: root\.barScheme\.target\.elementActive' "$BAR/$file.qml" \
         || fail "$file.qml is not drawn on the bar's veil while its panel is open"
 done
+# the logo is the plain mark in every state (Rithy, 2026-12-08): no plate at rest, hovered, open or pressed, on either bar
+for prop in colBackground colBackgroundHover colBackgroundToggled colBackgroundToggledHover; do
+    grep -qE "^\s*$prop: root\.clear$" "$BAR/LaunchpadButton.qml" || fail "the logo draws a plate behind the mark: its $prop is not clear"
+done
+grep -qE '^\s*readonly property color clear: ColorUtils\.transparentize\(root\.barScheme\.target\.fg, 1\)$' "$BAR/LaunchpadButton.qml" \
+    || fail "the logo's clear colour is not the bar's ink at no opacity"
+grep -qE '^\s*rippleEnabled: false$' "$BAR/LaunchpadButton.qml" || fail "a press on the logo still spreads a ripple behind the mark"
+grep -A8 -E 'LaunchpadButton \{' "$BAR/BarContent.qml" "$VBAR/VerticalBarContent.qml" | grep -qE 'colBackground|colRipple' \
+    && fail "a bar gives the logo a background of its own again"
 grep -qE 'BarCutFill \{' "$BAR/SysTrayList.qml" && grep -qE 'BarCutFill \{' "$BAR/GlobalMenuPopup.qml" \
     || fail "the tray list and the global menu keep their own copy of the bar's fill, not BarCutFill"
 # the widgets are drawn whatever the source says: a run on old code shows what they draw too
