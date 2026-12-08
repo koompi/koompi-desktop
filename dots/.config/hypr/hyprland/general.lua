@@ -279,5 +279,12 @@ hl.config({
 
     xwayland = {
         force_zero_scaling = true
+    },
+
+    -- KOOMPI speaks for the desktop: no Hyprland donation window (it came back
+    -- each month, last on 2026-12-03) and no Hyprland release notes after an update
+    ecosystem = {
+        no_update_news = true,
+        no_donation_nag = true
     }
 })
