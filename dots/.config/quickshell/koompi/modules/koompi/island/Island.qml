@@ -39,13 +39,15 @@ Scope {
     // window keeps to no zone of its own: quickshell 0.3.2 drops a change of zone made while it rebuilds the window
     // on another screen, and the window rebuilt that way stayed at the old edge
     readonly property real edge: root.fullscreen || !root.bar ? 0 : (root.bar.exclusiveZone ?? Appearance.sizes.barHeight)
-    // at rest and attached the island is its tab, under the bar's centre; it keeps the window built and shown, and the
-    // pages are built only while they are wanted, as before the tab
-    readonly property bool tabWanted: root.allowed && Config.options.island.tab && root.bar !== null
-    readonly property bool tabShown: root.tabWanted && root.attached
-    // the window stays up while the bar is only hidden, empty and taking no input, so the bar coming back makes no
-    // window in the middle of the morph; it goes over a fullscreen window
-    readonly property bool tabMapped: root.tabWanted && root.barEdge
+    // with a bar the window stays built and shown at rest, empty and taking no input, so an open or a peek maps no
+    // layer: one mapped or unmapped while another surface holds the shell's grab (the right panel) ended that grab, and
+    // a window mapped for an open starts it a frame or more late. The pages are built only while they are wanted
+    readonly property bool restWanted: root.allowed && root.bar !== null
+    // with island.tab on, at rest and attached the island is its tab, under the bar's centre
+    readonly property bool tabShown: root.restWanted && Config.options.island.tab && root.attached
+    // the window stays up while the bar is only hidden, so the bar coming back makes no window in the middle of the
+    // morph; it goes over a fullscreen window
+    readonly property bool restMapped: root.restWanted && root.barEdge
     readonly property bool pagesLive: surface.open || surface._held
 
     property string page: "media"
@@ -253,7 +255,7 @@ Scope {
         id: surface
         open: root.state !== "rest" || root.priming
         // locked, or turned off with no peek since, drops a warm window too
-        active: (open || _held || root.tabWanted) && root.peekAllowed && (root.allowed || root._peekWhileOff)
+        active: (open || _held || root.restWanted) && root.peekAllowed && (root.allowed || root._peekWhileOff)
         component: IslandWindow {
             island: root
         }

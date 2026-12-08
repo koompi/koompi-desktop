@@ -7,10 +7,10 @@ import qs.modules.common
 import qs.modules.koompi.bar
 import qs.modules.koompi.island.peek
 
-// One window across the screen from the bar's lower edge, on the focused screen at rest. Attached, at rest the island
-// is its tab, a strip of the bar let down under its centre with a chevron in it, and it grows out of the
-// tab and back into it, one shape; otherwise the window shows only while the island is open or peeking, and the island
-// comes out from under the edge inside the clip, as the right panel does. The window spans the screen, so a change of
+// One window across the screen from the bar's lower edge, on the focused screen at rest. With a bar it stays shown at
+// rest, empty and taking no input, and the island comes out from under the edge inside the clip, as the right panel
+// does. With island.tab on, attached, at rest the island is its tab, a strip of the bar let down under its centre with
+// a chevron in it, and it grows out of the tab and back into it, one shape. The window spans the screen, so a change of
 // its size never moves what is drawn in it.
 PanelWindow {
     id: win
@@ -154,7 +154,7 @@ PanelWindow {
 
     // both from the island's screen, never this window's own (see Island.qml)
     screen: win.island.screen
-    visible: win.wanted || win.reveal > 0 || win.island.tabMapped
+    visible: win.wanted || win.reveal > 0 || win.island.restMapped
     color: "transparent"
     WlrLayershell.namespace: "quickshell:island"
     WlrLayershell.layer: WlrLayer.Overlay

@@ -52,7 +52,8 @@ mkdir -p "$SHELL_DIR" "$WORK/bin" "$WORK/home" "$WORK/config/koompi" "$WORK/stat
 # the probe is this config's shell.qml, so `qs -c koompi` reaches it
 for entry in "$SHELL_ROOT"/*; do [[ "$(basename -- "$entry")" == shell.qml ]] || ln -s "$entry" "$SHELL_DIR/$(basename -- "$entry")"; done
 echo greeted > "$WORK/state/quickshell/user/first_run.txt"
-echo '{"windows": {"workspaceHelp": false}, "light": {"night": {"automatic": false}}}' > "$WORK/config/koompi/config.json"
+# the tab is off by default; the peek's growth out of it is checked, so it is on
+echo '{"windows": {"workspaceHelp": false}, "light": {"night": {"automatic": false}}, "island": {"tab": true}}' > "$WORK/config/koompi/config.json"
 printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/hyprsunset"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/easyeffects"

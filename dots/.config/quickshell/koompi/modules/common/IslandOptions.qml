@@ -4,8 +4,9 @@ import Quickshell.Io
 JsonObject {
     property bool enable: true
     property bool hoverOpen: true
-    // at rest, attached: the tab under the bar's centre with a down chevron in it, which opens it
-    property bool tab: true
+    // at rest, attached: the tab under the bar's centre with a down chevron in it, which opens it. Off: the island is
+    // called up (Super+M, a chip), so at rest nothing hangs under the bar
+    property bool tab: false
     property list<string> widgets: ["weather", "week"]
     property JsonObject lyrics: JsonObject {
         property bool enable: true

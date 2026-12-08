@@ -68,7 +68,8 @@ mkdir -p "$HOME/.config/quickshell" "$HOME/.config/koompi" "$HOME/.local/state/q
 ln -s "$SHELL_ROOT" "$HOME/.config/quickshell/koompi"
 ln -s "$REPO_ROOT/dots/.config/fontconfig" "$HOME/.config/fontconfig"
 echo greeted > "$HOME/.local/state/quickshell/user/first_run.txt"
-echo '{"windows": {"workspaceHelp": false}, "light": {"night": {"automatic": false}}}' > "$HOME/.config/koompi/config.json"
+# the tab is off by default; the peek's span is read across it, so it is on
+echo '{"windows": {"workspaceHelp": false}, "light": {"night": {"automatic": false}}, "island": {"tab": true}}' > "$HOME/.config/koompi/config.json"
 printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$HOME/stubs/koompi-shelld"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
 printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; esac\nexec %q "$@"\n' "$(command -v pidof)" > "$HOME/stubs/pidof"

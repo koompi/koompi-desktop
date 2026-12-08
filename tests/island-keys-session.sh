@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # island-keys-session.sh: the nested half of tests/test_island_keys.sh, run inside tests/with-nested-hyprland.sh;
-# it opens the island each way, types the keys and writes what the island read to $IK_OUT/readings
+# it opens the island each way, types the keys and writes what the island read to $IK_OUT/readings. IK_TAB true turns
+# the island's tab on (it ships off), and a click on it is one more way in
 set -uo pipefail
 SHELL_ROOT="$IK_REPO/dots/.config/quickshell/koompi"
 note() { printf '%s %s\n' "$1" "$2" >> "$IK_OUT/readings"; }
@@ -10,7 +11,9 @@ ln -s "$SHELL_ROOT" "$HOME/.config/quickshell/koompi"
 ln -s "$IK_REPO/dots/.config/fontconfig" "$HOME/.config/fontconfig"
 echo greeted > "$XDG_STATE_HOME/quickshell/user/first_run.txt"
 touch "$HOME/.zshrc"
-printf '{"windows": {"workspaceHelp": false}, "island": {"enable": true, "hoverOpen": true, "tab": true}}\n' > "$HOME/.config/koompi/config.json"
+TAB=false
+[[ ${IK_TAB:-false} == true ]] && TAB=true
+printf '{"windows": {"workspaceHelp": false}, "island": {"enable": true, "hoverOpen": true, "tab": %s}}\n' "$TAB" > "$HOME/.config/koompi/config.json"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$HOME/stubs/koompi-shelld"
 printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; esac\nexec %q "$@"\n' "$(command -v pidof)" > "$HOME/stubs/pidof"
@@ -101,10 +104,13 @@ for _ in $(seq 1 40); do [[ $(prop built) == true ]] && break; sleep 0.25; done
 sleep 2
 note layout "$(hyprctl devices -j | jq -r '.keyboards[0].layout // ""')"
 
-# where the tab is: the island's window at rest is the tab's pointer target, under the bar's centre
-read -r TX TY TOP < <(hyprctl layers -j | jq -r '[.[].levels[][] | select(.namespace == "quickshell:island")] | first
-    | "\(.x + (.w / 2 | floor)) \(.y + (.h / 2 | floor)) \(.y)"')
-note tab "$TX $TY"
+# the island's layer: at rest with the tab on, the tab's pointer target under the bar's centre; "x y top"
+island_layer() {
+    hyprctl layers -j | jq -r '[.[].levels[][] | select(.namespace == "quickshell:island")] | first // empty
+        | "\(.x + (.w / 2 | floor)) \(.y + (.h / 2 | floor)) \(.y)"'
+}
+read -r TX TY _ < <(island_layer)
+note tab "${TX:-none} ${TY:-none}"
 # where the media chip is: the bar's keys put on it (Super+B, Right), read back, and given back with Escape
 kk super+b home
 for _ in $(seq 1 24); do [[ $(call bar keys | jq -r .stop) == media ]] && break; kk right; done
@@ -112,7 +118,9 @@ read -r CX CY < <(call bar keys | jq -r 'if .stop == "media" then "\(.at[0]) \(.
 kk escape
 note chip "$CX $CY"
 
-for way in super_m super_o chip tab peek hover hoveronly; do
+ways=(super_m super_o chip peek hover hoveronly)
+[[ $TAB == true ]] && ways=(super_m super_o chip tab peek hover hoveronly)
+for way in "${ways[@]}"; do
     call island close
     sleep 0.6
     click "$((MW / 2))" "$((MH - 200))"
@@ -137,8 +145,9 @@ for way in super_m super_o chip tab peek hover hoveronly; do
             point "$CX" "$CY"
             sleep 1
             note hover.hovered "$(prop state) $(prop current)"
-            # the card's top edge beside the tab: the card's, and no control's
-            click "$((MW / 2 - 120))" "$((TOP + 4))" ;;
+            # the card's top edge, beside where a tab would be: the card's, and no control's
+            read -r _ _ TOP < <(island_layer)
+            click "$((MW / 2 - 120))" "$((${TOP:-0} + 4))" ;;
     esac
     sleep 1
     note "$way.open" "$(prop state) $(prop current)"

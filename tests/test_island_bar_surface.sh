@@ -21,7 +21,8 @@
 # on the reveal's role (none with Reduce Motion), the colours ride it and the fill keeps 0.2 alpha. Ask's route label
 # fades its old words out and its new ones in, in 200 ms (100 with Reduce Motion). Detached there is no tab and the
 # island comes out whole from under the edge and goes back under it. A bottom bar stands the tab on the bar's upper
-# edge; with island.tab off nothing shows at rest.
+# edge; with island.tab off, the default, nothing shows at rest, and attached the island, the bar's surface on its
+# fillets, comes out whole from under the bar and goes back under it.
 # The floor (BarFloor): under the theme's own glass over band and split, dark and light, the open island's fg and subtext
 # keep 4.5:1 on the worst of the wallpaper under it; over split the bar's tint rises from the frame the reveal starts
 # and lands with it, falls from the frame the close starts, each inside the effects role (100 ms with Reduce Motion,
@@ -131,7 +132,8 @@ for entry in "$SHELL_ROOT"/*; do
     ln -s "$entry" "$WORK/shell/$(basename -- "$entry")"
 done
 echo greeted > "$WORK/xdg/state/quickshell/user/first_run.txt"
-printf '{"windows": {"workspaceHelp": false}}\n' > "$WORK/xdg/config/koompi/config.json"
+# the tab is off by default; this test is the tab's, and turns it off itself at the end
+printf '{"windows": {"workspaceHelp": false}, "island": {"tab": true}}\n' > "$WORK/xdg/config/koompi/config.json"
 # a daemon that stays up and says nothing
 printf '#!/usr/bin/env bash\nexec cat > /dev/null\n' > "$WORK/bin/koompi-shelld"
 chmod +x "$WORK/bin/koompi-shelld"
@@ -837,10 +839,44 @@ ShellRoot {
             probe.later(900, () => {
                 Config.options.island.tab = false;
                 probe.later(900, () => {
-                    const w = island.window;
-                    probe.verdict(!island.tabWanted && (!w || !w.visible), "island.tab off: nothing shown at rest");
-                    Config.options.island.tab = true;
-                    probe.later(900, () => probe.floors(probe.done));
+                    probe.verdict(probe.bare(), "island.tab off: at rest the window is up, empty and taking no input (" + probe.bareSay() + ")");
+                    // as it ships: no tab, so the island attached comes out whole from under the bar and goes back
+                    probe.noTab(() => {
+                        Config.options.island.tab = true;
+                        probe.later(900, () => probe.floors(probe.done));
+                    });
+                });
+            });
+        });
+    }
+
+    // island.tab off, at rest: the window stays shown, so a peek or an open maps no layer, with no tab, no input and the
+    // card above its top edge, cut by it
+    function bare() {
+        const w = island.window, card = w?.tipSurface ?? null;
+        return !!w && w.visible && !island.tabShown && !w.tabbed && !probe.tab.visible && (w.mask?.item ?? null) === null && !!card && card.y + card.height <= 0.5;
+    }
+    function bareSay() {
+        const w = island.window, card = w?.tipSurface ?? null;
+        return "shown " + w?.visible + ", tab " + island.tabShown + "/" + probe.tab.visible + ", input " + (w?.mask?.item ?? null) + ", card " + (card ? card.y + "+" + card.height : "none");
+    }
+    // island.tab off, the default, under a bar on top: the open island is the bar's surface grown down, out whole from
+    // under the bar's edge and back under it, as detached but with no gap and no morph
+    function noTab(then) {
+        probe.window = 900;
+        probe.capture(probe.outline, () => island.open(), () => {
+            const w = island.window;
+            probe.verdict(w?.attached === true && w.morph === 0 && !w.tabbed && probe.shape.f > 0,
+                "island.tab off, attached: open, the bar's surface on its fillets, no tab (attached " + w?.attached + ", morph " + w?.morph + ", tabbed " + w?.tabbed + ", fillet " + probe.shape.f + ")");
+            probe.analyseSlide("island.tab off, attached, open", true, Appearance.animation.elementMoveEnter.duration);
+            probe.later(600, () => {
+                probe.window = 500;
+                probe.capture(probe.outline, () => island.close(), () => {
+                    probe.analyseSlide("island.tab off, attached, close", false, Appearance.animation.elementMoveExit.duration);
+                    probe.later(300, () => {
+                        probe.verdict(island.state === "rest" && probe.bare(), "island.tab off: closed, the window up, empty and taking no input (" + probe.bareSay() + ")");
+                        then();
+                    });
                 });
             });
         });
@@ -1005,5 +1041,5 @@ if errors="$(grep -E 'Binding loop|TypeError|ReferenceError|Cannot assign|Unable
     echo "$errors" >&2
     fail "the island logged a binding loop or a script error"
 fi
-(( failed )) || echo "ok   island on the bar: at rest the island is its tab under the bar's centre (one window keeping to no zone from the bar's lower edge, the tab let down from the bar on a fillet each side and round below in the bar's fill, the glyph whole in the bar's text, its input the tab's width and 24 px tall, a tooltip under it that is the bind's chord in words and none with no bind, a click opens and closes), one shape growing from the tab to the face and back on the reveal and for a peek, a fade alone with Reduce Motion, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), detached no tab and the card out whole from under the edge, a bottom bar's tab on its upper edge, nothing with island.tab off; on the bar's floor its fg and subtext 4.5:1 over band and split, dark and light, the floor rising and falling with the reveal"
+(( failed )) || echo "ok   island on the bar: at rest the island is its tab under the bar's centre (one window keeping to no zone from the bar's lower edge, the tab let down from the bar on a fillet each side and round below in the bar's fill, the glyph whole in the bar's text, its input the tab's width and 24 px tall, a tooltip under it that is the bind's chord in words and none with no bind, a click opens and closes), one shape growing from the tab to the face and back on the reveal and for a peek, a fade alone with Reduce Motion, the bar's one fade inside 200 ms (100 with Reduce Motion) at 0.2 alpha or more, the morph on the reveal's role (none with Reduce Motion), Ask's label fade inside 200 ms (100), detached no tab and the card out whole from under the edge, a bottom bar's tab on its upper edge; with island.tab off (the default) nothing at rest and the island attached out whole from under the bar and back; on the bar's floor its fg and subtext 4.5:1 over band and split, dark and light, the floor rising and falling with the reveal"
 exit $failed
