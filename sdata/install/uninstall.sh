@@ -23,7 +23,7 @@ prune_empty_dirs() {
 }
 
 run_uninstall() {
-    step "Uninstalling the KOOMPI desktop files"
+    step "Uninstalling the KOOMPI Desktop files"
 
     [[ -f "$MANIFEST" ]] || die "no manifest at $MANIFEST; nothing to uninstall (was this installed with ./setup?)"
 

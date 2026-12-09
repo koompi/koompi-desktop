@@ -62,7 +62,7 @@ check_env() {
 
 usage() {
     cat <<'EOF'
-koompi doctor - read-only health check of the KOOMPI desktop session
+koompi doctor - read-only health check of the KOOMPI Desktop session
 
 Usage:
   koompi doctor                 Check the compositor, shell, portals and tools;
@@ -123,7 +123,7 @@ case "${1:-}" in
     *)             usage >&2; printf 'koompi doctor: unknown option: %s\n' "$1" >&2; exit 2 ;;
 esac
 
-printf '%sKOOMPI desktop health%s\n' "$C_DIM" "$C_RST"
+printf '%sKOOMPI Desktop health%s\n' "$C_DIM" "$C_RST"
 
 section "Compositor & shell"
 check_cmd Hyprland core "Hyprland compositor"

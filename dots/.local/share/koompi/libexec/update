@@ -47,7 +47,7 @@ refuse_git_route_if_locked() {
 
 usage() {
     cat <<'EOF'
-koompi update - bring an installed KOOMPI desktop up to date
+koompi update - bring an installed KOOMPI Desktop up to date
 
 Usage:
   koompi update [options]
