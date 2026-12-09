@@ -238,7 +238,7 @@ def run(args: argparse.Namespace, uefi: bool, tmp: Path) -> int:
 	check(validate_bootloader_layout(bl, dc) is None, "archinstall's bootloader-layout check passes")
 	prof = cfg.profile_config
 	names = [p.name for p in prof.profile.current_selection] if prof and prof.profile else []
-	check(bool(prof and prof.profile and prof.profile.name == 'Desktop' and 'KOOMPI Hyprland' in names), 'Desktop / KOOMPI Hyprland profile loads')
+	check(bool(prof and prof.profile and prof.profile.name == 'Desktop' and 'KOOMPI Desktop' in names), 'Desktop / KOOMPI Desktop profile loads')
 
 	# --- 5. libparted lays it onto the image, as archinstall's partition() does minus the wipe
 	pdisk = parted.freshDisk(pdev, table.value)

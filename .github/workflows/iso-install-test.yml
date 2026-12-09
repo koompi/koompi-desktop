@@ -1,4 +1,4 @@
-# QEMU install test of a built KOOMPI Hyprland ISO, on a GitHub runner instead of
+# QEMU install test of a built KOOMPI Desktop ISO, on a GitHub runner instead of
 # a desk: sdata/dist-arch/iso/test/qemu-install.sh against the koompi-iso artifact
 # of a build-iso run. It installs the ISO onto a blank virtual disk, boots the
 # result, lets the first boot set up the desktop, and fails on the report the

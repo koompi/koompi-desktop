@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs KOOMPI Hyprland from the live ISO, with archinstall as the engine
+# Installs KOOMPI Desktop from the live ISO, with archinstall as the engine
 # (partitions, LUKS, pacstrap, GRUB) and KOOMPI's defaults and profile
 # (/usr/share/koompi/archinstall). The profile leaves a first-boot step on the new
 # system that puts the desktop on the account made here, the same way the
@@ -49,14 +49,14 @@ archinstall_menu() {
 
     cat <<EOF
 
-${C_BOLD}${C_GREEN}KOOMPI Hyprland installer${C_RST}
+${C_BOLD}${C_GREEN}KOOMPI Desktop installer${C_RST}
 
   1. Pick the disk (Disk configuration). Everything on it is erased.
      "Use a best-effort default partition layout" with btrfs is the KOOMPI default.
   2. Set your account (Authentication > User account).
   3. Choose Install. When it finishes, choose Reboot.
 
-  The first start of the new system then sets up the KOOMPI desktop. It needs the
+  The first start of the new system then sets up KOOMPI Desktop. It needs the
   internet and takes 15-40 minutes. Do not switch the machine off while it runs.
 
 EOF

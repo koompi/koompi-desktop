@@ -1,4 +1,4 @@
-# The KOOMPI Hyprland profile for archinstall, loaded from config.json's
+# The KOOMPI Desktop profile for archinstall, loaded from config.json's
 # profile_config.path. It installs only what the first boot needs to fetch and run
 # the desktop's own installer; ./setup install brings everything else, as it does
 # for the one-line installer, so an ISO install and a curl install end up the same
@@ -21,7 +21,7 @@ FIRSTBOOT = Path('/usr/share/koompi/firstboot')
 class KoompiHyprlandProfile(Profile):
 	def __init__(self) -> None:
 		super().__init__(
-			'KOOMPI Hyprland',
+			'KOOMPI Desktop',
 			ProfileType.DesktopEnv,
 			support_gfx_driver=True,
 			display_server=DisplayServerType.Wayland,

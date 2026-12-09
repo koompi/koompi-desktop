@@ -1,4 +1,4 @@
-# KOOMPI Hyprland live/install medium. These go into the live session only; the
+# KOOMPI Desktop live/install medium. These go into the live session only; the
 # installed system gets its packages from archinstall (koompi_hyprland.py) and the
 # desktop from ./setup install on its first boot.
 #

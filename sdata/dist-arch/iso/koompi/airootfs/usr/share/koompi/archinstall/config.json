@@ -17,7 +17,7 @@
         "greeter": "sddm",
         "profile": {
             "main": "Desktop",
-            "details": ["KOOMPI Hyprland"],
+            "details": ["KOOMPI Desktop"],
             "path": "/usr/share/koompi/archinstall/koompi_hyprland.py"
         }
     },

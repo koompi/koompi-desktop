@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First boot of a KOOMPI Hyprland install (koompi-firstboot.service, tty1, before
+# First boot of a KOOMPI Desktop install (koompi-firstboot.service, tty1, before
 # the login screen). Puts the desktop on the account the installer made the way
 # the one-line installer does: clone the repo into the user's home, run its
 # install.sh. That checkout is what `koompi update` follows afterwards.
@@ -72,7 +72,7 @@ install_desktop() {
 }
 
 clear
-say "Setting up the KOOMPI desktop for $KOOMPI_USER (from $KOOMPI_REPO, $KOOMPI_REF)"
+say "Setting up KOOMPI Desktop for $KOOMPI_USER (from $KOOMPI_REPO, $KOOMPI_REF)"
 say "This downloads and builds the desktop: 15-40 minutes. Keep the machine on."
 echo
 
