@@ -6,7 +6,9 @@ import qs.modules.common
 import qs.modules.common.functions
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 
 Singleton {
     id: root
@@ -83,12 +85,97 @@ Singleton {
         }
     }
 
-    function paste(entry) {
-        if (root.cliphistBinary.includes("cliphist")) // Classic cliphist
-            Quickshell.execDetached(["bash", "-c", `printf '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy && wl-paste`]);
-        else { // Stash
-            const entryNumber = entry.split("\t")[0];
-            Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} decode ${entryNumber} | wl-copy; ${root.pressPasteCommand}`]);
+    // hyprland hands the keys to the window under the pointer as the column comes out, a moment before this flag turns
+    // or after it; the window active before such a moment is the one the person was in
+    property Toplevel pasteTarget: null
+    property Toplevel _wasActive: null
+    property Toplevel _isActive: null
+    property real _activeSince: 0
+    Connections {
+        target: ToplevelManager
+        function onActiveToplevelChanged() {
+            const window = ToplevelManager.activeToplevel;
+            if (!window || window === root._isActive)
+                return;
+            root._wasActive = root._isActive;
+            root._isActive = window;
+            root._activeSince = Date.now();
+        }
+    }
+    Connections {
+        target: GlobalStates
+        function onLaunchpadOpenChanged() {
+            if (!GlobalStates.launchpadOpen)
+                return;
+            const now = ToplevelManager.activeToplevel;
+            const refocused = now !== null && now === root._isActive && Date.now() - root._activeSince < 200;
+            root.pasteTarget = refocused && root._wasActive ? root._wasActive : now;
+        }
+    }
+
+    function paste(entry: string): void {
+        pasteWait.stop();
+        pasteProc.target = root.pasteTarget;
+        pasteProc.exec(["bash", "-c", '"$0" decode "$1" | wl-copy', root.cliphistBinary, entry.split("\t")[0]]);
+    }
+
+    function addressOf(window: Toplevel): string {
+        const address = (window?.HyprlandToplevel?.address ?? "").replace(/^0x/, "");
+        return address === "" || address === "0" ? "" : `0x${address}`;
+    }
+
+    // wezterm does not paste on shift+insert; v goes by key code so a layout without latin letters still has it
+    readonly property var terminalClass: /wezterm|kitty|konsole|foot|alacritty|ghostty|org\.gnome\.(Console|Terminal)|^term-scratch$/i
+    function sendPaste(window: Toplevel): void {
+        const address = root.addressOf(window);
+        if (address === "")
+            return;
+        const terminal = root.terminalClass.test(window.appId);
+        const mods = terminal ? "CTRL SHIFT" : "SHIFT";
+        const key = terminal ? "code:55" : "Insert";
+        Hyprland.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "${key}", window = "address:${address}" })`);
+    }
+
+    Process {
+        id: pasteProc
+        property Toplevel target: null
+        onExited: exitCode => {
+            if (exitCode === 0 && pasteProc.target)
+                pasteWait.begin(pasteProc.target);
+        }
+    }
+
+    // keys go only once the shell has let go of the keyboard and that window has it again, else nowhere
+    Timer {
+        id: pasteWait
+        property Toplevel target: null
+        property int left: 0
+        property bool asked: false
+        property int settled: 0
+        interval: 50
+        repeat: true
+        function begin(window: Toplevel): void {
+            pasteWait.target = window;
+            pasteWait.left = 30;
+            pasteWait.asked = false;
+            pasteWait.settled = 0;
+            pasteWait.restart();
+        }
+        onTriggered: {
+            const window = pasteWait.target;
+            const released = !GlobalStates.launchpadOpen && Qt.application.state !== Qt.ApplicationActive;
+            const back = released && window !== null && ToplevelManager.activeToplevel === window;
+            if (released && !back && !pasteWait.asked && root.addressOf(window) !== "") {
+                pasteWait.asked = true;
+                Hyprland.dispatch(`hl.dsp.focus({ window = "address:${root.addressOf(window)}" })`);
+            }
+            // a window handed the keys back is given a moment to take the clipboard's offer
+            pasteWait.settled = back ? pasteWait.settled + 1 : 0;
+            const ready = pasteWait.settled >= (pasteWait.asked ? 4 : 1);
+            if (ready)
+                root.sendPaste(window);
+            if (ready || --pasteWait.left <= 0)
+                pasteWait.stop();
         }
     }
 

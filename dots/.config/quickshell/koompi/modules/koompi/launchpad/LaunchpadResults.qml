@@ -95,9 +95,15 @@ ListView {
             list.backToField("");
     }
 
-    // Shift+Delete: the current row's Delete, a clipboard entry's
+    // Shift+Enter and Shift+Delete: the current row's Copy and Delete, a clipboard entry's
+    function copyCurrent(): bool {
+        return list.runNamed(Translation.tr("Copy"));
+    }
     function deleteCurrent(): bool {
-        const at = (list.currentEntry?.actions ?? []).findIndex(action => action.name === Translation.tr("Delete"));
+        return list.runNamed(Translation.tr("Delete"));
+    }
+    function runNamed(name: string): bool {
+        const at = (list.currentEntry?.actions ?? []).findIndex(action => action.name === name);
         if (at < 0)
             return false;
         list.runAction(list.currentEntry, at);

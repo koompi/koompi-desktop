@@ -51,7 +51,7 @@ QtObject {
                 type: type,
                 scopePrefix: Config.options.search.prefix.clipboard,
                 execute: () => {
-                    Cliphist.copy(entry);
+                    Cliphist.paste(entry);
                 },
                 actions: [root.action(Translation.tr("Copy"), "content_copy", () => Cliphist.copy(entry)), root.action(Translation.tr("Delete"), "delete", () => Cliphist.deleteEntry(entry), true)],
                 blurImage: shouldBlurImage

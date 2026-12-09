@@ -192,6 +192,7 @@ FocusScope {
         state.fg = String(root.scheme.fg);
         state.subtext = String(root.scheme.subtext);
         state.focusItem = String(root.Window.activeFocusItem);
+        state.hint = pasteHint.visible ? pasteHint.said : "";
         return state;
     }
 
@@ -331,7 +332,8 @@ FocusScope {
 
         LaunchpadResults {
             id: results
-            anchors.fill: parent
+            width: parent.width
+            height: parent.height - (pasteHint.visible ? pasteHint.height : 0)
             visible: root.mode !== "emoji"
             scheme: root.scheme
             live: root.active && root.mode === "list"
@@ -341,6 +343,14 @@ FocusScope {
                     root.close();
             }
             onBackToField: typed => root.focusField(typed)
+        }
+
+        LaunchpadPasteHint {
+            id: pasteHint
+            width: parent.width
+            anchors.bottom: parent.bottom
+            visible: root.mode === "list" && root.query.startsWith(root.prefix.clipboard) && results.rowCount > 0
+            scheme: root.scheme
         }
 
         LaunchpadEmoji {
