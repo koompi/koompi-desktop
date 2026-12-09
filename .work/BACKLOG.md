@@ -33,3 +33,4 @@ The previous campaign is in `archive/2026-12-07-clean/`. Its wave 2 waits on the
 ## Log
 
 - 2026-12-09 lead: the clean-up campaign was archived to `archive/2026-12-07-clean/`. The December wave was planned on `dev` at `4b05d4522`, and D1 to D5 were dispatched.
+- 2026-12-09 lead: the per-monitor scale default `b3b8823d4` (suite 283 passed, 2 skipped, 1 failed: its own test's temp-dir bug, fixed and passing) deployed while unlocked: setup rc=0, files match, no configerrors, module loaded, shell log clean. Pushed dev and main. Workers' base `0dacc62eb` predates it; merges go onto `b3b8823d4`.
