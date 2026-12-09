@@ -94,7 +94,6 @@ confirm() {
 }
 
 # Reload the running session so the update is visible without logging out.
-# wayland pin below: an older session still exports xcb, and a shell on xcb maps no layer surfaces
 reload_session() {
     if [[ "$NO_RELOAD" == true ]]; then
         info "not reloading; the update applies at your next login"
@@ -116,7 +115,7 @@ reload_session() {
         info "would restart the shell"
         return 0
     fi
-    ( setsid env QT_QPA_PLATFORM=wayland qs -c koompi >/dev/null 2>&1 & )
+    start_shell
 
     local waited=0 count=0
     while :; do
@@ -127,7 +126,7 @@ reload_session() {
         waited=$((waited + 1))
     done
     case "$count" in
-        0) warn "the shell did not come back within ${waited}s; run 'qs -c koompi' to see why" ;;
+        0) warn "the shell did not come back within ${waited}s; 'qs log -c koompi' says why" ;;
         1) [[ -n "$REBOOT_REASON" ]] || ok "shell restarted" ;;   # reboot advice replaces it
         *) warn "$count koompi shells are running where there should be one" ;;
     esac

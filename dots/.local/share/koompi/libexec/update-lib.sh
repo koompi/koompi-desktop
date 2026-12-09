@@ -131,6 +131,19 @@ defer_shell_restart() {
     warn "the session is locked; the shell restarts itself when you unlock"
 }
 
+# start_shell.sh gives the shell a unit of its own under session.slice, never this process's cgroup (a terminal's,
+# which an OOM kill takes down whole), and pins it to wayland: an older session still exports xcb, and a shell on
+# xcb maps no layer surfaces. A config without the script gets the shell started here, as before.
+start_shell() {
+    local start="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland/scripts/start_shell.sh"
+    if [[ -x "$start" ]]; then
+        ( setsid "$start" >/dev/null 2>&1 & )
+        return 0
+    fi
+    warn "$start is missing; the shell starts inside this command's cgroup"
+    ( setsid env QT_QPA_PLATFORM=wayland qs -c koompi >/dev/null 2>&1 & )
+}
+
 REBOOT_REASON=""
 check_restart_needed() {
     local running newest dir pid

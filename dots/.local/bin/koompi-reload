@@ -30,7 +30,7 @@ run hyprctl reload
 
 if have qs; then
     stop_processes koompi-global-menu-daemon qs quickshell
-    setsid env QT_QPA_PLATFORM=wayland qs -c koompi >/dev/null 2>&1 &
+    start_shell
 fi
 
 ok "KOOMPI desktop reloaded"
