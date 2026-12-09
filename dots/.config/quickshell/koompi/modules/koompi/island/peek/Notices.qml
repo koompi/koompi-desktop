@@ -84,12 +84,6 @@ Scope {
         function onDiscardAll() {
             Qt.callLater(root.sync);
         }
-        function onSilentChanged() {
-            if (Notifications.silent) {
-                root.endBefore(Infinity);
-                Qt.callLater(root.sync);
-            }
-        }
     }
 
     Connections {
