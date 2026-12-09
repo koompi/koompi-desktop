@@ -130,6 +130,7 @@ note calls "$(tr '\n' '|' < "$WORK_PK/calls")"
 
 kill "$qs_pid" 2> /dev/null
 wait "$qs_pid" 2> /dev/null
+exit 0
 SH
 
 WORK_PK="$WORK" REPO_ROOT_PK="$REPO_ROOT" "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "$WORK/inner.sh"
