@@ -66,7 +66,8 @@ Anything else, such as a dirty tree, one local commit or a fork, is left exactly
 A checkout already on `main` loses any leftover `prod-hd` fetch refspec, which would fail every fetch once the branch is deleted.
 The name lives in one place, `RETIRED_BRANCH` in `sdata/install/update.sh`.
 A machine on `prod-hd` runs its old updater first, which only pulls `prod-hd`; the move happens in the re-exec from the pulled tree.
-So `prod-hd` is fast-forwarded to a `main` that carries this code and kept until the field has updated; delete it before then and those machines can only recover by re-running the one-liner.
+The branch was deleted on GitHub on 2026-12-09, when no machine followed it any more; a checkout still on it can only recover by re-running the one-liner.
+The repository keeps two branches, `dev` for work and `main` for installs.
 
 An update also re-runs itself once from the tree it just pulled, so a change to installer
 logic takes effect on the run that pulls it rather than the one after. If you are writing

@@ -5,7 +5,7 @@
 # installed system prints. Each run takes about an hour and a 6 GB VM, which is
 # more than a machine in use can spare.
 #
-# Dispatch with --ref set to the branch that holds the test (iso until it merges).
+# Dispatch on main, or with --ref dev to test what has not reached main yet.
 name: ISO install test
 
 on:
