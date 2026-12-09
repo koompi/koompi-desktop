@@ -98,13 +98,14 @@ setup_hardware_quirks() {
 
 # Swap on zram, systemd-oomd allowed to kill only user app scopes, and a 5 s
 # stop timeout: what keeps a 4 GB machine's session alive under pressure. A
-# start timeout on Arch's keyring refresh rides along, as it lives in the same
+# start timeout on Arch's keyring refresh and logind leaving the power key to
+# the desktop ride along, as they live in the same
 # package. The ISO gets them from the koompi-sysdefaults package; this installs the same
 # files under /usr/local/lib, which systemd and zram-generator read with the
 # same precedence as /usr/lib and which pacman never owns, so installing the
 # package later cannot collide. The reasons live in the files themselves.
 setup_low_ram_defaults() {
-    step "Low-RAM defaults (zram, oomd, fast shutdown) and the keyring refresh timeout"
+    step "Low-RAM defaults (zram, oomd, fast shutdown), the keyring refresh timeout and the power key"
     systemd_running || { info "no running systemd; skipping"; return 0; }
 
     # Collected first: run() prompts on stdin when a command fails, and inside
@@ -153,12 +154,23 @@ setup_low_ram_defaults() {
     else
         warn "could not start systemd-oomd; memory pressure can still take the session down"
     fi
+    reload_logind_defaults
     # app.slice candidacy is reported by the user manager; reload it so oomd
     # sees it now rather than at the next login.
     if systemd_user_running; then
         run systemctl --user daemon-reload
     else
         warn "no user systemd manager here; oomd sees app.slice from your next login"
+    fi
+}
+
+# logind reads HandlePowerKey at start and on reload; a reload keeps every
+# session, so a tap stops powering off without a logout
+reload_logind_defaults() {
+    if try sudo systemctl reload systemd-logind.service; then
+        ok "logind leaves the power key to the session menu"
+    else
+        warn "could not reload logind; a tap of the power key powers off until the next boot"
     fi
 }
 
