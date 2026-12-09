@@ -2,10 +2,11 @@
 # One notice, in one place (job O; the founder, 2026-12-04: "make sure the notifications isn't redundant. it should be
 # only one and minimal"). A notification arrives as one peek from the island: the newest, and "+N" for the others
 # waiting behind it; nothing stacks, and the corner toast stack is gone. Afterwards it is in the right panel's list. A
-# critical one stays; a low one goes to the list alone; Do Not Disturb lets nothing but a critical one peek and still
-# marks the bell. The peek waits for a peek of the shell's own and for an open island. A click opens what it is about,
-# Super+, (dismissOne) takes it down. A pomodoro phase is one peek and no notification. A newer notice takes the place
-# of the shown one on one fade inside 200 ms (100 with Reduce Motion), the card holding its width and its fill.
+# critical one stays; a low one goes to the list alone; Do Not Disturb lets nothing but the desktop's own critical one
+# and a pomodoro phase peek, an app's critical one waits too, and still marks the bell. The peek waits for a peek of the
+# shell's own and for an open island. A click opens what it is about, Super+, (dismissOne) takes it down. A pomodoro
+# phase is one peek and no notification. A newer notice takes the place of the shown one on one fade inside 200 ms (100
+# with Reduce Motion), the card holding its width and its fill.
 # A probe runs the real Island, the real Notifications on a private bus and a bar's pomodoro chip in a headless KWin;
 # notify-send, koompi-notify-send and busctl send the notices.
 set -uo pipefail
@@ -230,7 +231,12 @@ for i in 1 2 3 4 5; do note Chat "Quiet $i" ""; done; sleep 1
 check "Do Not Disturb: five arrive, nothing peeks" "$(call probe most) $(call probe snap | cut -d'|' -f1)" "0 rest"
 check "  all five in the list, and the bell marked for later" "$(call probe list | tr ',' '\n' | grep -c '^Quiet') $(call probe unread)" "5 16"
 note Power "Overheating" "" -u critical; sleep 0.6
-check "  a critical one still peeks" "$(call probe snap | cut -d'|' -f1-3)" "peek|notice|Overheating"
+check "  an app's critical one waits in the list too" "$(call probe snap | cut -d'|' -f1,6) $(call probe list | tr ',' '\n' | tail -1)" "rest|0 Overheating"
+note Shell "Critically low battery" "" -u critical; sleep 0.6
+check "  the desktop's own critical one peeks: the battery" "$(call probe snap | cut -d'|' -f1-3)" "peek|notice|Critically low battery"
+call notifications dismissOne > /dev/null; sleep 0.4
+koompi-notify-send -a KOOMPI -u critical "Desktop update pending" "run it"; sleep 0.6
+check "  a pending update" "$(call probe snap | cut -d'|' -f1-3)" "peek|notice|Desktop update pending"
 call notifications dismissOne > /dev/null
 call notifications silent off > /dev/null; settle
 
@@ -259,10 +265,14 @@ sleep 1.4
 check "  the notice follows it" "$(call probe snap | cut -d'|' -f2,3)" "notice|Behind"
 call notifications dismissOne > /dev/null; settle
 
-call probe pomodoro; sleep 3.5
-check "a pomodoro phase: one peek, with a chip on the bar too" "$(call probe timerPeeks)" 1
+call notifications silent on > /dev/null
+call probe pomodoro
+timer=""
+for _ in $(seq 1 40); do [[ "$(call probe snap | cut -d'|' -f2)" == timer ]] && { timer=yes; break; }; sleep 0.1; done
+sleep 1
+check "a pomodoro phase under Do Not Disturb: one peek, with a chip on the bar too" "$timer $(call probe timerPeeks)" "yes 1"
 check "  and no notification beside it" "$(call probe list | tr ',' '\n' | grep -c -i -E 'pomodoro|break|focus')" 0
-call probe stopPomodoro; call osd hide > /dev/null; settle
+call probe stopPomodoro; call osd hide > /dev/null; call notifications silent off > /dev/null; settle
 
 for reduce in false true; do
     call probe reduce "$reduce"; sleep 0.3
