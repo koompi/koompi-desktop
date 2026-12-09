@@ -67,10 +67,21 @@ impl Hyprland {
     }
 }
 
+/// What a compositor event means for the menu.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Change {
+    /// Focus may have moved: re-resolve.
+    Focus,
+    /// The window at this address is gone. Focus moves too, and Hyprland hands
+    /// the address to the next window it opens, so nothing learned about this
+    /// window may be kept under it.
+    Closed(String),
+}
+
 impl Events {
     /// Blocks until something happened that could change which menu the bar
     /// should show. Returns on every such event, coalescing is the caller's job.
-    pub fn wait_for_change(&mut self) -> io::Result<()> {
+    pub fn wait_for_change(&mut self) -> io::Result<Change> {
         let mut buf = [0u8; 4096];
         loop {
             // Drain whole lines already buffered before reading again, or an
@@ -78,8 +89,8 @@ impl Events {
             while let Some(nl) = self.pending.iter().position(|&b| b == b'\n') {
                 let line: Vec<u8> = self.pending.drain(..=nl).collect();
                 let line = String::from_utf8_lossy(&line[..line.len() - 1]).into_owned();
-                if is_focus_event(&line) {
-                    return Ok(());
+                if let Some(change) = parse_event(&line) {
+                    return Ok(change);
                 }
             }
             let n = self.stream.read(&mut buf)?;
@@ -120,17 +131,27 @@ pub fn parse_active_window(json: &str) -> ActiveWindow {
     }
 }
 
-/// True when the line is one of the events that can change which menu the bar
-/// should be showing.
-pub fn is_focus_event(line: &str) -> bool {
-    const EVENTS: [&str; 5] = [
+/// The change an event line makes, if it is one of the events that can change
+/// which menu the bar should be showing.
+pub fn parse_event(line: &str) -> Option<Change> {
+    const FOCUS: [&str; 4] = [
         "activewindow>>",
         "activewindowv2>>",
-        "closewindow>>",
         "focusedmon>>",
         "workspace>>",
     ];
-    EVENTS.iter().any(|e| line.starts_with(e))
+    if let Some(address) = line.strip_prefix("closewindow>>") {
+        return Some(Change::Closed(window_address(address)));
+    }
+    FOCUS.iter().any(|e| line.starts_with(e)).then_some(Change::Focus)
+}
+
+/// An address as `j/activewindow` spells it. Events carry it as bare hex, the
+/// JSON replies with a `0x` in front.
+pub fn window_address(raw: &str) -> String {
+    let hex = raw.trim();
+    let hex = hex.strip_prefix("0x").unwrap_or(hex);
+    format!("0x{}", hex.to_ascii_lowercase())
 }
 
 #[cfg(test)]
@@ -138,12 +159,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn is_focus_event_picks_the_events_that_move_focus() {
-        assert!(is_focus_event("activewindow>>kitty,zsh"));
-        assert!(is_focus_event("activewindowv2>>55aa"));
-        assert!(is_focus_event("closewindow>>55aa"));
-        assert!(!is_focus_event("createworkspace>>2"));
-        assert!(!is_focus_event("monitoradded>>DP-1"));
+    fn parse_event_picks_the_events_that_move_focus() {
+        assert_eq!(parse_event("activewindow>>kitty,zsh"), Some(Change::Focus));
+        assert_eq!(parse_event("activewindowv2>>55aa"), Some(Change::Focus));
+        assert_eq!(parse_event("workspace>>2"), Some(Change::Focus));
+        assert_eq!(parse_event("createworkspace>>2"), None);
+        assert_eq!(parse_event("monitoradded>>DP-1"), None);
+    }
+
+    #[test]
+    fn a_closed_window_names_its_address_as_activewindow_spells_it() {
+        assert_eq!(
+            parse_event("closewindow>>55c3a5d25b90"),
+            Some(Change::Closed("0x55c3a5d25b90".into()))
+        );
+        assert_eq!(window_address("0x55AA"), "0x55aa");
+        assert_eq!(
+            window_address("55aa"),
+            parse_active_window(r#"{"address":"0x55aa"}"#).address
+        );
     }
 
     #[test]

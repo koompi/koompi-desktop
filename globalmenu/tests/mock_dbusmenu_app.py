@@ -175,6 +175,8 @@ def parse_args():
     parser.add_argument("--path", default=MENU_PATH)
     parser.add_argument("--no-register", action="store_true")
     parser.add_argument("--decoy", action="append", default=[], metavar="PATH=LABEL")
+    # exports the menubar only this long after starting, as a window that gains one late
+    parser.add_argument("--export-after", type=float, default=0.0, metavar="SECONDS")
     return parser.parse_args()
 
 
@@ -185,7 +187,15 @@ def main():
     app = App(log, args.show_delay)
     conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     node_info = Gio.DBusNodeInfo.new_for_xml(INTROSPECTION)
-    conn.register_object(args.path, node_info.interfaces[0], app.handle, None, None)
+    def export(*_args):
+        conn.register_object(args.path, node_info.interfaces[0], app.handle, None, None)
+        print("EXPORTED", flush=True)
+        return False
+
+    if args.export_after > 0:
+        GLib.timeout_add(int(args.export_after * 1000), export)
+    else:
+        conn.register_object(args.path, node_info.interfaces[0], app.handle, None, None)
     decoys = []
     for spec in args.decoy:
         path, text = spec.split("=", 1)

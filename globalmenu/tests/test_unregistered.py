@@ -72,6 +72,57 @@ def test_no_menubar_no_menu(log):
         daemon.stop()
 
 
+def test_a_reused_window_address(log):
+    """Hyprland hands a closed window's address to the next window it opens. A
+    window with no menubar must not leave its address marked as probed for the
+    application that opens next (2026-12-09: Dolphin opened after any closed
+    window without a menu showed only its name, for as long as it ran)."""
+    print("a window opened at a closed window's address")
+    daemon = Daemon()
+    nomenu = start_mock("mock_gtk_app.py", log)
+    qt = start_mock(
+        "mock_dbusmenu_app.py", log, 0, "org.koompi.test.QtReused", "--path", "/MenuBar/1", "--no-register",
+    )
+    try:
+        check(daemon.focus(nomenu.pid, "0x55c3a5d25b90")["items"] == [], "the window without a menubar has no menu")
+        payload = daemon.focus(qt.pid, "0x55c3a5d25b90")
+        check(
+            labels(payload) == ["File", "Tools"],
+            "another application's window at the same address still gets its menu: %s" % labels(payload),
+        )
+    finally:
+        stop_mock(qt)
+        stop_mock(nomenu)
+        daemon.stop()
+
+
+def test_a_closed_window_is_probed_again(log):
+    """The same process can open a window at its own closed window's address (a
+    first-run dialog, then the main window), so a close forgets the address."""
+    print("a closed window's address, opened again by the same application")
+    daemon = Daemon()
+    app = start_mock(
+        "mock_dbusmenu_app.py", log, 0, "org.koompi.test.QtLate", "--path", "/MenuBar/1", "--no-register",
+        "--export-after", 1.0,
+    )
+    try:
+        check(daemon.focus(app.pid, "0x55aa")["items"] == [], "no menubar yet, no menu")
+        check("EXPORTED" in app.stdout.readline(), "the application exports its menubar")
+        check(
+            daemon.focus(app.pid, "0x55aa")["items"] == [],
+            "the same window is not probed twice",
+        )
+        daemon.send("closewindow 0x55aa")
+        payload = daemon.focus(app.pid, "0x55aa")
+        check(
+            labels(payload) == ["File", "Tools"],
+            "after the window closed, its address is probed again: %s" % labels(payload),
+        )
+    finally:
+        stop_mock(app)
+        daemon.stop()
+
+
 def test_register_window_while_the_daemon_waits(log):
     """The probe and the menu fetch block the daemon's main thread on an
     application. RegisterWindow is answered elsewhere, and Qt's QMenuBar
@@ -97,5 +148,7 @@ def test_register_window_while_the_daemon_waits(log):
 def run(tmp):
     test_wayland_qt_menubar(fresh_log(tmp, "wayland"))
     test_no_menubar_no_menu(fresh_log(tmp, "nomenu"))
+    test_a_reused_window_address(fresh_log(tmp, "reused"))
+    test_a_closed_window_is_probed_again(fresh_log(tmp, "closed"))
     test_register_window_while_the_daemon_waits(fresh_log(tmp, "slow"))
 

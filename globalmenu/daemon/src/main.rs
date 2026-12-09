@@ -5,6 +5,7 @@
 //   gtk <bus> <menu_path> [app_path] [win_path]   (--test only)
 //   dbusmenu <bus> <path>                          (--test only)
 //   focus <pid> [address] [class]   resolve as if this Wayland window had focus (--test only)
+//   closewindow <address>           as if Hyprland closed this window (--test only)
 //
 // daemon -> shell:
 //   {"items":[...],"gen":<n>}              the full menu for the focused window
@@ -22,7 +23,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use koompi_globalmenu_core::compositor::{ActiveWindow, Events, Hyprland};
+use koompi_globalmenu_core::compositor::{ActiveWindow, Change, Events, Hyprland};
 use koompi_globalmenu_core::menu::{self, Item, Table, Target};
 use koompi_globalmenu_core::{dbusmenu, gtkmenu, qtmenu, registrar, x11};
 
@@ -37,10 +38,17 @@ const REFRESH_DEBOUNCE: Duration = Duration::from_millis(60);
 /// change. Cleared at this size; probing a window twice is harmless.
 const PROBED_CAP: usize = 256;
 
+/// A window as the Qt probe remembers it: its compositor address and its pid.
+/// Hyprland hands a closed window's address to the next window it opens, so the
+/// address alone would let a window with no menubar stand in for whatever
+/// application opens next, and that application would never be probed.
+type WindowKey = (String, u32);
+
 enum Event {
     Stdin(String),
     StdinClosed,
     Focus,
+    Closed(String),
     RegistrarChanged,
 }
 
@@ -75,11 +83,11 @@ struct Daemon {
     /// Set by `focus` under --test: the window the compositor would report.
     test_window: Option<ActiveWindow>,
     peers: qtmenu::Peers,
-    /// Compositor addresses of the windows the Qt probe has looked at.
-    probed: HashSet<String>,
+    /// The windows the Qt probe has looked at.
+    probed: HashSet<WindowKey>,
     /// The window whose adopted menu is the current source, so a menu that has
     /// stopped answering sends that window back to the probe.
-    adopted_window: Option<String>,
+    adopted_window: Option<WindowKey>,
 }
 
 impl Daemon {
@@ -151,7 +159,8 @@ impl Daemon {
     /// window; until a window finds one, a sibling's adopted menu stands in, as
     /// the application's menu does on a Mac.
     fn unregistered_qt(&mut self, address: &str, pid: u32) -> MenuSource {
-        if !self.probed.contains(address) {
+        let window: WindowKey = (address.to_owned(), pid);
+        if !self.probed.contains(&window) {
             match qtmenu::find(&self.conn, &mut self.peers, pid) {
                 qtmenu::Probe::Found(bus, path) => {
                     if let Ok(mut state) = self.state.lock() {
@@ -159,9 +168,9 @@ impl Daemon {
                             state.persist();
                         }
                     }
-                    self.mark_probed(address);
+                    self.mark_probed(window.clone());
                 }
-                qtmenu::Probe::None => self.mark_probed(address),
+                qtmenu::Probe::None => self.mark_probed(window.clone()),
                 qtmenu::Probe::Empty => {}
             }
         }
@@ -171,15 +180,21 @@ impl Daemon {
         let Some(entry) = state.adopted(pid) else {
             return MenuSource::None;
         };
-        self.adopted_window = Some(address.to_owned());
+        self.adopted_window = Some(window);
         dbusmenu_source(entry)
     }
 
-    fn mark_probed(&mut self, address: &str) {
+    fn mark_probed(&mut self, window: WindowKey) {
         if self.probed.len() >= PROBED_CAP {
             self.probed.clear();
         }
-        self.probed.insert(address.to_owned());
+        self.probed.insert(window);
+    }
+
+    /// A closed window's address goes to the next window Hyprland opens, which may
+    /// belong to the same process (a first-run dialog, then the main window).
+    fn forget_window(&mut self, address: &str) {
+        self.probed.retain(|(probed, _)| probed != address);
     }
 
     /// KDE applications point at a dbusmenu through window properties rather
@@ -284,8 +299,8 @@ impl Daemon {
         };
         // an adopted menu that answers nothing is gone; its window gets probed again
         if items.is_empty() {
-            if let Some(address) = self.adopted_window.take() {
-                self.probed.remove(&address);
+            if let Some(window) = self.adopted_window.take() {
+                self.probed.remove(&window);
             }
         }
         self.emit(&items);
@@ -341,6 +356,11 @@ impl Daemon {
                 });
                 self.source = self.resolve_source();
                 self.publish_source();
+            }
+            "closewindow" if self.manual => {
+                if let Some(address) = rest.first() {
+                    self.forget_window(address);
+                }
             }
             "dbusmenu" if self.manual => {
                 let (Some(bus), Some(path)) = (rest.first(), rest.get(1)) else {
@@ -489,6 +509,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         match event {
             Event::Stdin(line) => daemon.command(&line),
             Event::StdinClosed => break,
+            Event::Closed(address) => {
+                daemon.forget_window(&address);
+                pending.get_or_insert_with(|| Instant::now() + REFRESH_DEBOUNCE);
+            }
             // With no compositor to ask there is nothing to re-resolve, and an
             // extra payload would only confuse whoever is driving us.
             Event::Focus | Event::RegistrarChanged if !daemon.manual => {
@@ -534,8 +558,12 @@ fn spawn_stdin_reader(tx: mpsc::Sender<Event>) {
 
 fn spawn_focus_reader(tx: mpsc::Sender<Event>, mut events: Events) {
     std::thread::spawn(move || {
-        while events.wait_for_change().is_ok() {
-            if tx.send(Event::Focus).is_err() {
+        while let Ok(change) = events.wait_for_change() {
+            let event = match change {
+                Change::Focus => Event::Focus,
+                Change::Closed(address) => Event::Closed(address),
+            };
+            if tx.send(event).is_err() {
                 return;
             }
         }
