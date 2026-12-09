@@ -1496,5 +1496,6 @@
   "Couldn't type the text": "Не удалось ввести текст",
   "It's on the clipboard: press Ctrl+V": "Он в буфере обмена: нажмите Ctrl+V",
   "Dictation stopped": "Диктовка остановлена",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Измените позже с /dark, /light, /wallpaper в лаунчере\nЕсли цвета оболочки не меняются, нажмите Ctrl+Super+R, чтобы перезапустить её"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Измените позже с /dark, /light, /wallpaper в лаунчере\nЕсли цвета оболочки не меняются, нажмите Ctrl+Super+R, чтобы перезапустить её",
+  "Paste": "Вставить"
 }

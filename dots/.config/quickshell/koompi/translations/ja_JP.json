@@ -1496,5 +1496,6 @@
   "Couldn't type the text": "テキストを入力できませんでした",
   "It's on the clipboard: press Ctrl+V": "クリップボードにあります。Ctrl+V を押してください",
   "Dictation stopped": "音声入力を停止しました",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "ランチャーで /dark、/light、/wallpaper を使っていつでも変更できます\nシェルの色が変わらない場合は、Ctrl+Super+R を押して再起動してください"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "ランチャーで /dark、/light、/wallpaper を使っていつでも変更できます\nシェルの色が変わらない場合は、Ctrl+Super+R を押して再起動してください",
+  "Paste": "貼り付け"
 }

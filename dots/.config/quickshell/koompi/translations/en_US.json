@@ -1489,5 +1489,6 @@
   "Couldn't type the text": "Couldn't type the text",
   "It's on the clipboard: press Ctrl+V": "It's on the clipboard: press Ctrl+V",
   "Dictation stopped": "Dictation stopped",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it",
+  "Paste": "Paste"
 }

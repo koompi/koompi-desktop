@@ -1496,5 +1496,6 @@
   "Couldn't type the text": "Không gõ được văn bản",
   "It's on the clipboard: press Ctrl+V": "Đã có trong bộ nhớ tạm: nhấn Ctrl+V",
   "Dictation stopped": "Đã dừng đọc chính tả",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Thay đổi bất cứ lúc nào bằng /dark, /light, /wallpaper trong trình khởi chạy\nNếu màu của shell không thay đổi, nhấn Ctrl+Super+R để khởi động lại"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Thay đổi bất cứ lúc nào bằng /dark, /light, /wallpaper trong trình khởi chạy\nNếu màu của shell không thay đổi, nhấn Ctrl+Super+R để khởi động lại",
+  "Paste": "Dán"
 }

@@ -1489,5 +1489,6 @@
   "Couldn't type the text": "Teks tidak dapat diketik",
   "It's on the clipboard: press Ctrl+V": "Teks ada di papan klip: tekan Ctrl+V",
   "Dictation stopped": "Dikte berhenti",
-  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Ubah kapan saja dengan /dark, /light, /wallpaper di peluncur\nJika warna shell tidak berubah, tekan Ctrl+Super+R untuk memulai ulang"
+  "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Ubah kapan saja dengan /dark, /light, /wallpaper di peluncur\nJika warna shell tidak berubah, tekan Ctrl+Super+R untuk memulai ulang",
+  "Paste": "Tempel"
 }
