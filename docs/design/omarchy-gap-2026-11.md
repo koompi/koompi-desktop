@@ -1,6 +1,6 @@
 # KOOMPI against Omarchy 4.5: what to build
 
-Status: **plan only**, written 2026-11-19. Nothing here is built unless a line says so.
+Status: **superseded** on 2026-12-09 by `omarchy-4.6-2026-12.md`, which decides what is taken and refused. Kept as the comparison against Omarchy 4.5, written 2026-11-19.
 Omarchy facts are from v4.5.0 "Quattro RS" (2026-11-05), its release notes and its 51-chapter manual (github.com/omacom/omarchy, branch `quattro`).
 KOOMPI facts are from this tree at `6e2a427cd`, checked in the code, not the docs.
 The August audit (`.work/archive/2026-08-25-maintainability-omarchy/OMARCHY-AUDIT.md`, O01–O35) compared against Omarchy 3; most of it has landed (command tree in Search, zram/oomd, lid lock, hardware layer, update badge, restart checks, mode indicators, hibernation, fingerprint setup, factory reset command, text size, firewall, crash watch, fwupd, screensaver, `koompi toggle`, `koompi osd`).
