@@ -372,6 +372,7 @@ The `XF86Audio*` and `XF86MonBrightness*` keys carry the same actions and are ma
 | `Super+L` | lock |
 | `Super+Shift+L` | sleep |
 | lid close | lock, unless an external monitor is attached; suspend stays with logind and Keep awake still blocks it |
+| power key, a tap | the session menu, as `Ctrl+Alt+Delete` opens it; a second tap closes it. Locked, a tap does nothing. logind ignores a tap (the `koompi-sysdefaults` drop-in), so a tap never powers off; holding the key down for a few seconds still forces the power off, in the firmware |
 | `Ctrl+Shift+Alt+Super+Delete` | shut down |
 
 ### Scratchpads
