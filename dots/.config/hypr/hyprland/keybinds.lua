@@ -398,7 +398,7 @@ hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("systemctl suspend || loginctl susp
 -- external monitor is attached so a docked laptop keeps working with its lid shut.
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("koompi-lid close"), { locked = true }) -- # [hidden] not a key
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("koompi-lid open"), { locked = true }) -- # [hidden] not a key
-hl.bind("XF86PowerOff", hl.dsp.global("quickshell:sessionToggle")) -- # [hidden] logind ignores a tap; not locked, so nothing opens over the lock
+hl.bind("XF86PowerOff", hl.dsp.global("quickshell:sessionToggle"), { description = "Shell: Toggle session menu" }) -- logind ignores a tap; not locked, so nothing opens over the lock
 
 hl.bind("CTRL + SHIFT + ALT + SUPER + Delete", hl.dsp.exec_cmd("systemctl poweroff || loginctl poweroff"),
     { description = "Session: Shut down" }) -- # [hidden] Power off

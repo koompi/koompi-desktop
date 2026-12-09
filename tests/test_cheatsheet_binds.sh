@@ -127,6 +127,7 @@ check("Kiri: the AI key alone", same(chordsOf("Kiri", "Voice transcription"), ["
 check("Kiri: the two Khmer dictation binds are one row, the AI key with Alt first", same(chordsOf("Kiri", "Khmer dictation"), ["Alt + AI", "Super + Shift + K"]), JSON.stringify(chordsOf("Kiri", "Khmer dictation")));
 check("Kiri: Cancel dictation", same(chordsOf("Kiri", "Cancel dictation"), ["Super + Esc"]), JSON.stringify(chordsOf("Kiri", "Cancel dictation")));
 check("Media: the XF86 volume key is on the sheet", same(chordsOf("Media", "Volume up"), ["Vol +"]));
+check("Shell: the power key and Ctrl+Alt+Delete are one row", same(chordsOf("Shell", "Toggle session menu"), ["Power", "Ctrl + Alt + Del"]), JSON.stringify(chordsOf("Shell", "Toggle session menu")));
 
 // 4. the merge on small inputs
 const bind = (id, description, key, mods, dispatchable = true) => ({ id, description, key, mods, dispatchable });

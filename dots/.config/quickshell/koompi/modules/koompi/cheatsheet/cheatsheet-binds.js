@@ -19,6 +19,7 @@ const KEYS = {
     "xf86audioplay": "Play", "xf86audiopause": "Pause",
     "xf86audionext": "Next", "xf86audioprev": "Prev",
     "xf86monbrightnessup": "Bright +", "xf86monbrightnessdown": "Bright -",
+    "xf86poweroff": "Power",
     "code:201": "AI",
     // Super + Super_L is the chord Super alone
     "super_l": "", "super_r": "",
