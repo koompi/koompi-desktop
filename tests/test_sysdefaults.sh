@@ -38,7 +38,10 @@ PRESET=systemd/system-preset/80-koompi-sysdefaults.preset
 SYSCTL=sysctl.d/90-koompi.conf
 KEYRING=systemd/system/archlinux-keyring-wkd-sync.service.d/10-koompi-timeout.conf
 LOGIND=systemd/logind.conf.d/10-koompi-power-key.conf
-SHIPPED=("$ZRAM" "$ZSWAP" "$OOMD_SLICE" "$OOMD_CONF" "$STOP_SYSTEM" "$STOP_USER" "$PRESET" "$SYSCTL" "$KEYRING" "$LOGIND")
+LOW_USER=systemd/system/user@.service.d/10-koompi-memory.conf
+LOW_UID=systemd/system/user-.slice.d/10-koompi-memory.conf
+LOW_ALL=systemd/system/user.slice.d/10-koompi-memory.conf
+SHIPPED=("$ZRAM" "$ZSWAP" "$OOMD_SLICE" "$OOMD_CONF" "$STOP_SYSTEM" "$STOP_USER" "$PRESET" "$SYSCTL" "$KEYRING" "$LOGIND" "$LOW_USER" "$LOW_UID" "$LOW_ALL")
 
 # 1. Every file says exactly what it must. Whole-line matches: a key with a
 #    typo or a stray suffix is what systemd ignores.
@@ -58,6 +61,9 @@ expect "$STOP_SYSTEM" 'DefaultTimeoutStopSec=5s'
 expect "$STOP_USER" 'TimeoutStopSec=5s'
 expect "$KEYRING" 'TimeoutStartSec=15min'
 expect "$LOGIND" 'HandlePowerKey=ignore'
+expect "$LOW_USER" 'MemoryLow=1G'
+expect "$LOW_UID" 'MemoryLow=1G'
+expect "$LOW_ALL" 'MemoryLow=1G'
 expect "$PRESET" 'enable systemd-oomd.service'
 expect "$PRESET" 'enable ufw.service'
 expect "$PRESET" 'enable fwupd-refresh.timer'
@@ -100,8 +106,8 @@ while IFS= read -r line; do
     esac
 done < "$FILES/$SYSCTL"
 
-# 2. Kill candidacy is set on app.slice and nowhere else. Hyprland and the
-#    shell run in the login session's scope; any candidacy on user@.service,
+# 2. Kill candidacy is set on app.slice and nowhere else. Hyprland runs in
+#    the login session's scope and the shell in session.slice; any candidacy on user@.service,
 #    user.slice or session.slice puts them in the victim pool, which is the
 #    crash these files exist to prevent.
 candidates="$(grep -rlE '^ManagedOOM(MemoryPressure|Swap)=' \

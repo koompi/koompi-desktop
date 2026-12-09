@@ -33,4 +33,4 @@ if have qs; then
     start_shell
 fi
 
-ok "KOOMPI desktop reloaded"
+ok "KOOMPI Desktop reloaded"

@@ -409,7 +409,7 @@ App binds are the one group that may grow, because they name what the user insta
 Anything opened as a scratchpad is a shell surface; see Scratchpads above.
 
 Every app bind, and every launch from the apps column, Now Playing's Open button and a restored session, goes through `koompi-launch`, which starts the app as its own `app-<id>-<n>.scope` in the user manager's `app.slice` with the session environment intact.
-That is what lets `systemd-oomd` kill one app under memory pressure instead of the whole session, because the session scope that holds Hyprland, the shell, hypridle and the wallpaper pipeline is never a candidate.
+That is what lets `systemd-oomd` kill one app under memory pressure instead of the whole session, because the login session's scope that holds Hyprland and the user manager's `session.slice`, where the shell runs as `koompi-shell-<n>.scope`, are never candidates.
 A bind for something the session cannot lose keeps `hl.dsp.exec_cmd` and stays out of `app.slice`.
 
 `koompi-launch` also tells the running shell what is opening, in one background call before it starts the app, so the bar's app identity can say "Opening" until the window maps.

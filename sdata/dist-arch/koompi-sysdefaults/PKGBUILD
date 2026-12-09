@@ -14,8 +14,8 @@
 groups=(koompi)
 pkgname=koompi-sysdefaults
 pkgver=1.0
-pkgrel=5
-pkgdesc='KOOMPI OS system defaults: zram swap, systemd-oomd scoped to apps, 5 s stop timeout, keyring refresh timeout, ufw profiles, power key to the desktop'
+pkgrel=6
+pkgdesc='KOOMPI OS system defaults: zram swap, systemd-oomd scoped to apps, 5 s stop timeout, keyring refresh timeout, ufw profiles, power key to the desktop, memory kept back for the desktop'
 arch=(any)
 url='https://github.com/koompi/koompi-desktop'
 license=(GPL-3.0-only)
