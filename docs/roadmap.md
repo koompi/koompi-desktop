@@ -44,12 +44,14 @@ Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026
 
 All of it is small, testable in the repository, and fixes something a user meets in the first week. The reasons are in `docs/design/omarchy-4.6-2026-12.md`. Build it in this order:
 
-1. **The power key opens the session screen.** Today a tap powers the machine off and loses work: nothing handles the key, so logind's default applies. Ship a logind drop-in with `HandlePowerKey=ignore`, plus one bind. Installing it on the live machine is a sudo step for Rithy.
-2. **Say it is ours** (decisions 1 and 2): rewrite `UPSTREAM.md` and About, and use one name in strings.
-3. **Clipboard:** Enter pastes into the app you were in, and Shift+Enter copies. Copies from password managers are never stored.
-4. **Notices:** none peek on a display that shows a fullscreen window, and Do Not Disturb lets through only a short list.
-5. **A test that a playing video holds off** the screensaver, the lock and DPMS (B6).
-6. **`session.slice` kept out of swap**, so a memory-hungry job is not what takes the desktop down.
+Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (`34851beba`). What is left of them, and the sudo step that finishes items 1 and 6, is in `~/.config/koompi/TODO.md`.
+
+1. Done: **The power key opens the session screen.** Today a tap powers the machine off and loses work: nothing handles the key, so logind's default applies. Ship a logind drop-in with `HandlePowerKey=ignore`, plus one bind. Installing it on the live machine is a sudo step for Rithy.
+2. Done: **Say it is ours** (decisions 1 and 2): rewrite `UPSTREAM.md` and About, and use one name in strings.
+3. Done: **Clipboard:** Enter pastes into the app you were in, and Shift+Enter copies. Copies from password managers are never stored.
+4. Done: **Notices:** none peek on a display that shows a fullscreen window, and Do Not Disturb lets through only a short list.
+5. Done: **A test that a playing video holds off** the screensaver, the lock and DPMS (B6).
+6. Done: **`session.slice` protected**, so a memory-hungry job is not what takes the desktop down. Built as CPU weight and MemoryLow rather than no swap: swap here is zram, and pinning the session in RAM would make the shell what a system-wide OOM picks.
 7. **A snapshot around every update, on the git route** (self-healing H2, moved ahead of phase 3).
    - Its first check: a snapshot boots the kernel it was taken with, so `/boot` must live inside `@`.
    - Turning snapper on for the live machine is a sudo step for Rithy.
@@ -147,9 +149,6 @@ All of it is small, testable in the repository, and fixes something a user meets
 
 ## Next session starts here
 
-1. **On the live machine:**
-   - Close a window, open a Qt app (Dolphin, Kate), and check the bar shows its menu.
-   - Connect a 40-inch screen and check it comes up at 150%.
-   - Note that `~/.config/hypr/monitors.lua` names HDMI-A-1 (1920x1080, scale 1), so a screen on that port keeps 100% until the layout is saved again or item 8 lands.
-2. **Plan the December wave as one campaign in `.work/`**, items 1 to 6 first, and build it.
+1. **On the live machine:** Rithy runs the December wave's sudo step (power key, memory), then tries what `TODO.md` lists under "Rithy at the machine": the power key, clipboard paste, notices over fullscreen, the shell outliving its terminal, a video holding off idle, About. Also the global menu after a closed window and a 40-inch screen at 150% (`~/.config/hypr/monitors.lua` names HDMI-A-1 at scale 1, so a screen on that port keeps 100% until item 8 lands).
+2. **The December wave's items 7 and 8** as the next campaign in `.work/`: snapshots around git-route updates (check `/boot` inside `@` first), then displays keyed by monitor identity.
 3. **Then the N2/N3 campaign.** N5 follows, carrying H1 and the restart still image.
