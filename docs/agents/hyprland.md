@@ -1,15 +1,12 @@
-# Hyprland config bridge
+# Hyprland config
 
-`dots/.config/hypr/` is KOOMPI-original per `UPSTREAM.md` — the `hl.*` Lua bridge,
-not inherited from end-4.
+`dots/.config/hypr/` is Hyprland's own Lua config, laid out as end-4 laid it out and changed a great deal since.
 
-## The `hl.*` bridge
+## The `hl.*` API
 
-Hyprland config is normally a flat `.conf` file. KOOMPI's bridge (`hyprland/lib/`,
-loaded by `hyprland.lua`) lets config live in Lua instead — `hl.config({...})`,
-`hl.env(...)`, `hl.window_rule(...)`, `hl.bind(...)` — and it's what the inherited
-shell's dispatch calls were ported onto. Search `hyprland/lib/` before assuming a
-`hl.*` function doesn't exist; it likely does.
+Hyprland 0.57 reads its config as Lua: `hl.config({...})`, `hl.env(...)`, `hl.window_rule(...)`,
+`hl.bind(...)` and the rest are Hyprland's API, not ours. `hyprland/lib/init.lua` adds a few helpers
+(`is_file_exists`, `create_if_not_exists` and their kind); search it before writing another.
 
 A script changes an option in a live session with `hyprctl eval 'hl.config({ ... })'`, which exits non-zero on a Lua error.
 `hyprctl keyword` answers "keyword can't work with non-legacy parsers", exits 0 and changes nothing, so a script that trusts its exit status never notices.

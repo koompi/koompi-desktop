@@ -45,9 +45,9 @@ Hyprland gesture plugin in C++, and the shell-widget plugin is a proof of concep
 one slot, the bar's clock (`PluginSlot`, `koompi plugin clone koompi.clock`). Nothing
 else can be forked that way yet.
 
-**Is it a port of an upstream (end-4) fix?**
-See `docs/agents/contributing.md` for the manual port workflow — there's no
-`git merge` path.
+**Is it a fix from end-4?**
+No porting: KOOMPI Desktop is a full fork. To copy one end-4 change, see `UPSTREAM.md`,
+"Copying from upstream".
 
 **None of the above?**
 Read `docs/navigation.md` and `docs/conventions.md` before adding a new surface or
@@ -80,7 +80,7 @@ second pass.
 | --- | --- | --- |
 | `dots/.config/hypr/custom/**` | user | — (this is the user's slot) |
 | `dots/.config/hypr/hyprland/**` | package | you want a change to survive an update |
-| `dots/.config/quickshell/koompi/**` | package (KOOMPI fork of end-4) | you're not porting an upstream change or making a deliberate KOOMPI edit — see `UPSTREAM.md` |
+| `dots/.config/quickshell/koompi/**` | package (KOOMPI's; a full fork of end-4, see `UPSTREAM.md`) | you want a change to survive an update |
 | `cli/src/main.zig` | KOOMPI-original | never — this is the one place new commands register |
 | `installer/`, `sdata/dist-arch/` | KOOMPI-original | — |
 
