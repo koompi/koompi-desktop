@@ -3,9 +3,11 @@ pragma ComponentBehavior: Bound
 
 import qs.modules.common
 import qs
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import "notification-system.js" as System
 import "notice-rules.js" as Rules
@@ -38,6 +40,7 @@ Singleton {
         readonly property bool isSystem: System.isSender(Config.options.notifications.systemApps, appName, appHint)
         property string urgency: System.heldUrgency(isSystem, notification?.urgency.toString() ?? "normal", NotificationUrgency.Critical.toString(), NotificationUrgency.Normal.toString())
         readonly property string level: Rules.level(urgency, NotificationUrgency.Low.toString(), NotificationUrgency.Critical.toString())
+        readonly property bool urgent: Rules.urgent(appName, isSystem, notification?.urgency.toString() ?? "", NotificationUrgency.Critical.toString())
         // koompi-notify-send --exec; [] when absent, malformed, or restored from disk
         property var execArgv: root.parseExecArgv(notification?.hints["koompi-exec-argv"])
         property Timer timer
@@ -110,6 +113,8 @@ Singleton {
     }
 
     property bool silent: false
+    // a fullscreen window on the focused screen, where a peek comes out (Island.peek)
+    readonly property bool fullscreen: FullscreenCover.covers(Quickshell.screens.find((s) => s.name === Hyprland.focusedMonitor?.name) ?? null)
     property int unread: 0
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
@@ -203,7 +208,7 @@ Singleton {
 
             // notice-rules.js decides whether it peeks and for how long; unread marks the clock's dot either way
             const panelOpen = GlobalStates?.sidebarRightOpen ?? false;
-            if (Rules.peeks(newNotifObject.level, root.silent, panelOpen)) {
+            if (Rules.peeks(newNotifObject.level, newNotifObject.urgent, root.silent, panelOpen, root.fullscreen)) {
                 newNotifObject.popup = true;
                 const interval = Rules.timeout(newNotifObject.level, notification.expireTimeout, Config?.options.notifications.timeout ?? 7000);
                 if (interval > 0)
@@ -250,6 +255,16 @@ Singleton {
             root.list[index].popup = false;
         root.timeout(id);
     }
+
+    // Do Not Disturb or a fullscreen window coming on: what it holds leaves the screen as at its time, and stays away
+    function holdBack() {
+        root.popupList.filter((notif) => Rules.held(notif.urgent, root.silent, root.fullscreen)).forEach((notif) => {
+            if (notif.isTransient) root.discardNotification(notif.notificationId);
+            else root.timeoutNotification(notif.notificationId);
+        });
+    }
+    onSilentChanged: root.holdBack()
+    onFullscreenChanged: root.holdBack()
 
     function timeoutAll() {
         root.popupList.forEach((notif) => {
