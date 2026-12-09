@@ -35,14 +35,36 @@ function logical(info, n) {
     return { width: Math.round(width * 120 / n), height: Math.round(height * 120 / n) };
 }
 
-// CMonitor::getDefaultScale, which "auto" uses: 2 above 200 ppi, 1.5 above 140, else 1; a display that reports no size gets none
+// how far a screen is usually seen from, in metres, by its height in mm: a 14-inch laptop, a 27-inch and a 32-inch monitor,
+// a 40-inch, a 55-inch and a 75-inch TV; and pixels per inch times metres per unit of scale, a 27-inch 1440p monitor at 0.7 m
+const DISTANCE = [[190, 0.5], [340, 0.7], [400, 0.8], [500, 1.1], [685, 1.9], [935, 2.6]];
+const REFERENCE = 80;
+
+function distance(heightMm) {
+    if (heightMm <= DISTANCE[0][0])
+        return DISTANCE[0][1];
+    for (let i = 1; i < DISTANCE.length; i++) {
+        const [lo, hi] = [DISTANCE[i - 1], DISTANCE[i]];
+        if (heightMm <= hi[0])
+            return lo[1] + (hi[1] - lo[1]) * (heightMm - lo[0]) / (hi[0] - lo[0]);
+    }
+    return DISTANCE[DISTANCE.length - 1][1];
+}
+
+// the scale a display gets when no rule names it (hypr/hyprland/display_scale.lua, `scale_n120`, the same numbers):
+// text as big from where a screen that size is seen as on a 27-inch 1440p monitor, never less than CMonitor::getDefaultScale
+// ("auto": 2 above 200 ppi, 1.5 above 140, else 1); a display that reports no believable size gets none
 function recommended(info) {
-    const millimetres = Math.hypot(info.physicalWidth ?? 0, info.physicalHeight ?? 0);
-    if (!(millimetres > 0))
+    const [mmW, mmH] = [info.physicalWidth ?? 0, info.physicalHeight ?? 0];
+    if (!(info.width > 0) || !(info.height > 0) || !(Math.min(mmW, mmH) >= 100))
         return 0;
-    const ppi = Math.hypot(info.width, info.height) / (millimetres / 25.4);
-    const scale = ppi > 200 ? 2 : ppi > 140 ? 1.5 : 1;
-    return snap(info, n120(scale)) || n120(Math.round(scale));
+    const ppi = Math.hypot(info.width, info.height) / (Math.hypot(mmW, mmH) / 25.4);
+    if (ppi < 20 || ppi > 600)
+        return 0;
+    const auto = ppi > 200 ? 2 : ppi > 140 ? 1.5 : 1;
+    const ideal = ppi * distance(Math.min(mmW, mmH)) / REFERENCE;
+    const step = STEPS.reduce((best, s) => Math.abs(s - ideal) < Math.abs(best - ideal) ? s : best, STEPS[0]);
+    return snap(info, n120(Math.max(auto, step)));
 }
 
 function roomy(size) {

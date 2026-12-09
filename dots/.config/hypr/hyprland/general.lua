@@ -3,7 +3,7 @@ hl.monitor({
     output = "",
     mode = "preferred", -- not highrr (refresh outranks size: 1024x768@75 over 1920x1080@74.97) or highres (largest mode, native or not)
     position = "auto",
-    scale = "auto"
+    scale = "auto" -- for now: a display no rule names gets one for its size at the end of the config (display_scale.lua)
 })
 
 hl.gesture({

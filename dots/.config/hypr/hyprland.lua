@@ -12,6 +12,8 @@ if is_file_exists(HOME .. "/.config/hypr/custom/env.lua") then
 end
 
 -- Default configurations --
+-- before any monitor rule, so it sees which displays a rule names
+local display_scale = require("hyprland.display_scale")
 require("hyprland.execs")
 require("hyprland.general")
 require("hyprland.groups")
@@ -50,3 +52,6 @@ end
 
 -- Shell overrides --
 require("hyprland.shellOverrides.main")
+
+-- A display no rule above names gets a scale for its size (hyprland/display_scale.lua)
+display_scale.apply_all()
