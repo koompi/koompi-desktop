@@ -113,7 +113,10 @@ export PATH="$T/bin:$PATH"
 export HOME="$T/home" XDG_STATE_HOME="$T/home/.local/state" XDG_RUNTIME_DIR="$T/runtime"
 export XDG_DATA_HOME="$ROOT/dots/.local/share"   # koompi-reload finds update-lib.sh the way the CLI finds libexec
 export KOOMPI_UPDATE_MODULES_DIR="$T/modules" NO_COLOR=1
-unset HYPRLAND_INSTANCE_SIGNATURE
+unset HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME
+# the restart hands the shell to the shipped start script, which gives it a unit of its own
+mkdir -p "$HOME/.config/hypr/hyprland/scripts"
+ln -s "$ROOT/dots/.config/hypr/hyprland/scripts/start_shell.sh" "$HOME/.config/hypr/hyprland/scripts/start_shell.sh"
 
 run_update() { bash "$UPDATE" "$@" 2>&1 < /dev/null; }
 line_of() { grep -n -- "$1" <<<"$2" | head -1 | cut -d: -f1; }
@@ -220,9 +223,9 @@ printf '%s\n' no > "$T/locked"
 out="$(bash "$RELOAD" 2>&1 < /dev/null)" || fail "koompi-reload failed while unlocked: $out"
 grep -qx 'qs' "$T/killall-log" || fail "koompi-reload did not stop qs while unlocked"
 for _ in $(seq 20); do   # the restart is backgrounded; the shim may still be writing
-    grep -q '^setsid env QT_QPA_PLATFORM=wayland qs -c koompi' "$T/order" && break; sleep 0.1
+    grep -q '^setsid .*/hypr/hyprland/scripts/start_shell.sh$' "$T/order" && break; sleep 0.1
 done
-grep -q '^setsid env QT_QPA_PLATFORM=wayland qs -c koompi' "$T/order" \
+grep -q '^setsid .*/hypr/hyprland/scripts/start_shell.sh$' "$T/order" \
     || fail "koompi-reload did not restart the shell: $(cat "$T/order")"
 grep -qE 'koompi-global-menu-daemon|quickshell' "$T/killall-log" \
     && fail "koompi-reload handed killall a name that was not running: $(cat "$T/killall-log")"

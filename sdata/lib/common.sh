@@ -310,9 +310,21 @@ defer_shell_restart() {
     warn "the session is locked; the shell restarts itself when you unlock"
 }
 
+# start_shell.sh gives the shell a unit of its own under session.slice, never this process's cgroup (a terminal's,
+# which an OOM kill takes down whole), and pins it to wayland: an older session still exports xcb, and a shell on
+# xcb maps no layer surfaces. A config without the script gets the shell started here, as before.
+start_shell() {
+    local start="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland/scripts/start_shell.sh"
+    if [[ -x "$start" ]]; then
+        ( setsid "$start" >/dev/null 2>&1 & )
+        return 0
+    fi
+    warn "$start is missing; the shell starts inside this command's cgroup"
+    ( setsid env QT_QPA_PLATFORM=wayland qs -c koompi >/dev/null 2>&1 & )
+}
+
 # Reloading Hyprland is cheap; the shell is restarted outright because Quickshell
 # does not reliably hot-reload a changed tree.
-# wayland pin below: an older session still exports xcb, and a shell on xcb maps no layer surfaces
 reload_session() {
     # koompi update reloads itself, after its migrations
     [[ -z "${KOOMPI_SETUP_NO_RELOAD:-}" ]] || return 0
@@ -333,7 +345,7 @@ reload_session() {
         info "would restart the shell"
         return 0
     fi
-    ( setsid env QT_QPA_PLATFORM=wayland qs -c koompi >/dev/null 2>&1 & )
+    start_shell
 
     # Reporting "shell restarted" unconditionally is worse than saying nothing:
     # the one run where the message matters is the run where the shell did not
@@ -347,7 +359,7 @@ reload_session() {
         waited=$((waited + 1))
     done
     case "$count" in
-        0) warn "the shell did not come back within ${waited}s; run 'qs -c koompi' to see why" ;;
+        0) warn "the shell did not come back within ${waited}s; 'qs log -c koompi' says why" ;;
         1) ok "shell restarted" ;;
         *) warn "$count koompi shells are running where there should be one" ;;
     esac

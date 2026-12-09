@@ -93,11 +93,8 @@ hl.bind("CTRL + SUPER + ALT + T", hl.dsp.global("quickshell:wallpaperSelectorRan
 hl.bind("CTRL + SUPER + SHIFT + D", hl.dsp.global("quickshell:toggleLightDark"),
     { description = "Shell: Toggle light/dark mode" })
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qsIsAlive .. " || " .. qsScripts .. "/colors/switchwall.sh")) -- # [hidden] fallback
--- pinned to wayland as in execs.lua: a shell on xcb maps no layer surfaces at all
--- killall -w so it does not race the old instance
-hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd(
-        "killall -w koompi-global-menu-daemon qs quickshell; hyprctl reload; env QT_QPA_PLATFORM=wayland qs -c $qsConfig &"),
-    { description = "Shell: Restart widgets" })
+-- koompi-reload stops this session's shell and starts it in a unit of its own, as every restart does
+hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("koompi-reload"), { description = "Shell: Restart widgets" })
 
 --##! Utilities
 --# Screenshot, Record, OCR, Color picker, Clipboard history

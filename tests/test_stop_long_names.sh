@@ -61,8 +61,8 @@ for caller in sdata/lib/common.sh dots/.local/share/koompi/libexec/update dots/.
     grep -q 'stop_processes koompi-global-menu-daemon qs quickshell' "$REPO_ROOT/$caller" \
         || fail "$caller does not stop koompi-global-menu-daemon before it restarts the shell"
 done
-grep -q 'killall -w koompi-global-menu-daemon qs quickshell' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" \
-    || fail "the restart keybind does not stop koompi-global-menu-daemon"
+grep -q 'hl.dsp.exec_cmd("koompi-reload")' "$REPO_ROOT/dots/.config/hypr/hyprland/keybinds.lua" \
+    || fail "the restart keybind does not go through koompi-reload, which stops koompi-global-menu-daemon"
 
 (( failed == 0 )) || exit 1
 echo "ok: stop_processes stops this session's koompi-global-menu-daemon and nothing else"
