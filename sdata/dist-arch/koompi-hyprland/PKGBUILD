@@ -2,7 +2,7 @@ groups=(koompi)
 pkgname=koompi-hyprland
 pkgver=1.0
 pkgrel=7
-pkgdesc='KOOMPI Hyprland compositor (metapackage)'
+pkgdesc='Hyprland compositor for KOOMPI Desktop (metapackage)'
 arch=(any)
 license=(None)
 # the compositor only; the shell and its Qt modules are koompi-widgets'

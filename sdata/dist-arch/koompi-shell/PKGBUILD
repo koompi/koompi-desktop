@@ -1,4 +1,4 @@
-# koompi-shell — the KOOMPI desktop shell (Quickshell config) and the koompi-*
+# koompi-shell — the KOOMPI Desktop shell (Quickshell config) and the koompi-*
 # command-line tools, installed to package-owned paths.
 #
 # The shell tree goes to /etc/xdg/quickshell/koompi: quickshell resolves
@@ -19,7 +19,7 @@ groups=(koompi)
 pkgname=koompi-shell
 pkgver=1.1
 pkgrel=15
-pkgdesc='KOOMPI desktop shell (Quickshell config) and koompi-* tools'
+pkgdesc='KOOMPI Desktop shell (Quickshell config) and koompi-* tools'
 arch=(x86_64 aarch64)
 license=(GPL-3.0-only)
 # xorg-xprop: the global menu reads an X11 window's id, and the menu address a

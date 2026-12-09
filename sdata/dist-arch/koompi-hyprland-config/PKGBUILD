@@ -1,4 +1,4 @@
-# koompi-hyprland-config — ships the KOOMPI Hyprland dotfiles into /etc/skel so a
+# koompi-hyprland-config — ships the KOOMPI Desktop dotfiles into /etc/skel so a
 # freshly-created user inherits the whole desktop on first login.
 #
 # BUILD NOTE: via the existing sdata/dist-arch flow (plain makepkg in-tree) this
@@ -9,7 +9,7 @@ groups=(koompi)
 pkgname=koompi-hyprland-config
 pkgver=1.0
 pkgrel=3
-pkgdesc='KOOMPI Hyprland dotfiles, installed into /etc/skel for new users'
+pkgdesc='KOOMPI Desktop dotfiles, installed into /etc/skel for new users'
 arch=(any)
 license=(None)
 # The config configures these; the full edition is pulled by koompi-desktop-hyprland.
