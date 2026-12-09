@@ -113,8 +113,6 @@ ContentPage {
                 font.pixelSize: Appearance.font.pixelSize.title
             }
             StyledText {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
                 text: Translation.tr("Free software, GPL-3.0")
                 font.pixelSize: Appearance.font.pixelSize.normal
             }
