@@ -3,9 +3,9 @@ import QtQuick
 
 // The keys the field takes for the column (LaunchpadContent). Nothing typed: the arrows walk the grid, Page Up and
 // Page Down turn its page, Enter opens. Something typed: Up and Down move the current row, Enter runs it, Right at the
-// end of the text or Tab reaches its actions, Space previews a file once the keys have moved onto it, Shift+Delete
-// takes a clipboard entry out. In the emoji scope the arrows walk its grid. Escape everywhere: a preview, then what is
-// typed, then the column.
+// end of the text or Tab reaches its actions, Space previews a file once the keys have moved onto it, Shift+Enter and
+// Shift+Delete copy and take out a clipboard entry. In the emoji scope the arrows walk its grid. Escape everywhere: a
+// preview, then what is typed, then the column.
 QtObject {
     id: keys
 
@@ -57,9 +57,10 @@ QtObject {
         const atEnd = keys.input.cursorPosition === keys.input.text.length && keys.input.selectedText === "";
         const plain = event.modifiers === Qt.NoModifier;
         let taken = true;
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-            r.run(r.currentIndex);
-        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (!(event.modifiers & Qt.ShiftModifier) || !r.copyCurrent())
+                r.run(r.currentIndex);
+        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
             r.move(event.key === Qt.Key_Up ? -1 : 1);
         else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
             r.move(event.key === Qt.Key_PageUp ? -keys.listPage : keys.listPage);
