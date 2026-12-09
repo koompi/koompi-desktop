@@ -1,7 +1,7 @@
 # KOOMPI Desktop
 
-The KOOMPI desktop: Hyprland plus a Quickshell shell.
-Based on [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) (illogical-impulse).
+KOOMPI Desktop is Hyprland plus a Quickshell shell, made by KOOMPI.
+It is a full fork of [illogical-impulse](https://github.com/end-4/dots-hyprland) by end-4, with thanks, and GPL-3.0 like it: see [`UPSTREAM.md`](UPSTREAM.md).
 
 Install it on Arch Linux, or a distribution built on it (EndeavourOS, CachyOS, Manjaro):
 
@@ -19,7 +19,7 @@ cd koompi-desktop
 ./setup install
 ```
 
-A new machine, or one you are ready to wipe? Download the **KOOMPI Hyprland** ISO from
+A new machine, or one you are ready to wipe? Download the **KOOMPI Desktop** ISO from
 [Releases](https://github.com/koompi/koompi-desktop/releases), check it against
 `SHA256SUMS`, write it to a USB stick, and boot it with Secure Boot off. It starts the
 installer: pick the disk, make your account, Install, Reboot. The first start of the
@@ -66,7 +66,7 @@ Every file it writes is recorded in `~/.local/state/koompi/installed-files`, so
 ./setup install --no-apps     # keep the applications you already have
 ./setup install --only-apps   # add the application set to an existing install
 ./setup install --only-files  # just refresh the config after a git pull
-./setup update                # already running KOOMPI? pull and re-apply
+./setup update                # already running KOOMPI Desktop? pull and re-apply
 ./setup doctor                # what is detected, what is missing
 ./setup uninstall             # undo an install
 ```
@@ -79,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/koompi/koompi-desktop/main/install.
 
 ## Updating
 
-On a machine that already runs KOOMPI, one command, from anywhere:
+On a machine that already runs KOOMPI Desktop, one command, from anywhere:
 
 ```sh
 koompi update
@@ -145,7 +145,7 @@ intends:
 
 Launch **KOOMPI Workbench** to open Herdr in
 the preferred terminal. The agent installers are user-local and authentication
-is deliberately left to each user; KOOMPI does not copy or manage credentials.
+is deliberately left to each user; KOOMPI Desktop does not copy or manage credentials.
 
 None of it is load-bearing.
 Install something else and it wins as soon as it is earlier in the list, or set your own order in `~/.config/hypr/custom/variables.lua`.
@@ -192,7 +192,7 @@ What comes next, and in which order, is in [`docs/roadmap.md`](docs/roadmap.md).
 | `koompi` CLI | Shipping. Zig front door over the `koompi-*` tools: update, doctor, settings, theme, wallpaper, reload, hooks, webapps, plugins, snapshots. |
 | Boot look | Built, not installed. The Plymouth splash with logo and progress bar and the GRUB theme are in `koompi-branding`, which only the `koompi-desktop-*` editions pull in (through `koompi-base`); neither `./setup` nor the ISO installs those, so no machine gets them yet. |
 | Login screen | Built, not installed. The SDDM theme, a frosted-glass card over the blurred wallpaper (`sdata/dist-arch/koompi-branding/files/sddm/theme/Main.qml`), is in `koompi-branding` with the boot look. An ISO install shows SDDM's own theme; `./setup` only points SDDM at the KOOMPI session. |
-| Live ISO | KOOMPI Hyprland: the live session starts `koompi-installer`, the Zig TUI in `installer/`, over `koompi-install` (archinstall with KOOMPI's defaults and profile), and the new system sets up the desktop from `main` on its first start, the one-line installer's path. Built and released by `build-iso.yml` (manual dispatch); `sdata/dist-arch/iso/test/qemu-install.sh` installs it in QEMU and checks the first start, locally or on a runner (`iso-install-test.yml`). |
+| Live ISO | KOOMPI Desktop: the live session starts `koompi-installer`, the Zig TUI in `installer/`, over `koompi-install` (archinstall with KOOMPI's defaults and profile), and the new system sets up the desktop from `main` on its first start, the one-line installer's path. Built and released by `build-iso.yml` (manual dispatch); `sdata/dist-arch/iso/test/qemu-install.sh` installs it in QEMU and checks the first start, locally or on a runner (`iso-install-test.yml`). |
 | Signed `[koompi]` repo | Skeleton only (`build-packages.yml`). Signing key and publish target are not decided, so the sign and publish steps stay commented out. |
 | Installer | Wired in. The Zig TUI (`installer/`) asks the questions on the live session's first terminal, writes them to an answers file (`installer/src/answers.zig`) and runs `koompi-install --answers`, which installs through archinstall; `koompi-install` alone is archinstall's own menu. `installer/src/post_install.sh` (snapshots and the factory-reset baseline, firewall, hibernation, quiet boot) is run by no install yet, so on an ISO install `koompi-factory-reset` finds no `@baseline` and refuses. |
 | Quickshell package | Done. Arch's `quickshell` from [extra], pulled in by `koompi-hyprland`; Arch rebuilds it with every Qt bump, so `pacman -Syu` upgrades both together. `koompi-widgets` carries the extra Qt and KDE runtime packages the shell loads; both replace the old `koompi-quickshell-git`. |
