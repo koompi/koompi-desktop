@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The KOOMPI Hyprland archiso profile, read the way mkarchiso reads it.
+# The KOOMPI Desktop archiso profile, read the way mkarchiso reads it.
 #
 # profiledef.sh once said `declare -A file_permissions=(...)`. mkarchiso declares
 # that array itself and sources the profile inside a function, so the `declare`

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
-# KOOMPI Hyprland archiso profile. Arch's `releng` trimmed to the minimum KOOMPI
+# KOOMPI Desktop archiso profile. Arch's `releng` trimmed to the minimum KOOMPI
 # needs, sourced by mkarchiso. The live session starts koompi-installer (the TUI),
 # which runs koompi-install (archinstall with KOOMPI's defaults); the installed
 # system sets up the desktop on first boot.
 
-iso_name="koompi-hyprland"              # base name of the output .iso file
-# Volume label burned into the ISO9660 filesystem: the edition + YYYYMM
+iso_name="koompi-desktop"               # base name of the output .iso file
+# Volume label burned into the ISO9660 filesystem: the name + YYYYMM
 # so each monthly snapshot is distinguishable.  Keep <= 32 chars, [A-Z0-9_] only.
-iso_label="KOOMPI_HYPR_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_label="KOOMPI_DESKTOP_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="KOOMPI <https://koompi.org>"   # appears in ISO metadata
-iso_application="KOOMPI Hyprland live/install"
+iso_application="KOOMPI Desktop live/install"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="koompi"                    # in-ISO dir holding the squashfs + kernels
 buildmodes=('iso')                      # produce a bootable ISO (not netboot)

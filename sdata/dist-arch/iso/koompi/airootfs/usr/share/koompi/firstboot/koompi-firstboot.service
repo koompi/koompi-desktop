@@ -1,4 +1,4 @@
-# The first start of a KOOMPI Hyprland install sets up the desktop on tty1, before
+# The first start of a KOOMPI Desktop install sets up the desktop on tty1, before
 # the login screen. Written and enabled by the installer's profile; the script
 # renames its config when it is done, so this never runs again.
 [Unit]

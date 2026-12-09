@@ -1,4 +1,4 @@
-# Build the KOOMPI Hyprland live/install ISO with mkarchiso and publish it as a
+# Build the KOOMPI Desktop live/install ISO with mkarchiso and publish it as a
 # GitHub Release.
 #
 # Runs mkarchiso against the archiso profile at sdata/dist-arch/iso/koompi/. The
@@ -10,7 +10,7 @@
 #
 # publish=false builds and uploads the ISO as a workflow artifact only, for the
 # QEMU install test (sdata/dist-arch/iso/test/qemu-install.sh) before a release.
-name: Build & Release KOOMPI Hyprland ISO
+name: Build & Release KOOMPI Desktop ISO
 
 on:
   workflow_dispatch:
@@ -97,7 +97,7 @@ jobs:
           else
             gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "KOOMPI Hyprland — ${iso%.iso}" \
-              --notes "Boot it, run the installer it starts, reboot: the first start sets up the KOOMPI desktop (needs the internet). Check the download with SHA256SUMS. Tested in QEMU virtual machines (UEFI and BIOS, with and without disk encryption), not yet on real hardware. Built from commit ${GITHUB_SHA}." \
+              --title "KOOMPI Desktop — ${iso%.iso}" \
+              --notes "Boot it, run the installer it starts, reboot: the first start sets up KOOMPI Desktop (needs the internet). Check the download with SHA256SUMS. Tested in QEMU virtual machines (UEFI and BIOS, with and without disk encryption), not yet on real hardware. Built from commit ${GITHUB_SHA}." \
               "$iso" SHA256SUMS
           fi

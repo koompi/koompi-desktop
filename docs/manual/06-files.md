@@ -3,7 +3,7 @@
 ## Browsing
 
 `Super+E` opens the file manager.
-A full KOOMPI install gives you Dolphin; on a machine without it, the key falls through to whichever one is there.
+A full KOOMPI Desktop install gives you Dolphin; on a machine without it, the key falls through to whichever one is there.
 
 ## Finding
 

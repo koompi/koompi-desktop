@@ -1,4 +1,4 @@
-# The KOOMPI manual
+# The KOOMPI Desktop manual
 
 Start with [Coming from Mac or Windows](01-coming-from-mac-or-windows.md).
 It is written for the first hour on a new machine and assumes you have used a computer before, just not this one.
@@ -28,4 +28,4 @@ Two things this manual cannot beat:
 If this manual and either of those disagree, they are right.
 
 The specification the desktop is built to is [`docs/navigation.md`](../navigation.md).
-That one is for the people building KOOMPI, not for the people using it.
+That one is for the people building KOOMPI Desktop, not for the people using it.

@@ -34,7 +34,7 @@ source "$REPO_ROOT/sdata/install/update.sh"
 
 usage() {
     cat <<'EOF'
-KOOMPI desktop installer
+KOOMPI Desktop installer
 
 Usage:
   ./setup <command> [options]
@@ -116,7 +116,7 @@ readonly APP_CMDS=(
 readonly AGENT_CMDS=(claude codex pi herdr)
 
 doctor() {
-    step "KOOMPI desktop doctor"
+    step "KOOMPI Desktop doctor"
     detect_distro
     report_distro || true
 
@@ -205,7 +205,7 @@ main() {
     detect_distro
     require_arch
 
-    printf '\n%sAbout to install the KOOMPI desktop for %s%s\n' "${C_BOLD}" "$(id -un)" "${C_RST}"
+    printf '\n%sAbout to install KOOMPI Desktop for %s%s\n' "${C_BOLD}" "$(id -un)" "${C_RST}"
     $DO_DEPS   && printf '  - install packages with the %s recipe\n' "$OS_GROUP_ID"
     $DO_APPS   && printf '  - offer the application set and KOOMPI agent workbench\n'
     $DO_SETUPS && printf '  - configure the venv, services and KOOMPI login session\n'

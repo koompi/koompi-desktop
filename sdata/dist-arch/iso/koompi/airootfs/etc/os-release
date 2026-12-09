@@ -1,5 +1,5 @@
-NAME="KOOMPI Hyprland"
-PRETTY_NAME="KOOMPI Hyprland (live)"
+NAME="KOOMPI Desktop"
+PRETTY_NAME="KOOMPI Desktop (live)"
 ID=koompi
 ID_LIKE=arch
 BUILD_ID=rolling

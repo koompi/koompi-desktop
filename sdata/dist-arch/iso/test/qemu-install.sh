@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2054  # qemu takes comma-separated suboptions inside one argument
-# QEMU install test for the KOOMPI Hyprland ISO: installs it unattended onto a
+# QEMU install test for the KOOMPI Desktop ISO: installs it unattended onto a
 # blank disk, boots the result, lets the first boot set up the desktop, and reads
 # the report the installed system prints on the serial line.
 #

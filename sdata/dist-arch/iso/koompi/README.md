@@ -1,6 +1,6 @@
-# KOOMPI Hyprland: the archiso profile
+# KOOMPI Desktop: the archiso profile
 
-The live/install ISO for **KOOMPI Hyprland**, built from Arch's `releng` profile
+The live/install ISO for **KOOMPI Desktop**, built from Arch's `releng` profile
 trimmed to what KOOMPI needs. Arch Linux only, x86_64.
 
 ## How an install goes
@@ -11,7 +11,7 @@ boot the ISO ─> tty1 starts koompi-installer, the KOOMPI installer (Zig, insta
              ─> it writes the answers to /run/koompi/answers.json and runs
                 koompi-install --answers, the engine: archinstall with KOOMPI's
                 defaults (config.json), the whole disk in archinstall's default
-                layout, and the KOOMPI Hyprland profile (koompi_hyprland.py)
+                layout, and the KOOMPI Desktop profile (koompi_hyprland.py)
              ─> first start of the new system: koompi-firstboot.service on tty1
                 clones github.com/koompi/koompi-desktop (main) into the user's
                 ~/.local/share/koompi-desktop and runs its install.sh, the same
@@ -62,7 +62,7 @@ the new system has its account, GRUB, fstab and first-boot step.
 
 | File | Purpose |
 |------|---------|
-| `profiledef.sh` | ISO identity (`koompi-hyprland-YYYY.MM.DD-x86_64.iso`), BIOS syslinux + UEFI systemd-boot, file modes. |
+| `profiledef.sh` | ISO identity (`koompi-desktop-YYYY.MM.DD-x86_64.iso`), BIOS syslinux + UEFI systemd-boot, file modes. |
 | `pacman.conf` | Build-time repos: stock Arch. `[koompi]` is commented out. |
 | `packages.x86_64` | The live session: base, kernel, firmware, microcode, `archinstall`, network and disk tools. |
 | `syslinux/`, `efiboot/loader/` | Boot menus, each with a safe-graphics (`nomodeset`) entry. |
@@ -78,7 +78,7 @@ start installs (a test of a branch).
 
 ## Build
 
-On GitHub: Actions > *Build & Release KOOMPI Hyprland ISO* > Run workflow.
+On GitHub: Actions > *Build & Release KOOMPI Desktop ISO* > Run workflow.
 `publish` off keeps the ISO as a workflow artifact for testing; on, it becomes a
 GitHub Release with `SHA256SUMS`.
 

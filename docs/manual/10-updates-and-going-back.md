@@ -7,7 +7,7 @@ koompi update
 ```
 
 That is the whole thing.
-There are two ways a KOOMPI desktop can be installed, and the command works out which one you have and does the right thing for it.
+There are two ways KOOMPI Desktop can be installed, and the command works out which one you have and does the right thing for it.
 
 When updates are waiting, an update icon appears in the top strip.
 Click it for a card that says how many packages can be updated, then press Update now and the same command runs in a terminal window.

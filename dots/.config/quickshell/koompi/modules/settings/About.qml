@@ -109,7 +109,11 @@ ContentPage {
             Layout.bottomMargin: 10
             spacing: 4
             StyledText {
-                text: Translation.tr("Hyprland desktop, part of KOOMPI OS")
+                text: Translation.tr("KOOMPI Desktop")
+                font.pixelSize: Appearance.font.pixelSize.title
+            }
+            StyledText {
+                text: Translation.tr("Free software, GPL-3.0")
                 font.pixelSize: Appearance.font.pixelSize.normal
             }
             StyledText {
@@ -123,9 +127,10 @@ ContentPage {
                 text: url
             }
             LinkText {
+                Layout.maximumWidth: parent.width
+                wrapMode: Text.Wrap
                 url: "https://github.com/end-4/dots-hyprland"
-                text: "Based on [illogical-impulse](https://github.com/end-4/dots-hyprland) by end-4"
-                font.pixelSize: Appearance.font.pixelSize.smaller
+                text: Translation.tr("Started from %1 by end-4, with thanks").arg("[illogical-impulse](https://github.com/end-4/dots-hyprland)")
             }
         }
 

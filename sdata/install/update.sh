@@ -232,7 +232,7 @@ migrate_config_defaults() {
 }
 
 run_update() {
-    step "KOOMPI desktop update"
+    step "KOOMPI Desktop update"
     detect_distro
     # The application set is not offered on an update at all.
     require_arch

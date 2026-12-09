@@ -1,7 +1,7 @@
 # Coming from Mac or Windows
 
 You already know how to use a computer.
-This chapter is only about the handful of things KOOMPI does differently.
+This chapter is only about the handful of things KOOMPI Desktop does differently.
 Once these are in your hands, the rest of the manual is ordinary.
 
 ## The Super key
@@ -45,7 +45,7 @@ When you want the whole desktop to behave the way Windows does, `Super+Shift+Spa
 ## What replaced Finder and Explorer
 
 `Super+E` opens the file manager.
-On a full KOOMPI install that is Dolphin.
+On a full KOOMPI Desktop install that is Dolphin.
 
 For finding rather than browsing, tap Super and put `~` in front of what you type.
 That searches your files and nothing else.
@@ -61,7 +61,7 @@ The colours are KOOMPI's own: calm greys and one green.
 
 ## Installing software
 
-KOOMPI ships no software shop.
+KOOMPI Desktop ships no software shop.
 Programs come from your distribution's package manager, in a terminal, the same as on any Linux machine.
 
 A website can become a program of its own:
