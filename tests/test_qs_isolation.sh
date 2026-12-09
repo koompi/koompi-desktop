@@ -8,6 +8,8 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 START='(^|[^[:alnum:]_./-])((qs|quickshell)[[:space:]]+(-p|-c|--path|--config)[[:space:]]|qml6?[[:space:]]+[^ ]*\.qml|Hyprland[[:space:]]+-c[[:space:]])'
 NESTED='dbus-run-session.*kwin_wayland[[:space:]]+--virtual'
+# tests/with-nested-hyprland.sh gives what it runs a Hyprland in a headless KWin, a private bus, and a HOME and runtime dir of its own
+NESTED_HL='(^|[^[:alnum:]_.-])with-nested-hyprland\.sh'
 TALK='^[0-9]+:[[:space:]]*(grep|echo|printf|sed|cat|\[\[)[[:space:]]'
 
 own() { # $1: HOME or XDG_RUNTIME_DIR, $2: a line; the line sets it to something other than the caller's
@@ -22,6 +24,7 @@ scan() {
         joined="$(sed -e ':a' -e '/\\$/{N;s/\\\n/ /;ta' -e '}' -- "$file" | grep -nvE '^[[:space:]]*#')" || continue
         line="$(grep -E "$NESTED" <<< "$joined")" && own HOME "$line" && own XDG_RUNTIME_DIR "$line" \
             && grep -q -- '-u WAYLAND_DISPLAY' <<< "$line" && continue
+        grep -qE "$NESTED_HL" <<< "$joined" && continue
         while IFS= read -r line; do
             grep -qE '[[:space:]]ipc[[:space:]]' <<< "$line" && continue
             grep -q 'QT_QPA_PLATFORM=offscreen' <<< "$line" && grep -q -- '-u WAYLAND_DISPLAY' <<< "$line" \
@@ -43,8 +46,10 @@ printf '%s -- %s --virtual --exit-with-session "$WORK/inner.sh"\nqs -c koompi\n'
 printf 'qs -p probe.qml ipc call x y\n# qs -p probe.qml\ngrep -q "qs -c koompi" f\n' > "$tmp/test_ok_mention.sh"
 printf 'out="$(env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen \\\n  HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" qs -p probe.qml)"\n' > "$tmp/test_ok_offscreen.sh"
 printf 'env -u WAYLAND_DISPLAY HOME="$WORK/h" XDG_RUNTIME_DIR="$WORK/rt" %s -- %s --virtual --exit-with-session "$WORK/inner.sh"\nqs -p probe.qml\n' "$bus" "$kw" > "$tmp/test_ok_nested.sh"
+printf 'cat > "$WORK/inner.sh" <<SH\nqs -p probe.qml &\nSH\n"$REPO_ROOT/tests/with-nested-hyprland.sh" bash "$WORK/inner.sh"\n' > "$tmp/test_ok_nested_hyprland.sh"
+printf '# runs in tests/with-nested-hyprland.sh\nqs -p probe.qml\n' > "$tmp/test_bad_comment_only.sh"
 found="$(scan "$tmp"/test_*.sh)"
-for want in test_bad test_bad_rt test_bad_wayland test_bad_unnested; do
+for want in test_bad test_bad_rt test_bad_wayland test_bad_unnested test_bad_comment_only; do
     grep -q "^$want.sh:" <<< "$found" || fail "the scan missed a bare start in $want.sh; it reported: $found"
 done
 ! grep -qE '^test_ok' <<< "$found" || fail "the scan flagged an isolated or merely mentioning file: $found"
