@@ -55,7 +55,7 @@ When the two disagree, believe `Super+/`.
 `Super+Shift+/` walks you through the desktop and opens each part as it names it.
 It takes a few minutes and you can leave whenever you like.
 
-If you have just installed KOOMPI, start there and come back here afterwards.
+If you have just installed KOOMPI Desktop, start there and come back here afterwards.
 
 ## Your own shortcuts
 
