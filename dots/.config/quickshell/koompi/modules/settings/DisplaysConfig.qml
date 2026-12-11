@@ -56,6 +56,10 @@ ContentPage {
         return Translation.tr("%1%").arg(Math.round(scale * 100));
     }
 
+    function rotationText(degrees) {
+        return [Translation.tr("Standard"), Translation.tr("90°"), Translation.tr("180°"), Translation.tr("270°")][degrees / 90] ?? "";
+    }
+
     function run(row, args) {
         root.busy++;
         root.failure = null;
@@ -84,7 +88,7 @@ ContentPage {
         root.busy--;
         if (code !== 0)
             root.failure = { row: row, message: root.messageOf(err || out) };
-        if ((verb === "rate" || verb === "scale") && code === 0) {
+        if (["rate", "scale", "mode", "rotate", "mirror", "extend"].includes(verb) && code === 0) {
             root.clock = Date.now() / 1000;
             root.pending = JSON.parse(out);
         } else if (verb === "keep" || verb === "revert") {
@@ -100,15 +104,6 @@ ContentPage {
     Component.onDestruction: {
         if (root.pending)
             Quickshell.execDetached([root.displaysTool, "revert"]);
-    }
-
-    component RowError: StyledText {
-        visible: text !== ""
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colError
     }
 
     Component {
@@ -142,7 +137,8 @@ ContentPage {
     Process {
         id: monitorsProc
         running: true
-        command: ["hyprctl", "-j", "monitors"]
+        // all: a mirror is left out of the plain list
+        command: ["hyprctl", "-j", "monitors", "all"]
         stdout: StdioCollector {
             id: monitorsCollector
             onStreamFinished: {
@@ -164,6 +160,10 @@ ContentPage {
             color: Appearance.colors.colSubtext
         }
 
+        DisplaysMirrorRow {
+            page: root
+        }
+
         Repeater {
             model: ScriptModel {
                 values: [...Quickshell.screens]
@@ -178,6 +178,7 @@ ContentPage {
                 readonly property var refreshRates: root.ratesAtCurrentSize(monitorBlock.hyprInfo)
                 readonly property var currentRate: root.currentRateOf(monitorBlock.refreshRates, monitorBlock.hyprInfo)
                 readonly property bool waiting: root.pending?.monitor === monitorBlock.monitorName && (root.pending?.kind ?? "rate") === "rate"
+                readonly property var source: Object.values(root.hyprMonitors).find(m => [String(m.id), m.name].includes(String(monitorBlock.hyprInfo?.mirrorOf)))
                 readonly property string relativePosition: {
                     const a = root.hyprMonitors[root.anchorName];
                     const m = monitorBlock.hyprInfo;
@@ -217,8 +218,8 @@ ContentPage {
                             color: Appearance.colors.colSubtext
                             text: {
                                 const details = [];
-                                const width = monitorBlock.screenInfo?.width ?? 0;
-                                const height = monitorBlock.screenInfo?.height ?? 0;
+                                const width = monitorBlock.hyprInfo?.width ?? monitorBlock.screenInfo?.width ?? 0;
+                                const height = monitorBlock.hyprInfo?.height ?? monitorBlock.screenInfo?.height ?? 0;
                                 const refreshRate = monitorBlock.hyprInfo?.refreshRate;
                                 const rate = monitorBlock.currentRate !== null
                                     ? root.rateText(monitorBlock.currentRate, monitorBlock.refreshRates)
@@ -229,7 +230,9 @@ ContentPage {
                                     details.push(Translation.tr("Scale %1").arg(root.scaleText(scale)));
                                 const x = monitorBlock.hyprInfo?.x;
                                 const y = monitorBlock.hyprInfo?.y;
-                                if (x !== undefined && y !== undefined)
+                                if (monitorBlock.source)
+                                    details.push(Translation.tr("Mirrors %1").arg(monitorBlock.source.name));
+                                else if (x !== undefined && y !== undefined)
                                     details.push(Translation.tr("Position %1, %2").arg(x).arg(y));
                                 return details.join(" • ");
                             }
@@ -253,61 +256,68 @@ ContentPage {
                     color: Appearance.colors.colSubtext
                     text: Translation.tr("External monitor controlled via DDC/CI")
                 }
-                DisplaysScaleRow {
-                    page: root
-                    monitorName: monitorBlock.monitorName
-                    hyprInfo: monitorBlock.hyprInfo
-                }
-                ContentSubsection {
-                    visible: monitorBlock.refreshRates.length > 1
-                    title: Translation.tr("Refresh rate")
-                    ConfigSelectionArray {
-                        currentValue: monitorBlock.waiting ? root.pending.rate : monitorBlock.currentRate
-                        options: monitorBlock.refreshRates.map(rate => ({ displayName: root.rateLabel(rate, monitorBlock.refreshRates), value: rate }))
-                        onSelected: newValue => {
-                            if (!root.locked && newValue !== monitorBlock.currentRate)
-                                root.run(`${monitorBlock.monitorName}/rate`, ["rate", monitorBlock.monitorName, String(newValue)]);
+                // a mirror shows its source: what it could change here would not show
+                ColumnLayout {
+                    visible: !monitorBlock.source
+                    Layout.fillWidth: true
+                    spacing: 4
+                    DisplaysResolutionRow {
+                        page: root
+                        monitorName: monitorBlock.monitorName
+                        hyprInfo: monitorBlock.hyprInfo
+                    }
+                    DisplaysScaleRow {
+                        page: root
+                        monitorName: monitorBlock.monitorName
+                        hyprInfo: monitorBlock.hyprInfo
+                    }
+                    ContentSubsection {
+                        visible: monitorBlock.refreshRates.length > 1
+                        title: Translation.tr("Refresh rate")
+                        ConfigSelectionArray {
+                            currentValue: monitorBlock.waiting ? root.pending.rate : monitorBlock.currentRate
+                            options: monitorBlock.refreshRates.map(rate => ({ displayName: root.rateLabel(rate, monitorBlock.refreshRates), value: rate }))
+                            onSelected: newValue => {
+                                if (!root.locked && newValue !== monitorBlock.currentRate)
+                                    root.run(`${monitorBlock.monitorName}/rate`, ["rate", monitorBlock.monitorName, String(newValue)]);
+                            }
+                        }
+                        DisplaysKeepBar {
+                            page: root
+                            kinds: ["rate"]
+                            monitorName: monitorBlock.monitorName
+                        }
+                        DisplaysRowError {
+                            page: root
+                            rows: [`${monitorBlock.monitorName}/rate`]
                         }
                     }
-                    NoticeBox {
-                        visible: monitorBlock.waiting
-                        Layout.fillWidth: true
-                        materialIcon: "schedule"
-                        text: "<b>" + Translation.tr("Keep this refresh rate?") + "</b><br>"
-                            + Translation.tr("%1 now. Going back to %2 in %3 s")
-                                .arg(root.rateLabel(root.pending?.rate ?? 0, monitorBlock.refreshRates))
-                                .arg(root.rateLabel(root.pending?.previous ?? 0, monitorBlock.refreshRates))
-                                .arg(root.secondsLeft)
-                        RippleButtonWithIcon {
-                            materialIcon: "check"
-                            mainText: Translation.tr("Keep")
-                            onClicked: root.answer("keep")
+                    DisplaysRotationRow {
+                        page: root
+                        monitorName: monitorBlock.monitorName
+                        hyprInfo: monitorBlock.hyprInfo
+                    }
+                    ContentSubsection {
+                        visible: monitorBlock.monitorName !== root.anchorName && [...Quickshell.screens].length > 1
+                        title: Translation.tr("Position relative to %1").arg(root.anchorName)
+                        ConfigSelectionArray {
+                            currentValue: monitorBlock.relativePosition
+                            options: [
+                                { displayName: Translation.tr("Left of"), icon: "arrow_back", value: "left" },
+                                { displayName: Translation.tr("Right of"), icon: "arrow_forward", value: "right" },
+                                { displayName: Translation.tr("Above"), icon: "arrow_upward", value: "above" },
+                                { displayName: Translation.tr("Below"), icon: "arrow_downward", value: "below" }
+                            ]
+                            onSelected: newValue => {
+                                if (!root.locked)
+                                    root.run(`${monitorBlock.monitorName}/place`, ["place", monitorBlock.monitorName, newValue]);
+                            }
                         }
-                        RippleButtonWithIcon {
-                            materialIcon: "undo"
-                            mainText: Translation.tr("Revert")
-                            onClicked: root.answer("revert")
+                        DisplaysRowError {
+                            page: root
+                            rows: [`${monitorBlock.monitorName}/place`]
                         }
                     }
-                    RowError { text: root.failure?.row === `${monitorBlock.monitorName}/rate` ? root.failure.message : "" }
-                }
-                ContentSubsection {
-                    visible: monitorBlock.monitorName !== root.anchorName && [...Quickshell.screens].length > 1
-                    title: Translation.tr("Position relative to %1").arg(root.anchorName)
-                    ConfigSelectionArray {
-                        currentValue: monitorBlock.relativePosition
-                        options: [
-                            { displayName: Translation.tr("Left of"), icon: "arrow_back", value: "left" },
-                            { displayName: Translation.tr("Right of"), icon: "arrow_forward", value: "right" },
-                            { displayName: Translation.tr("Above"), icon: "arrow_upward", value: "above" },
-                            { displayName: Translation.tr("Below"), icon: "arrow_downward", value: "below" }
-                        ]
-                        onSelected: newValue => {
-                            if (!root.locked)
-                                root.run(`${monitorBlock.monitorName}/place`, ["place", monitorBlock.monitorName, newValue]);
-                        }
-                    }
-                    RowError { text: root.failure?.row === `${monitorBlock.monitorName}/place` ? root.failure.message : "" }
                 }
             }
         }
