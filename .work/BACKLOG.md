@@ -53,3 +53,4 @@ The previous wave (items 1 to 6) is in `archive/2026-12-09-december-wave/`.
   - `qs_isolation` read E1's stub `exec -a "qs -c koompi"` as a live start; the name is now built from a variable.
   - `keyboard_settings_choices` reaches E3's Rotation row (the nested output is external; the rate row never showed there). It had no tool, and a change waits for Keep by design (`test_displays_rate_row`: another click while waiting does nothing), so the scan now gives it a stub and expects the selection held on the step back.
   Also rerun: every `test_displays_*`, file_length. Next: merge into dev, deploy.
+- 2026-12-12 lead: merged into dev (`189c7813b`); job worktrees and branches removed. Deploy refused by the permission check (`./setup update --only-files -y`, unlocked, WAM connected), so it stopped there: not deployed, dev and main not pushed. Waiting on the founder.
