@@ -10,7 +10,7 @@ const Command = struct {
 };
 
 const commands = [_]Command{
-    .{ .name = "update", .helper = "@update", .usage = "koompi update [--dry-run] [--yes] [--no-reload]", .summary = "Update packages or the installed checkout" },
+    .{ .name = "update", .helper = "@update", .usage = "koompi update [--dry-run] [--yes] [--no-reload] [--back]", .summary = "Update packages or the installed checkout" },
     .{ .name = "doctor", .helper = "koompi-health", .usage = "koompi doctor", .summary = "Check the desktop session and its services" },
     .{ .name = "settings", .helper = "koompi-settings", .usage = "koompi settings [page]", .summary = "Open KOOMPI Settings" },
     .{ .name = "theme", .helper = "koompi-theme", .usage = "koompi theme [regenerate|mode|text-size] ...", .summary = "Apply or change the desktop theme" },

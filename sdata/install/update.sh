@@ -231,24 +231,53 @@ migrate_config_defaults() {
     rm -f "$post_dump"
 }
 
+# The defaults the user runs now, before the checkout moves: the checkout's own,
+# unless the files in $HOME came from another commit (a go-back, or commits made
+# since the last update), where the snapshot the last update saved is the truth.
+PRE_DEFAULTS=''
+capture_pre_defaults() {
+    local installed head
+    PRE_DEFAULTS=''
+    if [[ -s "${KOOMPI_UPDATE_PRE_DEFAULTS:-}" ]]; then
+        PRE_DEFAULTS="$KOOMPI_UPDATE_PRE_DEFAULTS"
+        return 0
+    fi
+    installed="$(state_read "$INSTALLED_COMMIT_FILE")"
+    head="$(clean_head)"
+    if [[ -n "$installed" && -n "$head" && "$installed" != "$head" && -s "${KOOMPI_STATE_DIR}/config-defaults.json" ]]; then
+        PRE_DEFAULTS="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
+        cp -- "${KOOMPI_STATE_DIR}/config-defaults.json" "$PRE_DEFAULTS"
+    elif have qs && [[ -x "$UPDATE_TOOL" ]]; then
+        PRE_DEFAULTS="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
+        "$UPDATE_TOOL" dump-defaults \
+            "$REPO_ROOT/dots/.config/quickshell/koompi" "$PRE_DEFAULTS" \
+            || { warn "could not dump the pre-update defaults"; rm -f "$PRE_DEFAULTS"; PRE_DEFAULTS=""; }
+    elif [[ ! -x "$UPDATE_TOOL" ]]; then
+        warn "no update engine at $UPDATE_TOOL; config default changes cannot be migrated this run"
+    fi
+}
+
+# btrfs installs with snapper's root config, as the packaged route does; elsewhere
+# koompi-snapshot says why there is nothing to take and exits 0
+snapshot_before_update() {
+    $DO_DEPS || $DO_SETUPS || return 0
+    local snap="$REPO_ROOT/dots/.local/bin/koompi-snapshot"
+    [[ -x "$snap" ]] || snap="$(command -v koompi-snapshot)" || return 0
+    printf '%s     $ %s%s\n' "${C_DIM}" "koompi-snapshot --pre-update" "${C_RST}"
+    [[ "$DRY_RUN" == true ]] && return 0
+    "$snap" --pre-update && return 0
+    [[ "$ASSUME_YES" == true ]] || die "no snapshot could be taken before this update; refusing to go on (run again with --yes to accept that)"
+    warn "no snapshot was taken before this update; continuing (--yes)"
+}
+
 run_update() {
     step "KOOMPI Desktop update"
     detect_distro
     # The application set is not offered on an update at all.
     require_arch
 
-    # Capture the defaults the user is running NOW, before the checkout moves.
-    local pre_defaults=""
-    if [[ -s "${KOOMPI_UPDATE_PRE_DEFAULTS:-}" ]]; then
-        pre_defaults="$KOOMPI_UPDATE_PRE_DEFAULTS"
-    elif have qs && [[ -x "$UPDATE_TOOL" ]]; then
-        pre_defaults="$(mktemp "${TMPDIR:-/tmp}/koompi-pre.XXXXXX")"
-        "$UPDATE_TOOL" dump-defaults \
-            "$REPO_ROOT/dots/.config/quickshell/koompi" "$pre_defaults" \
-            || { warn "could not dump the pre-update defaults"; rm -f "$pre_defaults"; pre_defaults=""; }
-    elif [[ ! -x "$UPDATE_TOOL" ]]; then
-        warn "no update engine at $UPDATE_TOOL; config default changes cannot be migrated this run"
-    fi
+    capture_pre_defaults
+    local pre_defaults="$PRE_DEFAULTS"
 
     update_pull
     rerun_from_pulled_tree "$pre_defaults"
@@ -257,6 +286,7 @@ run_update() {
         sudo_start
         trap 'sudo_stop' EXIT INT TERM
     fi
+    snapshot_before_update
 
     # Dependencies, because an update can introduce a new one, and the recipe
     # already skips everything that is satisfied. Stopping here on failure is
@@ -272,13 +302,19 @@ run_update() {
     # --only-apps` is still there for anyone who changes their mind.
 
     $DO_SETUPS && run_setups
-    if $DO_FILES; then
+    local held=false
+    note_hypr_errors_before_update
+    if $DO_FILES && update_held; then
+        held=true
+    elif $DO_FILES; then
+        save_configs_before_update
         install_files || die "config file installation failed; not continuing"
+        state_write "$INSTALLED_COMMIT_FILE" "$(clean_head)"
     fi
     # its units ship from dots/, must exist before enabling
     $DO_SETUPS && setup_services
 
-    migrate_config_defaults "$pre_defaults"
+    $held || migrate_config_defaults "$pre_defaults"   # held: nothing installed, so the baseline stays
     [[ -n "$pre_defaults" ]] && rm -f "$pre_defaults"
 
     record_repo_path
@@ -287,6 +323,7 @@ run_update() {
     trap - EXIT INT TERM
 
     reload_session
+    post_update_check || die "the update did not start cleanly; see above"
 
     step "Done"
     cat <<EOF
