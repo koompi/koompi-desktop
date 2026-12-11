@@ -52,12 +52,13 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 4. Done: **Notices:** none peek on a display that shows a fullscreen window, and Do Not Disturb lets through only a short list.
 5. Done: **A test that a playing video holds off** the screensaver, the lock and DPMS (B6).
 6. Done: **`session.slice` protected**, so a memory-hungry job is not what takes the desktop down. Built as CPU weight and MemoryLow rather than no swap: swap here is zram, and pinning the session in RAM would make the shell what a system-wide OOM picks.
-7. **A snapshot around every update, on the git route** (self-healing H2, moved ahead of phase 3).
-   - Its first check: a snapshot boots the kernel it was taken with, so `/boot` must live inside `@`.
-   - Turning snapper on for the live machine is a sudo step for Rithy.
+7. **Going back from a bad update, on the git route** (self-healing H2's first half, moved ahead of phase 3). Re-planned 2026-12-12 by Claude with Fable: this machine's root is ext4, so snapper cannot run here.
+   - After every `koompi update`, a check: Hyprland has no config errors and the shell answers. If it fails, the desktop's files are reinstalled from the last commit that passed, `config.json` is put back, that commit is held until the checkout moves past it, and one notice says so. `koompi update --back` does the same by hand. Packages and the sudo steps are not undone.
+   - On a btrfs install with snapper, `koompi update` also takes snapper's pre-update snapshot, as the packaged route already does.
+   - The ISO's `/boot` is a FAT32 ESP outside `@`, so a snapshot booted after a kernel update would meet the wrong modules. Moving the ESP to `/efi` with `/boot` inside `@` (gated on an encrypted run of `iso-install-test.yml`) goes to phase 4, with the rest of H2 on ISO installs.
 8. **Displays:**
-   - Rules keyed by make, model and serial, with a one-time `monitors.lua` migration. This removes the HDMI-A-1 trap below.
-   - Resolution, rotation and Extend/Mirror, under the existing keep-or-revert.
+   - `koompi-displays` has keyed new rules by the display's description (make, model, serial) since 2026-10-08. What is left is a one-time migration of rules written before that: a port rule becomes the description of the display on that port when that display is connected and the rule is its native mode, and is dropped otherwise, so `display_scale.lua` decides. This removes the HDMI-A-1 trap below; a screen whose rule is dropped is placed once more by hand.
+   - Resolution, rotation and Extend/Mirror in Settings > Displays, under the existing keep-or-revert: one Extend/Mirror choice when two or more displays are on, resolution as a short list with the native mode marked, rotation for external displays.
 9. **Smaller items, in any order:**
    - per-app volume in the right panel's Sound list;
    - gpu-screen-recorder, with wf-recorder as fallback;
@@ -99,7 +100,7 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 - The signed `[koompi]` repo, built by CI, with Arch snapshots promoted only after the suite passes on them.
 - Packages are the only route for users. The package owns the shell, and the Hyprland config takes the stub form of decision 5. This machine's copy in `~/.config` goes in one migration, with a backup.
 - After this machine's last git-route update, remove the code kept for other installs: the `prod-hd` handling in `sdata/install/update.sh`, and the old migrations.
-- Snapshots on ISO installs, with an automatic rollback when the check after an update fails (H2's second half, Omarchy gap G1).
+- Snapshots on ISO installs, with an automatic rollback when the check after an update fails (H2's second half, Omarchy gap G1). First the ISO layout: the ESP at `/efi` and `/boot` inside `@`, so a snapshot boots the kernel it was taken with. Gate it on an encrypted install in `iso-install-test.yml`, since GRUB must then unlock the disk; if that fails, encrypted installs keep `/boot` on the ESP and boot no snapshots.
 - Settings > Updates gets a "Go back" list of snapshots, with Factory Reset beside it. `koompi snapshot` stays as the same action in the terminal.
 - Boot stays on GRUB, grub-btrfs and snapper. SDDM and Plymouth stay too.
 

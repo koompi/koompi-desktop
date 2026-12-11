@@ -1,10 +1,10 @@
-# Worker contract, the December wave
+# Worker contract, the December wave, items 7 and 8
 
 You are an Opus worker in your own git worktree of `koompi/koompi-desktop`, cut from `dev`. The main checkout is `/home/userx/workspace/koompi/koompi-desktop`; read `.work/` files by that absolute path. Repo-wide greps exclude `.work/` and `.claude/worktrees/`.
 
 You get one job. The lead dispatches, verifies, merges, pushes and deploys; you do none of those.
 
-**The campaign.** On 2026-12-09 Omarchy 4.6 was compared with this desktop. The founder asked that our UI and UX "stay intact, if not improve", and Claude and Fable decided what to take. The study is `docs/design/omarchy-4.6-2026-12.md`; the order of work is `docs/roadmap.md`, "Next: the December wave". Your job file names your item, the facts the lead checked, and what "done" means. A fact in a job file is a claim: check it before you build on it.
+**The campaign.** Items 7 and 8 of `docs/roadmap.md`, "Next: the December wave", as re-planned on 2026-12-12 by Claude with Fable: going back from a bad update on the git route, and displays. Items 1 to 6 are done (`.work/archive/2026-12-09-december-wave/`). Your job file names your item, the facts the lead checked, and what "done" means. A fact in a job file is a claim: check it before you build on it.
 
 ## The design standard (the founder's; every choice is checked against it)
 
@@ -19,7 +19,7 @@ Tiling comes first and the keyboard comes first. Use plain words for people arri
 ## Before you edit
 
 1. Read `/home/userx/workspace/koompi/koompi-desktop/AGENTS.md`, `CONTEXT.md`, `docs/conventions.md`, `docs/navigation.md` (the spec for keys and surfaces), `docs/agents/migrations.md`, and `/home/userx/workspace/koompi/koompi-desktop/.claude/skills/koompi/SKILL.md`. The skill says where a change belongs; follow it.
-2. Read `docs/design/omarchy-4.6-2026-12.md`, then your job file.
+2. Read `docs/roadmap.md` items 7 and 8, then your job file.
 3. Confirm that `git log --oneline -1` shows the base commit your dispatch prompt names. If it does not, stop and report both lines; do not move, reset or recreate the branch.
 4. Run `git submodule update --init`, because the shell will not load without `modules/common/widgets/shapes`. If that fails, copy the contents of the main checkout's `dots/.config/quickshell/koompi/modules/common/widgets/shapes/` into yours and delete the copied `shapes/.git`. Never commit the copy.
 
@@ -34,7 +34,7 @@ Tiling comes first and the keyboard comes first. Use plain words for people arri
 - **Comments:** none by default. Use one short lowercase line for a non-obvious why, and delete comments that lie in lines you touch.
 - **Size limits:** QML files stay under 400 lines and QML functions under 60. JS and Lua: 300 and 50.
 - **Strings:** user-facing strings go through `Translation.tr(...)` with a literal string. Name every string you add, change or orphan.
-  - `translations/*.json` belong to job D2 alone. Other jobs do not edit them; they list their strings, and the lead adds the keys after the merge.
+  - No job edits `translations/*.json`. List your strings; the lead adds the keys after the merge.
   - `test_translation_keys.sh` failing on your branch only because of your new strings is expected; say so.
 
 ## Ownership
