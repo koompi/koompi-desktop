@@ -107,6 +107,7 @@ migrate_workspace_app_icons() {
 # three files copies the whole tree into a fresh timestamped directory. A file that
 # already matches what we are about to write cannot be lost by writing it.
 backup_existing() {
+    local root="${1:-$REPO_ROOT}"
     local backup_dir count=0 skipped=0 rel target source keep
     backup_dir="${BACKUP_ROOT}/$(date +%Y%m%d-%H%M%S)"
 
@@ -123,7 +124,7 @@ backup_existing() {
             [[ "$rel" == "$keep" ]] && continue 2
         done
 
-        source="$REPO_ROOT/dots/$rel"
+        source="$root/dots/$rel"
         if cmp -s -- "$source" "$target"; then
             skipped=$((skipped + 1))
             continue
@@ -134,7 +135,7 @@ backup_existing() {
             cp -a "$target" "$backup_dir/$rel" || { err "backup failed for ~/$rel"; return 1; }
         fi
         count=$((count + 1))
-    done < <(cd "$REPO_ROOT/dots" && find . \( -type f -o -type l \) -printf '%P\0')
+    done < <(cd "$root/dots" && find . \( -type f -o -type l \) -printf '%P\0')
 
     if (( count > 0 )); then
         ok "backed up ${count} file(s) this run will change, to ${backup_dir}"
@@ -178,7 +179,10 @@ sync_tree() {
     return 0
 }
 
+# $1: the tree to install from, the checkout by default; going back passes a worktree of an older commit.
+# $2...: more rsync options.
 install_files() {
+    local root="${1:-$REPO_ROOT}"
     step "Installing config files"
 
     local d
@@ -189,21 +193,21 @@ install_files() {
     migrate_workspace_app_icons
 
     if [[ "$SKIP_BACKUP" != true ]]; then
-        backup_existing
+        backup_existing "$root"
     else
         warn "--no-backup given; existing config will be overwritten with no copy kept"
     fi
 
     # Pull in the rounded-polygon submodule; the shell fails to load without it.
-    if [[ -f "$REPO_ROOT/.gitmodules" ]] && ! [[ -e "$REPO_ROOT/dots/.config/quickshell/koompi/modules/common/widgets/shapes/material-shapes.js" ]]; then
-        run git -C "$REPO_ROOT" submodule update --init --recursive
+    if [[ -f "$root/.gitmodules" ]] && ! [[ -e "$root/dots/.config/quickshell/koompi/modules/common/widgets/shapes/material-shapes.js" ]]; then
+        run git -C "$root" submodule update --init --recursive
     fi
 
     # Preserve user override slots across the sync by staging a copy of dots/
     # with the already-present ones removed.
     local stage
     stage="$(mktemp -d)"
-    run cp -a "$REPO_ROOT/dots/." "$stage/"
+    run cp -a "$root/dots/." "$stage/"
     local rel
     for rel in "${KEEP_PATHS[@]}"; do
         if [[ -e "$HOME/$rel" ]]; then
@@ -216,7 +220,7 @@ install_files() {
     local -a excludes=(
         --exclude='.git' --exclude='.gitignore' --exclude='.claude'
         --exclude='zig-out' --exclude='.zig-cache' --exclude='__pycache__'
-        --exclude='*.pyc' --exclude='.qmlls.ini'
+        --exclude='*.pyc' --exclude='.qmlls.ini' "${@:2}"
     )
 
     # A failed sync must stop the install with the stage cleaned up: carrying
