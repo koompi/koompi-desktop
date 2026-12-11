@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# koompi-displays - monitor layout, refresh rate and scale for KOOMPI Settings
+# koompi-displays - monitor layout, refresh rate, scale, resolution, rotation and mirroring for KOOMPI Settings
 set -euo pipefail
 
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -27,9 +27,13 @@ usage() {
     echo "usage: koompi-displays place <monitor> <left|right|above|below> [anchor]" >&2
     echo "       koompi-displays rate <monitor> <hz>   (switches; keep saves it, revert or ${CONFIRM_SECONDS} s of silence undoes it)" >&2
     echo "       koompi-displays scale <monitor> <scale>   (the same; the displays beside it move to stay touching)" >&2
+    echo "       koompi-displays mode <monitor> <WxH>   (the same; the rate follows: the current one if offered, else the highest)" >&2
+    echo "       koompi-displays rotate <monitor> <0|90|180|270> | mirror <monitor|all> <source> | extend   (the same)" >&2
     echo "       koompi-displays keep | revert" >&2
     exit 1
 }
+
+die() { echo "koompi-displays: $1" >&2; exit 1; }
 
 # no koompi package depends on lua; the file is a fixed template filled by jq
 validate_lua() {
@@ -103,15 +107,19 @@ wait_for_rate() {
 }
 
 # one eval, so Hyprland applies every rule in one pass and never sees a half-moved layout; the display's own key, so the
-# rule left in memory after a revert matches no other display on that port, and the saved rule's vrr, bitdepth, cm and icc stay
+# rule left in memory after a revert matches no other display on that port, and the saved rule's vrr, bitdepth, cm and icc stay;
+# 0.57.2 keeps the mirror of a rule that leaves it out, so an entry that ends one carries mirror = ""
 apply_rules() {
-    hyprctl eval "$(jq -r 'map("hl.monitor({output = \"\(.key)\", mode = \"\(.mode)\", position = \"\(.x)x\(.y)\", scale = \(.scale), transform = \(.transform)})") | join("; ")' <<< "$1")" >/dev/null
+    hyprctl eval "$(jq -r 'map("hl.monitor({output = \"\(.key)\", mode = \"\(.mode)\", position = \"\(.x)x\(.y)\", scale = \(.scale), transform = \(.transform)\(
+        if has("mirror") then ", mirror = \"\(.mirror)\"" else "" end)})") | join("; ")' <<< "$1")" >/dev/null
 }
 
+# a mirror counts by mirroring alone: the place and scale the compositor reports for it show nowhere
 wait_for_layout() {
     for _ in 1 2 3 4 5 6 7 8; do
-        if hyprctl monitors -j | jq -e --argjson want "$1" "$JQ_SCALE"'. as $now | $want
-            | all(. as $w | $now | any(.name == $w.name and .x == $w.x and .y == $w.y and (.scale | n120) == ($w.scale | n120)))' >/dev/null; then
+        if hyprctl monitors all -j | jq -e --argjson want "$1" "$JQ_SCALE"'. as $now | $want | all(. as $w | (($w.mirror // "") != "") as $mirror
+            | $now | any(.name == $w.name and ((.mirrorOf // "none") != "none") == $mirror and ($mirror or (.x == $w.x and .y == $w.y
+                and (.scale | n120) == ($w.scale | n120) and ($w.width == null or [.width, .height, .transform // 0] == [$w.width, $w.height, $w.transform])))))' >/dev/null; then
             return 0
         fi
         sleep 0.3
@@ -133,11 +141,11 @@ claim_pending() {
 
 restore_from() {
     local rec="$1" fields mon mode x y scale centi before
-    if [ "$(jq -r '.kind // "rate"' "$rec" 2>/dev/null)" = scale ]; then
-        before=$(jq -c '.before' "$rec") && mon=$(jq -r '.monitor' "$rec") || { rm -f -- "$rec"; return 1; }
+    if [ "$(jq -r '.kind // "rate"' "$rec" 2>/dev/null)" != rate ]; then
+        before=$(jq -c '.before' "$rec") || { rm -f -- "$rec"; return 1; }
         rm -f -- "$rec"
         apply_rules "$before"
-        wait_for_layout "$before" || { echo "koompi-displays: $mon did not go back to its old scale" >&2; return 1; }
+        wait_for_layout "$before" || { echo "koompi-displays: the displays did not go back to how they were" >&2; return 1; }
         return 0
     fi
     fields=$(jq -er '"\(.monitor) \(.mode) \(.x) \(.y) \(.scale) \(.centi)"' "$rec") || { rm -f -- "$rec"; return 1; }
@@ -156,8 +164,8 @@ undo_pending() {
 print_pending() {
     local now
     printf -v now '%(%s)T' -1
-    jq -c --argjson now "$now" 'if .kind == "scale" then {kind, monitor, scale: (.n / 120), previous: (.previous / 120)}
-        else {kind: "rate", monitor, rate: (.target / 100), previous: (.centi / 100)} end + {deadline, seconds: ([.deadline - $now, 0] | max)}' "$PENDING"
+    jq -c --argjson now "$now" 'if (.kind // "rate") == "rate" then {kind: "rate", monitor, rate: (.target / 100), previous: (.centi / 100)}
+        else {kind, monitor} + .show end + {deadline, seconds: ([.deadline - $now, 0] | max)}' "$PENDING"
 }
 
 # a record past its deadline means the timer died: undo it before anything else changes
@@ -169,7 +177,7 @@ refuse_if_pending() {
         undo_pending
         return 0
     fi
-    echo "koompi-displays: a $(jq -r 'if .kind == "scale" then "scale" else "refresh-rate" end' "$PENDING" 2>/dev/null) change is waiting for an answer; run 'koompi-displays keep' or 'revert' first" >&2
+    echo "koompi-displays: a $(jq -r '{scale: "scale", mode: "resolution", rotate: "rotation", mirror: "mirror", extend: "mirror"}[.kind // ""] // "refresh-rate"' "$PENDING" 2>/dev/null) change is waiting for an answer; run 'koompi-displays keep' or 'revert' first" >&2
     exit 1
 }
 
@@ -206,10 +214,7 @@ cmd_place() {
         anchor=$(jq -r --arg m "$mon" \
             '[.[] | select(.name != $m)] | (map(select(.name | startswith("eDP"))) + .)[0].name // empty' <<< "$monjson")
     fi
-    if [ -z "$anchor" ] || [ "$anchor" = "$mon" ]; then
-        echo "koompi-displays: no anchor monitor to place against" >&2
-        exit 1
-    fi
+    [ -n "$anchor" ] && [ "$anchor" != "$mon" ] || die "no anchor monitor to place against"
 
     # Logical (scale-aware) sizes.
     local aw ah mw mh
@@ -257,8 +262,7 @@ cmd_rate() {
     centi=$(jq -n --arg hz "$hz" '$hz | tonumber * 100 | round')
     if ! jq -e --argjson c "$centi" '.rates | index($c)' <<< "$row" >/dev/null; then
         listed=$(jq -r '.rates | reverse | map(. / 100) | join(" ")' <<< "$row")
-        echo "koompi-displays: $mon does not list $hz Hz at its current resolution (listed: ${listed:-none})" >&2
-        exit 1
+        die "$mon does not list $hz Hz at its current resolution (listed: ${listed:-none})"
     fi
 
     printf -v rate '%d.%02d' $((centi / 100)) $((centi % 100))
@@ -272,70 +276,99 @@ cmd_rate() {
     print_pending
 }
 
-# the displays beside a scaled one move by its change in size: right of it by the width, below it by the height
-scale_program() {
+# a changed display keeps its corner and those right of or below it move by its change in size; extend lines the mirrors up right of the rest
+plan_program() {
     cat <<'JQ'
 map(select(.disabled != true)) as $mons
 | ($mons | map(.description // "")) as $descs
 | ($mons | map(select((.mirrorOf // "none") == "none"))) as $placed
-| ($v | tonumber) as $want | ($want | n120) as $n
 | ($mons | map(select(.name == $m)) | .[0]) as $t
-| def instead($k): if $k == null then "and no scale near it does" else "Hyprland would use \($k / 120 * 100 | round / 100) instead" end;
-  if $t == null then {error: "unknown monitor \($m)"}
-  elif ($t.mirrorOf // "none") != "none" then {error: "\($m) mirrors another display; change the scale of that one"}
-  elif $n < 30 then {error: "\($v) is below 0.25, the smallest scale Hyprland takes"}
-  elif ($want * 120 - $n | fabs) > 0.01 then {error: "\($m) cannot use scale \($v): scales go in steps of 1/120 (\(instead($t | snap($n))))"}
-  elif ($t | clean($n) | not) then {error: "\($m) cannot use scale \($v): \($t.width)x\($t.height) does not divide by it into whole pixels (\(instead($t | snap($n))))"}
-  else ($t | logical($t.scale | n120)) as [$ow, $oh] | ($t | logical($n)) as [$nw, $nh]
-    | [$placed[] | {name, key: rule_key(.; $descs), mode: mode, transform: (.transform // 0), scale, x, y}
-        + if .name == $m then {to: ($n / 120), tx: .x, ty: .y, w: $nw, h: $nh}
-          else {to: .scale, tx: (if .x >= $t.x + $ow then .x + $nw - $ow else .x end), ty: (if .y >= $t.y + $oh then .y + $nh - $oh else .y end)}
-            + (logical(.scale | n120) | {w: .[0], h: .[1]}) end] as $all
-    | if [range(0; $all | length) as $i | range($i + 1; $all | length) as $j | $all[$i] as $a | $all[$j] as $b
-          | $a.tx < $b.tx + $b.w and $b.tx < $a.tx + $a.w and $a.ty < $b.ty + $b.h and $b.ty < $a.ty + $a.h] | any
-      then {error: "the displays beside \($m) do not fit around it at scale \($v)"}
-      else ($all | map(select(.name == $m or .tx != .x or .ty != .y))) as $moved
-        | {monitor: $m, n: $n, previous: ($t.scale | n120),
-           before: ($moved | map({name, key, mode, transform, scale, x, y})),
-           after: ($moved | map({name, key, mode, transform, scale: .to, x: .tx, y: .ty}))} end end
+| ({scale: "scale", mode: "resolution", rotate: "rotation"}[$kind]) as $noun
+| def key: rule_key(.; $descs);
+  def size: logical(.scale | n120);
+  def source: (.mirrorOf // "none" | tostring) as $of | [$mons[] | select((.id | tostring) == $of or .name == $of) | key] | .[0] // "";
+  def entry: {name, key: key, mode: mode, transform: (.transform // 0), scale, x, y, width, height};
+  def apart: [range(0; length) as $i | range($i + 1; length) as $j | .[$i] as $p | .[$j] as $q
+    | $p.a.x < $q.a.x + $q.w and $q.a.x < $p.a.x + $p.w and $p.a.y < $q.a.y + $q.h and $q.a.y < $p.a.y + $p.h] | any | not;
+  def resize($u; $what): ($t | size) as [$ow, $oh] | ($t + $u) as $n | ($n | size) as [$nw, $nh]
+    | [$placed[] | entry as $b | size as [$w, $h] | if .name == $m then {b: $b, a: ($n | entry), w: $nw, h: $nh}
+        else {b: $b, a: ($b + {x: (if .x >= $t.x + $ow then .x + $nw - $ow else .x end), y: (if .y >= $t.y + $oh then .y + $nh - $oh else .y end)}), w: $w, h: $h} end]
+    | map(select(.a != .b)) as $moved
+    | if $moved == [] then {error: "\($m) already uses \($what)"}
+      elif apart | not then {error: "the displays beside \($m) do not fit around it at \($what)"}
+      else {before: [$moved[].b], after: [$moved[].a], fail: "\($m) did not switch to \($what)", lost: "\($m) is no longer at the new \($noun)"} end;
+  def instead($k): if $k == null then "and no scale near it does" else "Hyprland would use \($k / 120 * 100 | round / 100) instead" end;
+  def modes: [.availableModes[]? | capture("^(?<w>[0-9]+)x(?<h>[0-9]+)@(?<r>[0-9.]+)Hz$")];
+  def scaled: ($v | tonumber) as $want | ($want | n120) as $n
+    | if $n < 30 then {error: "\($v) is below 0.25, the smallest scale Hyprland takes"}
+      elif ($want * 120 - $n | fabs) > 0.01 then {error: "\($m) cannot use scale \($v): scales go in steps of 1/120 (\(instead($t | snap($n))))"}
+      elif ($t | clean($n) | not) then {error: "\($m) cannot use scale \($v): \($t.width)x\($t.height) does not divide by it into whole pixels (\(instead($t | snap($n))))"}
+      else resize({scale: ($n / 120)}; "scale \($v)") + {show: {scale: ($n / 120), previous: (($t.scale | n120) / 120)}} end;
+  def resolution: ($v | split("x") | map(tonumber)) as [$w, $h] | ($t.refreshRate * 100 | round) as $c
+    | [$t | modes[] | select(.w == "\($w)" and .h == "\($h)") | .r | tonumber * 100 | round] as $rates
+    | ($t + {width: $w, height: $h} | snap($t.scale | n120)) as $n
+    | if $rates == [] then {error: "\($m) does not list \($v) (listed: \([$t | modes[] | "\(.w)x\(.h)"] | unique | join(" ")))"}
+      elif $n == null then {error: "\($m) has no scale near \($t.scale) that divides \($v) into whole pixels"}
+      else (first($rates[] | select(. - $c | fabs <= 1)) // ($rates | max)) as $r
+        | resize({width: $w, height: $h, refreshRate: ($r / 100), scale: ($n / 120)}; $v) + {show: {mode: $v, previous: "\($t.width)x\($t.height)"}} end;
+  def rotation: resize({transform: ($v | tonumber / 90)}; "rotation \($v)°") + {show: {rotation: ($v | tonumber), previous: (($t.transform // 0) % 4 * 90)}};
+  def mirrored: ($mons | map(select(.name == $v)) | .[0]) as $s | [$mons[] | select(.name != $v and ($m == "all" or .name == $m))] as $ts
+    | ($ts | map(.name) | join(", ")) as $names
+    | if $s == null then {error: "unknown monitor \($v)"}
+      elif ($s.mirrorOf // "none") != "none" then {error: "\($v) mirrors another display itself"}
+      elif $ts == [] then {error: (if $m == "all" or $m == $v then "there is no other display to show \($v) on" else "unknown monitor \($m)" end)}
+      elif $ts | all(source == ($s | key)) then {error: "\($names) already mirror \($v)"}
+      else {before: [$ts[] | entry + {mirror: source}], after: [$ts[] | entry + {mirror: ($s | key)}], show: {monitors: [$ts[].name]},
+            fail: "\($names) did not start mirroring \($v)", lost: "\($names) no longer mirror \($v)"} end;
+  def extended: [$mons[] | select((.mirrorOf // "none") != "none")] as $ts | ($ts | map(.name) | join(", ")) as $names
+    | if $ts == [] then {error: "no display is mirroring another"}
+      else ([$placed[] | .x + size[0]] | max // 0) as $right | ([$placed[] | .y] | min // 0) as $top
+        | reduce $ts[] as $x ({x: $right, before: [], after: []};
+            . as $acc | .before += [$x | entry + {mirror: source}] | .after += [$x | entry + {x: $acc.x, y: $top, mirror: ""}] | .x += ($x | size[0]))
+        | {before, after, show: {monitors: [$ts[].name]}, fail: "\($names) did not stop mirroring", lost: "\($names) mirror again"} end;
+  if $kind == "extend" then extended + {monitor: ""}
+  elif $kind == "mirror" then mirrored + {monitor: $v}
+  elif $t == null then {error: "unknown monitor \($m)"}
+  elif ($t.mirrorOf // "none") != "none" then {error: "\($m) mirrors another display; change the \($noun) of that one"}
+  elif $kind == "scale" then scaled + {monitor: $m}
+  elif $kind == "mode" then resolution + {monitor: $m}
+  else rotation + {monitor: $m} end
 JQ
 }
 
-cmd_scale() {
-    local mon="${1:-}" value="${2:-}" plan problem after
-    [ -n "$mon" ] && [ -n "$value" ] || usage
-    [[ $value =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "koompi-displays: '$value' is not a scale" >&2; exit 1; }
+cmd_layout() {
+    local kind="$1" plan problem after
     need_state
     refuse_if_pending
-
-    plan=$(hyprctl monitors all -j | jq -c --arg m "$mon" --arg v "$value" "$JQ_MODE$JQ_KEYS$JQ_SCALE$(scale_program)") \
+    plan=$(hyprctl monitors all -j | jq -c --arg kind "$kind" --arg m "${2:-}" --arg v "${3:-}" "$JQ_MODE$JQ_KEYS$JQ_SCALE$(plan_program)") \
         || { echo "koompi-displays: could not read the monitors" >&2; exit 1; }
     problem=$(jq -r '.error // empty' <<< "$plan")
     [ -z "$problem" ] || { echo "koompi-displays: $problem" >&2; exit 1; }
     after=$(jq -c '.after' <<< "$plan")
-    arm_pending "$(jq -c '{kind: "scale", monitor, n, previous, before, after}' <<< "$plan")"
+    arm_pending "$(jq -c --arg k "$kind" '{kind: $k, monitor, show, before, after, fail, lost}' <<< "$plan")"
     if ! apply_rules "$after" || ! wait_for_layout "$after"; then
         undo_pending
-        echo "koompi-displays: $mon did not switch to scale $value" >&2
+        echo "koompi-displays: $(jq -r .fail <<< "$plan")" >&2
         exit 1
     fi
     print_pending
 }
 
 cmd_keep() {
-    local claim mon kind applied=0 noun="refresh rate"
+    local claim mon kind applied=0 lost
     need_state
     claim=$(claim_pending) || { echo "koompi-displays: no change is waiting; it already went back" >&2; exit 1; }
-    read -r mon kind <<< "$(jq -r '"\(.monitor) \(.kind // "rate")"' "$claim")"
-    if [ "$kind" = scale ]; then
-        noun=scale
-        wait_for_layout "$(jq -c '.after' "$claim")" && applied=1
-    else
+    read -r kind mon <<< "$(jq -r '"\(.kind // "rate") \(.monitor)"' "$claim")"
+    if [ "$kind" = rate ]; then
+        lost="$mon is no longer at the new refresh rate"
         wait_for_rate "$mon" "$(jq -r '.target' "$claim")" && applied=1
+    else
+        lost=$(jq -r '.lost' "$claim")
+        wait_for_layout "$(jq -c '.after' "$claim")" && applied=1
     fi
     if (( ! applied )); then
         restore_from "$claim" || true
-        echo "koompi-displays: $mon is no longer at the new $noun, nothing was saved" >&2
+        echo "koompi-displays: $lost, nothing was saved" >&2
         exit 1
     fi
     if ! persist_layout; then
@@ -355,7 +388,11 @@ cmd_revert() {
 case "${1:-}" in
     place) shift; cmd_place "$@" ;;
     rate) shift; cmd_rate "$@" ;;
-    scale) shift; cmd_scale "$@" ;;
+    scale) [ -n "${3:-}" ] || usage; [[ $3 =~ ^[0-9]+([.][0-9]+)?$ ]] || die "'$3' is not a scale"; cmd_layout "$@" ;;
+    mode) [ -n "${3:-}" ] || usage; [[ $3 =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || die "'$3' is not a resolution like 1920x1080"; cmd_layout "$@" ;;
+    rotate) [ -n "${3:-}" ] || usage; [[ $3 =~ ^(0|90|180|270)$ ]] || die "'$3' is not a rotation: 0, 90, 180 or 270"; cmd_layout "$@" ;;
+    mirror) [ -n "${3:-}" ] || usage; cmd_layout "$@" ;;
+    extend) cmd_layout extend ;;
     keep) cmd_keep ;;
     revert) cmd_revert ;;
     _expire) shift; cmd_expire "$@" ;;
