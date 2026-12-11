@@ -58,6 +58,19 @@ for tool in koompi-shelld curl secret-tool systemctl nmcli bluetoothctl powerpro
     printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/$tool"
 done
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/easyeffects"
+# Displays' tool: a rotation waits for Keep as the real one does (the nested output stays Standard), and Revert
+# answers; the tool itself is tested in tests/test_displays_modes*.sh
+mkdir -p "$HOME_DIR/.local/bin"
+cat > "$HOME_DIR/.local/bin/koompi-displays" <<SH
+#!/usr/bin/env bash
+case "\$1" in
+    rotate) touch "$WORK/displays-waiting"
+        printf '{"kind":"rotate","monitor":"%s","rotation":%s,"previous":0,"deadline":%s,"seconds":15}\\n' "\$2" "\$3" "\$(( \$(date +%s) + 15 ))" ;;
+    keep|revert) ;;
+    *) exit 1 ;;
+esac
+SH
+chmod +x "$HOME_DIR/.local/bin/koompi-displays"
 for opener in xdg-open kde-open kde-open5 kde-open6 gio gnome-open; do
     printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s"\n' "$WORK/opened" > "$WORK/bin/$opener"
 done
@@ -105,6 +118,9 @@ rows() {
         keys -k "$go"
         note "${tag}_go" "$go $(call rows state "$name")"
         note "${tag}_goring" "$(call probe ring)"
+        # a row whose change waits for Keep or Revert (Displays) holds its selection until then
+        [[ -e "$WORK/displays-waiting" ]] && note "${tag}_waits" true
+        rm -f "$WORK/displays-waiting"
         keys -k "$back"
         note "${tag}_back" "$back $(call rows state "$name")"
         state="$(call rows state "$name")"
@@ -307,6 +323,9 @@ for page in quick general bar interface displays input power privacy ai; do
         ringed "${t}_goring" "$what's choice, reached by $go"
         if [[ $none == true ]]; then
             is "${t}_back" ".focus == $start" || bad "$what: $(reading "${t}_back" | cut -d' ' -f1) moves the keys back: $(reading "${t}_back")"
+        elif [[ "$(reading "${t}_waits")" == true ]]; then
+            is "${t}_back" ".focus == $start and .selected == $moved" \
+                || bad "$what: $(reading "${t}_back" | cut -d' ' -f1) moves the keys back while the change waits for Keep or Revert, the selection held: $(reading "${t}_back")"
         else
             is "${t}_back" ".focus == $start and .selected == $start" \
                 || bad "$what: $(reading "${t}_back" | cut -d' ' -f1) moves back and selects the choice again: $(reading "${t}_back")"

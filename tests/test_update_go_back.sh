@@ -50,7 +50,7 @@ if [[ "\$1" == -c && "\${3:-}" == ipc ]]; then
     grep -q broken "\$HOME/.config/quickshell/koompi/shell.qml" 2>/dev/null && exit 1
     echo off; exit 0
 fi
-if [[ "\$*" == "-c koompi" ]]; then echo \$\$ > "$T/qs.pid"; exec -a "qs -c koompi" sleep 120; fi
+if [[ "\$*" == "-c koompi" ]]; then echo \$\$ > "$T/qs.pid"; name=qs; exec -a "\$name -c koompi" sleep 120; fi
 exit 0
 EOF
 cat > "$T/bin/pgrep" <<EOF
