@@ -140,37 +140,14 @@ ContentSubsection {
         }
     }
 
-    Loader {
-        Layout.fillWidth: true
-        active: row.waiting
-        visible: row.waiting
-        sourceComponent: NoticeBox {
-            materialIcon: "schedule"
-            text: "<b>" + Translation.tr("Keep this scale?") + "</b><br>"
-                + Translation.tr("%1 now. Going back to %2 in %3 s")
-                    .arg(row.page.scaleText(row.page.pending?.scale ?? 0))
-                    .arg(row.page.scaleText(row.page.pending?.previous ?? 0))
-                    .arg(row.page.secondsLeft)
-            RippleButtonWithIcon {
-                materialIcon: "check"
-                mainText: Translation.tr("Keep")
-                onClicked: row.page.answer("keep")
-            }
-            RippleButtonWithIcon {
-                materialIcon: "undo"
-                mainText: Translation.tr("Revert")
-                onClicked: row.page.answer("revert")
-            }
-        }
+    DisplaysKeepBar {
+        page: row.page
+        kinds: ["scale"]
+        monitorName: row.monitorName
     }
 
-    StyledText {
-        visible: text !== ""
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colError
-        text: row.page.failure?.row === `${row.monitorName}/scale` ? row.page.failure.message : ""
+    DisplaysRowError {
+        page: row.page
+        rows: [`${row.monitorName}/scale`]
     }
 }

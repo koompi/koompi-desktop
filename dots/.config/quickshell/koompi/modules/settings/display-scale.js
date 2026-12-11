@@ -92,3 +92,25 @@ function choices(info) {
 function argument(n) {
     return String(Math.round(n / 120 * 10000) / 10000);
 }
+
+// the kernel lists a display's preferred mode first: its own size, marked best; then the other sizes of its shape, at least
+// 1024 wide, largest first, five in all; the running size stays listed
+function resolutions(info) {
+    const sizes = [];
+    for (const mode of info?.availableModes ?? []) {
+        const match = /^(\d+)x(\d+)@/.exec(mode);
+        const size = match ? `${match[1]}x${match[2]}` : "";
+        if (size && !sizes.some(s => s.size === size))
+            sizes.push({ size: size, width: Number(match[1]), height: Number(match[2]) });
+    }
+    if (sizes.length === 0)
+        return [];
+    const shape = sizes[0].width / sizes[0].height;
+    const current = `${info.width}x${info.height}`;
+    const kept = sizes.filter((s, i) => i === 0 || (Math.abs(s.width / s.height - shape) < 0.02 && s.width >= 1024))
+        .sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 5);
+    const running = sizes.find(s => s.size === current);
+    if (running && !kept.includes(running))
+        kept.push(running);
+    return kept.map(s => ({ size: s.size, best: s === sizes[0] }));
+}
