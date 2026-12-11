@@ -190,6 +190,20 @@ doctor() {
     return 0
 }
 
+# update's two modes are not install options: nothing pulls, so the re-exec never carries them
+UPDATE_MODE=update
+UPDATE_ARGS=()
+split_update_mode() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --back)       UPDATE_MODE=back ;;
+            --post-check) UPDATE_MODE=post-check ;;
+            *)            UPDATE_ARGS+=("$arg") ;;
+        esac
+    done
+}
+
 main() {
     local cmd="${1:-help}"
     shift || true
@@ -201,18 +215,9 @@ main() {
         *)                 usage >&2; die "unknown command: $cmd" ;;
     esac
 
-    # update's two modes are not install options: nothing pulls, so the re-exec never carries them
-    local mode=update arg
-    local -a rest=()
     if [[ "$cmd" == update ]]; then
-        for arg in "$@"; do
-            case "$arg" in
-                --back)       mode=back ;;
-                --post-check) mode=post-check ;;
-                *)            rest+=("$arg") ;;
-            esac
-        done
-        set -- ${rest[@]+"${rest[@]}"}
+        split_update_mode "$@"
+        set -- ${UPDATE_ARGS[@]+"${UPDATE_ARGS[@]}"}
     fi
 
     require_not_root
@@ -224,7 +229,7 @@ main() {
     fi
 
     if [[ "$cmd" == update ]]; then
-        case "$mode" in
+        case "$UPDATE_MODE" in
             back)       run_go_back; exit $? ;;
             post-check) post_update_check; exit $? ;;
         esac
