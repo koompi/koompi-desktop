@@ -1490,5 +1490,21 @@
   "It's on the clipboard: press Ctrl+V": "Teks ada di papan klip: tekan Ctrl+V",
   "Dictation stopped": "Dikte berhenti",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Ubah kapan saja dengan /dark, /light, /wallpaper di peluncur\nJika warna shell tidak berubah, tekan Ctrl+Super+R untuk memulai ulang",
-  "Paste": "Tempel"
+  "Paste": "Tempel",
+  "Resolution": "Resolusi",
+  "Best for this display": "Terbaik untuk layar ini",
+  "Rotation": "Rotasi",
+  "Standard": "Standar",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Perluas",
+  "Mirror": "Cerminkan",
+  "Mirror shows %1 on the others": "Cerminkan menampilkan %1 di layar lain",
+  "Mirror shows the built-in screen on the others": "Cerminkan menampilkan layar bawaan di layar lain",
+  "Mirrors %1": "Mencerminkan %1",
+  "Keep this resolution?": "Pertahankan resolusi ini?",
+  "Keep this rotation?": "Pertahankan rotasi ini?",
+  "Keep Mirror?": "Pertahankan Cerminkan?",
+  "Keep Extend?": "Pertahankan Perluas?"
 }

@@ -1497,5 +1497,21 @@
   "It's on the clipboard: press Ctrl+V": "已在剪贴板中：按 Ctrl+V",
   "Dictation stopped": "听写已停止",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "稍后可在启动器中通过 /dark、/light、/wallpaper 随时更改\n如果 Shell 的配色没有变化，请按 Ctrl+Super+R 重新启动它",
-  "Paste": "粘贴"
+  "Paste": "粘贴",
+  "Resolution": "分辨率",
+  "Best for this display": "最适合此显示器",
+  "Rotation": "旋转",
+  "Standard": "标准",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "扩展",
+  "Mirror": "镜像",
+  "Mirror shows %1 on the others": "镜像会在其他显示器上显示 %1",
+  "Mirror shows the built-in screen on the others": "镜像会在其他显示器上显示内置屏幕",
+  "Mirrors %1": "正在镜像 %1",
+  "Keep this resolution?": "保留此分辨率？",
+  "Keep this rotation?": "保留此旋转？",
+  "Keep Mirror?": "保留镜像？",
+  "Keep Extend?": "保留扩展？"
 }

@@ -1490,5 +1490,21 @@
   "It's on the clipboard: press Ctrl+V": "Panoda: Ctrl+V tuşlarına basın",
   "Dictation stopped": "Dikte durdu",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "İstediğiniz zaman /dark, /light, /wallpaper komutlarıyla değiştirebilirsiniz\nShell renkleri değişmiyorsa, yeniden başlatmak için Ctrl+Super+R tuşlarına basın",
-  "Paste": "Yapıştır"
+  "Paste": "Yapıştır",
+  "Resolution": "Çözünürlük",
+  "Best for this display": "Bu ekran için en iyisi",
+  "Rotation": "Döndürme",
+  "Standard": "Standart",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Genişlet",
+  "Mirror": "Yansıt",
+  "Mirror shows %1 on the others": "Yansıt, %1 ekranını diğerlerinde gösterir",
+  "Mirror shows the built-in screen on the others": "Yansıt, dahili ekranı diğerlerinde gösterir",
+  "Mirrors %1": "%1 ekranını yansıtıyor",
+  "Keep this resolution?": "Bu çözünürlük korunsun mu?",
+  "Keep this rotation?": "Bu döndürme korunsun mu?",
+  "Keep Mirror?": "Yansıtma korunsun mu?",
+  "Keep Extend?": "Genişletme korunsun mu?"
 }

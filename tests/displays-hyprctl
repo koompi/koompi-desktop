@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # hyprctl for the koompi-displays tests: prints HYPRCTL_STATE, mirrors only when asked for "all" like 0.56.2 (fails if .broken exists); eval logs to HYPRCTL_EVAL_LOG and moves the monitor to the nearest listed rate at that size, unless .ignore exists
 # an eval may hold several hl.monitor calls; an output of desc:<text> is every monitor whose description starts with <text>, as Hyprland matches it
+# mirror = <output> makes the monitor a mirror of that one (mirrorOf is the source's id, as 0.57.2 reports it), mirror = "" ends it, no mirror leaves it
 state="${HYPRCTL_STATE:?}"
 if [[ $1 != eval ]]; then
     [[ ! -e "$state.broken" ]] || exit 1
@@ -13,20 +14,21 @@ if [[ $1 != eval ]]; then
 fi
 printf '%s\n' "$2" >> "${HYPRCTL_EVAL_LOG:?}"
 [[ ! -e "$state.ignore" ]] || exit 0
-re='output = "([^"]+)", mode = "([0-9]+)x([0-9]+)@([0-9.]+)", position = "(-?[0-9]+)x(-?[0-9]+)", scale = ([0-9.]+)(, transform = ([0-9]+))?'
+re='output = "([^"]+)", mode = "([0-9]+)x([0-9]+)@([0-9.]+)", position = "(-?[0-9]+)x(-?[0-9]+)", scale = ([0-9.]+)(, transform = ([0-9]+))?(, mirror = "([^"]*)")?'
 rest=$2
 [[ $rest =~ $re ]] || exit 1
 while [[ $rest =~ $re ]]; do
     rest=${rest#*"${BASH_REMATCH[0]}"}
     jq --arg n "${BASH_REMATCH[1]}" --argjson w "${BASH_REMATCH[2]}" --argjson h "${BASH_REMATCH[3]}" \
         --argjson r "${BASH_REMATCH[4]}" --argjson x "${BASH_REMATCH[5]}" --argjson y "${BASH_REMATCH[6]}" \
-        --argjson s "${BASH_REMATCH[7]}" --arg t "${BASH_REMATCH[9]}" '
-        def hit: if $n | startswith("desc:") then (.description // "") | startswith($n[5:]) else .name == $n end;
-        map(if hit then
+        --argjson s "${BASH_REMATCH[7]}" --arg t "${BASH_REMATCH[9]}" --arg has "${BASH_REMATCH[10]}" --arg mk "${BASH_REMATCH[11]}" '
+        def hit($k): if $k | startswith("desc:") then (.description // "") | startswith($k[5:]) else .name == $k end;
+        (if $has == "" then null elif $mk == "" then "none" else map(select(hit($mk))) | .[0].id // -1 | tostring end) as $of
+        | map(if hit($n) then
             ([.availableModes[]? | capture("^(?<w>[0-9]+)x(?<h>[0-9]+)@(?<r>[0-9.]+)Hz$")
               | select((.w | tonumber) == $w and (.h | tonumber) == $h) | (.r | tonumber)]
              | min_by(. - $r | fabs)) as $got
-            | .width = $w | .height = $h | .x = $x | .y = $y | .scale = $s
+            | .width = $w | .height = $h | .x = $x | .y = $y | .scale = $s | .mirrorOf = ($of // .mirrorOf)
             | if $t == "" then . else .transform = ($t | tonumber) end
             | if $got == null then . else .refreshRate = $got end
         else . end)' "$state" > "$state.new" && mv "$state.new" "$state"

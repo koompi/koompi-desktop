@@ -38,12 +38,7 @@ CLONE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/koompi-desktop"
 source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/update-lib.sh" \
     || { echo "koompi update: update-lib.sh is missing next to this script; reinstall with ./setup update" >&2; exit 1; }
 
-DRY_RUN=false; ASSUME_YES=false; NO_RELOAD=false; FIRMWARE=false
-
-refuse_git_route_if_locked() {
-    session_locked && die "session is locked; the update rewrites the live shell tree. Unlock and run 'koompi update' again"
-    info "session lock: unlocked (logind LockedHint)"
-}
+DRY_RUN=false; ASSUME_YES=false; NO_RELOAD=false; FIRMWARE=false; BACK=false
 
 usage() {
     cat <<'EOF'
@@ -73,6 +68,8 @@ Options:
   -n, --dry-run    Print what would happen and change nothing (no transcript)
   -y, --yes        Do not ask anything
       --no-reload  Leave the running session alone (changes apply at next login)
+      --back       Go back to the last version that started cleanly (a checkout
+                   install); packages and the steps that needed sudo stay as they are
       --firmware   Run 'fwupdmgr update' interactively and nothing else
   -h, --help       This message
 
@@ -615,6 +612,7 @@ main() {
             -y|--yes)     ASSUME_YES=true ;;
             --no-reload)  NO_RELOAD=true ;;
             --firmware)   FIRMWARE=true ;;
+            --back)       BACK=true ;;
             *)            usage >&2; die "unknown option: $1" ;;
         esac
         shift
@@ -631,6 +629,7 @@ main() {
     printf '%s\n' "$$" > "$LOCK_FILE"
     info "lock taken: $LOCK_FILE (pid $$)"
     stay_awake
+    [[ "$BACK" != true ]] || { go_back_from_git; exit $?; }
 
     local method migrated=true
     if is_packaged; then
@@ -643,6 +642,7 @@ main() {
     fi
     run_migrations || migrated=false
     reload_session
+    check_after_reload "$method"
     [[ -z "$REBOOT_REASON" ]] || warn "reboot needed: $REBOOT_REASON; a shell reload cannot apply that. Reboot when convenient"
 
     # Both branches die() on failure, so reaching this line means the update

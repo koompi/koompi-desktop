@@ -31,6 +31,8 @@ source "$REPO_ROOT/sdata/install/files.sh"
 source "$REPO_ROOT/sdata/install/uninstall.sh"
 # shellcheck source=sdata/install/update.sh
 source "$REPO_ROOT/sdata/install/update.sh"
+# shellcheck source=sdata/install/goback.sh
+source "$REPO_ROOT/sdata/install/goback.sh"
 
 usage() {
     cat <<'EOF'
@@ -46,6 +48,16 @@ Commands:
                application set, and leaves ~/.config/hypr/custom alone.
                On KOOMPI OS the desktop comes from packages instead; there,
                `koompi update` is the command.
+  update --back
+               Go back to the last version that started cleanly after an
+               update: its files are put back, with your settings as they were
+               before that update, and updates skip the version you left until
+               the checkout moves past it. An update whose desktop does not
+               start cleanly does this by itself. Packages and the steps that
+               needed sudo are not undone.
+  update --post-check
+               The check after an update, for koompi update to run after its
+               reload; not meant for hands.
   uninstall    Remove the files a previous install recorded
   doctor       Report the detected distro and any missing runtime commands
   help         This message
@@ -178,6 +190,20 @@ doctor() {
     return 0
 }
 
+# update's two modes are not install options: nothing pulls, so the re-exec never carries them
+UPDATE_MODE=update
+UPDATE_ARGS=()
+split_update_mode() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --back)       UPDATE_MODE=back ;;
+            --post-check) UPDATE_MODE=post-check ;;
+            *)            UPDATE_ARGS+=("$arg") ;;
+        esac
+    done
+}
+
 main() {
     local cmd="${1:-help}"
     shift || true
@@ -189,6 +215,11 @@ main() {
         *)                 usage >&2; die "unknown command: $cmd" ;;
     esac
 
+    if [[ "$cmd" == update ]]; then
+        split_update_mode "$@"
+        set -- ${UPDATE_ARGS[@]+"${UPDATE_ARGS[@]}"}
+    fi
+
     require_not_root
     parse_install_options "$@"
 
@@ -198,6 +229,10 @@ main() {
     fi
 
     if [[ "$cmd" == update ]]; then
+        case "$UPDATE_MODE" in
+            back)       run_go_back; exit $? ;;
+            post-check) post_update_check; exit $? ;;
+        esac
         run_update
         exit 0
     fi

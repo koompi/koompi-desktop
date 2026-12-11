@@ -475,9 +475,13 @@ The choice is `controlCenter.extraModules`, seeded once by `sdata/migrations/*-c
 ## Displays
 
 Settings, Displays changes one monitor at a time through `koompi-displays` (`dots/.local/bin/`), which talks to Hyprland only with `hyprctl eval` and writes `~/.config/hypr/monitors.lua` only when a change is kept.
-Scale and Refresh rate switch the display at once and ask "Keep this ...?"; Revert, or 15 seconds without an answer, puts the old one back (the countdown runs in the tool, so closing Settings does not stop it), and only one change waits at a time.
-A kept change is saved under that display's own `desc:` rule, so another monitor that later uses the same port keeps its own.
-Scale lists only the 1/120 steps Hyprland keeps as they are and that leave at least 1024x640, marks the default as Recommended, says what each looks like, and moves the displays right of or below the scaled one so they still touch.
+With two or more displays on, the page starts with one choice, Extend or Mirror; Mirror shows the main display on the others, the one Position is measured from: the built-in screen when there is one, else the first Quickshell lists.
+A display that mirrors shows only its name and brightness; Extend puts it back, right of the rest.
+Each display has Resolution (its own size, marked "Best for this display", and up to four more of its shape, at least 1024 wide; the refresh rate follows, the one it had if offered, else the highest), Scale, Refresh rate, and, on an external display, Rotation (Standard, 90°, 180°, 270°).
+Every change switches at once and asks "Keep this ...?" in the one bar under the row that made it; Revert, or 15 seconds without an answer, puts the old one back (the countdown runs in the tool, so closing Settings does not stop it), and only one change waits at a time.
+A kept change is saved under that display's own `desc:` rule, mirror and rotation included, so another monitor that later uses the same port keeps its own.
+Hyprland 0.57.2 keeps a mirror through a rule that leaves `mirror` out, so the tool ends one with `mirror = ""`.
+Scale lists only the 1/120 steps Hyprland keeps as they are and that leave at least 1024x640, marks the default as Recommended, says what each looks like, and moves the displays right of or below the scaled one so they still touch; a new resolution or rotation moves them the same way, and a resolution the scale does not divide into whole pixels takes the nearest scale that does.
 The default is what a display gets until a rule names it (`hypr/hyprland/display_scale.lua`): the scale that makes its text as big, from where a screen its size is usually seen, as on a 27-inch 1440p monitor at arm's length, and never less than Hyprland's auto, which goes by pixel density alone and gave a 40-inch 4K screen 1. A laptop or a desk monitor keeps what auto gave it; a 40-inch 4K gets 150%, a 55-inch TV 200%.
 
 ## Super on its own

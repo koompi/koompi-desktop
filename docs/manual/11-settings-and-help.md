@@ -36,6 +36,16 @@ A screen beside it moves along so the two still meet.
 The scale belongs to that screen, not to the socket it is plugged into.
 Two monitors that take turns on the same HDMI socket each keep their own.
 
+## A projector or a second screen
+
+Settings, then Displays.
+With two screens on, the page starts with Extend or Mirror.
+Extend gives you one desktop across both; Mirror shows the same picture on both, a laptop's own screen when there is one, which is what you want for a talk.
+
+Each screen also has Resolution, where "Best for this display" is the one to keep unless a projector asks for less, and, on a screen you plugged in, Rotation for a monitor turned on its side.
+
+Every change asks whether to keep it, the same as Scale: Keep saves it, Revert or 15 seconds puts it back.
+
 ## Less movement
 
 Settings, then Quick, then Reduce motion.

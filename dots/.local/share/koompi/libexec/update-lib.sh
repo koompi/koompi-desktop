@@ -239,9 +239,36 @@ apply_hardware_quirks() {
     return 0
 }
 
+refuse_git_route_if_locked() {
+    session_locked && die "session is locked; the update rewrites the live shell tree. Unlock and run 'koompi update' again"
+    info "session lock: unlocked (logind LockedHint)"
+}
+
+# the checkout ./setup update ran from, for its check after the reload
+UPDATED_CHECKOUT=''
 # main reloads, after the migrations, so ./setup update is told not to
 setup_update() {
+    UPDATED_CHECKOUT="$1"
     KOOMPI_SETUP_NO_RELOAD=1 "$1/setup" update "${@:2}" || die "./setup update failed"
+}
+
+# after the reload, so the check sees what the user will; on a fault the checkout goes back on its own
+check_after_reload() {
+    [[ "$1" == from-git && "$NO_RELOAD" != true && "$DRY_RUN" != true && -n "$UPDATED_CHECKOUT" ]] || return 0
+    "$UPDATED_CHECKOUT/setup" update --post-check || die "the update did not start cleanly; see above"
+}
+
+# koompi update --back: the checkout's ./setup goes back, and refuses when no version is recorded as good
+go_back_from_git() {
+    local repo=''
+    [[ -s "$REPO_PATH_FILE" ]] && repo="$(< "$REPO_PATH_FILE")"
+    [[ -n "$repo" && -x "$repo/setup" ]] \
+        || die "going back needs the checkout this desktop was installed from, and none is recorded"
+    refuse_git_route_if_locked
+    local -a args=(--back)
+    [[ "$DRY_RUN"    == true ]] && args+=(--dry-run)
+    [[ "$ASSUME_YES" == true ]] && args+=(--yes)
+    "$repo/setup" update "${args[@]}"
 }
 
 # packaged route only (the git route copies the trees in ./setup update); main reloads, so the sync is told not to

@@ -1497,5 +1497,21 @@
   "It's on the clipboard: press Ctrl+V": "הוא בלוח ההעתקה: הקישו Ctrl+V",
   "Dictation stopped": "ההכתבה נעצרה",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "ניתן לשנות בכל עת עם /dark, /light, /wallpaper במפעיל\nאם צבעי ה-shell לא משתנים, לחץ Ctrl+Super+R כדי להפעיל אותו מחדש",
-  "Paste": "הדבק"
+  "Paste": "הדבק",
+  "Resolution": "רזולוציה",
+  "Best for this display": "הטובה ביותר למסך זה",
+  "Rotation": "סיבוב",
+  "Standard": "רגיל",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "הרחבה",
+  "Mirror": "שיקוף",
+  "Mirror shows %1 on the others": "שיקוף מציג את %1 במסכים האחרים",
+  "Mirror shows the built-in screen on the others": "שיקוף מציג את המסך המובנה במסכים האחרים",
+  "Mirrors %1": "משקף את %1",
+  "Keep this resolution?": "לשמור על רזולוציה זו?",
+  "Keep this rotation?": "לשמור על סיבוב זה?",
+  "Keep Mirror?": "לשמור על שיקוף?",
+  "Keep Extend?": "לשמור על הרחבה?"
 }

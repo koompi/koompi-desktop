@@ -20,6 +20,7 @@ koompi update --dry-run     # say what would happen, change nothing
 koompi update --yes         # ask nothing
 koompi update --no-reload   # leave the running session alone until next login
 koompi update --firmware    # firmware only, nothing else
+koompi update --back        # go back to the last version that started cleanly
 ```
 
 An update needs 2 GiB free and refuses to run twice at once.
@@ -68,11 +69,37 @@ Nothing breaks; there is simply nothing to snapshot.
 
 ## Going back on a git install
 
-A machine installed from a checkout (`./setup install`) has no snapshot, so going back is by hand.
-There is no single command for it.
+A machine installed from a checkout (`./setup install`) has no snapshot, and it does not need one for the desktop itself.
 
-Every install and update copies what it is about to change into a hidden folder in your home directory (its name ends in `dots-backup`), one subfolder per run, so your own edits are never the only copy.
-The shell and Hyprland trees are mirrored from the checkout, so putting the checkout back puts them back:
+After every update, the desktop is checked once it has restarted: Hyprland must report no config error it did not have before, and the shell must answer.
+When the check passes, that version is remembered as the last good one.
+When it fails, the desktop goes back to the last good version by itself, and one notice says the update did not start cleanly.
+Your `config.json` goes back to how it was before the update.
+Updates then skip the version that failed, until a newer one arrives.
+
+The check only runs in a desktop that is unlocked, so an update from a text console or under the lock screen is not checked, and not remembered as good.
+A machine has no last good version until its first checked update passes.
+
+To go back by hand, for instance when something is wrong that the check cannot see:
+
+```sh
+koompi update --back
+```
+
+It puts back the files of the last good version, or of the one before it when the version you have is the last good one, and your settings as they were before that update.
+Settings you changed since that update go back with them.
+It works from a text console too, when the desktop does not start at all.
+It refuses while the screen is locked, and when no version has been remembered as good yet.
+
+Going back does not undo:
+
+- packages the update installed or upgraded;
+- the steps that needed sudo, such as system files and services;
+- one-time fixes.
+
+Every install and update also copies what it is about to change into a hidden folder in your home directory (its name ends in `dots-backup`), one subfolder per run, so your own edits are never the only copy.
+
+To install one particular commit instead, put the checkout on it and re-apply it:
 
 ```sh
 cd "$(cat ~/.local/state/koompi/repo-path)"
@@ -82,8 +109,7 @@ git checkout <commit>
 ```
 
 To follow upstream again, `git checkout <branch>` and run `koompi update`.
-The config defaults an update merged stay merged: copy `~/.config/koompi/config.json.bak-<timestamp>` over `config.json` to undo that.
-One-time fixes are not reversed.
+The config defaults an update merged stay merged that way: copy `~/.config/koompi/config.json.bak-<timestamp>` over `config.json` to undo that.
 
 `./setup uninstall` removes the files the installer recorded and leaves your packages alone.
 
