@@ -199,8 +199,9 @@ install_files() {
     fi
 
     # Pull in the rounded-polygon submodule; the shell fails to load without it.
-    if [[ -f "$root/.gitmodules" ]] && ! [[ -e "$root/dots/.config/quickshell/koompi/modules/common/widgets/shapes/material-shapes.js" ]]; then
-        run git -C "$root" submodule update --init --recursive
+    # going back fills its worktree's submodules from the checkout itself, with no network
+    if [[ "$root" == "$REPO_ROOT" && -f "$REPO_ROOT/.gitmodules" ]] && ! [[ -e "$REPO_ROOT/dots/.config/quickshell/koompi/modules/common/widgets/shapes/material-shapes.js" ]]; then
+        run git -C "$REPO_ROOT" submodule update --init --recursive
     fi
 
     # Preserve user override slots across the sync by staging a copy of dots/
