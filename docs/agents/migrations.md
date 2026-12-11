@@ -64,6 +64,8 @@ The slug is lowercase words joined by hyphens, and says what the script fixes.
 - There is no "retry later": exit 0 writes the marker, and a non-zero exit fails `koompi update` and blocks every later migration.
   A migration that needs something not yet on disk (`1791564120-koompi-icons-theme.sh` needs the theme) exits 0 and says why;
   the code the sync owns has to apply the same change itself once the thing lands (`switchwall.sh` does for the icon theme).
+  One exception: `1797010853-monitor-rules-by-description.sh` exits 1 without a Hyprland session, on purpose, because only the running
+  compositor can tell which display is on a port. Run from a TTY, that update fails and the migration waits for a run inside the session.
 - A failing migration stops the run and leaves later ones pending; the user sees
   `FAILED <name>`.
   Exit non-zero on a real failure, not on "nothing to do".
