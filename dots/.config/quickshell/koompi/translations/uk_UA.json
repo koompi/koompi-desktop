@@ -1497,5 +1497,21 @@
   "It's on the clipboard: press Ctrl+V": "Він у буфері обміну: натисніть Ctrl+V",
   "Dictation stopped": "Диктування зупинено",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Змініть будь-коли за допомогою /dark, /light, /wallpaper у лаунчері\nЯкщо кольори оболонки не змінюються, натисніть Ctrl+Super+R, щоб перезапустити її",
-  "Paste": "Вставити"
+  "Paste": "Вставити",
+  "Resolution": "Роздільна здатність",
+  "Best for this display": "Найкраща для цього екрана",
+  "Rotation": "Поворот",
+  "Standard": "Звичайний",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Розширити",
+  "Mirror": "Дублювати",
+  "Mirror shows %1 on the others": "Дублювання показує %1 на інших",
+  "Mirror shows the built-in screen on the others": "Дублювання показує вбудований екран на інших",
+  "Mirrors %1": "Дублює %1",
+  "Keep this resolution?": "Залишити цю роздільну здатність?",
+  "Keep this rotation?": "Залишити цей поворот?",
+  "Keep Mirror?": "Залишити дублювання?",
+  "Keep Extend?": "Залишити розширення?"
 }

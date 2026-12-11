@@ -1497,5 +1497,21 @@
   "It's on the clipboard: press Ctrl+V": "クリップボードにあります。Ctrl+V を押してください",
   "Dictation stopped": "音声入力を停止しました",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "ランチャーで /dark、/light、/wallpaper を使っていつでも変更できます\nシェルの色が変わらない場合は、Ctrl+Super+R を押して再起動してください",
-  "Paste": "貼り付け"
+  "Paste": "貼り付け",
+  "Resolution": "解像度",
+  "Best for this display": "このディスプレイに最適",
+  "Rotation": "回転",
+  "Standard": "標準",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "拡張",
+  "Mirror": "ミラー",
+  "Mirror shows %1 on the others": "ミラーは %1 をほかのディスプレイに表示します",
+  "Mirror shows the built-in screen on the others": "ミラーは内蔵ディスプレイをほかのディスプレイに表示します",
+  "Mirrors %1": "%1 をミラー中",
+  "Keep this resolution?": "この解像度を維持しますか？",
+  "Keep this rotation?": "この回転を維持しますか？",
+  "Keep Mirror?": "ミラーを維持しますか？",
+  "Keep Extend?": "拡張を維持しますか？"
 }

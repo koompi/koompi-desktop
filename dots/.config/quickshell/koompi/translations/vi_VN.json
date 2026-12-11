@@ -1497,5 +1497,21 @@
   "It's on the clipboard: press Ctrl+V": "Đã có trong bộ nhớ tạm: nhấn Ctrl+V",
   "Dictation stopped": "Đã dừng đọc chính tả",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Thay đổi bất cứ lúc nào bằng /dark, /light, /wallpaper trong trình khởi chạy\nNếu màu của shell không thay đổi, nhấn Ctrl+Super+R để khởi động lại",
-  "Paste": "Dán"
+  "Paste": "Dán",
+  "Resolution": "Độ phân giải",
+  "Best for this display": "Tốt nhất cho màn hình này",
+  "Rotation": "Xoay",
+  "Standard": "Chuẩn",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Mở rộng",
+  "Mirror": "Nhân bản",
+  "Mirror shows %1 on the others": "Nhân bản hiển thị %1 trên các màn hình khác",
+  "Mirror shows the built-in screen on the others": "Nhân bản hiển thị màn hình tích hợp trên các màn hình khác",
+  "Mirrors %1": "Đang nhân bản %1",
+  "Keep this resolution?": "Giữ độ phân giải này?",
+  "Keep this rotation?": "Giữ góc xoay này?",
+  "Keep Mirror?": "Giữ Nhân bản?",
+  "Keep Extend?": "Giữ Mở rộng?"
 }

@@ -1490,5 +1490,21 @@
   "It's on the clipboard: press Ctrl+V": "It's on the clipboard: press Ctrl+V",
   "Dictation stopped": "Dictation stopped",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it",
-  "Paste": "Paste"
+  "Paste": "Paste",
+  "Resolution": "Resolution",
+  "Best for this display": "Best for this display",
+  "Rotation": "Rotation",
+  "Standard": "Standard",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Extend",
+  "Mirror": "Mirror",
+  "Mirror shows %1 on the others": "Mirror shows %1 on the others",
+  "Mirror shows the built-in screen on the others": "Mirror shows the built-in screen on the others",
+  "Mirrors %1": "Mirrors %1",
+  "Keep this resolution?": "Keep this resolution?",
+  "Keep this rotation?": "Keep this rotation?",
+  "Keep Mirror?": "Keep Mirror?",
+  "Keep Extend?": "Keep Extend?"
 }

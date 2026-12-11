@@ -1490,5 +1490,21 @@
   "It's on the clipboard: press Ctrl+V": "È negli appunti: premi Ctrl+V",
   "Dictation stopped": "Dettatura interrotta",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing, press Ctrl+Super+R to restart it": "Puoi cambiarlo in qualsiasi momento con /dark, /light, /wallpaper nel launcher\nSe i colori della shell non cambiano, premi Ctrl+Super+R per riavviarla",
-  "Paste": "Incolla"
+  "Paste": "Incolla",
+  "Resolution": "Risoluzione",
+  "Best for this display": "Ideale per questo schermo",
+  "Rotation": "Rotazione",
+  "Standard": "Standard",
+  "90°": "90°",
+  "180°": "180°",
+  "270°": "270°",
+  "Extend": "Estendi",
+  "Mirror": "Duplica",
+  "Mirror shows %1 on the others": "Duplica mostra %1 sugli altri",
+  "Mirror shows the built-in screen on the others": "Duplica mostra lo schermo integrato sugli altri",
+  "Mirrors %1": "Duplica %1",
+  "Keep this resolution?": "Mantenere questa risoluzione?",
+  "Keep this rotation?": "Mantenere questa rotazione?",
+  "Keep Mirror?": "Mantenere Duplica?",
+  "Keep Extend?": "Mantenere Estendi?"
 }
