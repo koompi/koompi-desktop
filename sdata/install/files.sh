@@ -254,10 +254,42 @@ install_files() {
 
     run rm -rf "$stage"
 
+    install_wallpapers "$root" || return 1
     install_session_entry
     install_agent_skills
     manifest_finalize
     ok "config files installed"
+}
+
+# The picker's folder, as Qt finds it: xdg-user-dir answers $HOME when PICTURES is unset.
+pictures_dir() {
+    local d
+    d="$(xdg-user-dir PICTURES 2>/dev/null)" || d=""
+    [[ -n "$d" && "${d%/}" != "${HOME%/}" ]] || d="$HOME/Pictures"
+    printf '%s\n' "$d"
+}
+
+# Each shipped wallpaper is copied into the picker's folder once, so one the user
+# deleted stays deleted and a file of theirs by the same name is never replaced.
+install_wallpapers() {
+    local src="$1/wallpapers" placed="$KOOMPI_STATE_DIR/wallpapers-placed"
+    local dest f name added=0
+    compgen -G "$src/*.jpg" > /dev/null || return 0
+    dest="$(pictures_dir)/Wallpapers"
+    [[ "$DRY_RUN" == true ]] && { info "would copy new wallpapers into $dest"; return 0; }
+    mkdir -p "$dest" "$KOOMPI_STATE_DIR" || { err "cannot create $dest"; return 1; }
+    for f in "$src"/*.jpg; do
+        name="${f##*/}"
+        [[ -f "$placed" ]] && grep -qxF -- "$name" "$placed" && continue
+        if [[ ! -e "$dest/$name" ]]; then
+            cp -- "$f" "$dest/$name" || { err "cannot copy $name into $dest"; return 1; }
+            manifest_add "$dest/$name"
+            added=$((added + 1))
+        fi
+        printf '%s\n' "$name" >> "$placed"
+    done
+    (( added > 0 )) && info "${added} new wallpaper(s) in $dest"
+    return 0
 }
 
 # Symlink docs/agents into every agent harness's skills dir this machine has, so an
