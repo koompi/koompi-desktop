@@ -44,7 +44,7 @@ Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026
 
 All of it is small, testable in the repository, and fixes something a user meets in the first week. The reasons are in `docs/design/omarchy-4.6-2026-12.md`. Build it in this order:
 
-Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (`34851beba`). What is left of them, and the sudo step that finishes items 1 and 6, is in `~/.config/koompi/TODO.md`.
+Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (`34851beba`), items 7 and 8 on 2026-12-12. What Rithy still tries on the machine is in `~/.config/koompi/TODO.md`.
 
 1. Done: **The power key opens the session screen.** Today a tap powers the machine off and loses work: nothing handles the key, so logind's default applies. Ship a logind drop-in with `HandlePowerKey=ignore`, plus one bind. Installing it on the live machine is a sudo step for Rithy.
 2. Done: **Say it is ours** (decisions 1 and 2): rewrite `UPSTREAM.md` and About, and use one name in strings.
@@ -52,11 +52,11 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 4. Done: **Notices:** none peek on a display that shows a fullscreen window, and Do Not Disturb lets through only a short list.
 5. Done: **A test that a playing video holds off** the screensaver, the lock and DPMS (B6).
 6. Done: **`session.slice` protected**, so a memory-hungry job is not what takes the desktop down. Built as CPU weight and MemoryLow rather than no swap: swap here is zram, and pinning the session in RAM would make the shell what a system-wide OOM picks.
-7. **Going back from a bad update, on the git route** (self-healing H2's first half, moved ahead of phase 3). Re-planned 2026-12-12 by Claude with Fable: this machine's root is ext4, so snapper cannot run here.
+7. Done 2026-12-12: **Going back from a bad update, on the git route** (self-healing H2's first half, moved ahead of phase 3). Re-planned 2026-12-12 by Claude with Fable: this machine's root is ext4, so snapper cannot run here.
    - After every `koompi update`, a check: Hyprland has no config errors and the shell answers. If it fails, the desktop's files are reinstalled from the last commit that passed, `config.json` is put back, that commit is held until the checkout moves past it, and one notice says so. `koompi update --back` does the same by hand. Packages and the sudo steps are not undone.
    - On a btrfs install with snapper, `koompi update` also takes snapper's pre-update snapshot, as the packaged route already does.
    - The ISO's `/boot` is a FAT32 ESP outside `@`, so a snapshot booted after a kernel update would meet the wrong modules. Moving the ESP to `/efi` with `/boot` inside `@` (gated on an encrypted run of `iso-install-test.yml`) goes to phase 4, with the rest of H2 on ISO installs.
-8. **Displays:**
+8. Done 2026-12-12: **Displays:**
    - `koompi-displays` has keyed new rules by the display's description (make, model, serial) since 2026-10-08. What is left is a one-time migration of rules written before that: a port rule becomes the description of the display on that port when that display is connected and the rule is its native mode, and is dropped otherwise, so `display_scale.lua` decides. This removes the HDMI-A-1 trap below; a screen whose rule is dropped is placed once more by hand.
    - Resolution, rotation and Extend/Mirror in Settings > Displays, under the existing keep-or-revert: one Extend/Mirror choice when two or more displays are on, resolution as a short list with the native mode marked, rotation for external displays.
 9. **Smaller items, in any order:**
@@ -150,6 +150,6 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 
 ## Next session starts here
 
-1. **On the live machine:** Rithy runs the December wave's sudo step (power key, memory), then tries what `TODO.md` lists under "Rithy at the machine": the power key, clipboard paste, notices over fullscreen, the shell outliving its terminal, a video holding off idle, About. Also the global menu after a closed window and a 40-inch screen at 150% (`~/.config/hypr/monitors.lua` names HDMI-A-1 at scale 1, so a screen on that port keeps 100% until item 8 lands).
-2. **The December wave's items 7 and 8** as the next campaign in `.work/`: snapshots around git-route updates (check `/boot` inside `@` first), then displays keyed by monitor identity.
+1. **On the live machine:** Rithy tries what `TODO.md` lists under "Rithy at the machine": the WAM with Mirror, a resolution and a rotation, `koompi update` twice then `koompi update --back --dry-run`, clipboard paste, notices over fullscreen, the shell outliving its terminal, a video holding off idle, About, the global menu after a closed window, a 40-inch screen at 150%.
+2. **The December wave's item 9**, the smaller items, as one campaign in `.work/`.
 3. **Then the N2/N3 campaign.** N5 follows, carrying H1 and the restart still image.
