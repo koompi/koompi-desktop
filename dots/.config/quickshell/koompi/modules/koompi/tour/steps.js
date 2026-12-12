@@ -82,7 +82,7 @@ const steps = [
     {
         icon: "menu_open",
         title: "What a window can do",
-        body: "Click the name of the program in the top strip. Close it, make it fill the screen, let it float free, pin it in front, or send it to another desk.",
+        body: "Click Window in the top strip, after the program's name. Make it fill the screen, let it float free, pin it in front, send it to another desk, or close it. Click the name itself to quit the program.",
         keys: [],
         demo: ""
     },

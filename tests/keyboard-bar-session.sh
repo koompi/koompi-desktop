@@ -269,7 +269,7 @@ if [[ $part == bar ]]; then
     kk left
     note b_wrap "$(bk)"
     kk right
-    # the window's own menu: Enter opens it on its first entry, Down walks it, Escape comes back to the name
+    # the App menu: Enter on the app's name opens it on its first entry, Down walks it, Escape comes back to the name
     kk enter
     note b_actions "$(bk)"
     kk down
@@ -277,7 +277,7 @@ if [[ $part == bar ]]; then
     shot bar-actions-menu-dark "0,0 900x420"
     kk escape
     note b_actions_escape "$(bk)"
-    # the app's menu titles: Down opens one, Right goes on to the next, Left back and past the first to the window's
+    # the app's menu titles: Down opens one, Right goes on to the next, Left back and past the first to the App menu
     kk right down
     note b_file "$(bk)"
     kk down
@@ -527,8 +527,8 @@ PY
     kk escape
     sleep 0.4
     note i_logo_closed "$(prop launchpad opened)"
-    press window
-    note i_window "$(bk | jq -c '{on, actions}')"
+    press app
+    note i_window "$(bk | jq -c '{on, app}')"
     kk escape escape
     press menu:File
     note i_menu "$(bk | jq -c '{on, title, chosen}')"

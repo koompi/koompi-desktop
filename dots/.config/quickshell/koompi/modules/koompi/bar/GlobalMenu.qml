@@ -10,14 +10,19 @@ import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
 
-// The focused window's menubar, inline in the bar. The daemon does all the
-// D-Bus work and hands us a plain tree; we render it and send back
-// "activate <id>" when something is clicked. Ids belong to the payload they
-// arrived in, so anything open is closed when a new payload lands.
+// The focused window's menubar, inline in the bar, as a Mac's: the App menu under the bold name (position -3, hung
+// from appAnchor), the app's own titles with the Window title in place (AppWindowMenus), and the overflow button
+// (-2). The daemon does the D-Bus work and hands us a plain tree; we render it and send back "activate <id>" when
+// something is clicked. Ids belong to the payload they arrived in, so anything open is closed when a new payload lands.
 Item {
     id: root
 
-    readonly property var menuItems: GlobalMenuService.menuItems
+    property AppWindowMenus appMenus: null
+    property Item appAnchor: null
+    property bool appAvailable: false
+    // the focused app's menus on another output's bar: drawn dimmed, still clickable
+    property bool dimmed: false
+    readonly property var menuItems: root.appMenus ? root.appMenus.row(GlobalMenuService.menuItems) : GlobalMenuService.menuItems
     property int openIdx: -1
     readonly property bool menuOpen: openIdx !== -1
     property int openedTopId: 0
@@ -40,7 +45,6 @@ Item {
     // The bar's keys (BarKeys): a menu opened or walked by key comes down with its first entry chosen, and Escape out
     // of its top level hands the keys back to its title.
     property bool keyOpened: false
-    property var neighbour: null
     readonly property var chain: popupLoader.item
     signal backedOut(Item title)
 
@@ -110,19 +114,24 @@ Item {
 
     // Every command the shell sends names an item id, so they all carry the
     // generation that id came from and the daemon refuses the stale ones.
+    // Our own entries ("ours:") are run here; only activate means anything for them.
     function send(command) {
-        GlobalMenuService.sendForItem(command);
+        const id = command.slice(command.indexOf(" ") + 1);
+        if (!id.startsWith("ours:"))
+            GlobalMenuService.sendForItem(command);
+        else if (command.startsWith("activate "))
+            root.appMenus?.run(id.slice(5));
     }
 
     function childrenOf(entry) {
-        return GlobalMenuService.childrenOf(entry);
+        return root.appMenus?.childrenOf(entry) ?? GlobalMenuService.childrenOf(entry);
     }
 
     /// Whether an entry opens a submenu. Qt applications build submenus only
     /// when told they are about to show, so an entry can be a submenu while its
     /// children are still empty; the daemon marks those with "sub".
     function hasChildrenFor(entry) {
-        return GlobalMenuService.hasChildrenFor(entry);
+        return GlobalMenuService.hasChildrenFor(entry) || root.childrenOf(entry).length > 0;
     }
 
     function closeMenu() {
@@ -150,7 +159,8 @@ Item {
     // between File/Edit/View/etc. The Loader stays active during that switch,
     // so this cannot rely on Loader.onActiveChanged.
     function syncTopLevelOpen() {
-        const nextId = root.openIdx >= 0 ? (root.menuItems[root.openIdx]?.id ?? 0) : 0;
+        const id = root.openIdx >= 0 ? root.menuItems[root.openIdx]?.id : 0;
+        const nextId = typeof id === "number" ? id : 0;
         if (root.openedTopId > 0 && root.openedTopId !== nextId)
             root.send("close " + root.openedTopId);
         if (nextId > 0 && root.openedTopId !== nextId)
@@ -237,6 +247,7 @@ Item {
                 required property int index
 
                 label: modelData.label ?? ""
+                dimmed: root.dimmed
                 labelYOffset: root.labelYOffset
                 rowHeight: root.height
                 opened: root.openIdx === index
@@ -257,6 +268,7 @@ Item {
         GlobalMenuButton {
             id: overflowButton
             label: "…"
+            dimmed: root.dimmed
             labelYOffset: root.labelYOffset
             rowHeight: root.height
             visible: root.fitCount < root.menuItems.length
@@ -282,6 +294,8 @@ Item {
         active: root.menuOpen && !!root.currentAnchor && !rebuilding
 
         readonly property var currentEntries: {
+            if (root.openIdx === -3)
+                return root.childrenOf(root.appMenus?.appTop);
             if (root.openIdx === -2)
                 return root.menuItems.slice(root.fitCount);
             const entry = root.menuItems[root.openIdx];
@@ -298,6 +312,8 @@ Item {
     }
 
     readonly property Item currentAnchor: {
+        if (root.openIdx === -3)
+            return root.appAnchor;
         if (root.openIdx === -2)
             return overflowButton;
         if (root.openIdx < 0)
@@ -305,11 +321,11 @@ Item {
         return menuRepeater.itemAt(root.openIdx);
     }
 
-    /// The top-level positions the arrow keys walk: the entries that fit, then
-    /// the overflow button when there is one, so nothing is unreachable from
-    /// the keyboard on a narrow bar.
+    /// The top-level positions the arrow keys walk: the App menu, the entries that
+    /// fit, then the overflow button when there is one, so nothing is unreachable
+    /// from the keyboard on a narrow bar.
     function topLevelPositions() {
-        const out = [];
+        const out = root.appAvailable && root.appAnchor ? [-3] : [];
         for (let i = 0; i < root.fitCount; i++)
             out.push(i);
         if (root.fitCount < root.menuItems.length)
@@ -322,9 +338,6 @@ Item {
         if (positions.length === 0)
             return;
         const at = positions.indexOf(root.openIdx);
-        // past either end is the window's own menu, when it has one (ActiveWindow)
-        if (at >= 0 && (at + step < 0 || at + step >= positions.length) && root.neighbour && root.neighbour(step))
-            return;
         const next = at < 0 ? (step > 0 ? 0 : positions.length - 1) : (at + step + positions.length) % positions.length;
         root.switchTopLevel(positions[next]);
     }

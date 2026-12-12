@@ -55,7 +55,7 @@ Item {
         if (all.length === 0)
             return;
         // the app's first menu: a menu title, else its name; the logo when there is no app
-        keys.place(all.find(stop => stop.name.startsWith("menu:")) ?? all.find(stop => stop.name === "window") ?? all[0]);
+        keys.place(all.find(stop => stop.name.startsWith("menu:")) ?? all.find(stop => stop.name === "app") ?? all[0]);
         keys.on = true;
         keys.forceActiveFocus(Qt.TabFocusReason);
     }

@@ -14,6 +14,8 @@ Item {
     }
     property string label: ""
     property bool opened: false
+    // the focused app's title on another output's bar
+    property bool dimmed: false
     // where the label sits from the centre of the bar-height target, and that target's height (GlobalMenu)
     property real labelYOffset: 0
     property real rowHeight: 0
@@ -69,7 +71,7 @@ Item {
         // Hover and open share a highlight, so weight is what says which
         // title the open menu belongs to.
         font.weight: button.opened ? Font.Bold : Font.Normal
-        color: button.barScheme.fg
+        color: button.dimmed && !button.opened ? button.barScheme.inactive : button.barScheme.fg
     }
 
     HoverHandler {
