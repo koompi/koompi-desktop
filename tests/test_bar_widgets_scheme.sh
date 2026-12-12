@@ -484,7 +484,7 @@ QML
 # what the lights look for: a recorder (pidof answers for one here, so no process is named after one that
 # the founder's own bar would see) and a Kiri session on this session's dictation socket (tests/kiri-standin.py)
 mkdir -p "$WORK/bin"
-printf '#!/usr/bin/env bash\n[[ $1 == wf-recorder ]] && echo 4242\n' > "$WORK/bin/pidof"
+printf '#!/usr/bin/env bash\n[[ " $* " == *" wf-recorder "* ]] && echo 4242\n' > "$WORK/bin/pidof"
 chmod +x "$WORK/bin/pidof"
 cat > "$WORK/inner.sh" <<SH
 #!/usr/bin/env bash

@@ -21,7 +21,7 @@ Arrow down onto a file and press Space to look at it without opening it; press S
 Space while you are typing is still a space.
 
 A command shows the keys that do the same thing, so you learn them by looking for the command once.
-Screen snip, record the screen, the colour picker, identify music, the on-screen keyboard and translate screen are commands.
+Screen snip, record the screen, read a QR code, the colour picker, identify music, the on-screen keyboard and translate screen are commands.
 
 Type `translate` and a few words, and the list shows the translation.
 Press Enter to copy it.

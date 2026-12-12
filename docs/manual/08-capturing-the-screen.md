@@ -29,6 +29,10 @@ A slide, a scanned page, a photograph of a whiteboard: drag a box around the wor
 
 `Super+Shift+C` picks the colour under the pointer and puts `#RRGGBB` on your clipboard.
 
+To read a QR code, search for **Read QR code**, then drag a box around the code, or click to read the whole screen.
+What it says goes on your clipboard and in a notice, but never into your clipboard history, since a code often holds a Wi-Fi password.
+A link opens only if you click its notice.
+
 ## Recording
 
 | Keys | Records |
