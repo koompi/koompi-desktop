@@ -98,6 +98,9 @@ depends=(
   # when KDE Connect opens, and koompi-remotedesktop-portal allows Remote Input
   # only while kdeconnectd runs.
   kdeconnect
+  # Files to and from any phone or laptop nearby, no pairing. AUR, like the
+  # browsers; the firewall opens its port 53317 (koompi-sysdefaults).
+  localsend-bin
 
   # --- voice -----------------------------------------------------------------
   # Kiri backs the five "Kiri: ..." binds in

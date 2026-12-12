@@ -41,6 +41,10 @@ With `rclone` set up against a Drive remote, the file is uploaded for you.
 Without one, the file goes onto your clipboard so you can paste it in yourself.
 Either way, Drive opens in your browser.
 
+## Sending a file to a phone
+
+Tap Super and type `phone`: **Share files with a phone** opens LocalSend, which swaps files with any phone or computer running LocalSend on the same network, with no pairing.
+
 ## Signing a document
 
 You need your signature once, as an image with nothing behind it.

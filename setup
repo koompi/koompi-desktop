@@ -123,7 +123,7 @@ readonly OPTIONAL_CMDS=(
 readonly APP_CMDS=(
     wezterm konsole zeditor google-chrome-stable brave dolphin okular
     loupe mpv ark libreoffice btop gnome-system-monitor nm-connection-editor
-    kdeconnect-app nvim git gh rg fd fzf bat eza zoxide direnv shellcheck shfmt just
+    kdeconnect-app localsend nvim git gh rg fd fzf bat eza zoxide direnv shellcheck shfmt just
 )
 readonly AGENT_CMDS=(claude codex pi herdr)
 
