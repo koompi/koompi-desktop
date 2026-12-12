@@ -429,6 +429,7 @@ The shell itself runs with `QT_QPA_PLATFORM=wayland` and passes it to what it st
 A Qt app's menus are in the bar on either platform, however it was started.
 On X11 Qt registers its menubar with the bar's registrar.
 On Wayland, Qt 6.10 and later only export it on the app's own D-Bus connection, and hide the menubar in the window, so the global menu daemon finds it there by the focused window's process (`globalmenu/core/src/qtmenu.rs`).
+Chrome and Electron export theirs only to a compositor offering KDE's appmenu protocol; `plugins/koompi-appmenu` offers it and tells the registrar (`RegisterSurfaceMenu`), so they need a start after the plugin loads.
 A window rule for a Qt app has to match its class on both platforms, because the same app reports `kdialog` on xcb and `org.kde.kdialog` on Wayland.
 A restored session matches a window to its app by desktop entry, not by class (`TaskbarApps.appKey`), so a saved `dolphin` claims the window that `org.kde.dolphin` opens.
 A class with no entry to find (`kdialog`, `kdeconnect.app`) matches by its name without KDE's `org.kde.` prefix.

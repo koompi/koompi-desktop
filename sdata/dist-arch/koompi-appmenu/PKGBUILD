@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 KOOMPI
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# koompi-appmenu: a Hyprland plugin offering KDE's appmenu protocol, so Chrome and
+# Electron apps hand their menus to the bar's registrar under Wayland.
+#
+# Hyprland accepts any plugin with its API number, whatever Hyprland it was built
+# against; the plugin compares the full build string itself and stays idle on a
+# mismatch, and the config loads only a build noted for the running Hyprland. Not
+# pinned with `hyprland=<ver>`, which would hold back the Hyprland upgrade: the
+# source ships with the package and a pacman hook rebuilds after every upgrade.
+#
+# BUILD NOTE: same as koompi-swipe-progress, this reads the repo through $startdir
+# under the sdata/dist-arch flow. For clean-chroot builds, pin `source` to a git tag.
+groups=(koompi)
+pkgname=koompi-appmenu
+pkgver=1.0
+pkgrel=1
+pkgdesc='Hyprland plugin: Chrome and Electron menus in the KOOMPI bar'
+arch=(x86_64 aarch64)
+license=(GPL-3.0-only MIT)
+depends=(hyprland systemd-libs)
+makedepends=(gcc make pkgconf hyprland wayland systemd-libs)
+# Without these the hook cannot rebuild after a Hyprland upgrade, and the menus
+# stay off until they are installed.
+optdepends=('gcc: rebuild the plugin after a Hyprland upgrade'
+            'make: rebuild the plugin after a Hyprland upgrade'
+            'pkgconf: rebuild the plugin after a Hyprland upgrade')
+
+_files=(main.cpp protocol.cpp protocol.hpp bus.cpp bus.hpp appmenu.xml Makefile)
+
+build() {
+  local _src
+  _src="$(cd "$startdir/../../.." && pwd)/plugins/koompi-appmenu"
+  # built in $srcdir: nothing generated lands in the checkout
+  mkdir -p "$srcdir/build"
+  for _f in "${_files[@]}"; do cp "$_src/$_f" "$srcdir/build/"; done
+  make -C "$srcdir/build"
+}
+
+package() {
+  local _src _lib
+  _src="$(cd "$startdir/../../.." && pwd)/plugins/koompi-appmenu"
+  _lib="$pkgdir/usr/lib/koompi/hyprland"
+
+  install -Dm755 "$srcdir/build/koompi-appmenu.so" "$_lib/koompi-appmenu.so"
+  pkg-config --modversion hyprland > "$srcdir/build/koompi-appmenu.hyprland"
+  install -Dm644 "$srcdir/build/koompi-appmenu.hyprland" "$_lib/koompi-appmenu.hyprland"
+
+  # the source travels with the package so the hook can rebuild on a machine that never sees this repo
+  for _f in "${_files[@]}"; do install -Dm644 "$_src/$_f" "$_lib/koompi-appmenu-src/$_f"; done
+  install -Dm755 "$_src/rebuild" "$_lib/koompi-appmenu-rebuild"
+
+  install -Dm644 "$startdir/koompi-appmenu.hook" "$pkgdir/usr/share/libalpm/hooks/koompi-appmenu.hook"
+}
