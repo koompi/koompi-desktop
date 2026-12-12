@@ -32,7 +32,8 @@ Item {
     enabled: !isSeparator && (entry.enabled ?? true)
     opacity: enabled || isSeparator ? 1 : 0.42
     implicitHeight: isSeparator ? 9 : 30
-    implicitWidth: contentRow.implicitWidth + 16
+    // the row's own margins, 10 each side: anything less elides the widest label
+    implicitWidth: contentRow.implicitWidth + 20
 
     Rectangle {
         objectName: "globalMenuSelection"
@@ -115,6 +116,7 @@ Item {
 
         StyledText {
             visible: (root.entry.shortcut ?? "").length > 0
+            Layout.leftMargin: 16
             text: root.entry.shortcut ?? ""
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.secondaryColor
