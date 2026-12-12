@@ -105,6 +105,10 @@ hl.window_rule({match = {class = "^(steam_app).*" }, immediate = true})
 -- No shadow for tiled windows
 hl.window_rule({match = {float = 0 }, no_shadow = true})
 
+-- A fullscreen window is never dimmed: it is alone on its screen, so the dim tells nothing about where the keys go,
+-- and it is the video or slides watched on one screen while typing on the other
+hl.window_rule({match = {fullscreen = 1 }, no_dim = true})
+
 -- ######## Workspace rules ########
 hl.workspace_rule({ workspace = "special:special", gaps_out = 30 })
 hl.workspace_rule({ workspace = "special:telegram", gaps_out = 30 })
