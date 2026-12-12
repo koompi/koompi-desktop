@@ -4,9 +4,9 @@
 # nested in a headless KWin: tests/keyboard-bar-session.sh through tests/with-nested-hyprland.sh, with real keys typed
 # into the KWin (tests/kwin_fake_keys.py), so Super+B fires as Hyprland's own bind. It reads back:
 #   bar: Super+B is bound with a description and puts the keys on the bar, on the app's first menu title, with one
-#     ring in the bar's text colour; Left and Right walk the items in the order drawn; Enter opens the window's menu
-#     on its first entry, Down walks it, Escape comes back to the name; Down opens a menu title, Right and Left go to
-#     the next title and past the first to the window's menu; Enter takes an entry, the app hears it and the keys go
+#     ring in the bar's text colour; Left and Right walk the items in the order drawn; Enter on the app's name opens
+#     its App menu on its first entry, Down walks it, Escape comes back to the name; Down opens a menu title, Right and
+#     Left go to the next title and past the first to the App menu; Enter takes an entry, the app hears it and the keys go
 #     back to the app; a pinned tray icon's menu by Down, walked, closed and taken by key; the tray's list by Enter,
 #     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+B again and
 #     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key;
@@ -87,17 +87,17 @@ if [[ " $parts " == *" bar "* ]]; then
     want b_enter '.on and .focus and .stop == "menu:File" and (.rings | length) == 1 and .rings[0] == .fg' \
         "Super+B puts the keys on the app's first menu title, one ring in the bar's text colour"
     want b_right '.stop == "menu:Edit" and (.rings | length) == 1' "Right goes to the next item"
-    want b_left '.stop == "window"' "Left twice comes back past File to the window's name"
-    want b_wrap '.stop == "logo"' "Left from the window's name reaches the logo"
-    want b_actions '.on and .actions and .chosen == ["Float"]' "Enter on the window's name opens its menu on its first entry"
-    want b_actions_down '.chosen == ["Fullscreen"]' "Down walks the window's menu"
-    want b_actions_escape '.on and (.actions | not) and .stop == "window" and (.rings | length) == 1' "Escape closes the window's menu and the keys come back to its name"
+    want b_left '.stop == "app"' "Left twice comes back past File to the app's name"
+    want b_wrap '.stop == "logo"' "Left from the app's name reaches the logo"
+    want b_actions '.on and .app and .chosen == ["About Alpha"]' "Enter on the app's name opens its App menu on its first entry"
+    want b_actions_down '.chosen == ["Hide Alpha"]' "Down walks the App menu"
+    want b_actions_escape '.on and (.app | not) and .stop == "app" and (.rings | length) == 1' "Escape closes the App menu and the keys come back to the name"
     want b_file '.title == "File" and .chosen == ["New"]' "Down on a menu title opens it on its first entry"
     want b_file_down '.chosen == ["Open"]' "Down walks the app's menu"
     want b_file_right '.title == "Edit" and .chosen == ["Copy"]' "Right goes on to the next title, opened on its first entry"
     want b_edit_left '.title == "File" and .chosen == ["New"]' "Left goes back to the title before"
-    want b_file_left '.actions and .title == ""' "Left past the first title opens the window's menu"
-    want b_left_escape '.on and (.actions | not) and .stop == "window"' "Escape from there comes back to the window's name"
+    want b_file_left '.app and .title == "Alpha"' "Left past the first title opens the App menu"
+    want b_left_escape '.on and (.app | not) and .stop == "app"' "Escape from there comes back to the app's name"
     want b_taken '.on == false and .title == ""' "Enter on an entry takes it, closes the menu and gives the keys back"
     expect b_menu_log '^1$' "the app heard Open (activate 12) once"
     expect b_active_taken '^alpha$' "the app's window has the keyboard again"
@@ -125,7 +125,7 @@ if [[ " $parts " == *" bar "* ]]; then
     expect b_clock '^1 \{"on":false' "End and Enter on the clock open the right panel, which takes the keys"
     want b_light '.on and (.rings | length) == 1 and .rings[0] == .fg' "light: one ring in the bar's text colour"
     [[ "$(reading b_light | jq -r .fg)" != "$(reading b_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
-    (( failed == before )) && echo "ok   bar: Super+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the window's menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+B and Escape give them back"
+    (( failed == before )) && echo "ok   bar: Super+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the App menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+B and Escape give them back"
     finish bar
 fi
 
@@ -133,7 +133,7 @@ if [[ " $parts " == *" items "* ]]; then
     before=$failed
     run_part items
     # every item in the order drawn, the desks aside (as many as the bar draws)
-    full='["logo","window","menu:File","menu:Edit","help","media","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","updates","layout","network","battery","clock"]'
+    full='["logo","app","menu:File","menu:Edit","menu:Window","help","media","timer","tray:Fcitx","tray","mode:modeRecording","mode:modeKeepAwake","mode:modeDoNotDisturb","updates","layout","network","battery","clock"]'
     stops="$(reading i_enter | jq -c '.stops // []')"
     want i_enter ".on and .stop == \"logo\" and ([.stops[] | select(startswith(\"desk:\") | not)] == $full) and ([.stops[] | select(startswith(\"desk:\"))] | length) >= 1" \
         "every item is on the bar at once, in the order drawn"
@@ -144,7 +144,7 @@ if [[ " $parts " == *" items "* ]]; then
     [[ "$(reading i_light | jq -r .fg)" != "$(reading i_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
     expect i_logo '^true$' "Enter on the logo opens the launchpad"
     expect i_logo_closed '^false$' "Escape closes the launchpad"
-    want i_window '.actions' "Enter on the window's name opens its menu"
+    want i_window '.app' "Enter on the app's name opens its App menu"
     want i_menu '.title == "File"' "Enter on a menu title opens that menu"
     expect i_media '^media$' "Enter on the track opens the island's media page"
     expect i_desk '^desk:([0-9]+) \1 \{"on":false\}$' "Enter on a desk goes to it, and the keys go with Hyprland's focus"
