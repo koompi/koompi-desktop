@@ -14,10 +14,11 @@ Opened 2026-12-12 on the founder's "go". Rules for workers: `jobs/CONTRACT.md`.
 |---|---|---|---|
 | J1 | Capture: gpu-screen-recorder first, QR decode | record.sh, ScreenRecording.qml, Captures.qml, regionSelector/, koompi-screencapture | dispatched |
 | J2 | Per-app volume in the Sound list | Audio.qml, CcSoundPage.qml, SoundConfig.qml | dispatched |
-| J3 | WezTerm on the fixed palette, dark and light | wezterm.lua | dispatched |
+| J3 | WezTerm on the fixed palette, dark and light | wezterm.lua | merged `a21855a49` |
 | J4 | A wallpaper pack | wallpapers/, koompi-branding, Wallpapers.qml | dispatched |
 | J5 | LocalSend | koompi-apps, Entries.qml | dispatched |
 
 ## Log
 
 - 2026-12-12 lead: decided with Fable: five jobs as above. WezTerm stays dark by default (the founder is prefer-light and wants green on black; text keeps `#00ff66`), a light scheme by one line. Wallpapers: eight more from our own generator, committed as JPG. QR: a region-selector mode, `wl-copy --sensitive`, proven out of cliphist. Recording: gpu-screen-recorder when present, wf-recorder otherwise, bash glue (no new program, so no Rust). LocalSend: `localsend-bin` from the AUR like chrome and brave, found by search only.
+- 2026-12-12 lead: J3 reported (`f2be8b4fb`). Dark: `#00ff66` on `#0e0e0f`, palette greens for cursor, selection, tabs; ANSI 0 lifted to 5.19:1, ANSI 15 pale green. Light by one line (`local scheme`), opaque. Applied its lead patch (Konsole KoompiGreen follows; `test_terminal_scheme` reads wezterm.lua through lua). Re-ran test_wezterm_palette, test_terminal_scheme, test_text_size, test_file_length: rc=0. The founder's own wezterm.lua is kept (still `#00ff66` on `#020403`). Open, outside J3: `palette.json`/`Appearance.qml` `term15` is still `#ffffff` (feeds foot etc.). Merged.
