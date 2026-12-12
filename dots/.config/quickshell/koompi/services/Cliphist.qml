@@ -124,38 +124,48 @@ Singleton {
         return address === "" || address === "0" ? "" : `0x${address}`;
     }
 
-    // wezterm does not paste on shift+insert; v goes by key code so a layout without latin letters still has it
-    readonly property var terminalClass: /wezterm|kitty|konsole|foot|alacritty|ghostty|org\.gnome\.(Console|Terminal)|^term-scratch$/i
-    function sendPaste(window: Toplevel): void {
+    // terminals take ctrl+shift clipboard keys (wezterm does not paste on shift+insert); the bar's plain menus share this
+    readonly property var terminalClass: /wezterm|kitty|konsole|foot|alacritty|ghostty|org\.gnome\.(Console|Terminal)|^term-scratch$|^herdr-app$/i
+    function sendShortcut(window: Toplevel, mods: string, key: string): void {
         const address = root.addressOf(window);
-        if (address === "")
-            return;
-        const terminal = root.terminalClass.test(window.appId);
-        const mods = terminal ? "CTRL SHIFT" : "SHIFT";
-        const key = terminal ? "code:55" : "Insert";
-        Hyprland.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "${key}", window = "address:${address}" })`);
+        if (address !== "")
+            Hyprland.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "${key}", window = "address:${address}" })`);
     }
 
     Process {
         id: pasteProc
         property Toplevel target: null
         onExited: exitCode => {
-            if (exitCode === 0 && pasteProc.target)
-                pasteWait.begin(pasteProc.target);
+            if (exitCode !== 0 || !pasteProc.target)
+                return;
+            // v goes by key code so a layout without latin letters still has it
+            const terminal = root.terminalClass.test(pasteProc.target.appId);
+            const released = () => !GlobalStates.launchpadOpen && Qt.application.state !== Qt.ApplicationActive;
+            root.sendWhenBack(pasteProc.target, released, terminal ? "CTRL SHIFT" : "SHIFT", terminal ? "code:55" : "Insert");
         }
     }
 
-    // keys go only once the shell has let go of the keyboard and that window has it again, else nowhere
+    // keys go only once the shell has let go of the keyboard (released) and that window has it again, else nowhere
+    function sendWhenBack(window: Toplevel, released: var, mods: string, key: string): void {
+        pasteWait.begin(window, released, mods, key);
+    }
+
     Timer {
         id: pasteWait
         property Toplevel target: null
+        property var released: () => true
+        property string mods: ""
+        property string key: ""
         property int left: 0
         property bool asked: false
         property int settled: 0
         interval: 50
         repeat: true
-        function begin(window: Toplevel): void {
+        function begin(window: Toplevel, released: var, mods: string, key: string): void {
             pasteWait.target = window;
+            pasteWait.released = released;
+            pasteWait.mods = mods;
+            pasteWait.key = key;
             pasteWait.left = 30;
             pasteWait.asked = false;
             pasteWait.settled = 0;
@@ -163,7 +173,7 @@ Singleton {
         }
         onTriggered: {
             const window = pasteWait.target;
-            const released = !GlobalStates.launchpadOpen && Qt.application.state !== Qt.ApplicationActive;
+            const released = pasteWait.released();
             const back = released && window !== null && ToplevelManager.activeToplevel === window;
             if (released && !back && !pasteWait.asked && root.addressOf(window) !== "") {
                 pasteWait.asked = true;
@@ -173,7 +183,7 @@ Singleton {
             pasteWait.settled = back ? pasteWait.settled + 1 : 0;
             const ready = pasteWait.settled >= (pasteWait.asked ? 4 : 1);
             if (ready)
-                root.sendPaste(window);
+                root.sendShortcut(window, pasteWait.mods, pasteWait.key);
             if (ready || --pasteWait.left <= 0)
                 pasteWait.stop();
         }

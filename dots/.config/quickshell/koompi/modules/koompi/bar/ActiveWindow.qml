@@ -342,6 +342,7 @@ Item { // Faux global menu: bold app name + window title
             "dimmed": globalMenu.dimmed,
             "windowTitle": {"text": titleLine.text, "cut": titleLine.truncated, "width": Math.round(titleLine.width)},
             "entries": entries.map(e => e.sep ? "-" : (e.label ?? "")),
+            "shortcuts": entries.map(e => e.sep ? "-" : (e.shortcut ?? "")),
             "checked": entries.filter(e => e.checked).map(e => e.label ?? ""),
             "about": appMenus.about,
             "chosen": globalMenu.chain?.highlightedPath() ?? []

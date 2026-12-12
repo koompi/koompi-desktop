@@ -3,7 +3,12 @@
 # The repo's Hyprland config, the whole shell and the real global menu daemon (built here, from globalmenu/) run nested
 # in a headless KWin through tests/with-nested-hyprland.sh, with real kitty and Dolphin windows and real keys typed into
 # the KWin (tests/kwin_fake_keys.py). It reads the bar's own report (`qs ipc call bar keys`) and hyprctl:
-#   kitty, which exports no menu, reads [Kitty, Window]: the bold name is the App menu, and the Window menu is ours
+#   kitty, which exports no menu, reads [Kitty, File, Edit, View, Window, Help] (job G5): the bold name is the App menu,
+#     and every menu is ours. A terminal's Edit is Copy and Paste alone, Ctrl+Shift ones; Paste sends its chord (a line
+#     copied lands in what kitty runs), View's Zoom In sends kitty's own (its rows change), Help opens the cheatsheet
+#   a GTK window with a desktop entry and no menu gets Undo, Cut and Select All too, and Select All sends it Ctrl+A;
+#     File's Close Window closes it; maximized, its Window menu does not check Fullscreen
+#   a window of class herdr-app with no desktop entry reads [Herdr App, File, ...], no New Window, and Ctrl+= zoom
 #   a click on the name opens the App menu: About Kitty, Hide Kitty, Quit Kitty, Quit last after a separator
 #   the Window menu: Fullscreen, Float, Pin above others, Move to workspace, Close, then the app's windows by title with
 #     the focused one checked; taking another focuses it; Move to workspace and a desk moves the window there
@@ -19,9 +24,10 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SHELL_ROOT="$REPO_ROOT/dots/.config/quickshell/koompi"
 
 if [[ ${1:-} != --inner ]]; then
-    for tool in Hyprland hyprctl kwin_wayland dbus-run-session qs jq kitty dolphin python3; do
+    for tool in Hyprland hyprctl kwin_wayland dbus-run-session qs jq kitty dolphin python3 wl-copy; do
         command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, the bar's menus not run"; exit 0; }
     done
+    python3 -I -c 'import gi; gi.require_version("Gtk", "4.0")' 2> /dev/null || { echo "skip: python3 gi with GTK 4 not installed"; exit 0; }
     [[ -f "$SHELL_ROOT/modules/common/widgets/shapes/material-shapes.js" ]] || { echo "skip: the shapes submodule is not checked out, the shell cannot load"; exit 0; }
     GM_DAEMON="$REPO_ROOT/globalmenu/target/release/koompi-global-menu-daemon"
     if command -v cargo > /dev/null 2>&1; then
@@ -66,13 +72,42 @@ while sleep 0.3; do
 done
 SH
 chmod +x "$HOME/stubs"/*
+# a GTK window with a desktop entry and no menubar, which writes down every key it is sent
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/plain-probe.py" << 'PY'
+import sys, gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, Gio, Gtk
+def key(_c, keyval, _code, state):
+    mods = [m for m, mask in (("ctrl", Gdk.ModifierType.CONTROL_MASK), ("shift", Gdk.ModifierType.SHIFT_MASK)) if state & mask]
+    with open(sys.argv[1], "a") as f:
+        f.write("+".join(mods + [(Gdk.keyval_name(keyval) or "?").lower()]) + "\n")
+    return True
+def activate(app):
+    win = Gtk.Window(title="Plain probe")
+    app.add_window(win)
+    keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+    keys.connect("key-pressed", key)
+    win.add_controller(keys)
+    win.present()
+app = Gtk.Application(application_id="org.koompi.PlainProbe", flags=Gio.ApplicationFlags.NON_UNIQUE)
+app.connect("activate", activate)
+app.run([])
+PY
+printf '[Desktop Entry]\nType=Application\nName=Plain Probe\nExec=python3 -I %s/plain-probe.py %s/probe-keys\nCategories=Utility;\n' "$HOME" "$HOME" \
+    > "$HOME/.local/share/applications/org.koompi.PlainProbe.desktop"
+# what kitty runs: the 18 bytes pasted to $2 (kitty pastes no newline), then the tty's size to $1 at every resize
+cat > "$HOME/kitty-probe.sh" << 'SH'
+stty -icanon; head -c 18 > "$2"; stty size > "$1"; trap 'stty size >> "$1"' WINCH; while :; do sleep 0.2; done
+SH
 export PATH="$HOME/stubs:$PATH" KOOMPI_SHELLD="$HOME/stubs/koompi-shelld" KOOMPI_GLOBAL_MENU_DAEMON="$GM_DAEMON"
 
-QS=""
+QS="" WLCOPY=""
 cleanup() {
     hyprctl -j clients 2> /dev/null | jq -r '.[] | select(.pid > 0) | .pid' | xargs -r kill -TERM 2> /dev/null
     sleep 1
     [[ -n $QS ]] && { kill "$QS" 2> /dev/null; wait "$QS" 2> /dev/null; }
+    [[ -n $WLCOPY ]] && kill "$WLCOPY" 2> /dev/null
     hyprctl output remove HEADLESS-2 > /dev/null 2>&1
 }
 trap cleanup EXIT
@@ -123,17 +158,48 @@ PY
 }
 # Down (or Up) in the open menu until the chosen path is $1, at most 8 presses
 choose() { local _; for _ in $(seq 1 8); do [[ $(bk | jq -c .chosen) == "$1" ]] && return 0; kk "${2:-down}"; done; [[ $(bk | jq -c .chosen) == "$1" ]]; }
+# Super+B, Right on to the title $1, and Enter
+open_title() { local _; kk super+b; for _ in $(seq 1 10); do [[ $(bk | jq -r .stop) == "menu:$1" ]] && break; kk right; done; kk enter; }
+plain() { printf '["%s","File","Edit","View","Window","Help"]' "$1"; }
+has_line() { [[ -s $1 ]] && grep -qx -- "$2" "$1"; }
+size_moved() { [[ -s $1 && $(wc -l < "$1") -ge 2 && $(head -1 "$1") != "$(tail -1 "$1")" ]]; }
+layer_up() { hyprctl layers -j | jq -e --arg n "$1" '[.. | objects | select(.namespace? == $n)] | length > 0' > /dev/null; }
 
 qs -c koompi >> "$LOG" 2>&1 &
 QS=$!
 for _ in $(seq 1 120); do qs -c koompi ipc show > /dev/null 2>&1 && break; sleep 0.5; done
 sleep 3
 
+# ------------------------------------------------------------------------------ a GTK app with no menu: the plain menus
+hl "hl.dsp.exec_cmd(\"python3 -I $HOME/plain-probe.py $HOME/probe-keys\")"
+await is_active org.koompi.PlainProbe
+await titles_are "$(plain PlainProbe)"
+want "a GTK window that exports nothing reads its name, File, Edit, View, Window, Help" ".titles == $(plain PlainProbe)" "$(bk)"
+open_title Edit
+r="$(bk)"
+want "its Edit is a Mac's: Undo, Cut, Copy, Paste, Select All, Ctrl ones" \
+    '.title == "Edit" and .entries == ["Undo","-","Cut","Copy","Paste","Select All"] and .shortcuts == ["Ctrl+Z","-","Ctrl+X","Ctrl+C","Ctrl+V","Ctrl+A"]' "$r"
+shot probe-edit-menu-dark "0,0 900x300"
+choose '["Select All"]'
+kk enter
+await has_line "$HOME/probe-keys" ctrl+a
+has_line "$HOME/probe-keys" ctrl+a && echo "ok   Select All sends the window Ctrl+A" || fail "Select All: the window got '$(tr '\n' ' ' < "$HOME/probe-keys" 2> /dev/null)'"
+hl 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })'
+open_title Window
+want "maximized (Super+D) is not Fullscreen: the Window menu leaves it unchecked" '.checked == ["Plain probe"]' "$(bk)"
+kk escape escape
+open_title File
+want "its File: New Window, then Close Window on Super+Q" '.entries == ["New Window","Close Window"] and .shortcuts == ["","Super+Q"]' "$(bk)"
+choose '["Close Window"]'
+kk enter
+await count_is org.koompi.PlainProbe 0
+[[ $(class_count org.koompi.PlainProbe) == 0 ]] && echo "ok   Close Window closes it" || fail "Close Window left the probe open"
+
 # ------------------------------------------------------------------------------------------- kitty: no menu of its own
 hl 'hl.dsp.exec_cmd("kitty -o confirm_os_window_close=0 --title one")'
 await is_active kitty
-await titles_are '["Kitty","Window"]'
-want "kitty, which exports nothing, reads Kitty and Window" '.titles == ["Kitty","Window"] and (.dimmed | not)' "$(bk)"
+await titles_are "$(plain Kitty)"
+want "kitty, which exports nothing, reads Kitty, File, Edit, View, Window, Help" ".titles == $(plain Kitty) and (.dimmed | not)" "$(bk)"
 shot kitty-dark "0,0 900x60"
 
 click 70 16
@@ -149,8 +215,9 @@ await count_is kitty 2
 focus_title two
 sleep 1
 kk super+b
-want "Super+B puts the keys on the first menu title, which is Window" '.on and .stop == "menu:Window"' "$(bk)"
-kk enter
+want "Super+B puts the keys on the first menu title, which is File" '.on and .stop == "menu:File"' "$(bk)"
+kk escape
+open_title Window
 # Super+B can hand Hyprland's focus to the window under the pointer; the menu is for whichever has it
 mine="$(active_title)"
 other=one
@@ -164,7 +231,7 @@ kk enter
 await title_is "$other"
 [[ $(active_title) == "$other" ]] && echo "ok   taking another window in the list focuses it" || fail "taking '$other' left '$(active_title)' focused"
 
-kk super+b enter
+open_title Window
 mover="$(active_title)"
 choose '["Move to workspace"]'
 kk right
@@ -195,9 +262,8 @@ want "Escape closes the card and the keys come back to the name" '.about == null
 shot kitty-light "0,0 900x60"
 kk enter
 shot kitty-app-menu-light "0,0 900x300"
-kk right
-shot kitty-window-menu-light "0,0 900x420"
-kk left
+for menu in file edit view window help; do kk right; shot "kitty-$menu-menu-light" "0,0 900x420"; done
+kk left left left left left
 choose '["Quit Kitty"]' up
 kk enter
 await count_is kitty 0
@@ -206,25 +272,72 @@ n="$(class_count kitty)"
 palette dark
 hl 'hl.dsp.focus({ workspace = 1 })'
 
-# ------------------------------------------------------------------------- a long window title is not cut to the name
+# --------------------------------------------- kitty's plain menus send its chords; a long title is not cut to the name
 long_title="Toursanak: weekly plan for the KOOMPI desktop launch"
-hl "hl.dsp.exec_cmd(\"kitty -o confirm_os_window_close=0 --title '$long_title'\")"
+hl "hl.dsp.exec_cmd(\"kitty -o confirm_os_window_close=0 --title '$long_title' sh $HOME/kitty-probe.sh $HOME/kitty-size $HOME/kitty-pasted\")"
 await is_active kitty
-await titles_are '["Kitty","Window"]'
+await titles_are "$(plain Kitty)"
 r="$(bk)"
 want "a long window title runs on under the menu titles, whole, not cut to the name's width" \
     '.windowTitle.text == "'"$long_title"'" and (.windowTitle.cut | not) and .windowTitle.width > 200' "$r"
 shot kitty-long-title-dark "0,0 900x60"
+printf koompi-paste-probe | wl-copy --foreground &
+WLCOPY=$!
+open_title Edit
+r="$(bk)"
+want "a terminal's Edit is Copy and Paste alone, on Ctrl+Shift" '.title == "Edit" and .entries == ["Copy","Paste"] and .shortcuts == ["Ctrl+Shift+C","Ctrl+Shift+V"]' "$r"
+shot kitty-edit-menu-dark "0,0 900x300"
+choose '["Paste"]'
+kk enter
+await has_line "$HOME/kitty-pasted" koompi-paste-probe
+has_line "$HOME/kitty-pasted" koompi-paste-probe && echo "ok   Paste pastes the clipboard into kitty" || fail "Paste: kitty's program read '$(cat "$HOME/kitty-pasted" 2> /dev/null)'"
+open_title View
+r="$(bk)"
+want "View: Zoom In, Zoom Out, Actual Size, on kitty's own chords" \
+    '.entries == ["Zoom In","Zoom Out","Actual Size"] and .shortcuts == ["Ctrl+Shift+=","Ctrl+Shift+-","Ctrl+Shift+Backspace"]' "$r"
+shot kitty-view-menu-dark "0,0 900x300"
+kk enter
+await size_moved "$HOME/kitty-size"
+size_moved "$HOME/kitty-size" && echo "ok   Zoom In zooms kitty: its rows and columns went $(head -1 "$HOME/kitty-size") to $(tail -1 "$HOME/kitty-size")" \
+    || fail "Zoom In left kitty's size at '$(tr '\n' ' ' < "$HOME/kitty-size" 2> /dev/null)'"
+open_title File
+want "File: New Window and Close Window" '.entries == ["New Window","Close Window"]' "$(bk)"
+shot kitty-file-menu-dark "0,0 900x300"
+kk escape escape
+open_title Help
+want "Help: Keyboard Shortcuts on Super+/" '.entries == ["Keyboard Shortcuts"] and .shortcuts == ["Super+/"]' "$(bk)"
+shot kitty-help-menu-dark "0,0 900x300"
+kk enter
+await layer_up quickshell:cheatsheet
+layer_up quickshell:cheatsheet && echo "ok   Keyboard Shortcuts opens the cheatsheet" || fail "Keyboard Shortcuts: no cheatsheet layer"
+qs -c koompi ipc call cheatsheet close > /dev/null 2>&1
 hl "hl.dsp.window.close({ window = \"address:$(hyprctl activewindow -j | jq -r .address)\" })"
 await count_is kitty 0
+
+# ---------------------------------------------------------------- herdr: a terminal by its class, with no desktop entry
+hl 'hl.dsp.exec_cmd("kitty -o confirm_os_window_close=0 --class herdr-app --title Herdr")'
+await is_active herdr-app
+await titles_are "$(plain "Herdr App")"
+want "a herdr-app window reads Herdr App, File, Edit, View, Window, Help" ".titles == $(plain "Herdr App")" "$(bk)"
+shot herdr-dark "0,0 900x60"
+open_title File
+want "with no desktop entry File has no New Window" '.entries == ["Close Window"]' "$(bk)"
+kk right
+want "herdr's Edit is a terminal's" '.entries == ["Copy","Paste"] and .shortcuts == ["Ctrl+Shift+C","Ctrl+Shift+V"]' "$(bk)"
+kk right
+want "herdr zooms on Ctrl+=, Ctrl+-, Ctrl+0" '.shortcuts == ["Ctrl+=","Ctrl+-","Ctrl+0"]' "$(bk)"
+shot herdr-view-menu-dark "0,0 900x300"
+kk escape escape
+hl "hl.dsp.window.close({ window = \"address:$(hyprctl activewindow -j | jq -r .address)\" })"
+await count_is herdr-app 0
 
 # ---------------------------------------------------------------------------------------- Dolphin: its own menus too
 hl 'hl.dsp.exec_cmd("env QT_QPA_PLATFORM=wayland dolphin")'
 await is_active org.kde.dolphin
 for _ in 1 2 3; do await titles_have File && break; done
 r="$(bk)"
-want "Dolphin reads its own titles and one Window title, just before Help" \
-    '.titles[0] == "Dolphin" and .titles[1] == "File" and ([.titles[] | select(. == "Window")] | length) == 1 and (.titles | index("Window")) == (.titles | index("Help")) - 1 and .titles[-1] == "Help"' "$r"
+want "Dolphin reads its own titles, no second File, and one Window title, just before Help" \
+    '.titles[0] == "Dolphin" and .titles[1] == "File" and ([.titles[] | select(. == "Window" or . == "File")] | length) == 2 and (.titles | index("Window")) == (.titles | index("Help")) - 1 and .titles[-1] == "Help"' "$r"
 echo "     dolphin: $(jq -c .titles <<< "$r")"
 shot dolphin-dark "0,0 900x60"
 kk super+b
