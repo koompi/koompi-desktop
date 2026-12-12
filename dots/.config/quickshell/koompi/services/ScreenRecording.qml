@@ -8,9 +8,10 @@ import Quickshell.Io
 /**
  * Whether a screen recording is running.
  *
- * wf-recorder is started detached by scripts/videos/record.sh and can be stopped
- * from a keybind, the toolbar or by dying on its own, so the process itself is
- * the only source that is right in every case.
+ * gpu-screen-recorder, or wf-recorder where it is missing, is started detached by
+ * scripts/videos/record.sh and can be stopped from a keybind, the toolbar or by
+ * dying on its own, so the process itself is the only source that is right in
+ * every case. pidof, because pgrep never matches a name past 15 characters.
  */
 Singleton {
     id: root
@@ -21,7 +22,7 @@ Singleton {
     // light that lags a second behind is still a recording light.
     Process {
         id: check
-        command: ["pidof", "wf-recorder"]
+        command: ["pidof", "gpu-screen-recorder", "wf-recorder"]
         onExited: exitCode => root.active = (exitCode === 0)
     }
 

@@ -25,16 +25,15 @@ printf '{"windows": {"workspaceHelp": false}}\n' > "$HOME/.config/koompi/config.
 palette() { jq -c ".$1 | del(.source_color)" "$SHELL_ROOT/scripts/colors/palette.json" > "$XDG_STATE_HOME/quickshell/user/generated/colors.json"; }
 palette dark
 printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/stubs/easyeffects"
-# The mode lights' processes are this session's own, never the host's (which share /proc): a recording is "running"
-# while $HOME/recording exists, and stopping it (scripts/videos/record.sh: pgrep, then pkill) is written down and
-# removes it; Kiri's dictation is tests/kiri-standin.py on this session's dictation socket, its pid in Kiri's pid file;
-# keep awake's inhibitor asks logind for nothing.
-printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; *" wf-recorder "*) [[ -e %q ]] && echo 4242 && exit 0; exit 1 ;; esac\nexec %q "$@"\n' \
-    "$HOME/recording" "$(command -v pidof)" > "$HOME/stubs/pidof"
-printf '#!/usr/bin/env bash\n[[ $* == wf-recorder ]] || exec %q "$@"\n[[ -e %q ]]\n' "$(command -v pgrep)" "$HOME/recording" > "$HOME/stubs/pgrep"
-printf '#!/usr/bin/env bash\n[[ $* == wf-recorder ]] || exec %q "$@"\nprintf "pkill wf-recorder\\n" >> %q\nrm -f %q\n' \
-    "$(command -v pkill)" "$KB_OUT/modes.log" "$HOME/recording" > "$HOME/stubs/pkill"
-printf '#!/usr/bin/env bash\nprintf "wf-recorder %%s\\n" "$*" >> %q\n' "$KB_OUT/modes.log" > "$HOME/stubs/wf-recorder"
+# The mode lights' processes are this session's own, never the host's (which share /proc): a recording is a stand-in
+# whose pid is in $HOME/recording, the only recorder pidof names; record.sh stops it with SIGINT, which it writes down
+# as it removes the file. Kiri's dictation is tests/kiri-standin.py on this session's dictation socket, its pid in
+# Kiri's pid file; keep awake's inhibitor asks logind for nothing.
+printf '#!/usr/bin/env bash\ncase " $* " in *" kded6 "* | *" mako "* | *" dunst "*) exit 1 ;; *" wf-recorder "*) [[ -s %q ]] && cat %q && exit 0; exit 1 ;; esac\nexec %q "$@"\n' \
+    "$HOME/recording" "$HOME/recording" "$(command -v pidof)" > "$HOME/stubs/pidof"
+for recorder in gpu-screen-recorder wf-recorder; do
+    printf '#!/usr/bin/env bash\nprintf "%s %%s\\n" "$*" >> %q\n' "$recorder" "$KB_OUT/modes.log" > "$HOME/stubs/$recorder"
+done
 printf '#!/usr/bin/env bash\nprintf "kiri %%s\\n" "$*" >> %q\nread -r pid < "$XDG_RUNTIME_DIR/kiri-voice.pid" && kill "$pid"\nrm -f "$XDG_RUNTIME_DIR/kiri-voice.pid"\n' \
     "$KB_OUT/modes.log" > "$HOME/stubs/kiri"
 printf '#!/usr/bin/env bash\nprintf "systemd-inhibit %%s\\n" "$*" >> %q\nexec sleep 600\n' "$KB_OUT/modes.log" > "$HOME/stubs/systemd-inhibit"
@@ -398,7 +397,19 @@ if [[ $part == items ]]; then
     # record.sh reads the save path with jq -r, which turns a missing key into a directory named "null"
     printf '{"windows": {"workspaceHelp": true}, "screenRecord": {"savePath": "%s"}}\n' "$HOME/Videos" > "$HOME/.config/koompi/config.json"
     printf '{"timer": {"pomodoro": {"running": true, "start": %s}}}\n' "$(date +%s)" > "$XDG_STATE_HOME/quickshell/states.json"
-    touch "$HOME/recording"
+    python3 -I -c '
+import os, signal, sys, time
+log, pidfile = sys.argv[1:3]
+open(pidfile, "w").write(str(os.getpid()))
+def stop(signum, _):
+    open(log, "a").write("%s wf-recorder\n" % signal.Signals(signum).name)
+    os.unlink(pidfile)
+    sys.exit(0)
+signal.signal(signal.SIGINT, stop)
+signal.signal(signal.SIGTERM, stop)
+time.sleep(600)
+' "$KB_OUT/modes.log" "$HOME/recording" &
+    await test -s "$HOME/recording"
     # a player playing a track (MprisController takes any bus but a browser's duplicate)
     cat > "$HOME/mpris.py" << 'PY'
 import signal, sys
@@ -557,7 +568,7 @@ PY
     kk escape escape
     press mode:modeRecording
     await stop_gone mode:modeRecording
-    note i_recording "$(grep -c '^pkill wf-recorder$' "$KB_OUT/modes.log") $(grep -c '^wf-recorder' "$KB_OUT/modes.log") $(stops_have mode:modeRecording && echo lit || echo out)"
+    note i_recording "$(grep -c '^SIGINT wf-recorder$' "$KB_OUT/modes.log") $(grep -cE '^(gpu-screen-recorder|wf-recorder) ' "$KB_OUT/modes.log") $(stops_have mode:modeRecording && echo lit || echo out)"
     press mode:modeKeepAwake
     await stop_gone mode:modeKeepAwake
     note i_keep_awake "$(call idle inhibit status) $(stops_have mode:modeKeepAwake && echo lit || echo out) $(grep -c '^systemd-inhibit' "$KB_OUT/modes.log")"
