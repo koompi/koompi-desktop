@@ -35,6 +35,40 @@ Singleton {
     readonly property list<var> outputDevices: root.devices(true)
     readonly property list<var> inputDevices: root.devices(false)
 
+    // apps: an output stream counts as playing while its link to a device runs, so a paused one drops out
+    readonly property list<var> outputStreams: Pipewire.nodes.values.filter(node => node.type === PwNodeType.AudioOutStream)
+    readonly property list<var> streamLinks: Pipewire.linkGroups.values.filter(group => group.source?.type === PwNodeType.AudioOutStream)
+    readonly property list<var> playingStreams: {
+        const out = [];
+        for (const group of root.streamLinks) {
+            if (group.state === PwLinkState.Active && group.target?.type === PwNodeType.AudioSink && !out.includes(group.source))
+                out.push(group.source);
+        }
+        return out;
+    }
+    // one name per app, however many streams it plays
+    readonly property list<string> playingApps: [...new Set(root.playingStreams.map(node => root.appName(node)))].filter(name => name)
+
+    function appName(node): string {
+        const props = node?.properties ?? {};
+        return props["application.name"] || props["application.process.binary"] || node?.name || "";
+    }
+    function appStreams(name: string): list<var> {
+        return root.playingStreams.filter(node => node.audio && root.appName(node) === name);
+    }
+    function appIcon(name: string): string {
+        const props = root.appStreams(name)[0]?.properties ?? {};
+        return props["application.icon-name"] || props["application.process.binary"] || name;
+    }
+    function setAppVolume(name: string, volume: real): void {
+        for (const node of root.appStreams(name))
+            node.audio.volume = volume;
+    }
+    function setAppMuted(name: string, muted: bool): void {
+        for (const node of root.appStreams(name))
+            node.audio.muted = muted;
+    }
+
     // Signals
     signal sinkProtectionTriggered(string reason);
 
@@ -65,6 +99,10 @@ Singleton {
     // Internals
     PwObjectTracker {
         objects: [sink, source]
+    }
+    // a stream's name and volume, and a link's state, arrive only once bound: every output stream is, before it plays
+    PwObjectTracker {
+        objects: [...root.outputStreams, ...root.streamLinks]
     }
 
     Connections { // Protection against sudden volume changes
