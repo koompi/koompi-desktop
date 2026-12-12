@@ -29,6 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
+      # An init as PID 1 reaps orphans. Without one, a process a test killed
+      # stays a zombie under the container's idle PID 1, `kill -0` still finds
+      # it, and the tests that check a stopped process read it as running
+      # (test_runsh_environment, test_nested_hyprland_start, test_session_watchdog).
+      options: --init
     steps:
       - name: Install what the tests need
         run: |
@@ -72,6 +77,9 @@ jobs:
           # functions stub every command they would run and expect the gate open.
           # No systemd runs here: the directory alone is the whole shim.
           mkdir -p /run/systemd/system
+          # Every installed system has a machine id, and the image ships none;
+          # chatgpt_auth.py derives this host's id from it (test_ai_chatgpt_auth.sh).
+          dbus-uuidgen --ensure=/etc/machine-id
 
       - name: Run the suite
         run: |

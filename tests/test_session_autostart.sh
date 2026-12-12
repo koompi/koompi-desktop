@@ -118,9 +118,14 @@ fi
 if [[ ! -x "$GENERATOR" ]]; then
     echo "skip: $GENERATOR is not installed; the login items were not generated"
 else
+    # The generator gives no unit to an entry whose Exec is not on PATH, so the
+    # restored nm-applet below needs one even where nm-applet is not installed (CI).
+    mkdir -p "$T/fixture-bin"
+    printf '#!/bin/sh\n' > "$T/fixture-bin/nm-applet"
+    chmod +x "$T/fixture-bin/nm-applet"
     generate() {
         mkdir -p "$1" "$3/normal" "$3/early" "$3/late" "$3/home"
-        env -i PATH="$PATH" HOME="$3/home" XDG_CONFIG_HOME="$1" XDG_CONFIG_DIRS="$2" \
+        env -i PATH="$T/fixture-bin:$PATH" HOME="$3/home" XDG_CONFIG_HOME="$1" XDG_CONFIG_DIRS="$2" \
             "$GENERATOR" "$3/normal" "$3/early" "$3/late" > "$3/generator.log" 2>&1 \
             || fail "the generator failed: $(cat "$3/generator.log")"
     }
