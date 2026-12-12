@@ -10,7 +10,7 @@ import os
 import time
 
 from harness import (
-    Daemon, check, click, fresh_log, gdbus, get_menus, labels, menu_windows,
+    SOCKET, Daemon, check, click, fresh_log, gdbus, get_menus, labels, menu_windows,
     mirror_path, mirror_windows, registrar_owner, start_mock, stop_mock,
     unique_name_of, wait_until,
 )
@@ -96,7 +96,10 @@ def test_restart_while_the_old_daemon_runs(log):
         check(wait_until(lambda: menu_windows() == ["4250"]), "and serves its registration: %s" % get_menus())
 
         old.stop()
-        check(old.proc.returncode == 0, "the old daemon exits on its own once its shell's pipe closes")
+        if SOCKET:
+            check(old.proc.wait(timeout=5) == -15, "the old served daemon stops as systemd stops it")
+        else:
+            check(old.proc.returncode == 0, "the old daemon exits on its own once its shell's pipe closes")
         time.sleep(0.3)
         check(registrar_owner() not in ("", held), "the name stays with the new daemon")
         check(menu_windows() == ["4250"], "which still serves the registration: %s" % get_menus())

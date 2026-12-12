@@ -4,6 +4,7 @@ applications, the registrar on the private bus, and the check log."""
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -56,22 +57,68 @@ def click(daemon, payload, label, log, logged):
     return logged in wait_for(log, lambda c: logged in c)
 
 
+# GLOBAL_MENU_TRANSPORT=socket drives every daemon over --serve's Unix socket, as
+# koompi-global-menu.service serves the shell; the default is the shell's own child
+# on stdio, the fallback.
+SOCKET = os.environ.get("GLOBAL_MENU_TRANSPORT") == "socket"
+
+
+def serve(path, *extra, env=None):
+    """A daemon serving `path`, with nothing on its stdin: the unit's has none."""
+    return subprocess.Popen(
+        [DAEMON, "--test", "--serve", "--socket", path] + list(extra),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+
+
+def connect(path, timeout=10.0):
+    """A client on the daemon's socket, as a line-buffered (reader, writer) pair."""
+    deadline = time.time() + timeout
+    while True:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(path)
+            break
+        except OSError:
+            sock.close()
+            if time.time() > deadline:
+                raise AssertionError("nothing is serving %s" % path)
+            time.sleep(0.05)
+    sock.settimeout(timeout)
+    return sock, sock.makefile("r", encoding="utf-8"), sock.makefile("w", encoding="utf-8")
+
+
+_sockets = 0
+
+
 class Daemon:
     def __init__(self):
+        global _sockets
         self.generation = 0
-        self.proc = subprocess.Popen(
-            [DAEMON, "--test"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-        )
+        if SOCKET:
+            _sockets += 1
+            self.path = os.path.join(os.environ["XDG_RUNTIME_DIR"], "gm-%d.sock" % _sockets)
+            self.proc = serve(self.path)
+            self.sock, self.out, self.inp = connect(self.path)
+        else:
+            self.proc = subprocess.Popen(
+                [DAEMON, "--test"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                bufsize=1,
+            )
+            self.out, self.inp = self.proc.stdout, self.proc.stdin
         self.read()  # the initial empty payload
 
     def send(self, line):
-        self.proc.stdin.write(line + "\n")
-        self.proc.stdin.flush()
+        self.inp.write(line + "\n")
+        self.inp.flush()
 
     def send_item(self, verb, item_id, generation=None):
         """Drives an item the way the shell does: ids are only valid inside the
@@ -88,7 +135,10 @@ class Daemon:
     def read(self, timeout=10.0):
         deadline = time.time() + timeout
         while time.time() < deadline:
-            line = self.proc.stdout.readline()
+            try:
+                line = self.out.readline()
+            except OSError:
+                break
             if line.strip():
                 payload = json.loads(line)
                 if "gen" in payload:
@@ -98,9 +148,13 @@ class Daemon:
 
     def stop(self):
         try:
-            self.proc.stdin.close()
+            self.inp.close()
         except OSError:
             pass  # a restart test kills the daemon on purpose
+        if SOCKET:
+            # a served daemon outlives its clients, so it is stopped as systemd stops it
+            self.sock.close()
+            self.proc.terminate()
         try:
             self.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:

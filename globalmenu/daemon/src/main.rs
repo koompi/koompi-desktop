@@ -1,4 +1,8 @@
-// Wire protocol, shell -> daemon (one command per line):
+// Wire protocol, shell -> daemon (one command per line), on stdin, or with --serve
+// on the Unix socket $XDG_RUNTIME_DIR/koompi/global-menu.sock (--socket PATH), which
+// koompi-global-menu.service serves for the whole session. A client that connects
+// is sent the current full menu first; the daemon keeps running when clients go.
+//
 //   activate <id> <gen>   invoke the item
 //   open <id> <gen>       tell the app a submenu is opening; may answer with a patch
 //   close <id> <gen>      tell the app the submenu closed
@@ -17,13 +21,15 @@
 // globalmenu/tests/test_daemon.py is the conformance suite for this protocol
 // (tests/test_globalmenu.sh builds the daemon and runs it).
 
+mod follow;
+mod serve;
+
 use std::collections::HashSet;
-use std::io::{BufRead, Write};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use koompi_globalmenu_core::compositor::{ActiveWindow, Change, Events, Hyprland};
+use koompi_globalmenu_core::compositor::{ActiveWindow, Change, Hyprland};
 use koompi_globalmenu_core::menu::{self, Item, Table, Target};
 use koompi_globalmenu_core::{dbusmenu, gtkmenu, qtmenu, registrar, x11};
 
@@ -45,11 +51,21 @@ const PROBED_CAP: usize = 256;
 type WindowKey = (String, u32);
 
 enum Event {
-    Stdin(String),
-    StdinClosed,
-    Focus,
-    Closed(String),
+    Wire(serve::Wire),
+    Follow(follow::Follow),
     RegistrarChanged,
+}
+
+impl From<follow::Follow> for Event {
+    fn from(follow: follow::Follow) -> Self {
+        Event::Follow(follow)
+    }
+}
+
+impl From<serve::Wire> for Event {
+    fn from(wire: serve::Wire) -> Self {
+        Event::Wire(wire)
+    }
 }
 
 #[derive(Default)]
@@ -71,6 +87,7 @@ fn same_source(a: &MenuSource, b: &MenuSource) -> bool {
 
 struct Daemon {
     conn: Connection,
+    out: serve::Output,
     state: Arc<Mutex<registrar::State>>,
     table: Table,
     source: MenuSource,
@@ -96,14 +113,16 @@ impl Daemon {
         // is void from here on. Skipping 0 on wrap keeps it distinguishable
         // from a shell that has not seen a payload yet.
         self.generation = self.generation.checked_add(1).unwrap_or(1);
-        write_stdout(&menu::write_json(items, self.generation));
+        self.out
+            .send(&menu::write_json(items, self.generation), true);
     }
 
     /// Takes the requesting generation, not `self.generation`. A patch stamped with
     /// the wrong one passes the shell's staleness check and splices one application's
     /// submenu under another's.
-    fn emit_patch(&self, id: u32, generation: u32, items: &[Item]) {
-        write_stdout(&menu::write_patch_json(id, items, generation));
+    fn emit_patch(&mut self, id: u32, generation: u32, items: &[Item]) {
+        self.out
+            .send(&menu::write_patch_json(id, items, generation), false);
     }
 
     fn focused_window(&self) -> Option<ActiveWindow> {
@@ -306,6 +325,18 @@ impl Daemon {
         self.emit(&items);
     }
 
+    fn client(&mut self, id: u64, stream: std::os::unix::net::UnixStream) {
+        if let serve::Output::Clients(clients) = &mut self.out {
+            clients.add(id, stream);
+        }
+    }
+
+    fn client_gone(&mut self, id: u64) {
+        if let serve::Output::Clients(clients) = &mut self.out {
+            clients.remove(id);
+        }
+    }
+
     fn command(&mut self, line: &str) {
         let line = line.trim();
         let mut it = line.split_whitespace();
@@ -424,45 +455,53 @@ fn parse_targeted(args: &[&str]) -> Option<(u32, u32)> {
     Some((args[0].parse().ok()?, args[1].parse().ok()?))
 }
 
-fn write_stdout(payload: &str) {
-    let mut out = std::io::stdout().lock();
-    let _ = out.write_all(payload.as_bytes());
-    let _ = out.flush();
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("global-menu: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let manual = std::env::args().any(|a| a == "--test");
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let args = serve::parse_args()?;
+    let manual = args.manual;
+
+    let (tx, rx) = mpsc::channel();
+    // bound before anything else: a second daemon on the same path stops here, owning nothing
+    let out = match &args.serve {
+        Some(path) => {
+            serve::spawn_acceptor(serve::listen(path)?, tx.clone());
+            serve::Output::Clients(serve::Clients::default())
+        }
+        None => {
+            serve::spawn_stdin_reader(tx.clone());
+            serve::Output::Stdout
+        }
+    };
 
     let conn = koompi_globalmenu_core::connect()?;
     let runtime_dir = std::env::var("XDG_RUNTIME_DIR").ok().map(Into::into);
     let state = Arc::new(Mutex::new(registrar::State::new(runtime_dir)));
-    let (tx, rx) = mpsc::channel();
 
     registrar::publish(&conn, state.clone(), notify_sender(&tx))?;
+    if args.serve.is_some() {
+        serve::notify_ready();
+    }
 
-    let focus = if manual {
-        None
-    } else {
-        match Hyprland::from_env().and_then(|h| h.events().map(|events| (h, events))) {
-            Ok((h, events)) => {
-                spawn_focus_reader(tx.clone(), events);
-                Some(h)
-            }
-            Err(e) => {
-                eprintln!("global-menu: no compositor to follow: {e}");
-                None
-            }
-        }
-    };
-
-    spawn_stdin_reader(tx.clone());
+    if !manual {
+        follow::spawn(tx.clone());
+    }
 
     let mut daemon = Daemon {
         conn,
+        out,
         state,
         table: Table::new(),
         source: MenuSource::None,
-        focus,
+        focus: None,
         generation: 0,
         manual,
         test_window: None,
@@ -507,15 +546,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         match event {
-            Event::Stdin(line) => daemon.command(&line),
-            Event::StdinClosed => break,
-            Event::Closed(address) => {
+            Event::Wire(serve::Wire::Line(line)) => daemon.command(&line),
+            Event::Wire(serve::Wire::StdinClosed) => break,
+            Event::Wire(serve::Wire::Connected(id, stream)) => daemon.client(id, stream),
+            Event::Wire(serve::Wire::Disconnected(id)) => daemon.client_gone(id),
+            Event::Follow(follow::Follow::Compositor(next)) => {
+                // a new Hyprland numbers its windows afresh
+                daemon.probed.clear();
+                daemon.focus = next;
+                pending.get_or_insert_with(|| Instant::now() + REFRESH_DEBOUNCE);
+            }
+            Event::Follow(follow::Follow::Change(Change::Closed(address))) => {
                 daemon.forget_window(&address);
                 pending.get_or_insert_with(|| Instant::now() + REFRESH_DEBOUNCE);
             }
             // With no compositor to ask there is nothing to re-resolve, and an
             // extra payload would only confuse whoever is driving us.
-            Event::Focus | Event::RegistrarChanged if !daemon.manual => {
+            Event::Follow(follow::Follow::Change(Change::Focus)) | Event::RegistrarChanged
+                if !daemon.manual =>
+            {
                 pending.get_or_insert_with(|| Instant::now() + REFRESH_DEBOUNCE);
             }
             _ => {}
@@ -542,30 +591,4 @@ fn notify_sender(tx: &mpsc::Sender<Event>) -> registrar::Notify {
         }
     });
     ntx
-}
-
-fn spawn_stdin_reader(tx: mpsc::Sender<Event>) {
-    std::thread::spawn(move || {
-        for line in std::io::stdin().lock().lines() {
-            let Ok(line) = line else { break };
-            if tx.send(Event::Stdin(line)).is_err() {
-                return;
-            }
-        }
-        let _ = tx.send(Event::StdinClosed);
-    });
-}
-
-fn spawn_focus_reader(tx: mpsc::Sender<Event>, mut events: Events) {
-    std::thread::spawn(move || {
-        while let Ok(change) = events.wait_for_change() {
-            let event = match change {
-                Change::Focus => Event::Focus,
-                Change::Closed(address) => Event::Closed(address),
-            };
-            if tx.send(event).is_err() {
-                return;
-            }
-        }
-    });
 }

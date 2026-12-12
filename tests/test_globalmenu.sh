@@ -37,11 +37,14 @@ printf -- '--- cargo build\n'
 printf -- '--- cargo test\n'
 ( cd "$ROOT/globalmenu" && cargo test --quiet ) || fail "globalmenu unit tests failed"
 
-printf -- '--- conformance suite\n'
-GLOBAL_MENU_DAEMON="$BIN" timeout 300 python3 "$SUITE" > "$tmp/suite.log" 2>&1
-rc=$?
-tail -3 "$tmp/suite.log"
-[[ $rc -eq 0 ]] || { cat "$tmp/suite.log" >&2; fail "the daemon failed the conformance suite"; }
+# stdio: the shell's own child, its fallback; socket: --serve, as koompi-global-menu.service runs it
+for transport in stdio socket; do
+    printf -- '--- conformance suite (%s)\n' "$transport"
+    GLOBAL_MENU_TRANSPORT=$transport GLOBAL_MENU_DAEMON="$BIN" timeout 300 python3 "$SUITE" > "$tmp/suite.log" 2>&1
+    rc=$?
+    tail -3 "$tmp/suite.log"
+    [[ $rc -eq 0 ]] || { cat "$tmp/suite.log" >&2; fail "the daemon failed the conformance suite over $transport"; }
+done
 
 # The shell reads one payload before it sends anything, so a daemon that
 # resolves nothing at startup still has to say so, or the bar sits on an empty

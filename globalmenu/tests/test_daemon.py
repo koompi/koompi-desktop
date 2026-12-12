@@ -11,7 +11,9 @@ are driven the way the shell drives them: read the menu, click an item, assert
 the application saw the click.
 
 Restarts live in test_restart.py, menubars nobody registered in
-test_unregistered.py, and what they share in harness.py.
+test_unregistered.py, the service's socket in test_socket.py, and what they
+share in harness.py. GLOBAL_MENU_TRANSPORT=socket runs every test over --serve's
+socket instead of stdio.
 
 Run: python3 tests/test_daemon.py   (after `cargo build --release`; tests/test_globalmenu.sh does both)
 """
@@ -24,6 +26,7 @@ import time
 
 import harness
 import test_restart
+import test_socket
 import test_unregistered
 from harness import DAEMON, Daemon, check, find, gdbus, start_mock, stop_mock, wait_for
 
@@ -294,6 +297,7 @@ def main():
         finally:
             daemon.stop()
         test_unregistered.run(tmp)
+        test_socket.run(tmp)
 
     if harness.failures:
         print("\n%d check(s) failed" % len(harness.failures))
