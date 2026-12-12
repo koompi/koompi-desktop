@@ -1,6 +1,10 @@
 local wezterm = require 'wezterm'
 local config = wezterm.config_builder()
 
+-- the fixed palette, green on black by default whatever the system appearance;
+-- 'light' is dark green on the palette's light surface
+local scheme = 'dark'
+
 -- Touch is dropped here on purpose: wezterm's Wayland backend never calls
 -- wl_seat.get_touch, and the X11 backend that did give pointer-emulated touch
 -- put every keystroke through XWayland. Typing latency won over the touchscreen.
@@ -10,7 +14,6 @@ local config = wezterm.config_builder()
 -- it (Claude Code) got the CSI-u encoding instead and fell through to backspace
 -- handling, so Delete deleted leftwards. Off until a TUI actually needs it.
 config.enable_kitty_keyboard = false
-config.window_background_opacity = 0.80
 config.text_background_opacity = 1.0
 config.window_decorations = 'NONE'
 
@@ -31,62 +34,53 @@ if wezterm.add_to_config_reload_watch_list then
   wezterm.add_to_config_reload_watch_list(text_size_file)
 end
 
-config.colors = {
-  foreground = '#00ff66',
-  background = '#020403',
-  cursor_bg = '#00ff66',
-  cursor_fg = '#020403',
-  cursor_border = '#00ff66',
-  selection_fg = '#020403',
-  selection_bg = '#39ff88',
-  scrollbar_thumb = '#0f5f2f',
-  split = '#0f5f2f',
-  ansi = {
-    -- Keep ANSI black readable on the dark background; some tools color
-    -- lockfiles (e.g. bun.lock) as black/dim.
-    '#4f7f5f',
-    '#ff4d4d',
-    '#00ff66',
-    '#ffd75f',
-    '#5fafff',
-    '#ff5fff',
-    '#5fffff',
-    '#d7ffd7',
+local schemes = {
+  dark = {
+    foreground = '#00ff66',
+    background = '#0e0e0f',
+    cursor_bg = '#00a859',
+    cursor_fg = '#0e0e0f',
+    cursor_border = '#00a859',
+    selection_fg = '#d7ffd7',
+    selection_bg = '#00733a',
+    scrollbar_thumb = '#00733a',
+    split = '#00733a',
+    -- ansi black stays readable as text; some tools colour lockfiles black
+    ansi = { '#5f8f6f', '#ff4d4d', '#00ff66', '#ffd75f', '#5fafff', '#ff5fff', '#5fffff', '#d7ffd7' },
+    brights = { '#7fbf8f', '#ff6b6b', '#39ff88', '#ffe680', '#80c7ff', '#ff80ff', '#80ffff', '#e6ffea' },
+    tab_bar = {
+      background = '#0e0e0f',
+      active_tab = { bg_color = '#00733a', fg_color = '#d7ffd7', intensity = 'Bold' },
+      inactive_tab = { bg_color = '#0e0e0f', fg_color = '#00a859' },
+      inactive_tab_hover = { bg_color = '#1b1c1d', fg_color = '#00ff66' },
+      new_tab = { bg_color = '#0e0e0f', fg_color = '#00a859' },
+      new_tab_hover = { bg_color = '#1b1c1d', fg_color = '#00ff66' },
+    },
   },
-  brights = {
-    '#7fbf8f',
-    '#ff6b6b',
-    '#39ff88',
-    '#ffe680',
-    '#80c7ff',
-    '#ff80ff',
-    '#80ffff',
-    '#ffffff',
-  },
-  tab_bar = {
-    background = '#020403',
-    active_tab = {
-      bg_color = '#0b2f18',
-      fg_color = '#39ff88',
-      intensity = 'Bold',
-    },
-    inactive_tab = {
-      bg_color = '#061009',
-      fg_color = '#3f8f5f',
-    },
-    inactive_tab_hover = {
-      bg_color = '#0f3f22',
-      fg_color = '#8cffb5',
-    },
-    new_tab = {
-      bg_color = '#061009',
-      fg_color = '#3f8f5f',
-    },
-    new_tab_hover = {
-      bg_color = '#0f3f22',
-      fg_color = '#8cffb5',
+  light = {
+    foreground = '#00733a',
+    background = '#f9f9fa',
+    cursor_bg = '#00a859',
+    cursor_fg = '#0e0e0f',
+    cursor_border = '#00a859',
+    selection_fg = '#d7ffd7',
+    selection_bg = '#00733a',
+    scrollbar_thumb = '#00a859',
+    split = '#00a859',
+    ansi = { '#1b2b20', '#ba1a1a', '#00733a', '#8a5a00', '#1a5fb4', '#a1309b', '#00727a', '#3f6b4f' },
+    brights = { '#4a5c50', '#d12a2a', '#007d3d', '#946200', '#2766c8', '#b03aa9', '#007b85', '#1f4a2e' },
+    tab_bar = {
+      background = '#eceef1',
+      active_tab = { bg_color = '#00733a', fg_color = '#d7ffd7', intensity = 'Bold' },
+      inactive_tab = { bg_color = '#eceef1', fg_color = '#00733a' },
+      inactive_tab_hover = { bg_color = '#e1e3e5', fg_color = '#00733a' },
+      new_tab = { bg_color = '#eceef1', fg_color = '#00733a' },
+      new_tab_hover = { bg_color = '#e1e3e5', fg_color = '#00733a' },
     },
   },
 }
+config.colors = schemes[scheme]
+-- a see-through light surface over a dark wallpaper loses its contrast
+config.window_background_opacity = scheme == 'light' and 1.0 or 0.80
 
 return config
