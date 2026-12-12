@@ -1517,5 +1517,15 @@
   "Help": "Help",
   "About %1": "About %1",
   "Version %1": "Version %1",
-  "Hide %1": "Hide %1"
+  "Hide %1": "Hide %1",
+  "Select All": "Select All",
+  "View": "View",
+  "File": "File",
+  "Zoom In": "Zoom In",
+  "Zoom Out": "Zoom Out",
+  "Cut": "Cut",
+  "New Window": "New Window",
+  "Close Window": "Close Window",
+  "Keyboard Shortcuts": "Keyboard Shortcuts",
+  "Actual Size": "Actual Size"
 }
