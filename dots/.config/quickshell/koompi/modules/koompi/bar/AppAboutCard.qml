@@ -51,7 +51,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell:barMenu"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: card.info ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
     implicitWidth: 280
     implicitHeight: body.implicitHeight - 1
