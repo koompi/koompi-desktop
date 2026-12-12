@@ -65,6 +65,9 @@ QtObject {
         Quickshell.execDetached(["koompi-launch", "--id", id, "--terminal", Config.options.apps.terminal, "--", "bash", "-c", `${script}; read -rsn1 -p 'Done. Press any key to close.'`]);
     }
 
+    // localsend-bin, the AUR build or the flatpak each name the entry differently
+    readonly property var localSend: AppSearch.list.find(app => /localsend/i.test(app.id)) ?? null
+
     readonly property Captures captures: Captures {}
     readonly property var all: root.own.concat(root.captures.all)
 
@@ -257,6 +260,20 @@ QtObject {
             // dots/.local/bin/koompi-setup-fingerprint:32 --terminal, the button
             // at modules/settings/interface/LockScreenSection.qml:81
             execute: () => Quickshell.execDetached(["koompi-setup-fingerprint", "--terminal"])
+        }),
+        ({
+            id: "system.localsend",
+            label: Translation.tr("Share files with a phone"),
+            group: "system",
+            icon: "mobile_share",
+            // no "send": the app's own name answers that, and Keywords= are never searched
+            keywords: "receive airdrop nearby transfer",
+            verb: Translation.tr("Open"),
+            when: () => root.localSend !== null,
+            execute: () => {
+                LaunchpadUsage.record(root.localSend.id);
+                LauncherSearch.launch(root.localSend);
+            }
         })
     ]
 }
