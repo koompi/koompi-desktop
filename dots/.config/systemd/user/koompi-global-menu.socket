@@ -1,0 +1,14 @@
+[Unit]
+Description=KOOMPI global menu socket, where the shell reads the app menus
+# Held by systemd, so a shell that connects while the service restarts waits in the
+# backlog instead of starting a daemon of its own. The shell falls back to its own
+# child only where this path does not exist.
+
+[Socket]
+ListenStream=%t/koompi/global-menu.sock
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

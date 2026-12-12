@@ -1,0 +1,26 @@
+[Unit]
+Description=KOOMPI global menu: the focused app's menus (File, Edit...) for the bar
+# Owns com.canonical.AppMenu.Registrar for the whole session, so the menu outlives every
+# shell restart. Qt asks once per process whether the name is owned and never exports a
+# menubar if not, so the name has to be there before any login app starts: the generated
+# app-*@autostart.service units are After=graphical-session.target, and Type=notify makes
+# this one count as started only once it owns the name.
+PartOf=graphical-session.target
+Before=graphical-session.target xdg-desktop-autostart.target
+Requires=koompi-global-menu.socket
+After=koompi-global-menu.socket
+
+[Service]
+Type=notify
+# ./setup builds into ~/.local/bin, the koompi-shell package ships /usr/lib/koompi; the shell looks in the same order
+ExecStart=/bin/sh -c 'for bin in "%h/.local/bin/koompi-global-menu-daemon" /usr/lib/koompi/koompi-global-menu-daemon; do [ -x "$$bin" ] && exec "$$bin" --serve; done; echo "no koompi-global-menu-daemon in %h/.local/bin or /usr/lib/koompi" >&2; exit 127'
+# a login waits on it, so a daemon that cannot reach the bus holds the apps back 10 s at most
+TimeoutStartSec=10s
+Restart=on-failure
+RestartSec=1
+RestartPreventExitStatus=127
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target
+Also=koompi-global-menu.socket
