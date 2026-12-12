@@ -76,7 +76,7 @@ Sizes: S is a day or less, M a few days, L a week or more.
 | Resolution, rotation and Extend/Mirror, under the existing keep-or-revert | M | Settings > Displays | This closes November's G3. It is built in the current tool and moves to `koompi-shelld` with phase 5. |
 | Per-app volume, listed only while an app plays | S to M | the Sound list in the right panel | No per-app volume exists (`CcSoundPage.qml`, `SoundConfig.qml`). |
 | Capture: gpu-screen-recorder with wf-recorder as fallback, and QR decode (G13) | S each | commands in the search | Hardware encoding matters most on weak laptops. A decoded QR goes to the clipboard, not to its history. |
-| LocalSend (G4), and a wallpaper pack (G9) | S each | packages, Wallpaper | The firewall already opens LocalSend's port. Two wallpapers ship today. |
+| LocalSend (G4), and a wallpaper pack (G9) | S each | packages, Wallpaper | The firewall already opens LocalSend's port. Built 2026-12-12: ten wallpapers ship, placed once into Pictures/Wallpapers. |
 | WezTerm on the fixed palette, dark and light (G8) | S | `dots/.config/wezterm/wezterm.lua` | It still draws `#00ff66` on `#020403` (`wezterm.lua:34-38`), which is neither the palette's green nor any light mode. |
 | Formats (dates, numbers, money) and a font per language, Khmer first | S | Settings > Language | Nothing sets `LC_TIME` and its siblings today. Rule 5: no truncated Khmer. |
 | Letter hotkeys bound by physical key position | M | `keybinds.lua` | Number keys already use raw keycodes (`docs/navigation.md:338`). Check every bind under the kh layout before changing them. |

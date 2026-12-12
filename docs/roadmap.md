@@ -44,7 +44,7 @@ Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026
 
 All of it is small, testable in the repository, and fixes something a user meets in the first week. The reasons are in `docs/design/omarchy-4.6-2026-12.md`. Build it in this order:
 
-Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (`34851beba`), items 7 and 8 on 2026-12-12. What Rithy still tries on the machine is in `~/.config/koompi/TODO.md`.
+Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (`34851beba`), items 7 and 8 on 2026-12-12, item 9 later that day (`89efe8c11`). What Rithy still tries on the machine is in `~/.config/koompi/TODO.md`.
 
 1. Done: **The power key opens the session screen.** Today a tap powers the machine off and loses work: nothing handles the key, so logind's default applies. Ship a logind drop-in with `HandlePowerKey=ignore`, plus one bind. Installing it on the live machine is a sudo step for Rithy.
 2. Done: **Say it is ours** (decisions 1 and 2): rewrite `UPSTREAM.md` and About, and use one name in strings.
@@ -59,7 +59,7 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 8. Done 2026-12-12: **Displays:**
    - `koompi-displays` has keyed new rules by the display's description (make, model, serial) since 2026-10-08. What is left is a one-time migration of rules written before that: a port rule becomes the description of the display on that port when that display is connected and the rule is its native mode, and is dropped otherwise, so `display_scale.lua` decides. This removes the HDMI-A-1 trap below; a screen whose rule is dropped is placed once more by hand.
    - Resolution, rotation and Extend/Mirror in Settings > Displays, under the existing keep-or-revert: one Extend/Mirror choice when two or more displays are on, resolution as a short list with the native mode marked, rotation for external displays.
-9. **Smaller items, in any order:**
+9. Done 2026-12-12: **Smaller items** (WezTerm keeps the founder's own `wezterm.lua`; `term15` in `palette.json` is still white, for foot and the rest):
    - per-app volume in the right panel's Sound list;
    - gpu-screen-recorder, with wf-recorder as fallback;
    - QR decode;
@@ -154,6 +154,5 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 
 ## Next session starts here
 
-1. **On the live machine:** Rithy tries what `TODO.md` lists under "Rithy at the machine": the WAM with Mirror, a resolution and a rotation, `koompi update` twice then `koompi update --back --dry-run`, clipboard paste, notices over fullscreen, the shell outliving its terminal, the shell coming back after `kill -SEGV $(pgrep -x qs)`, a video holding off idle, About, the global menu after a closed window, a 40-inch screen at 150%.
-2. **The December wave's item 9**, the smaller items, as one campaign in `.work/`.
-3. **Then the N2/N3 campaign.** N5 follows, carrying the restart still image (H1's restart itself was built and deployed 2026-12-12).
+1. **On the live machine:** Rithy tries what `TODO.md` lists under "Rithy at the machine": the WAM with Mirror, a resolution and a rotation, `koompi update` twice then `koompi update --back --dry-run`, clipboard paste, notices over fullscreen, the shell outliving its terminal, the shell coming back after `kill -SEGV $(pgrep -x qs)`, per-app volume, recording with gpu-screen-recorder, Read QR code, LocalSend with a phone, the wallpapers, a video holding off idle, About, the global menu after a closed window, a 40-inch screen at 150%.
+2. **The N2/N3 campaign**, the December wave being done (item 9 built and deployed 2026-12-12). N5 follows, carrying the restart still image (H1's restart itself was built and deployed 2026-12-12).
