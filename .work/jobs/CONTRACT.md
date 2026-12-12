@@ -1,10 +1,12 @@
-# Worker contract, self-healing H1: the shell restarts itself
+# Worker contract, the December wave's item 9: the smaller items
 
 You are an Opus worker in your own git worktree of `koompi/koompi-desktop`, cut from `dev`. The main checkout is `/home/userx/workspace/koompi/koompi-desktop`; read `.work/` files by that absolute path. Repo-wide greps exclude `.work/` and `.claude/worktrees/`.
 
 You get one job. The lead dispatches, verifies, merges, pushes and deploys; you do none of those.
 
-**The campaign.** Self-healing H1 (`docs/design/self-healing-2026-12.md` lines 36-40), pulled ahead of roadmap phase 3 on 2026-12-12 on the founder's go: the shell restarts itself after a crash. The still image during a restart and `koompi-shelld` as a service stay in phase 3. Your job file names the facts the lead checked and what "done" means. A fact in a job file is a claim: check it before you build on it.
+**The campaign.** The December wave's item 9 (`docs/roadmap.md`, "Smaller items"; reasons in `docs/design/omarchy-4.6-2026-12.md` lines 77-80), on the founder's go of 2026-12-12: per-app volume, capture (gpu-screen-recorder and QR decode), LocalSend, a wallpaper pack, WezTerm on the fixed palette. Five jobs run side by side, each owning its own files. Your job file names the facts the lead checked, what was decided (the lead with Fable, 2026-12-12), and what "done" means. A fact in a job file is a claim: check it before you build on it.
+
+**Rust where possible** (the founder, 2026-12-12): a new program or daemon is written in Rust. Bash stays only as thin glue around other programs. Your job file says whether this applies; none of these five is expected to need a new program.
 
 ## The design standard (the founder's; every choice is checked against it)
 
@@ -19,7 +21,7 @@ Tiling comes first and the keyboard comes first. Use plain words for people arri
 ## Before you edit
 
 1. Read `/home/userx/workspace/koompi/koompi-desktop/AGENTS.md`, `CONTEXT.md`, `docs/conventions.md`, `docs/navigation.md` (the spec for keys and surfaces), `docs/agents/migrations.md`, and `/home/userx/workspace/koompi/koompi-desktop/.claude/skills/koompi/SKILL.md`. The skill says where a change belongs; follow it.
-2. Read `docs/roadmap.md` phase 3 and `docs/design/self-healing-2026-12.md`, then your job file.
+2. Read `docs/roadmap.md` ("Next: the December wave") and `docs/design/omarchy-4.6-2026-12.md` lines 62-80, then your job file.
 3. Confirm that `git log --oneline -1` shows the base commit your dispatch prompt names. If it does not, stop and report both lines; do not move, reset or recreate the branch.
 4. Run `git submodule update --init`, because the shell will not load without `modules/common/widgets/shapes`. If that fails, copy the contents of the main checkout's `dots/.config/quickshell/koompi/modules/common/widgets/shapes/` into yours and delete the copied `shapes/.git`. Never commit the copy.
 
@@ -72,7 +74,7 @@ Workers share the founder's live 8-core machine. Everything heavy goes through t
 
 ## Landing
 
-- **Commits:** make atomic commits on your worktree branch in the repo's style (`git log --oneline -15`), each message saying what changed and why, ending with the line your dispatch prompt gives. Never add a co-author trailer or a "Generated with" line. Never use `--no-verify`.
+- **Commits:** make atomic commits on your worktree branch in the repo's style (`git log --oneline -15`), each message saying what changed and why, with no trailer of any kind. Never add a co-author trailer or a "Generated with" line. Never use `--no-verify`.
 - **Your report is your final message.** The harness refuses report files from subagents. Evidence (logs, shots, patches) may go under `/home/userx/.tmp/<JOB>-handoff/`.
 - **The report covers:**
   - what changed, as file:line;

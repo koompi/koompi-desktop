@@ -1,0 +1,23 @@
+# Backlog: the December wave's item 9, the smaller items
+
+Opened 2026-12-12 on the founder's "go". Rules for workers: `jobs/CONTRACT.md`.
+
+## Baseline
+
+- **Full suite on dev `bd3fe1501`** (H1 merged, 2026-12-12): 300 passed, 2 skipped (hypridle live lock, kiri dictation), 1 failed: `launcher_card` (known flake). Since then: roadmap and backlog commits, and `1f0ffa79e` (CI: an init, a machine id, an nm-applet stub in `test_session_autostart`).
+- **CI on GitHub** (Tests workflow on again, 2026-12-12): run 48942957263 on dev failed 5 tests, all from the container (zombies under a non-reaping PID 1, no `/etc/machine-id`, no nm-applet); run 48944068682 on `1f0ffa79e`: 172 passed, 131 skipped, 0 failed.
+- **Known flakes:** `test_launcher_card`; `test_overview_tiling`; `test_search_quicklook`; `test_lazy_surfaces`; `test_one_notice`'s Reduce Motion fade; `test_keyboard_bar_search_overview`'s tray Escape; a probe shell that vanishes with nothing in its log.
+
+## Jobs
+
+| Job | What | Owns (main paths) | State |
+|---|---|---|---|
+| J1 | Capture: gpu-screen-recorder first, QR decode | record.sh, ScreenRecording.qml, Captures.qml, regionSelector/, koompi-screencapture | dispatched |
+| J2 | Per-app volume in the Sound list | Audio.qml, CcSoundPage.qml, SoundConfig.qml | dispatched |
+| J3 | WezTerm on the fixed palette, dark and light | wezterm.lua | dispatched |
+| J4 | A wallpaper pack | wallpapers/, koompi-branding, Wallpapers.qml | dispatched |
+| J5 | LocalSend | koompi-apps, Entries.qml | dispatched |
+
+## Log
+
+- 2026-12-12 lead: decided with Fable: five jobs as above. WezTerm stays dark by default (the founder is prefer-light and wants green on black; text keeps `#00ff66`), a light scheme by one line. Wallpapers: eight more from our own generator, committed as JPG. QR: a region-selector mode, `wl-copy --sensitive`, proven out of cliphist. Recording: gpu-screen-recorder when present, wf-recorder otherwise, bash glue (no new program, so no Rust). LocalSend: `localsend-bin` from the AUR like chrome and brave, found by search only.
