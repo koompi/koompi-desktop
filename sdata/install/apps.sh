@@ -9,7 +9,7 @@
 # still knows what is about to land on their disk.
 readonly APPS_SUMMARY='KOOMPI Workbench (Claude Code, Codex, Pi, Herdr, Neovim),
   wezterm, konsole, zed, chrome, brave, dolphin extras, okular, loupe, mpv,
-  libreoffice, btop, kdeconnect and a modern command-line toolkit'
+  libreoffice, btop, kdeconnect, localsend and a modern command-line toolkit'
 
 install_apps() {
     step "Installing applications"
