@@ -142,10 +142,19 @@ session_pids() {
             { IFS= read -r -d '' argv0 < "/proc/$pid/cmdline"; } 2>/dev/null || true
             [[ "${argv0##*/}" == "$1" ]] || continue
         fi
+        in_menu_unit "$pid" && continue
         rt="$(tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | sed -n 's/^XDG_RUNTIME_DIR=//p')"
         if [[ "$rt" == "${XDG_RUNTIME_DIR:-}" ]]; then printf '%s\n' "$pid"; fi
     done < <(pgrep -u "$(id -u)" -x -- "${1:0:15}" 2>/dev/null)
     return 0
+}
+
+# koompi-global-menu.service's daemon outlives the shell: systemctl restarts it, a shell restart never stops it.
+# Only the shell's own child, its fallback where the unit is missing, is this session's to stop.
+in_menu_unit() {
+    local cgroup=""
+    cgroup="$(cat "/proc/$1/cgroup" 2>/dev/null)" || return 1
+    [[ "$cgroup" == */koompi-global-menu.service ]]
 }
 
 stop_processes() {
@@ -338,8 +347,7 @@ reload_session() {
     have qs || return 0
     session_locked && { defer_shell_restart; return 0; }
 
-    # koompi-global-menu-daemon is started by the shell itself
-    # (services/GlobalMenuService.qml), so relaunching qs is what brings it back.
+    # the daemon the shell started itself, where koompi-global-menu.service is missing; the unit's keeps running
     stop_processes koompi-global-menu-daemon qs quickshell
     if [[ "$DRY_RUN" == true ]]; then
         info "would restart the shell"

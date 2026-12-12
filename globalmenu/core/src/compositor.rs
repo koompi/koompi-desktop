@@ -2,7 +2,8 @@
 
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ActiveWindow {
@@ -23,21 +24,29 @@ pub struct Events {
 }
 
 impl Hyprland {
-    pub fn from_env() -> io::Result<Self> {
-        let signature = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").map_err(|_| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                "HYPRLAND_INSTANCE_SIGNATURE is unset; not inside a Hyprland session",
-            )
-        })?;
+    /// The Hyprland to follow: the one the environment names while it answers, else
+    /// the newest one that answers under `$XDG_RUNTIME_DIR/hypr`. The user unit
+    /// outlives a Hyprland restart within one login, and its environment keeps
+    /// naming the instance that is gone.
+    pub fn discover() -> io::Result<Self> {
         let runtime_dir = std::env::var("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
             .map_err(|_| io::Error::new(io::ErrorKind::NotFound, "XDG_RUNTIME_DIR is unset"))?;
-
-        Ok(Self {
-            signature,
-            runtime_dir,
+        let named = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").ok();
+        find_live(&runtime_dir, named.as_deref()).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "no running Hyprland under $XDG_RUNTIME_DIR/hypr",
+            )
         })
+    }
+
+    pub fn signature(&self) -> &str {
+        &self.signature
+    }
+
+    fn answers(&self) -> bool {
+        UnixStream::connect(self.socket(".socket2.sock")).is_ok()
     }
 
     pub fn events(&self) -> io::Result<Events> {
@@ -65,6 +74,40 @@ impl Hyprland {
     fn socket(&self, name: &str) -> PathBuf {
         self.runtime_dir.join("hypr").join(&self.signature).join(name)
     }
+}
+
+/// `named` while it answers, otherwise the instance whose event socket is newest
+/// and answers. A crashed Hyprland leaves its directory and socket files behind.
+pub fn find_live(runtime_dir: &Path, named: Option<&str>) -> Option<Hyprland> {
+    let at = |signature: &str| Hyprland {
+        signature: signature.to_owned(),
+        runtime_dir: runtime_dir.to_path_buf(),
+    };
+    if let Some(h) = named.filter(|s| !s.is_empty()).map(at) {
+        if h.answers() {
+            return Some(h);
+        }
+    }
+    let mut found: Vec<(SystemTime, String)> = std::fs::read_dir(runtime_dir.join("hypr"))
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let signature = entry.file_name().into_string().ok()?;
+            let modified = entry
+                .path()
+                .join(".socket2.sock")
+                .metadata()
+                .ok()?
+                .modified()
+                .ok()?;
+            Some((modified, signature))
+        })
+        .collect();
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
+    found
+        .into_iter()
+        .map(|(_, s)| at(&s))
+        .find(Hyprland::answers)
 }
 
 /// What a compositor event means for the menu.
@@ -194,6 +237,55 @@ mod tests {
                 address: "0x55aa".into(),
             }
         );
+    }
+
+    fn instance(
+        runtime: &Path,
+        signature: &str,
+        live: bool,
+    ) -> Option<std::os::unix::net::UnixListener> {
+        let dir = runtime.join("hypr").join(signature);
+        std::fs::create_dir_all(&dir).unwrap();
+        let listener = std::os::unix::net::UnixListener::bind(dir.join(".socket2.sock")).unwrap();
+        // a dead instance: its socket file stays, nobody listens on it
+        live.then_some(listener)
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gm-compositor-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_named_instance_wins_while_it_answers() {
+        let runtime = scratch("named");
+        let _a = instance(&runtime, "a", true);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let _b = instance(&runtime, "b", true);
+        assert_eq!(find_live(&runtime, Some("a")).unwrap().signature(), "a");
+        std::fs::remove_dir_all(&runtime).unwrap();
+    }
+
+    #[test]
+    fn a_restarted_hyprland_is_found_when_the_named_one_is_gone() {
+        let runtime = scratch("restart");
+        let _gone = instance(&runtime, "old", false);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let _new = instance(&runtime, "new", true);
+        assert_eq!(find_live(&runtime, Some("old")).unwrap().signature(), "new");
+        assert_eq!(find_live(&runtime, None).unwrap().signature(), "new");
+        std::fs::remove_dir_all(&runtime).unwrap();
+    }
+
+    #[test]
+    fn a_dead_instance_is_never_followed() {
+        let runtime = scratch("dead");
+        let _gone = instance(&runtime, "old", false);
+        assert!(find_live(&runtime, Some("old")).is_none());
+        assert!(find_live(&runtime.join("missing"), None).is_none());
+        std::fs::remove_dir_all(&runtime).unwrap();
     }
 
     #[test]
