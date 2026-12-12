@@ -142,7 +142,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Apps and search | `Super`; `Super+V` and `Super+.` on their scopes | the KOOMPI logo at the left end, always there, drawn toggled while the column is open on its screen | none | 4-finger spread and close | yes, `launchpad`; `search` is an alias |
 | Cheatsheet | `Super+/` | none | none | none | yes |
-| Window actions | none of its own: `Super+B`, then `Enter` on the window's name | left-click the app identity in the left section | none | none | no |
+| App menu and Window menu | none of their own: `Super+B`, then `Enter` on the app's name or on Window | left-click the app's name, or Window, in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
 | Screensaver | none | none | none | none | yes, called by hypridle at 120 s idle and closed on resume; any key or pointer motion on it also closes it, and the lock replaces it |
@@ -155,7 +155,7 @@ A bar popup hangs under the widget it belongs to and is clamped to the screen th
 A bar popup is cut from the bar as its menus are: a `quickshell:barMenu` layer in the bar's fill for the band of screen it covers (`BarCutFill`), in the bar's scheme, with a hairline in the scheme's separator and no shadow.
 Its text is the scheme's main and quieter text, its buttons are neutral plates (the action the denser), never the accent, and it hangs a tiled window's gap below the bar. The first-run workspace hint is one of them.
 
-The menus that hang from the bar itself, the app's own (File, Edit, View), the window actions under the app's name (`GlobalMenuPopup.qml`) and the tray's list of apps (`SysTrayList.qml`), are cut from the bar's glass.
+The menus that hang from the bar itself, the app's own (File, Edit, View), the App and Window menus the shell adds (`GlobalMenuPopup.qml`), About's card and the tray's list of apps (`SysTrayList.qml`), are cut from the bar's glass.
 They take the bar's tone and tint, and its text colours, flipped as well: when the bar turns to dark text on light glass over a bright wallpaper, its menus turn with it.
 They are layers (`quickshell:barMenu`), not popups of the bar, because Hyprland blurs a layer from the wallpaper, as it blurs the bar, and a popup through the window under it; as a popup the same tint over a white window came out a different colour from the bar.
 Each is the bar's own surface as the bar draws it, every frame of its fades (`BarCutFill`, flush), never a tint of its own, so there is no line where it meets the bar; a submenu takes the same.
@@ -183,13 +183,18 @@ The recording light pulses down to the dimmest at which it still keeps 3:1 on th
 Low battery and dictation also have their own glyphs, so neither rests on colour.
 Each graphic reaches 3:1 on the faintest ground the bar may show (`tests/test_bar_widgets_scheme.sh`), except the flipped tone in light mode until `BarScheme.other` steps its accent and error toward the ink.
 
-The window actions menu takes the one pointer path the app identity had spare, so a window's own actions are reachable without knowing a bind.
-Left-clicking the icon, app name, and title opens close, float, fullscreen, pin, and move to workspace for the focused window, and clicking again closes it.
+Every app gets a menubar as a Mac's, whether or not it exports one (`AppWindowMenus.qml`): the bold name, then the app's own titles, then Window, before the app's Help when it has one.
+An app that exports nothing reads `Kitty  Window`; Dolphin reads `Dolphin  File Edit View Go Tools Settings Window Help`.
+The bold name is the App menu: About the app (its icon, name, the package's version and the entry's description, in a card under the name), Hide (its windows to the put-aside scratchpad `Super+S` shows), and Quit last after a separator, which closes every window of the app on every desk.
+Window holds the focused window's actions, fullscreen, float, pin, move to workspace and close, then the app's windows by title, the focused one checked, and taking one focuses it.
+An app that exports its own Window title gets ours merged into it, above a separator, so there is never a second Window.
+Left-clicking the name, the icon or the title opens the App menu, and clicking again closes it; with any menu up, pointing at another title, the name included, opens that one.
 That is a click on a dedicated item, which is what the left section's `acceptedButtons: Qt.NoButton` reserves clicks for, so the section itself still opens nothing.
-Right-click on the identity stays free, and the menu takes no keyboard binding of its own and no gesture: from the keyboard it is the bar's, `Super+B` and then `Enter` on the window's name (see "The bar, Search's actions and the overview by keyboard").
-Each entry shows the bind that does the same thing, which is the only place the window binds appear outside `Super+/`.
-It exists on the horizontal bar only, because the vertical bar shows no window identity to hang it off.
-`windows.actionsMenu` turns it off, default true.
+Right-click on the identity stays free, and the menus take no keyboard binding of their own and no gesture: from the keyboard they are the bar's, `Super+B` and then `Enter` on the app's name or a title (see "The bar, Search's actions and the overview by keyboard").
+Each window action shows the bind that does the same thing, which is the only place the window binds appear outside `Super+/`.
+Every output's bar shows the focused app's name and titles, dimmed on the outputs that do not have the focus and still clickable; with nothing focused each shows its own biggest window, as a label.
+They exist on the horizontal bar only, because the vertical bar shows no window identity to hang them off.
+`windows.actionsMenu` turns the Window title off, default true.
 
 While an app is starting, the same identity answers for it, so Enter is never met with nothing.
 Its icon and name show over "Opening…" and pulse, from the moment of the launch until a window of that app maps or 8 s have passed, and then the identity is the focused window again.
@@ -532,7 +537,7 @@ Conformance as of 2026-07-30:
 | Island | dismissable while held; open on hover or peeking it is outside the grab | `OnDemand` while held open (`islandOpen`), else `None`; a peek lets the pointer through (an empty input mask), but a notice's, which a click opens, takes it on its card |
 | On-screen keyboard | persistent, correctly | commented out |
 | Global menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open or it has the keys; each menu layer `OnDemand` |
-| Window actions menu | own `HyprlandFocusGrab` over the bar and every open menu layer | bar takes focus only while a menu is open or it has the keys; each menu layer `OnDemand` |
+| About card | own `HyprlandFocusGrab` over the bar and the card | `OnDemand` while it is up |
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
 | Launchpad | dismissable once its window is mapped | `OnDemand` while open (`launchpadOpen`), else `None` |
@@ -583,15 +588,15 @@ A warm `LazySurface` window is built but not mapped, because a layer window that
 ## The bar, the list's actions and the overview by keyboard
 
 Everything a click on the bar does, a key does too, through one entry: `Super+B` (`keybinds_bar.lua`, the `barFocus` global).
-It gives the focused monitor's bar the keys and puts them on the app's first menu title, else on the window's name, else on the logo.
+It gives the focused monitor's bar the keys and puts them on the app's first menu title, which is Window for an app that exports none, else on the logo.
 Inside, the keys are the conventions and nothing new: `Left` and `Right` (and `Tab`, `Shift+Tab`, `Home`, `End`) walk the items in the order they are drawn; `Enter` or `Space` does what a click does; `Down` opens what hangs from an item; `Escape`, or `Super+B` again, gives the keys back to the window that had them.
 The item with the keys wears the shared ring in the bar's text colour (`BarKeyRing.qml` on `FocusRing`); the bar does not move real focus between its buttons, because a button's own click marks its focus as the mouse's and would hide the ring.
 
 | Item | `Enter` or `Space` | `Down` |
 | --- | --- | --- |
 | the logo | the apps column | the apps column |
-| the window's name | its actions menu, first entry chosen | the same |
-| a menu title (File, Edit), and `…` when they overflow | that menu, first entry chosen | the same |
+| the app's name | its App menu, first entry chosen | the same |
+| a menu title (File, Edit, Window), and `…` when they overflow | that menu, first entry chosen | the same |
 | what is playing | the island on its page | |
 | a desk | go there | the overview |
 | the first-run desk hint | dismiss it | |
@@ -604,7 +609,7 @@ The item with the keys wears the shared ring in the bar's text colour (`BarKeyRi
 | Wi-Fi, the battery, the clock | the right panel on the network list, on the battery page, or as it opens | |
 
 A menu opened from here has the keys while it is up: `Up` and `Down` choose, `Enter` (or `Space`) takes, `Right` opens a submenu and `Left` comes out of one, `Escape` goes back one level.
-In the app's menus and the window's actions, which read as one menubar, `Left` and `Right` past an end go on to the neighbouring title; past the first title is the window's actions.
+The App menu, the app's own menus and Window read as one menubar: `Left` and `Right` go on to the neighbouring title, and past the last come round to the App menu.
 `Escape` from a menu's top level brings the keys back to its item; taking an entry, or a click away, gives them back to the app.
 In the tray's list, `Up` and `Down` choose a row, `Tab` reaches its Pin and Menu buttons, `Right` opens the app's menu beside the list, and `Enter` does what a click on the focused part does.
 A tray icon's own menu is a popup of the bar with no keyboard of its own, so the bar keeps the keys and hands them to it.
