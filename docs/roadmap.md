@@ -81,13 +81,14 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 - N2: one Cargo workspace (`shell-services/*` and `globalmenu/*`), a pinned toolchain and a stripped release profile, and the Zig floor for the CLI.
 - N3: a package builds `koompi-shelld` and the menu daemon, and QML finds them by either route.
 - N4: delete `audiod` and the crates nothing uses.
+- Rust where possible (Rithy, 2026-12-12): once both routes build the workspace, new programs go in it, and the shell's supervisor (H1, a loop in `start_shell.sh` since 2026-12-12) moves into Rust with a bash fallback for a missing binary.
 - Done when `makepkg` in a clean chroot builds every native binary, and a nested session started from the package has `shelld` and the menu. The native plan puts this at 2 to 3 days.
 
-## Phase 3: the services outlive the shell (N5, with self-healing H1)
+## Phase 3: the services outlive the shell (N5; self-healing H1's restart was built ahead, 2026-12-12)
 
 - `koompi-shelld` becomes a systemd user service on a socket in `$XDG_RUNTIME_DIR`, with the menu registrar inside it (decision D2 of the native plan).
   This is the real fix for the menu missing from a Qt app started while the shell restarts or before it is up.
-- The shell restarts itself after a crash (H1). Today a crash after its first 15 s leaves no bar, notifications or password prompt until the next login.
+- Built ahead, 2026-12-12: the shell restarts itself after a crash (H1), a supervisor in `start_shell.sh`.
 - While the shell restarts, a still image holds the screen, so the bar does not vanish and windows do not resize twice.
 - Done when, in nested Hyprland:
   - `qs` restarts while `shelld` keeps its pid and an app keeps its menu;
