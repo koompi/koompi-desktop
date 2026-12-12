@@ -157,7 +157,7 @@ ShellRoot {
         const entries = CommandTree.entries.all;
         const groupIds = CommandTree.entries.groups.map(group => group.id);
 
-        probe.check("entries: the set is 20 to 30 leaves", [entries.length >= 20, entries.length <= 30, entries.length], [true, true, 25]);
+        probe.check("entries: the set is 20 to 30 leaves", [entries.length >= 20, entries.length <= 30, entries.length], [true, true, 26]);
         probe.check("entries: every leaf has an id, a label, a group and something to run",
             entries.filter(e => !e.id || !e.label || !e.group || typeof e.execute !== "function").map(e => e.id ?? e.label), []);
         probe.check("entries: every group is one of the declared headings",
@@ -338,4 +338,4 @@ if ! grep -q "PROBE OK" <<< "$plain"; then
     fail "the recent apps probe did not pass"
 fi
 
-echo "ok   command tree: 25 leaves load with a group and a label, no id collides, a false when removes the row, 'nig' reaches night light flat and scoped, and the action scope's empty query groups them under their headings; the empty query lists recent apps under one Recent heading, not a label per row"
+echo "ok   command tree: 26 leaves load with a group and a label, no id collides, a false when removes the row, 'nig' reaches night light flat and scoped, and the action scope's empty query groups them under their headings; the empty query lists recent apps under one Recent heading, not a label per row"
