@@ -1,3 +1,17 @@
+-- Menus for Chrome and Electron apps in the bar: they look for the appmenu protocol once, at
+-- their start, so the plugin loads with the config, before anything autostarts. Each build
+-- notes the Hyprland it was made for; one made for another is skipped, and the next
+-- ./setup update (or the package's pacman hook) builds it again.
+for _, dir in ipairs({ HOME .. "/.local/lib/koompi/hyprland", "/usr/lib/koompi/hyprland" }) do
+    local stamp = io.open(dir .. "/koompi-appmenu.hyprland", "r")
+    local built_for = stamp and stamp:read("l")
+    if stamp then stamp:close() end
+    if built_for and hl.version and built_for == hl.version() and is_file_exists(dir .. "/koompi-appmenu.so") then
+        hl.plugin.load(dir .. "/koompi-appmenu.so")
+        break
+    end
+end
+
 -- put former exec-once commands inside the func and former exec commands outside
 hl.on("hyprland.start", function ()
 

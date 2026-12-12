@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 KOOMPI
+# SPDX-License-Identifier: GPL-3.0-only
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = hyprland
+Target = koompi-appmenu
+
+[Action]
+Description = Rebuilding the KOOMPI appmenu plugin for this Hyprland...
+When = PostTransaction
+Exec = /usr/lib/koompi/hyprland/koompi-appmenu-rebuild

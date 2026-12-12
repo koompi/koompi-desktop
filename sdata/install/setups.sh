@@ -10,6 +10,8 @@ source "$_SETUPS_DIR/_guards.sh"
 source "$_SETUPS_DIR/cli.sh"
 # shellcheck source=setups/globalmenu.sh
 source "$_SETUPS_DIR/globalmenu.sh"
+# shellcheck source=setups/appmenu.sh
+source "$_SETUPS_DIR/appmenu.sh"
 # shellcheck source=setups/python.sh
 source "$_SETUPS_DIR/python.sh"
 # shellcheck source=setups/system.sh
@@ -27,6 +29,7 @@ unset _SETUPS_DIR
 run_setups() {
     setup_koompi_cli
     setup_globalmenu_rs
+    setup_appmenu_plugin
     setup_shell_services
     setup_python_venv
     setup_groups_and_modules
