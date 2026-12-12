@@ -194,7 +194,7 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 highlightColor: row.muted ? root.scheme.subtext : root.scheme.accent
                 handleColor: row.muted ? root.scheme.subtext : root.scheme.accent
-                trackColor: root.QsWindow.window?.fill ?? Appearance.colors.colSecondaryContainer
+                trackColor: root.QsWindow.window?.fill ?? root.scheme.elementActive
                 value: Math.min(1, row.volume)
                 onMoved: Audio.setAppVolume(row.name, value)
             }
