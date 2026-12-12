@@ -15,9 +15,9 @@ Item { // Faux global menu: bold app name + window title
     BarScheme {
         id: ownBarScheme
     }
-    /// Whether either menu over this window is up. The bar takes keyboard focus
-    /// on this, so both menus have to be in it or one of them gets no keys.
-    readonly property bool menuOpen: globalMenu.menuOpen || actionsMenu.menuOpen
+    /// Whether a menu over this window, or its About card, is up. The bar takes
+    /// keyboard focus on this, so each has to be in it or it gets no keys.
+    readonly property bool menuOpen: globalMenu.menuOpen || appMenus.about !== null
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(root.QsWindow.window?.screen)
     readonly property var activeWindow: HyprlandData.activeWindow
     // Asked of Hyprland, not inferred from the focused window: that monitor arrives
@@ -26,13 +26,14 @@ Item { // Faux global menu: bold app name + window title
     readonly property bool focusingThisMonitor: Hyprland.focusedMonitor?.id === root.monitor?.id
     property var biggestWindow: HyprlandData.biggestWindowForWorkspace(HyprlandData.monitors[root.monitor?.id]?.activeWorkspace.id)
 
-    readonly property bool hasWindow: root.focusingThisMonitor && (root.activeWindow?.mapped ?? false)
+    // the focused window on every output, as a Mac draws the menu bar on every display, dimmed on the others
+    readonly property bool hasWindow: root.activeWindow?.mapped ?? false
     readonly property var launch: root.focusingThisMonitor ? LaunchFeedback.current : null
     readonly property bool launching: root.launch !== null
-    /// Whether clicking the app identity opens the window's own actions. Only a
-    /// real focused window has actions to offer; the fallback identity of the
-    /// biggest window on an unfocused monitor is a label, not a target.
-    readonly property bool actionsAvailable: root.hasWindow && !root.launching && Config.options.windows.actionsMenu
+    /// Whether the app identity is the App menu's title. Only a real focused
+    /// window has an app to offer; the fallback identity of the biggest window
+    /// on a monitor while nothing is focused is a label, not a target.
+    readonly property bool actionsAvailable: root.hasWindow && !root.launching
     readonly property string appClass: root.hasWindow ? (root.activeWindow?.class ?? "") : ((root.biggestWindow?.class) ?? "")
     readonly property string windowTitle: root.hasWindow ? (root.activeWindow?.title ?? "") : ((root.biggestWindow?.title) ?? "")
     readonly property string nameText: root.launching ? root.launch.name : root.prettyName(root.appClass)
@@ -121,7 +122,7 @@ Item { // Faux global menu: bold app name + window title
                 radius: Appearance.rounding.small
                 // hover is eased as opacity; the scheme's colour already fades
                 color: root.barScheme.hover
-                opacity: root.actionsAvailable && (actionsMenu.menuOpen || identityHover.hovered) ? 1 : 0
+                opacity: root.actionsAvailable && (globalMenu.openIdx === -3 || appMenus.about !== null || identityHover.hovered) ? 1 : 0
 
                 Behavior on opacity {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -139,15 +140,20 @@ Item { // Faux global menu: bold app name + window title
             HoverHandler {
                 id: identityHover
                 enabled: root.actionsAvailable
+                // the name is a menu title: with a menu up, pointing at it opens the App menu
+                onHoveredChanged: if (hovered && globalMenu.menuOpen)
+                    globalMenu.switchTopLevel(-3)
             }
 
             TapHandler {
                 enabled: root.actionsAvailable
                 onTapped: {
-                    // Two menus over one window, one grab each: whichever is
-                    // asked for wins and the other goes away.
-                    globalMenu.closeMenu();
-                    actionsMenu.toggleFor(root.activeWindow);
+                    if (appMenus.about !== null)
+                        root.closeAbout(false);
+                    else if (globalMenu.openIdx === -3)
+                        globalMenu.closeMenu();
+                    else
+                        globalMenu.switchTopLevel(-3);
                 }
             }
 
@@ -220,10 +226,14 @@ Item { // Faux global menu: bold app name + window title
             }
         }
 
-        GlobalMenu { // Inline File/Edit/View menu buttons, full bar height
+        GlobalMenu { // the app's titles and the Window title, full bar height; the name is the App menu's
             id: globalMenu
             Layout.fillHeight: true
-            visible: root.focusingThisMonitor && menuItems.length > 0 && !root.launching
+            visible: root.hasWindow && menuItems.length > 0 && !root.launching
+            appMenus: appMenus
+            appAnchor: identityBlock
+            appAvailable: root.actionsAvailable
+            dimmed: !root.focusingThisMonitor
             // The titles read as a menubar continuing the app name, so they sit on
             // the app-name row with the window title running under both. Only the
             // labels move: the item still spans the bar, so each title keeps the
@@ -233,7 +243,6 @@ Item { // Faux global menu: bold app name + window title
             // over goes into its overflow button. Measured from the column's
             // implicit width, which does not depend on the layout.
             maxWidth: root.width - root.identityWidth - 24
-            neighbour: root.toActions
         }
 
         Item { // Absorbs the leftover width, which a row of stretch-free items
@@ -243,10 +252,29 @@ Item { // Faux global menu: bold app name + window title
         }
     }
 
-    WindowActionsMenu { // Close, float, fullscreen, pin, move to workspace
-        id: actionsMenu
-        anchorItem: identityBlock
-        neighbour: root.toTitles
+    AppWindowMenus {
+        id: appMenus
+        live: root.hasWindow ? root.activeWindow : null
+        appName: root.nameText
+        titleOf: title => root.cleanTitle(title)
+        hold: globalMenu.menuOpen
+        windowMenu: Config.options.windows.actionsMenu
+    }
+
+    Loader {
+        active: appMenus.about !== null
+        sourceComponent: AppAboutCard {
+            anchorItem: identityBlock
+            info: appMenus.about
+            onDismissed: byKey => root.closeAbout(byKey)
+        }
+    }
+
+    // the keys come back to the name before the card goes, or its going gives them back to the app (BarKeys)
+    function closeAbout(byKey: bool): void {
+        if (byKey)
+            root.QsWindow.window?.barKeys?.backTo(identityBlock);
+        appMenus.about = null;
     }
 
     SequentialAnimation {
@@ -269,86 +297,57 @@ Item { // Faux global menu: bold app name + window title
         }
     }
 
-    // both menus belong to the window being left
+    // the menus belong to the window being left
     onLaunchingChanged: {
         if (root.launching) {
             root.pulseLevel = 1;
-            globalMenu.closeMenu();
-            actionsMenu.closeMenu();
+            root.closeMenus();
         }
     }
 
-    // The two menus sit side by side over the same window and each holds its
-    // own focus grab, so opening one has to put the other away.
     Connections {
         target: globalMenu
-        function onMenuOpenChanged() {
-            if (globalMenu.menuOpen)
-                actionsMenu.closeMenu();
-        }
-        function onBackedOut(title) {
-            root.QsWindow.window?.barKeys?.backTo(title);
-        }
-    }
-    Connections {
-        target: actionsMenu
         function onBackedOut(title) {
             root.QsWindow.window?.barKeys?.backTo(title);
         }
     }
 
-    // The bar's keys (BarKeys): the window's name, while it has actions, then the app's menu titles. The two menus
-    // read as one menubar: Left and Right past an end of either go on to the other, the new one opened before the old
-    // one closes, so a menu is up throughout and the keys stay.
+    // The bar's keys (BarKeys): the app's name, which is the App menu's title, then the app's titles and Window. They
+    // read as one menubar: Left and Right in an open menu walk the whole row and come round.
     function keyStops(): var {
-        const own = root.actionsAvailable ? [{
-                "name": "window",
+        const app = root.actionsAvailable ? [{
+                "name": "app",
                 "item": identityBlock,
-                "press": root.openActionsByKey,
-                "drop": root.openActionsByKey
+                "press": () => globalMenu.openByKey(-3),
+                "drop": () => globalMenu.openByKey(-3)
             }] : [];
-        return globalMenu.visible ? own.concat(globalMenu.keyStops()) : own;
+        return globalMenu.visible ? app.concat(globalMenu.keyStops()) : app;
     }
-    // for the tests (BarContent.menuReport): which of the two menus is up, and the entry chosen down its chain
+    // for the tests (BarContent.menuReport): the row of titles, the menu up, its entries and the one chosen down its chain
     function menuReport(): var {
+        const open = globalMenu.menuOpen;
+        const entries = open ? (globalMenu.chain?.entries ?? []) : [];
         return {
-            "title": globalMenu.menuOpen ? (globalMenu.currentAnchor?.label ?? "") : "",
-            "actions": actionsMenu.menuOpen,
-            "chosen": (globalMenu.chain ?? actionsMenu.chain)?.highlightedPath() ?? []
+            "title": !open ? "" : globalMenu.openIdx === -3 ? root.nameText : (globalMenu.currentAnchor?.label ?? ""),
+            "app": open && globalMenu.openIdx === -3,
+            "titles": root.actionsAvailable ? [root.nameText].concat(globalMenu.visible ? globalMenu.menuItems.map(e => e.label ?? "") : []) : [],
+            "dimmed": globalMenu.dimmed,
+            "entries": entries.map(e => e.sep ? "-" : (e.label ?? "")),
+            "checked": entries.filter(e => e.checked).map(e => e.label ?? ""),
+            "about": appMenus.about,
+            "chosen": globalMenu.chain?.highlightedPath() ?? []
         };
     }
     function closeMenus(): void {
         globalMenu.closeMenu();
-        actionsMenu.closeMenu();
-    }
-    function openActionsByKey(): void {
-        actionsMenu.keyOpened = true;
-        actionsMenu.openFor(root.activeWindow);
-        globalMenu.closeMenu();
-    }
-    function toTitles(by: int): bool {
-        const titles = globalMenu.visible ? globalMenu.topLevelPositions() : [];
-        if (titles.length === 0)
-            return false;
-        globalMenu.openByKey(titles[by > 0 ? 0 : titles.length - 1]);
-        return true;
-    }
-    function toActions(by: int): bool {
-        if (!root.actionsAvailable)
-            return false;
-        root.openActionsByKey();
-        return true;
+        root.closeAbout(false);
     }
 
-    // The identity follows focus, so a menu left open would end up describing
-    // one window and acting on another. Watching the address rather than the
-    // window object, because HyprlandData hands out a fresh object on every
-    // Hyprland event, a title change included.
+    // About describes the window it opened for; another window taking focus puts it away. A grab can read as no
+    // active window at all, which is not another window taking over.
     readonly property string activeAddress: root.activeWindow?.address ?? ""
     onActiveAddressChanged: {
-        // Our own popup is a layer surface, and a grab can read as no active
-        // window at all. That is not another window taking over.
-        if (root.activeAddress.length > 0 && root.activeAddress !== actionsMenu.target?.address)
-            actionsMenu.closeMenu();
+        if (root.activeAddress.length > 0 && appMenus.about !== null && root.activeAddress !== appMenus.target?.address)
+            root.closeAbout(false);
     }
 }
