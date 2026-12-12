@@ -160,7 +160,8 @@ Item {
                 "label": Translation.tr("Fullscreen"),
                 "shortcut": "Super+F",
                 "toggle": true,
-                "checked": (win.fullscreen ?? 0) > 0,
+                // a mask: 1 is maximized (Super+D), 2 fullscreen
+                "checked": ((win.fullscreen ?? 0) & 2) !== 0,
                 "enabled": true
             },
             {

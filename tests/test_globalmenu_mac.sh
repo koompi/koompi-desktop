@@ -7,7 +7,7 @@
 #     and every menu is ours. A terminal's Edit is Copy and Paste alone, Ctrl+Shift ones; Paste sends its chord (a line
 #     copied lands in what kitty runs), View's Zoom In sends kitty's own (its rows change), Help opens the cheatsheet
 #   a GTK window with a desktop entry and no menu gets Undo, Cut and Select All too, and Select All sends it Ctrl+A;
-#     File's Close Window closes it
+#     File's Close Window closes it; maximized, its Window menu does not check Fullscreen
 #   a window of class herdr-app with no desktop entry reads [Herdr App, File, ...], no New Window, and Ctrl+= zoom
 #   a click on the name opens the App menu: About Kitty, Hide Kitty, Quit Kitty, Quit last after a separator
 #   the Window menu: Fullscreen, Float, Pin above others, Move to workspace, Close, then the app's windows by title with
@@ -184,6 +184,10 @@ choose '["Select All"]'
 kk enter
 await has_line "$HOME/probe-keys" ctrl+a
 has_line "$HOME/probe-keys" ctrl+a && echo "ok   Select All sends the window Ctrl+A" || fail "Select All: the window got '$(tr '\n' ' ' < "$HOME/probe-keys" 2> /dev/null)'"
+hl 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })'
+open_title Window
+want "maximized (Super+D) is not Fullscreen: the Window menu leaves it unchecked" '.checked == ["Plain probe"]' "$(bk)"
+kk escape escape
 open_title File
 want "its File: New Window, then Close Window on Super+Q" '.entries == ["New Window","Close Window"] and .shortcuts == ["","Super+Q"]' "$(bk)"
 choose '["Close Window"]'
