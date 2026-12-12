@@ -3,10 +3,10 @@
 # Opacity is Konsole's own: at wezterm's 0.8 it shows far more wallpaper.
 
 [Background]
-Color=2,4,3
+Color=14,14,15
 
 [BackgroundIntense]
-Color=2,4,3
+Color=14,14,15
 
 [Foreground]
 Color=0,255,102
@@ -15,7 +15,7 @@ Color=0,255,102
 Color=57,255,136
 
 [Color0]
-Color=79,127,95
+Color=95,143,111
 
 [Color0Intense]
 Color=127,191,143
@@ -60,7 +60,7 @@ Color=128,255,255
 Color=215,255,215
 
 [Color7Intense]
-Color=255,255,255
+Color=230,255,234
 
 [General]
 Blur=false
