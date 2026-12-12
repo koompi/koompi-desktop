@@ -8,6 +8,7 @@
 #   5. Hyprland gone (hyprctl fails): no restart, no alert;
 #   6. past the limit while lock-state.json names this Hyprland instance: it keeps trying, on a shortened interval;
 #   7. an OOM kill (137) is restarted too.
+# Quickshell's own crash handler is off in the unit: it relaunches a crash in place, unseen by the supervisor.
 # Runs against a user manager of the test's own, as test_shell_unit.sh does. qs, hyprctl and logger are stubs.
 set -uo pipefail
 
@@ -52,7 +53,7 @@ n=$(($(cat "$PROBE_DIR/count" 2> /dev/null || echo 0) + 1))
 printf '%s\n' "$n" > "$PROBE_DIR/count"
 plan="$(sed -n "${n}p" "$PROBE_DIR/plan" 2> /dev/null)"
 read -r cg < /proc/self/cgroup
-printf 'n=%s\ncgroup=%s\nready\n' "$n" "${cg#0::}" > "$PROBE_DIR/qs-$$"
+printf 'n=%s\ncgroup=%s\nhandler=%s\nready\n' "$n" "${cg#0::}" "${QS_DISABLE_CRASH_HANDLER:-on}" > "$PROBE_DIR/qs-$$"
 [[ $plan =~ ^[0-9]+$ ]] && exit "$plan"
 sleep 120 &
 s=$!
@@ -114,6 +115,8 @@ if await_starts 2 5; then
     [[ $a == "$b" && ${a#"$root"} =~ ^/session\.slice/koompi-shell-[0-9]+\.scope$ ]] \
         || fail "crash-once: the new shell runs in ${b#"$root"}, not the first one's ${a#"$root"}"
     [[ "$(live_shells | wc -l)" -eq 1 ]] || fail "crash-once: $(live_shells | wc -l) shells run after one crash"
+    grep -qx 'handler=1' "$(shell_of 2)" \
+        || fail "crash-once: quickshell's own crash handler is on in the unit, so it relaunches in place and the supervisor never sees the crash"
     grep -q 'status 139; restart 1 of 5' "$T/logger.log" || fail "crash-once: the restart was not logged: $(cat "$T/logger.log")"
 else
     fail "crash-once: no new shell after a crash ($(starts) starts)"

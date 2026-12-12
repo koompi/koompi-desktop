@@ -86,8 +86,9 @@ take_over() {
     return 0
 }
 
+# quickshell's own handler would relaunch a crash in place, unseen here, and open a crash window of its own
 run_shell() {
-    QT_QPA_PLATFORM=wayland env --default-signal=INT,QUIT qs -c "$config" &
+    QT_QPA_PLATFORM=wayland QS_DISABLE_CRASH_HANDLER=1 env --default-signal=INT,QUIT qs -c "$config" &
     wait "$!"
 }
 
