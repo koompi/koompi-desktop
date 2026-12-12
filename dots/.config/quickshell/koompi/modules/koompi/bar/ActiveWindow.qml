@@ -93,6 +93,8 @@ Item { // Faux global menu: bold app name + window title
     readonly property real identityMaxWidth: Math.max(160, Math.round((root.QsWindow.window?.screen?.width ?? 1920) * 0.18))
 
     // the name's width, not the title's, which moves the menubar; whole pixels, or a fractional scale cuts the name short
+    // the title line is not held to the name's width: it runs under the menu titles to the end of this item
+    readonly property real titleRoom: Math.max(root.identityWidth, Math.min(Math.ceil(titleLine.implicitWidth + (groupLine.visible ? groupLine.implicitWidth + 4 : 0)), root.width - 24))
     readonly property real identityWidth: Math.min(Math.ceil(Math.max(appName.implicitWidth, root.launching ? titleLine.implicitWidth : 0)), root.identityMaxWidth)
 
     implicitWidth: rowLayout.implicitWidth
@@ -199,27 +201,33 @@ Item { // Faux global menu: bold app name + window title
                         text: root.nameText
                     }
 
-                    RowLayout { // Window title, dimmed, and the tab it is in a group
+                    Item { // Window title, dimmed, and the tab it is in a group: it runs on under the menu titles
                         Layout.fillWidth: true
-                        spacing: 4
+                        implicitHeight: titleRow.implicitHeight
                         visible: titleLine.text.length > 0 || groupLine.text.length > 0
 
-                        StyledText {
-                            id: titleLine
-                            Layout.fillWidth: true
-                            visible: text.length > 0
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: root.focusingThisMonitor ? root.barScheme.subtext : root.barScheme.inactive
-                            elide: Text.ElideRight
-                            text: root.titleText
-                        }
+                        RowLayout {
+                            id: titleRow
+                            width: root.titleRoom
+                            spacing: 4
 
-                        StyledText {
-                            id: groupLine
-                            visible: text.length > 0
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: titleLine.color
-                            text: root.groupTag.length === 0 ? "" : (titleLine.text.length > 0 ? "· " : "") + root.groupTag
+                            StyledText {
+                                id: titleLine
+                                Layout.fillWidth: true
+                                visible: text.length > 0
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: root.focusingThisMonitor ? root.barScheme.subtext : root.barScheme.inactive
+                                elide: Text.ElideRight
+                                text: root.titleText
+                            }
+
+                            StyledText {
+                                id: groupLine
+                                visible: text.length > 0
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: titleLine.color
+                                text: root.groupTag.length === 0 ? "" : (titleLine.text.length > 0 ? "· " : "") + root.groupTag
+                            }
                         }
                     }
                 }
@@ -332,6 +340,7 @@ Item { // Faux global menu: bold app name + window title
             "app": open && globalMenu.openIdx === -3,
             "titles": root.actionsAvailable ? [root.nameText].concat(globalMenu.visible ? globalMenu.menuItems.map(e => e.label ?? "") : []) : [],
             "dimmed": globalMenu.dimmed,
+            "windowTitle": {"text": titleLine.text, "cut": titleLine.truncated, "width": Math.round(titleLine.width)},
             "entries": entries.map(e => e.sep ? "-" : (e.label ?? "")),
             "checked": entries.filter(e => e.checked).map(e => e.label ?? ""),
             "about": appMenus.about,

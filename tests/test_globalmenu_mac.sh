@@ -206,6 +206,18 @@ n="$(class_count kitty)"
 palette dark
 hl 'hl.dsp.focus({ workspace = 1 })'
 
+# ------------------------------------------------------------------------- a long window title is not cut to the name
+long_title="Toursanak: weekly plan for the KOOMPI desktop launch"
+hl "hl.dsp.exec_cmd(\"kitty -o confirm_os_window_close=0 --title '$long_title'\")"
+await is_active kitty
+await titles_are '["Kitty","Window"]'
+r="$(bk)"
+want "a long window title runs on under the menu titles, whole, not cut to the name's width" \
+    '.windowTitle.text == "'"$long_title"'" and (.windowTitle.cut | not) and .windowTitle.width > 200' "$r"
+shot kitty-long-title-dark "0,0 900x60"
+hl "hl.dsp.window.close({ window = \"address:$(hyprctl activewindow -j | jq -r .address)\" })"
+await count_is kitty 0
+
 # ---------------------------------------------------------------------------------------- Dolphin: its own menus too
 hl 'hl.dsp.exec_cmd("env QT_QPA_PLATFORM=wayland dolphin")'
 await is_active org.kde.dolphin
