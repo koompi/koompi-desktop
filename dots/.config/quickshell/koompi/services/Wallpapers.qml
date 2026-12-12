@@ -20,6 +20,7 @@ Singleton {
     property alias directory: folderModel.folder
     readonly property string effectiveDirectory: FileUtils.trimFileProtocol(folderModel.folder.toString())
     property url defaultFolder: Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`)
+    readonly property string systemFolder: "/usr/share/backgrounds/koompi"
     property alias folderModel: folderModel // Expose for direct binding when needed
     property string searchQuery: ""
     readonly property list<string> extensions: [
@@ -103,16 +104,38 @@ Singleton {
         }
     }
     function setDirectory(path) {
+        startFolderProc.pending = false;
         validateDirProc.setDirectoryIfValid(path)
     }
     function navigateUp() {
+        startFolderProc.pending = false;
         folderModel.navigateUp()
     }
     function navigateBack() {
+        startFolderProc.pending = false;
         folderModel.navigateBack()
     }
     function navigateForward() {
+        startFolderProc.pending = false;
         folderModel.navigateForward()
+    }
+
+    // a missing or empty Pictures/Wallpapers opens on the shipped set instead
+    Process {
+        id: startFolderProc
+        property bool pending: true
+        running: true
+        command: ["bash", "-c",
+            '[ -n "$(find "$1" -mindepth 1 -maxdepth 1 ! -name ".*" -print -quit 2>/dev/null)" ] || { [ -d "$2" ] && echo "$2"; }',
+            "_", FileUtils.trimFileProtocol(root.defaultFolder.toString()), root.systemFolder]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const dir = text.trim();
+                if (dir.length > 0 && startFolderProc.pending)
+                    root.directory = Qt.resolvedUrl(dir);
+                startFolderProc.pending = false;
+            }
+        }
     }
 
     // Folder model
