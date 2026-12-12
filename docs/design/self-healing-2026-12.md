@@ -33,11 +33,13 @@ Goal: two loops.
 
 ## Loop 1: heal
 
-**H1. The shell restarts itself.** Run Quickshell as a user unit (`koompi-shell.service`, part of `hyprland-session.target`) with `Restart=on-failure` and a start limit. Past the limit, `start_shell.sh`'s alert shows, drawn by Hyprland, which needs no shell.
+**H1. The shell restarts itself.** Built 2026-12-12: `start_shell.sh` stays in the shell's `koompi-shell-<n>.scope` as its supervisor (`tests/test_shell_restart.sh`).
 
-- `koompi-reload` and `setup`'s `reload_session` restart the unit instead of starting a second `qs`.
-- The crash toast for the shell is raised after the restart, by the new shell.
-- One rule carries over from the lock screen: a restart while locked must come back locked. See the `no-deploy-while-locked` memory: restarting `qs` while locked kills the lock screen.
+- Any exit is restarted after 1 s except a clean one, a SIGTERM (every reload and update stops the shell so), a hangup or Ctrl+C. An OOM kill is restarted too. Before each restart Hyprland must answer, and no newer start may have taken the shell over.
+- After five restarts in 120 s it stops, and Hyprland's alert, which needs no shell, says `Ctrl+Super+R` tries again. While locked it tries every 30 s instead, and the new shell locks at once from `lock-state.json`.
+- Quickshell's own crash handler is off in the unit. It relaunched a crash in place, unseen by the supervisor, and opened a crash window of its own. The crash toast is `koompi-crash-watch`'s, shown once the restarted shell owns the notification name.
+- A supervisor, not the `koompi-shell.service` first planned: a service would lose the caller's environment and stdout, and a nested test shell under the same user must stay separate. Every reload path already stops the shell with a plain SIGTERM, so none of them changed.
+- The still image during a restart, and `koompi-shelld` as a service, stay in roadmap phase 3.
 
 **H2. Snapshot before every change, and go back when it fails.** This is the safety net that makes every other automatic fix safe to try.
 

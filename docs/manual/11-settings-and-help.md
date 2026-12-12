@@ -85,6 +85,8 @@ koompi doctor
 
 reports what is running, what is installed and what is missing, and changes nothing.
 
+If the top strip vanishes because the shell crashed, it comes back by itself within a few seconds.
+If it keeps crashing, a red note says so, and `Ctrl+Super+R` tries again.
 `Ctrl+Super+R` restarts the shell without touching your windows.
 `koompi reload` reloads the whole configuration and restarts the shell.
 
