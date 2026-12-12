@@ -70,10 +70,7 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 ## Phase 1: say it is ours
 
 - The fork and the name: item 2 of the December wave.
-- Khmer:
-  - Give a key to every string `Translation.tr` cannot see today: strings passed as a variable, keybind descriptions, and the key `ResearchService.qml` builds with `+`.
-  - Translate `km_KH`, 1521 keys (`docs/agents/translations.md`).
-  - Add formats (dates, numbers, money) and a font per language, Khmer first, in Settings > Language.
+- Khmer moved to the last phase (Rithy, 2026-12-12).
 - Letter hotkeys bound by physical key position, as number keys already are (`docs/navigation.md:338`). Check every bind under the kh layout first.
 
 ## Phase 2: one build, and the services in the package (N2, N3, N4)
@@ -110,6 +107,12 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 - N6: services send their changes to the shell instead of it asking on timers. The aim is at most 2 forks a minute from an idle shell, down from about 61.
 - The displays tool moves into `koompi-shelld` (decision 6).
 - N7: find where the shell's 406 MB goes, and give the three largest consumers a job each. Try Omarchy's Quickshell memory tuning and lazy overlays, and keep only what the numbers back.
+
+## Phase 6: Khmer, last (Rithy, 2026-12-12: "khmer keep it last")
+
+- Give a key to every string `Translation.tr` cannot see today: strings passed as a variable, keybind descriptions, and the key `ResearchService.qml` builds with `+`.
+- Translate `km_KH`, 1521 keys (`docs/agents/translations.md`).
+- Add formats (dates, numbers, money) and a font per language, Khmer first, in Settings > Language.
 
 ## Alongside, any time
 
