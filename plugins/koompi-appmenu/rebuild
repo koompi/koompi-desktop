@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 KOOMPI
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Builds the appmenu plugin against the Hyprland installed now, and notes which
+# Hyprland that is next to it (koompi-appmenu.hyprland), so the config loads only
+# a build made for the Hyprland running. Run by ./setup into ~/.local/lib and by
+# the package's pacman hook after every Hyprland upgrade.
+#
+# Never fails: a machine that cannot build keeps the old plugin, the config skips
+# it once Hyprland moves on, and Chrome and Electron apps show only their name.
+
+src=${KOOMPI_APPMENU_SRC:-/usr/lib/koompi/hyprland/koompi-appmenu-src}
+dir=${KOOMPI_APPMENU_DIR:-/usr/lib/koompi/hyprland}
+
+say() { echo "koompi-appmenu: $*" >&2; }
+
+for tool in g++ cc make pkg-config; do
+    command -v "$tool" >/dev/null 2>&1 || { say "no $tool, keeping the existing plugin"; exit 0; }
+done
+for module in hyprland libsystemd wayland-server wayland-scanner; do
+    pkg-config --exists "$module" 2>/dev/null || { say "no $module development files, keeping the existing plugin"; exit 0; }
+done
+
+tmp=$(mktemp -d) || exit 0
+trap 'rm -rf "$tmp"' EXIT
+
+for file in main.cpp protocol.cpp protocol.hpp bus.cpp bus.hpp appmenu.xml Makefile; do
+    cp "$src/$file" "$tmp/" 2>/dev/null || { say "$src/$file is missing, keeping the existing plugin"; exit 0; }
+done
+
+if ! make -C "$tmp" >"$tmp/build.log" 2>&1; then
+    say "the build failed, keeping the existing plugin:"
+    tail -n 5 "$tmp/build.log" >&2
+    exit 0
+fi
+
+version=$(pkg-config --modversion hyprland) || exit 0
+mkdir -p "$dir" 2>/dev/null
+# a new file renamed over the old one: a running Hyprland keeps the copy it mapped
+if ! { install -m755 "$tmp/koompi-appmenu.so" "$dir/.koompi-appmenu.so.new" &&
+    printf '%s\n' "$version" >"$dir/.koompi-appmenu.hyprland.new" &&
+    mv -f "$dir/.koompi-appmenu.so.new" "$dir/koompi-appmenu.so" &&
+    mv -f "$dir/.koompi-appmenu.hyprland.new" "$dir/koompi-appmenu.hyprland"; } 2>/dev/null; then
+    say "could not write to $dir, keeping the existing plugin"
+    rm -f "$dir/.koompi-appmenu.so.new" "$dir/.koompi-appmenu.hyprland.new"
+    exit 0
+fi
+echo "koompi-appmenu: built for Hyprland $version"
+exit 0
