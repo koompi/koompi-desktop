@@ -1513,5 +1513,11 @@
   "Keep this resolution?": "Залишити цю роздільну здатність?",
   "Keep this rotation?": "Залишити цей поворот?",
   "Keep Mirror?": "Залишити дублювання?",
-  "Keep Extend?": "Залишити розширення?"
+  "Keep Extend?": "Залишити розширення?",
+  "No QR code found": "No QR code found",
+  "Can't read QR codes": "Can't read QR codes",
+  "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
+  "Read QR code": "Read QR code",
+  "Share files with a phone": "Share files with a phone",
+  "QR code copied": "QR code copied"
 }

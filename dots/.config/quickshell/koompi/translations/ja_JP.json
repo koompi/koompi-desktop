@@ -1513,5 +1513,11 @@
   "Keep this resolution?": "この解像度を維持しますか？",
   "Keep this rotation?": "この回転を維持しますか？",
   "Keep Mirror?": "ミラーを維持しますか？",
-  "Keep Extend?": "拡張を維持しますか？"
+  "Keep Extend?": "拡張を維持しますか？",
+  "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
+  "Share files with a phone": "Share files with a phone",
+  "Read QR code": "Read QR code",
+  "QR code copied": "QR code copied",
+  "No QR code found": "No QR code found",
+  "Can't read QR codes": "Can't read QR codes"
 }

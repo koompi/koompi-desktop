@@ -1506,5 +1506,11 @@
   "Keep this resolution?": "Mantenere questa risoluzione?",
   "Keep this rotation?": "Mantenere questa rotazione?",
   "Keep Mirror?": "Mantenere Duplica?",
-  "Keep Extend?": "Mantenere Estendi?"
+  "Keep Extend?": "Mantenere Estendi?",
+  "QR code copied": "QR code copied",
+  "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
+  "Read QR code": "Read QR code",
+  "No QR code found": "No QR code found",
+  "Can't read QR codes": "Can't read QR codes",
+  "Share files with a phone": "Share files with a phone"
 }

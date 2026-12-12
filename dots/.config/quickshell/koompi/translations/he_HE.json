@@ -1513,5 +1513,11 @@
   "Keep this resolution?": "לשמור על רזולוציה זו?",
   "Keep this rotation?": "לשמור על סיבוב זה?",
   "Keep Mirror?": "לשמור על שיקוף?",
-  "Keep Extend?": "לשמור על הרחבה?"
+  "Keep Extend?": "לשמור על הרחבה?",
+  "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
+  "Can't read QR codes": "Can't read QR codes",
+  "QR code copied": "QR code copied",
+  "Read QR code": "Read QR code",
+  "No QR code found": "No QR code found",
+  "Share files with a phone": "Share files with a phone"
 }

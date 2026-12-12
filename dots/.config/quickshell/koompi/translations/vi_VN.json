@@ -1513,5 +1513,11 @@
   "Keep this resolution?": "Giữ độ phân giải này?",
   "Keep this rotation?": "Giữ góc xoay này?",
   "Keep Mirror?": "Giữ Nhân bản?",
-  "Keep Extend?": "Giữ Mở rộng?"
+  "Keep Extend?": "Giữ Mở rộng?",
+  "QR code copied": "QR code copied",
+  "Read QR code": "Read QR code",
+  "Share files with a phone": "Share files with a phone",
+  "No QR code found": "No QR code found",
+  "Can't read QR codes": "Can't read QR codes",
+  "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar"
 }

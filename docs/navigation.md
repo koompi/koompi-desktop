@@ -459,7 +459,7 @@ What is playing is not here; it is the island's Now Playing page.
 A tile that is off has an outline icon on a disc. A tile that is on has a plate a step lighter (darker on light glass), its icon filled in the accent in a square of the panel's own fill, and its status line says On or Off: no tile is an accent plate.
 A tile with choices (Wi-Fi, Bluetooth, Sound, Power profile) opens a list when its body is clicked: the list spans the full width under that tile's row and pushes the rows below down, one open at a time.
 On those tiles the icon disc is the on/off switch (Wi-Fi, Bluetooth) or the mute switch (Sound), with its own hit area and focus; Power profile has no switch.
-Wi-Fi lists networks (a password prompt when needed), Bluetooth lists devices to connect or disconnect, Sound lists outputs and inputs, Power profile lists modes.
+Wi-Fi lists networks (a password prompt when needed), Bluetooth lists devices to connect or disconnect, Sound lists outputs, then one row for each app playing now (its icon mutes it, its slider sets the volume of every stream it plays, Left and Right step it, Space mutes it), then inputs, and Settings > Sound shows the same rows under Output; Power profile lists modes.
 Wi-Fi, Bluetooth and Sound end their list in a "More settings..." link that opens that Settings page through `koompi-settings <page>`.
 A tile with no choices flips on click.
 The one-shot captures (screen snip, colour picker, identify music, on-screen keyboard) are not here; they have keys and are commands in the apps column's search.
