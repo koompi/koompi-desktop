@@ -31,8 +31,19 @@ konsole_color() {
         /^\[/ { in_section = 0 }
         in_section && sub(/^Color=/, "") { print; exit }' "$scheme"
 }
-wezterm_list() {
-    sed -n "/^  $1 = {/,/^  },/p" "$WEZTERM" | grep -oP "'#\K[0-9a-fA-F]{6}"
+# wezterm.lua as wezterm loads it, at its shipped scheme: the foreground, the
+# background, then 8 ansi and 8 bright colours, one hex per line
+wezterm_colors() {
+    HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent WEZ_FILE="$WEZTERM" lua -e '
+        package.preload.wezterm = function()
+            return { config_builder = function() return {} end,
+                     add_to_config_reload_watch_list = function() end }
+        end
+        local c = dofile(os.getenv("WEZ_FILE")).colors
+        print(c.foreground); print(c.background)
+        for _, k in ipairs({ "ansi", "brights" }) do
+            for _, v in ipairs(c[k]) do print(v) end
+        end' | sed 's/^#//'
 }
 
 same() {
@@ -42,15 +53,15 @@ same() {
         || fail "Konsole $section is ${got:-missing}, wezterm has #$hex ($(rgb "$hex"))"
 }
 
-same Foreground "$(grep -oP "^  foreground = '#\K[0-9a-fA-F]{6}" "$WEZTERM")"
-same Background "$(grep -oP "^  background = '#\K[0-9a-fA-F]{6}" "$WEZTERM")"
-mapfile -t ansi < <(wezterm_list ansi)
-mapfile -t brights < <(wezterm_list brights)
-(( ${#ansi[@]} == 8 && ${#brights[@]} == 8 )) \
-    || fail "wezterm.lua no longer lists 8 ansi and 8 bright colours"
+command -v lua > /dev/null || { echo "skip: no lua to read wezterm.lua"; exit 0; }
+mapfile -t wez < <(wezterm_colors)
+(( ${#wez[@]} == 18 )) \
+    || fail "wezterm.lua no longer gives a foreground, a background, 8 ansi and 8 bright colours"
+same Foreground "${wez[0]}"
+same Background "${wez[1]}"
 for i in {0..7}; do
-    same "Color$i" "${ansi[$i]}"
-    same "Color${i}Intense" "${brights[$i]}"
+    same "Color$i" "${wez[i + 2]}"
+    same "Color${i}Intense" "${wez[i + 10]}"
 done
 
 # Not wezterm's number: Konsole at wezterm's 0.8 lets far more wallpaper
