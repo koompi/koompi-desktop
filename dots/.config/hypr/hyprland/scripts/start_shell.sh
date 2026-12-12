@@ -10,6 +10,10 @@
 # took the desktop with it. This copy waits only until the copy in the unit is
 # running, so the caller's cgroup keeps nothing. With no user manager, or when
 # the unit cannot be made, the shell starts here as it always did.
+#
+# In the unit this script stays as the shell's supervisor and starts it again
+# after a crash. Not a service: a service would lose the caller's environment
+# and stdout, and a nested test shell under the same user must stay separate.
 set -uo pipefail
 
 config="${qsConfig:-koompi}"
@@ -42,8 +46,85 @@ start_in_unit() {
     return 1
 }
 
+runtime_koompi="${XDG_RUNTIME_DIR:-/run/user/$UID}/koompi"
+owner_file="$runtime_koompi/shell-supervisor"
+token="${HYPRLAND_INSTANCE_SIGNATURE:-} $$"
+restart_window=120
+restart_limit=5
+locked_retry="${KOOMPI_SHELL_LOCKED_RETRY:-30}"
+
+say() { logger -t koompi-shell -- "$1" 2>/dev/null; }
+owns_shell() { [[ "$(cat "$owner_file" 2>/dev/null)" == "$token" ]]; }
+# the shell's lock (modules/koompi/lock/Lock.qml) keeps this file, tagged with its Hyprland instance, while locked
+locked_here() {
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] \
+        && grep -qF "\"instance\":\"$HYPRLAND_INSTANCE_SIGNATURE\"" "$runtime_koompi/lock-state.json" 2>/dev/null
+}
+# the TERM trap: stops whatever runs in the background, the shell or a nap, and leaves with it
+# shellcheck disable=SC2329
+on_term() {
+    local pids
+    pids="$(jobs -p)"
+    # shellcheck disable=SC2086 # one pid per word
+    [[ -n "$pids" ]] && kill -TERM $pids 2>/dev/null
+    wait
+    exit 143
+}
+nap() { sleep "$1" & wait "$!"; }
+
+# The newest start owns the shell. A token, not flock: a held lock is inherited by every app the shell opens.
+# A supervisor from an earlier start that is still running stops with its shell before this one starts its own.
+take_over() {
+    local old pid
+    old="$(cat "$owner_file" 2>/dev/null)"
+    mkdir -p "$runtime_koompi" && printf '%s\n' "$token" > "$owner_file.$$" && mv -f "$owner_file.$$" "$owner_file" || return 1
+    pid="${old##* }"
+    [[ "$pid" =~ ^[0-9]+$ && "$pid" != "$$" ]] || return 0
+    tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | grep -qx -- --in-unit || return 0
+    kill -TERM "$pid" 2>/dev/null || return 0
+    for _ in $(seq 100); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.1; done
+    return 0
+}
+
+run_shell() {
+    QT_QPA_PLATFORM=wayland env --default-signal=INT,QUIT qs -c "$config" &
+    wait "$!"
+}
+
+# 0 is a clean exit, 143 SIGTERM (every reload and update stops it so), 129 and 130 a hangup or Ctrl+C
+supervise() {
+    local status now t recent=() kept=()
+    trap on_term TERM
+    while owns_shell; do
+        run_shell
+        status=$?
+        case "$status" in 0 | 129 | 130 | 143) exit "$status" ;; esac
+        now=$SECONDS
+        for t in "${recent[@]}"; do (( now - t < restart_window )) && kept+=("$t"); done
+        recent=("${kept[@]}") && kept=()
+        if (( ${#recent[@]} < restart_limit )); then
+            nap 1
+        elif locked_here; then
+            say "quickshell exited with status $status under the lock, past $restart_limit restarts; trying again in ${locked_retry}s"
+            nap "$locked_retry"
+        else
+            say "quickshell exited with status $status; $restart_limit restarts in ${restart_window}s, not restarting"
+            alert "keeps crashing (status $status). Ctrl+Super+R tries again. See: qs log -c $config"
+            exit "$status"
+        fi
+        # logout exits the compositor first, and the next login starts the shell itself
+        timeout 2 hyprctl version >/dev/null 2>&1 || { say "quickshell exited with status $status; Hyprland is gone, not restarting"; exit "$status"; }
+        owns_shell || exit 0
+        recent+=("$SECONDS")
+        say "quickshell exited with status $status; restart ${#recent[@]} of $restart_limit in ${restart_window}s"
+    done
+    exit 0
+}
+
 if [[ "${1:-}" == --in-unit ]]; then
     printf 1 > "$2"
+    take_over && supervise
+    say "could not write $owner_file; the shell runs once, unsupervised"
 elif start_in_unit; then
     exit 0
 fi
