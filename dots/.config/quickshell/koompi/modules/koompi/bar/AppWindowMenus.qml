@@ -10,8 +10,9 @@ import qs.modules.common
 
 // The two menus the shell adds to every app's menubar (GlobalMenu), as a Mac does: the App menu under the bold name
 // (About, Hide, Quit) and the Window menu after the app's own titles, before its Help, merged into the app's own
-// Window title when it has one. Their entry ids start "ours:"; GlobalMenu runs those here instead of sending them to
-// the daemon. What they act on is taken as a menu opens: the menu has the keyboard, so "focused now" is no answer.
+// Window title when it has one; an app with no titles of its own gets File, Edit, View and Help too (AppPlainMenus).
+// Their entry ids start "ours:"; GlobalMenu runs those here instead of sending them to the daemon. What they act on
+// is taken as a menu opens: the menu has the keyboard, so "focused now" is no answer.
 Item {
     id: root
 
@@ -30,6 +31,12 @@ Item {
     property var windows: []
     // {name, icon, comment, version} while About is up (AppAboutCard)
     property var about: null
+
+    readonly property AppPlainMenus plain: AppPlainMenus {
+        target: root.target
+        // not qt's application state, which a closed bar menu leaves active; send_shortcut lands all the same
+        released: () => !root.hold
+    }
 
     readonly property var appTop: ({
             "id": "ours:app",
@@ -58,7 +65,15 @@ Item {
     // the app's titles with the Window title in place: the app's own, ours merged into it, or ours before its Help
     function row(items): var {
         const own = items ?? [];
-        if (!root.windowMenu)
+        const ours = root.windowMenu ? {
+            "id": "ours:window",
+            "ours": "window",
+            "label": Translation.tr("Window"),
+            "enabled": true
+        } : null;
+        if (own.length === 0)
+            return root.plain.titles(ours);
+        if (!ours)
             return own;
         const at = own.findIndex(entry => root.isLabel(entry, "window", Translation.tr("Window")));
         if (at >= 0)
@@ -67,12 +82,6 @@ Item {
                     "app": own[at],
                     "sub": true
                 })], own.slice(at + 1));
-        const ours = {
-            "id": "ours:window",
-            "ours": "window",
-            "label": Translation.tr("Window"),
-            "enabled": true
-        };
         const help = own.length > 0 && root.isLabel(own[own.length - 1], "help", Translation.tr("Help")) ? own.length - 1 : own.length;
         return own.slice(0, help).concat([ours], own.slice(help));
     }
@@ -87,6 +96,8 @@ Item {
                     "sep": true
                 }], own) : root.windowEntries;
         }
+        if (root.plain.menus.indexOf(entry?.ours) >= 0)
+            return root.plain.childrenOf(entry.ours);
         if (typeof entry?.id === "string")
             return entry.children ?? [];
         return null;
@@ -213,6 +224,8 @@ Item {
             Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${parseInt(action.slice(10))}, follow = false, ${at(address)} })`);
         else if (action.startsWith("focus "))
             Hyprland.dispatch(`hl.dsp.focus({ ${at(action.slice(6))} })`);
+        else
+            root.plain.run(action);
     }
 
     function showAbout(): void {
