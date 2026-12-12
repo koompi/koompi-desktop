@@ -1,12 +1,22 @@
-# Worker contract, the December wave's item 9: the smaller items
+# Worker contract, the global menu like a Mac's
 
 You are an Opus worker in your own git worktree of `koompi/koompi-desktop`, cut from `dev`. The main checkout is `/home/userx/workspace/koompi/koompi-desktop`; read `.work/` files by that absolute path. Repo-wide greps exclude `.work/` and `.claude/worktrees/`.
 
 You get one job. The lead dispatches, verifies, merges, pushes and deploys; you do none of those.
 
-**The campaign.** The December wave's item 9 (`docs/roadmap.md`, "Smaller items"; reasons in `docs/design/omarchy-4.6-2026-12.md` lines 77-80), on the founder's go of 2026-12-12: per-app volume, capture (gpu-screen-recorder and QR decode), LocalSend, a wallpaper pack, WezTerm on the fixed palette. Five jobs run side by side, each owning its own files. Your job file names the facts the lead checked, what was decided (the lead with Fable, 2026-12-12), and what "done" means. A fact in a job file is a claim: check it before you build on it.
+**The campaign.** The global menu, on the founder's go of 2026-12-12 ("it should be like MacOS"; "make sure to use our style now. when open Dolphin the global menu is nice"). Fable reviewed it the same day: the pipeline works, but Chrome, herdr and the other apps the founder uses export nothing, the bar has no fallback, and a Qt app started while the shell restarts never exports. Three jobs run side by side, each owning its own files. Your job file names the facts the lead checked, what was decided (the lead with Fable, 2026-12-12), and what "done" means. A fact in a job file is a claim: check it before you build on it.
 
-**Rust where possible** (the founder, 2026-12-12): a new program or daemon is written in Rust. Bash stays only as thin glue around other programs. Your job file says whether this applies; none of these five is expected to need a new program.
+**Rust where possible** (the founder, 2026-12-12): a new program or daemon is written in Rust. Bash stays only as thin glue around other programs. Your job file says whether this applies.
+
+## Fable's review (2026-12-12, the lead re-checked the starred lines)
+
+- The daemon (`globalmenu/`, Rust) is a child of qs (`services/GlobalMenuService.qml:57-63`, stdin commands, stdout JSON lines). It owns `com.canonical.AppMenu.Registrar` and on each focus change resolves the focused pid: registrar entry, X11 properties, GTK `org.gtk.Menus`, then a Qt `/MenuBar/<n>` probe on the pid's connections (`globalmenu/daemon/src/main.rs:124-153`).
+- `modules/koompi/bar/ActiveWindow.qml` draws the bold app name over the dimmed window title, with the menu titles on the name's row (`:224` hides them when `menuItems.length == 0`). There is no synthesized menu. *(starred: an app that exports nothing shows only name and title.)*
+- * Chrome exports on Wayland only when the compositor offers `org_kde_kwin_appmenu_manager`; Hyprland 0.57.2 has none (`strings /usr/bin/Hyprland | grep -ci appmenu` = 0), no plugins loaded.
+- herdr-app links no toolkit; it will never export.
+- * Telegram exports `/MenuBar/6` and the daemon has it (`GetMenus` returns it after the 17:16 shell restart).
+- Qt caches the registrar check once per process (`qgenericunixtheme.cpp:255`), so a Qt app started while the name is unowned never exports.
+- Every global-menu test passes (cargo 52, conformance 87, both shell tests); none covers an app that exports nothing, or Chrome. Fable's nested shots: `/home/userx/.tmp/gm-review/shots/` (1-dolphin.png is the look the founder likes), its harness `/home/userx/.tmp/gm-review/session.sh`, fetched upstream sources in `/home/userx/.tmp/gm-review/src/`.
 
 ## The design standard (the founder's; every choice is checked against it)
 
@@ -21,7 +31,7 @@ Tiling comes first and the keyboard comes first. Use plain words for people arri
 ## Before you edit
 
 1. Read `/home/userx/workspace/koompi/koompi-desktop/AGENTS.md`, `CONTEXT.md`, `docs/conventions.md`, `docs/navigation.md` (the spec for keys and surfaces), `docs/agents/migrations.md`, and `/home/userx/workspace/koompi/koompi-desktop/.claude/skills/koompi/SKILL.md`. The skill says where a change belongs; follow it.
-2. Read `docs/roadmap.md` ("Next: the December wave") and `docs/design/omarchy-4.6-2026-12.md` lines 62-80, then your job file.
+2. Read `docs/navigation.md`'s global menu lines (`grep -n -i 'global menu\|GlobalMenu\|menubar' docs/navigation.md`), `docs/design/native-build-plan.md` (N1, N5), the open global-menu line in `~/.config/koompi/TODO.md` (read only), Fable's review below, then your job file.
 3. Confirm that `git log --oneline -1` shows the base commit your dispatch prompt names. If it does not, stop and report both lines; do not move, reset or recreate the branch.
 4. Run `git submodule update --init`, because the shell will not load without `modules/common/widgets/shapes`. If that fails, copy the contents of the main checkout's `dots/.config/quickshell/koompi/modules/common/widgets/shapes/` into yours and delete the copied `shapes/.git`. Never commit the copy.
 
