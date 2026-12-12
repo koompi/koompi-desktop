@@ -28,7 +28,7 @@ import harness
 import test_restart
 import test_socket
 import test_unregistered
-from harness import DAEMON, Daemon, check, find, gdbus, start_mock, stop_mock, wait_for
+from harness import DAEMON, Daemon, check, find, gdbus, get_menus, start_mock, stop_mock, wait_for
 
 
 def test_gtk(daemon, log):
@@ -261,6 +261,31 @@ def test_register_window_answers_promptly(daemon):
     gdbus("com.canonical.AppMenu.Registrar", "UnregisterWindow", 4300)
 
 
+def test_compositor_announced_menu(daemon, log):
+    print("a menu the compositor announced (Chrome through hypr-appmenu)")
+    # chromium on wayland never calls RegisterWindow: it hands its menu to the
+    # compositor (org_kde_kwin_appmenu), and hypr-appmenu passes it on with this
+    app = start_mock(
+        "mock_dbusmenu_app.py", log, 0, "org.koompi.test.Chrome", "--path", "/com/canonical/menu/1", "--no-register",
+    )
+    try:
+        gdbus("com.canonical.AppMenu.Registrar", "RegisterSurfaceMenu", app.pid, "org.koompi.test.Chrome", "/com/canonical/menu/1")
+        payload = daemon.focus(app.pid)
+        check(
+            [i["label"] for i in payload["items"]] == ["File", "Tools"],
+            "the focused window shows the menu its compositor announced: %r" % payload["items"],
+        )
+        # the plugin's word that the process's last appmenu went: UnregisterWindow(pid)
+        gdbus("com.canonical.AppMenu.Registrar", "UnregisterWindow", app.pid)
+        check(
+            str(harness.SURFACE | app.pid) not in get_menus(),
+            "UnregisterWindow(pid) drops the announced menu: %s" % get_menus(),
+        )
+        check(daemon.focus(app.pid)["items"] == [], "and the window shows no menu after it")
+    finally:
+        stop_mock(app)
+
+
 def main():
     if not os.path.exists(DAEMON):
         sys.exit("build the daemon first: cargo build --release")
@@ -291,6 +316,7 @@ def main():
             test_patch_names_the_generation_it_was_asked_for(daemon, log)
             test_no_menu(daemon)
             test_register_window_answers_promptly(daemon)
+            test_compositor_announced_menu(daemon, log)
             # Kills `daemon` and runs its own replacement, so nothing may use the
             # shared one after this.
             test_restart.run(daemon, tmp)

@@ -10,7 +10,7 @@ import os
 import time
 
 from harness import (
-    SOCKET, Daemon, check, click, fresh_log, gdbus, get_menus, labels, menu_windows,
+    SOCKET, SURFACE, Daemon, check, click, fresh_log, gdbus, get_menus, labels, menu_windows,
     mirror_path, mirror_windows, registrar_owner, start_mock, stop_mock,
     unique_name_of, wait_until,
 )
@@ -241,6 +241,35 @@ def test_displaced_daemon_does_not_write_the_mirror():
             stop_mock(app)
 
 
+def test_announced_menu_across_a_restart(log):
+    """The Hyprland plugin announces Chrome's menu once per surface and again on focus,
+    and re-announces every surface when the registrar name changes owner. Between the
+    two the new daemon has it from the mirror, and the re-announcement adds nothing."""
+    print("a menu the compositor announced, across a daemon restart")
+    first = Daemon()
+    app = start_mock(
+        "mock_dbusmenu_app.py", log, 0, "org.koompi.test.ChromeRestart", "--path", "/com/canonical/menu/1", "--no-register",
+    )
+    window = str(SURFACE | app.pid)
+    second = None
+    try:
+        gdbus("com.canonical.AppMenu.Registrar", "RegisterSurfaceMenu", app.pid, "org.koompi.test.ChromeRestart", "/com/canonical/menu/1")
+        check(wait_until(lambda: window in mirror_windows()), "the announced menu is mirrored: %s" % mirror_windows())
+        first.proc.kill()
+        first.proc.wait(timeout=5)
+        second = Daemon()
+        check(wait_until(lambda: window in menu_windows()), "the new daemon recovers it: %s" % get_menus())
+        gdbus("com.canonical.AppMenu.Registrar", "RegisterSurfaceMenu", app.pid, "org.koompi.test.ChromeRestart", "/com/canonical/menu/1")
+        time.sleep(0.2)
+        check(menu_windows().count(window) == 1, "announcing it again adds no second entry: %s" % get_menus())
+        check(labels(second.focus(app.pid)) == ["File", "Tools"], "and the window shows its menu")
+    finally:
+        stop_mock(app)
+        if second is not None:
+            second.stop()
+        first.stop()
+
+
 def run(daemon, tmp):
     """`daemon` is the suite's shared one, which test_restart_recovery kills."""
     test_restart_recovery(daemon)
@@ -249,3 +278,4 @@ def run(daemon, tmp):
     test_displaced_daemon_does_not_write_the_mirror()
     test_restart_without_mirror(fresh_log(tmp, "no-mirror"))
     test_restart_while_the_old_daemon_runs(fresh_log(tmp, "overlap"))
+    test_announced_menu_across_a_restart(fresh_log(tmp, "announced"))

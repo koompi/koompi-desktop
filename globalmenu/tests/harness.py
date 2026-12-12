@@ -20,6 +20,8 @@ DAEMON = os.environ.get(
 # The window-id bit the daemon gives a menu it found rather than was told about
 # (registrar::ADOPTED): one entry per process, ADOPTED | pid.
 ADOPTED = 0x80000000
+# The bit for a menu the compositor announced (registrar::SURFACE): SURFACE | pid.
+SURFACE = 0x40000000
 
 failures = []
 

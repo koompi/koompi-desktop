@@ -16,6 +16,10 @@ pub const OBJECT_PATH: &str = "/com/canonical/AppMenu/Registrar";
 /// process: `ADOPTED | pid`. X11 window ids use 29 bits, so it never names a window.
 pub const ADOPTED: u32 = 0x8000_0000;
 
+/// Window-id bit for a menu a Wayland compositor announced for a process
+/// (`RegisterSurfaceMenu`), one per process: `SURFACE | pid`.
+pub const SURFACE: u32 = 0x4000_0000;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub window_id: u32,
@@ -104,6 +108,27 @@ impl State {
         let before = self.entries.len();
         self.entries.retain(|e| e.window_id != window_id);
         self.entries.len() != before
+    }
+
+    /// A menu the compositor announced for `pid` (Chrome and Electron on Wayland, through
+    /// the Hyprland plugin), sent again whenever one of its windows takes focus, so the
+    /// newest is the focused window's. False when refused.
+    pub fn register_surface(&mut self, pid: u32, service: String, path: String) -> bool {
+        if pid == 0
+            || pid & (ADOPTED | SURFACE) != 0
+            || OwnedObjectPath::try_from(path.as_str()).is_err()
+        {
+            return false;
+        }
+        self.insert(SURFACE | pid, service, path, pid);
+        true
+    }
+
+    /// UnregisterWindow: an X11 window id, or the pid whose last announced menu went.
+    pub fn unregister(&mut self, window_id: u32) -> bool {
+        let window = self.drop_window(window_id);
+        let surface = window_id & (ADOPTED | SURFACE) == 0 && self.drop_window(SURFACE | window_id);
+        window || surface
     }
 
     pub fn drop_service(&mut self, service: &str) -> bool {
@@ -271,9 +296,19 @@ impl Registrar {
         self.touch();
     }
 
+    fn register_surface_menu(&mut self, pid: u32, service: String, path: String) {
+        if let Ok(mut state) = self.state.lock() {
+            if !state.register_surface(pid, service, path) {
+                return;
+            }
+            state.persist();
+        }
+        self.touch();
+    }
+
     fn unregister_window(&mut self, window_id: u32) {
         if let Ok(mut state) = self.state.lock() {
-            if state.drop_window(window_id) {
+            if state.unregister(window_id) {
                 state.persist();
             }
         }
@@ -285,9 +320,9 @@ impl Registrar {
             .state
             .lock()
             .map_err(|_| zbus::fdo::Error::Failed("registry lock poisoned".into()))?;
-        let found = state.for_window(window_id).ok_or_else(|| {
-            zbus::fdo::Error::Failed("window not registered".into())
-        })?;
+        let found = state
+            .for_window(window_id)
+            .ok_or_else(|| zbus::fdo::Error::Failed("window not registered".into()))?;
         let path = OwnedObjectPath::try_from(found.path.as_str())
             .map_err(|e| zbus::fdo::Error::Failed(e.to_string()))?;
         Ok((found.service.clone(), path))
@@ -332,7 +367,9 @@ fn reclaim(conn: &Connection, state: &Arc<Mutex<State>>) -> usize {
             .map_or(0, |(_, _, p)| *p)
     };
 
-    let Ok(mut guard) = state.lock() else { return 0 };
+    let Ok(mut guard) = state.lock() else {
+        return 0;
+    };
     guard.restore_from_text(&text, alive, pid)
 }
 
@@ -342,11 +379,7 @@ fn reclaim(conn: &Connection, state: &Arc<Mutex<State>>) -> usize {
 /// of queueing behind it forever, and ALLOW_REPLACEMENT so the next one can do
 /// the same to us. Without both, a daemon restart leaves every application
 /// registered with a process that is gone.
-pub fn publish(
-    conn: &Connection,
-    state: Arc<Mutex<State>>,
-    notify: Notify,
-) -> zbus::Result<()> {
+pub fn publish(conn: &Connection, state: Arc<Mutex<State>>, notify: Notify) -> zbus::Result<()> {
     conn.object_server().at(
         OBJECT_PATH,
         Registrar {
@@ -429,132 +462,5 @@ pub fn publish(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn state() -> State {
-        State::new(None)
-    }
-
-    #[test]
-    fn for_pid_picks_the_newest_window_of_that_process() {
-        let mut s = state();
-        s.insert(1, ":1.5".into(), "/a".into(), 42);
-        s.insert(2, ":1.5".into(), "/b".into(), 42);
-        s.insert(3, ":1.9".into(), "/c".into(), 43);
-
-        assert_eq!(s.for_pid(42).unwrap().window_id, 2);
-        assert_eq!(s.for_pid(43).unwrap().window_id, 3);
-        assert!(s.for_pid(99).is_none());
-    }
-
-    #[test]
-    fn an_adopted_menu_is_one_per_process_and_never_a_registration() {
-        let mut s = state();
-        assert!(s.adopt(42, ":1.5".into(), "/MenuBar/1".into()));
-        assert!(!s.adopt(42, ":1.5".into(), "/MenuBar/1".into()), "re-adopting the same menu changed the table");
-        assert!(s.adopt(42, ":1.5".into(), "/MenuBar/2".into()));
-
-        assert_eq!(s.entries().len(), 1);
-        assert_eq!(s.adopted(42).unwrap().path, "/MenuBar/2");
-        assert_eq!(s.adopted(42).unwrap().window_id, ADOPTED | 42);
-        assert!(s.for_pid(42).is_none(), "an adopted menu answered for a registration");
-
-        s.insert(7, ":1.5".into(), "/MenuBar/3".into(), 42);
-        assert_eq!(s.for_pid(42).unwrap().window_id, 7);
-        assert!(s.drop_service(":1.5"));
-        assert!(s.adopted(42).is_none(), "the application left and its adopted menu stayed");
-    }
-
-    #[test]
-    fn registering_the_same_window_replaces_rather_than_duplicates() {
-        let mut s = state();
-        s.insert(7, ":1.5".into(), "/old".into(), 42);
-        s.insert(7, ":1.6".into(), "/new".into(), 43);
-
-        assert_eq!(s.entries().len(), 1);
-        assert_eq!(s.for_window(7).unwrap().path, "/new");
-    }
-
-    #[test]
-    fn drop_service_forgets_every_window_of_that_connection() {
-        let mut s = state();
-        s.insert(1, ":1.5".into(), "/a".into(), 42);
-        s.insert(2, ":1.5".into(), "/b".into(), 42);
-        s.insert(3, ":1.9".into(), "/c".into(), 43);
-
-        assert!(s.drop_service(":1.5"));
-        assert_eq!(s.entries().len(), 1);
-        assert!(!s.drop_service(":1.5"));
-    }
-
-    #[test]
-    fn mirror_round_trips() {
-        let mut s = state();
-        s.insert(4243, ":1.5".into(), "/MenuBar".into(), 42);
-        s.insert(4244, ":1.6".into(), "/MenuBar".into(), 43);
-
-        let text = s.to_text();
-        let mut restored = state();
-        let n = restored.restore_from_text(&text, |_| true, |_| 0);
-
-        assert_eq!(n, 2);
-        assert_eq!(restored.entries().len(), 2);
-        assert_eq!(restored.for_window(4243).unwrap().service, ":1.5");
-    }
-
-    // The bus check inside restore is what stops a dead application coming back
-    // from the mirror; the e2e suite asserts this at the process level.
-    #[test]
-    fn restore_drops_entries_whose_application_has_exited() {
-        let mut s = state();
-        let text = "1\t:1.5\t/MenuBar\n2\t:1.6\t/MenuBar\n";
-
-        let n = s.restore_from_text(text, |svc| svc == ":1.6", |_| 0);
-
-        assert_eq!(n, 1);
-        assert_eq!(s.entries().len(), 1);
-        assert_eq!(s.entries()[0].service, ":1.6");
-    }
-
-    #[test]
-    fn restore_does_not_duplicate_what_is_already_held() {
-        let mut s = state();
-        s.insert(4245, ":1.5".into(), "/MenuBar".into(), 42);
-        let text = s.to_text();
-
-        let n = s.restore_from_text(&text, |_| true, |_| 42);
-
-        assert_eq!(n, 1);
-        assert_eq!(s.entries().len(), 1);
-    }
-
-    #[test]
-    fn a_malformed_mirror_line_is_skipped_not_fatal() {
-        let mut s = state();
-        let text = "notanumber\t:1.5\t/M\n\n5\t:1.6\n6\t:1.7\t/OK\n";
-
-        let n = s.restore_from_text(text, |_| true, |_| 0);
-
-        assert_eq!(n, 1);
-        assert_eq!(s.entries()[0].window_id, 6);
-    }
-
-    #[test]
-    fn a_displaced_daemon_does_not_write_the_mirror() {
-        let dir = std::env::temp_dir().join(format!("gm-test-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        let mut s = State::new(Some(dir.clone()));
-        s.insert(1, ":1.5".into(), "/a".into(), 42);
-
-        s.set_owns_name(false);
-        s.persist();
-        assert!(s.read_mirror().is_none(), "a daemon without the name wrote the mirror");
-
-        s.set_owns_name(true);
-        s.persist();
-        assert!(s.read_mirror().is_some());
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+#[path = "tests/registrar.rs"]
+mod tests;
