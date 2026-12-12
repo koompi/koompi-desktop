@@ -1519,5 +1519,10 @@
   "QR code copied": "QR code copied",
   "Read QR code": "Read QR code",
   "No QR code found": "No QR code found",
-  "Share files with a phone": "Share files with a phone"
+  "Share files with a phone": "Share files with a phone",
+  "Hide %1": "Hide %1",
+  "Help": "Help",
+  "Quit %1": "Quit %1",
+  "Version %1": "Version %1",
+  "About %1": "About %1"
 }

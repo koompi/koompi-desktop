@@ -1512,5 +1512,10 @@
   "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
   "QR code copied": "QR code copied",
   "Read QR code": "Read QR code",
-  "No QR code found": "No QR code found"
+  "No QR code found": "No QR code found",
+  "Help": "Help",
+  "About %1": "About %1",
+  "Quit %1": "Quit %1",
+  "Version %1": "Version %1",
+  "Hide %1": "Hide %1"
 }

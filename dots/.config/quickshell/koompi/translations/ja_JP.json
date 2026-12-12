@@ -1519,5 +1519,10 @@
   "Read QR code": "Read QR code",
   "QR code copied": "QR code copied",
   "No QR code found": "No QR code found",
-  "Can't read QR codes": "Can't read QR codes"
+  "Can't read QR codes": "Can't read QR codes",
+  "About %1": "About %1",
+  "Help": "Help",
+  "Hide %1": "Hide %1",
+  "Version %1": "Version %1",
+  "Quit %1": "Quit %1"
 }

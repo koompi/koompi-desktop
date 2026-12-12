@@ -1512,5 +1512,10 @@
   "Share files with a phone": "Share files with a phone",
   "No QR code found": "No QR code found",
   "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
-  "QR code copied": "QR code copied"
+  "QR code copied": "QR code copied",
+  "Quit %1": "Quit %1",
+  "Help": "Help",
+  "About %1": "About %1",
+  "Version %1": "Version %1",
+  "Hide %1": "Hide %1"
 }

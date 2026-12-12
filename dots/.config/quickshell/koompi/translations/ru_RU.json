@@ -1519,5 +1519,10 @@
   "Can't read QR codes": "Can't read QR codes",
   "Install zbar first: sudo pacman -S zbar": "Install zbar first: sudo pacman -S zbar",
   "QR code copied": "QR code copied",
-  "Share files with a phone": "Share files with a phone"
+  "Share files with a phone": "Share files with a phone",
+  "Quit %1": "Quit %1",
+  "Version %1": "Version %1",
+  "Hide %1": "Hide %1",
+  "About %1": "About %1",
+  "Help": "Help"
 }

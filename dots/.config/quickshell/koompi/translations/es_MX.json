@@ -1512,5 +1512,10 @@
   "QR code copied": "QR code copied",
   "Can't read QR codes": "Can't read QR codes",
   "Share files with a phone": "Share files with a phone",
-  "Read QR code": "Read QR code"
+  "Read QR code": "Read QR code",
+  "Version %1": "Version %1",
+  "About %1": "About %1",
+  "Hide %1": "Hide %1",
+  "Help": "Help",
+  "Quit %1": "Quit %1"
 }
