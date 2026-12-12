@@ -8,7 +8,7 @@ dots/.config/quickshell/koompi/modules/koompi/aiChat/memory/MemoryBrowser.qml	52
 dots/.config/quickshell/koompi/modules/koompi/background/Background.qml	410
 dots/.config/quickshell/koompi/modules/koompi/lock/LockSurface.qml	733
 dots/.config/quickshell/koompi/modules/koompi/onScreenKeyboard/layouts.js	302
-dots/.config/quickshell/koompi/modules/koompi/regionSelector/RegionSelection.qml	551
+dots/.config/quickshell/koompi/modules/koompi/regionSelector/RegionSelection.qml	534
 dots/.config/quickshell/koompi/modules/koompi/wallpaperSelector/WallpaperSelectorContent.qml	451
 dots/.config/quickshell/koompi/scripts/colors/switchwall.sh	416
 dots/.config/quickshell/koompi/services/MemoryService.qml	462
