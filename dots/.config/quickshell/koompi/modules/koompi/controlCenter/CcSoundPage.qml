@@ -33,6 +33,7 @@ ColumnLayout {
             onPicked: Audio.setDefaultSink(modelData)
         }
     }
+    CcAppVolumes {}
 
     Heading {
         text: Translation.tr("Input")
