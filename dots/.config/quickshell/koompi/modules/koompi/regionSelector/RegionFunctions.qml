@@ -1,4 +1,8 @@
 pragma Singleton
+import qs.modules.common
+import qs.modules.common.functions
+import qs.modules.common.utils
+import qs.services
 import Quickshell
 
 Singleton {
@@ -72,5 +76,36 @@ Singleton {
         });
         // Remove overlapping image regions, keep only the smaller one
         return filterOverlappingImageRegions(filtered);
+    }
+
+    function screenshotAction(action) {
+        switch (action) {
+        case RegionSelection.SnipAction.Copy:
+            return ScreenshotAction.Action.Copy;
+        case RegionSelection.SnipAction.Edit:
+            return ScreenshotAction.Action.Edit;
+        case RegionSelection.SnipAction.Search:
+            return ScreenshotAction.Action.Search;
+        case RegionSelection.SnipAction.CharRecognition:
+            return ScreenshotAction.Action.CharRecognition;
+        case RegionSelection.SnipAction.Record:
+            return ScreenshotAction.Action.Record;
+        case RegionSelection.SnipAction.RecordWithSound:
+            return ScreenshotAction.Action.RecordWithSound;
+        default:
+            console.warn("[Region Selector] Unknown snip action, skipping snip.");
+            return undefined;
+        }
+    }
+
+    // a drag reads that region; a click, which drags nothing, reads the whole screen it was on
+    function readQr(selection) {
+        const scale = selection.monitorScale;
+        const dragged = selection.regionWidth > 0 && selection.regionHeight > 0;
+        const crop = dragged ? `${Math.round(selection.regionWidth * scale)}x${Math.round(selection.regionHeight * scale)}`
+            + `+${Math.round(selection.regionX * scale)}+${Math.round(selection.regionY * scale)}` : "";
+        Quickshell.execDetached([FileUtils.trimFileProtocol(`${Directories.scriptPath}/images/read-qr.sh`), selection.screenshotPath, crop,
+            Translation.tr("QR code copied"), Translation.tr("No QR code found")]);
+        selection.dismiss();
     }
 }

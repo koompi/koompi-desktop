@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import qs
 import qs.modules.common
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -54,6 +55,25 @@ Scope {
         GlobalStates.regionSelectorOpen = true
     }
 
+    // zbar may not be installed yet; say so rather than open a selector that cannot read anything
+    function qr() {
+        qrReaderCheck.running = true
+    }
+    Process {
+        id: qrReaderCheck
+        command: ["bash", "-c", "command -v zbarimg"]
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                Quickshell.execDetached(["notify-send", Translation.tr("Can't read QR codes"),
+                    Translation.tr("Install zbar first: sudo pacman -S zbar"), "-a", "Shell"])
+                return
+            }
+            root.action = RegionSelection.SnipAction.ReadQr
+            root.selectionMode = RegionSelection.SelectionMode.RectCorners
+            GlobalStates.regionSelectorOpen = true
+        }
+    }
+
     function record() {
         root.action = RegionSelection.SnipAction.Record
         root.selectionMode = RegionSelection.SelectionMode.RectCorners
@@ -82,6 +102,9 @@ Scope {
         function ocr() {
             root.ocr()
         }
+        function qr() {
+            root.qr()
+        }
         function record() {
             root.record()
         }
@@ -104,6 +127,11 @@ Scope {
         name: "regionOcr"
         description: "Recognizes text in the selected region"
         onPressed: root.ocr()
+    }
+    GlobalShortcut {
+        name: "regionQr"
+        description: "Reads a QR code in the selected region"
+        onPressed: root.qr()
     }
     GlobalShortcut {
         name: "regionRecord"

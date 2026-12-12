@@ -28,7 +28,7 @@ PanelWindow {
     }
 
     // Modes
-    enum SnipAction { Copy, Edit, Search, CharRecognition, Record, RecordWithSound } 
+    enum SnipAction { Copy, Edit, Search, CharRecognition, Record, RecordWithSound, ReadQr }
     enum SelectionMode { RectCorners, Circle }
     enum Phase { Select, Post }
     property var action: RegionSelection.SnipAction.Copy
@@ -113,9 +113,11 @@ PanelWindow {
 
     // Config
     property bool isCircleSelection: (root.selectionMode === RegionSelection.SelectionMode.Circle)
-    property bool enableWindowRegions: Config.options.regionSelector.targetRegions.windows && !isCircleSelection
-    property bool enableLayerRegions: Config.options.regionSelector.targetRegions.layers && !isCircleSelection
-    property bool enableContentRegions: Config.options.regionSelector.targetRegions.content
+    // a click reads a QR code off the whole screen, so no window or content is offered as a target
+    readonly property bool readsQr: root.action === RegionSelection.SnipAction.ReadQr
+    property bool enableWindowRegions: Config.options.regionSelector.targetRegions.windows && !isCircleSelection && !readsQr
+    property bool enableLayerRegions: Config.options.regionSelector.targetRegions.layers && !isCircleSelection && !readsQr
+    property bool enableContentRegions: Config.options.regionSelector.targetRegions.content && !readsQr
 
     // Target
     property real targetedRegionX: -1
@@ -233,27 +235,6 @@ PanelWindow {
         }
     }
 
-    function getScreenshotAction() {
-        switch(root.action) {
-            case RegionSelection.SnipAction.Copy:
-                return ScreenshotAction.Action.Copy;
-            case RegionSelection.SnipAction.Edit:
-                return ScreenshotAction.Action.Edit;
-            case RegionSelection.SnipAction.Search:
-                return ScreenshotAction.Action.Search;
-            case RegionSelection.SnipAction.CharRecognition:
-                return ScreenshotAction.Action.CharRecognition;
-            case RegionSelection.SnipAction.Record:
-                return ScreenshotAction.Action.Record;
-            case RegionSelection.SnipAction.RecordWithSound:
-                return ScreenshotAction.Action.RecordWithSound;
-            default:
-                console.warn("[Region Selector] Unknown snip action, skipping snip.");
-                root.dismiss();
-                return;
-        }
-    }
-
     // Whole screen, no dragging. Same path as a manual selection, so the chosen
     // action, save location and post-snip behaviour all stay identical.
     function snipFullScreen() {
@@ -266,6 +247,8 @@ PanelWindow {
 
     // Execution after selection
     function snip() {
+        if (root.readsQr)
+            return RegionFunctions.readQr(root);
         // Validity check
         if (root.regionWidth <= 0 || root.regionHeight <= 0) {
             console.warn("[Region Selector] Invalid region size, skipping snip.");
@@ -286,7 +269,7 @@ PanelWindow {
         
         const screenshotDir = Config.options.screenSnip.savePath !== "" ? //
             Config.options.screenSnip.savePath : "";
-        var screenshotAction = root.getScreenshotAction();
+        var screenshotAction = RegionFunctions.screenshotAction(root.action);
         const command = ScreenshotAction.getCommand(
             root.regionX * root.monitorScale, //
             root.regionY * root.monitorScale, //
@@ -346,7 +329,7 @@ PanelWindow {
         onReleased: (mouse) => {
             // Detect if it was a click -> Try to select targeted region
             if (root.draggingX === root.dragStartX && root.draggingY === root.dragStartY) {
-                if (root.targetedRegionValid()) {
+                if (root.targetedRegionValid() && !root.readsQr) {
                     root.setRegionToTargeted();
                 }
             }

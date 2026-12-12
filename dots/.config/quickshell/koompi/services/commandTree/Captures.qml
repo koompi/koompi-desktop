@@ -38,6 +38,14 @@ QtObject {
             execute: () => root.shortcut("regionScreenshot")
         }),
         ({
+            id: "capture.read-qr",
+            label: Translation.tr("Read QR code"),
+            group: "capture",
+            icon: "qr_code_scanner",
+            keywords: "qr code scan barcode decode link wifi",
+            execute: () => root.shortcut("regionQr")
+        }),
+        ({
             id: "capture.record-region",
             label: Translation.tr("Record region"),
             group: "capture",
