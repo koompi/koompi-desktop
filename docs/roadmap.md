@@ -151,6 +151,6 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 
 ## Next session starts here
 
-1. **On the live machine:** Rithy tries what `TODO.md` lists under "Rithy at the machine": the WAM with Mirror, a resolution and a rotation, `koompi update` twice then `koompi update --back --dry-run`, clipboard paste, notices over fullscreen, the shell outliving its terminal, a video holding off idle, About, the global menu after a closed window, a 40-inch screen at 150%.
+1. **On the live machine:** Rithy tries what `TODO.md` lists under "Rithy at the machine": the WAM with Mirror, a resolution and a rotation, `koompi update` twice then `koompi update --back --dry-run`, clipboard paste, notices over fullscreen, the shell outliving its terminal, the shell coming back after `kill -SEGV $(pgrep -x qs)`, a video holding off idle, About, the global menu after a closed window, a 40-inch screen at 150%.
 2. **The December wave's item 9**, the smaller items, as one campaign in `.work/`.
-3. **Then the N2/N3 campaign.** N5 follows, carrying H1 and the restart still image.
+3. **Then the N2/N3 campaign.** N5 follows, carrying the restart still image (H1's restart itself was built and deployed 2026-12-12).
