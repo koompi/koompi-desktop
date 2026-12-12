@@ -14,8 +14,10 @@ Opened 2026-12-12 on the founder's "go" ("it should be like MacOS"; "use our sty
 |---|---|---|---|
 | G1 | App and Window menus for every app, our style kept, both monitors | bar/ActiveWindow.qml, GlobalMenu*.qml, WindowActionsMenu.qml | dispatched |
 | G2 | Menu daemon as a user service over a socket, before login apps | globalmenu/, GlobalMenuService.qml, setups/globalmenu.sh, the unit | dispatched |
-| G3 | Spike: Chrome's menus through the KDE appmenu protocol (Hyprland plugin) | nothing; scratch | dispatched |
+| G3 | Spike: Chrome's menus through the KDE appmenu protocol (Hyprland plugin) | nothing; scratch | reported: works; closed |
+| G4 | Our own appmenu plugin (clean room), built by setup and a package | plugins/koompi-appmenu/, dist-arch/koompi-appmenu/, execs.lua plugin line | dispatched |
 
 ## Log
 
 - 2026-12-12 lead: decided with Fable: three jobs as above. The founder's word overrides Fable's "drop the title line": the Dolphin look stays (name over title, titles on the name's row). The name opens the App menu (About, Hide if one exists, Quit); a Window menu takes over the window actions and lists the app's windows. The daemon becomes a user unit now (the menu half of N5). Chrome needs a C++ Hyprland plugin, the one exception to the Rust rule; spike before committing.
+- 2026-12-12 lead: G3 reported. With hypr-appmenu in a nested 0.57.2, Chrome 158 exports `:1.40 /com/canonical/menu/1` (File Edit View History Tools Profiles Help; no Bookmarks, Chromium builds none), and with a `RegisterSurfaceMenu` method in our registrar our bar showed it and File > New tab worked (read `out3/2-chrome-file-open.png`: our style, shortcuts, greyed items). Obsidian (Electron 43) works through plain RegisterWindow once the global exists. The upstream plugin has no licence and kills Chrome when unloaded, so: G2 lands `RegisterSurfaceMenu` (proto.patch, before 1 fail / after 88 ok, re-checked in the logs), and G4, a fresh worker that has not read upstream, writes our own plugin from the KDE XML. Spike worktree and its 761 MB build copy removed.
