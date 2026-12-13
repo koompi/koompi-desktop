@@ -18,8 +18,7 @@ Decisions here are made by Claude after consulting Fable, on Rithy's instruction
 - **Packaging**: everyone installs from git through `./setup`. The signed `[koompi]` repo is a skeleton (`build-packages.yml`), and its signing key and host are undecided.
   The two routes disagree: `./setup` never builds the swipe plugin, and the packages never build `koompi-shelld`.
 - **ISO**: released 2026-10-31 and tested in a VM only.
-- **Global menu**: Qt apps on Wayland have menus, and a window opened at a closed window's address is probed again (`98c098711`).
-  Two causes are still open: a Qt app started while the registrar is down never exports a menu, and GTK3 menubars on Wayland are not found.
+- **Global menu** (like a Mac's, built and deployed 2026-12-12/13): every app has a bold App menu (About, Hide, Quit) and a Window menu; an app with no menu of its own gets File, Edit, View and Help (terminals without Undo, Cut, Select All); Chrome and Electron hand over their real menus through our Hyprland plugin `plugins/koompi-appmenu` (KDE's appmenu protocol); the daemon is a user service (`koompi-global-menu.service`, the menu half of N5) that starts before login apps and outlives the shell. Still open: GTK3 menubars on Wayland.
 - **Displays**: since 2026-12-09 a display that no rule names gets a scale for its size and viewing distance (`hypr/hyprland/display_scale.lua`): a 40-inch 4K screen 150%, a 55-inch TV 200%, while a laptop or desk monitor keeps what "auto" gave it.
 - **Upstream**: `UPSTREAM.md` and About still call the shell "not original work" with a "small divergence". Nothing has been ported from end-4 since the fork point (2026-06-03).
 - **Against Omarchy**: Omarchy 4.6 (2026-12-04) was studied on 2026-12-09. What we take and what we refuse is decided in `docs/design/omarchy-4.6-2026-12.md`.
