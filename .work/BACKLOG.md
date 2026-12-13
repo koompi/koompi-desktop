@@ -1,0 +1,17 @@
+# Backlog: the global menu's closing pass
+
+Opened 2026-12-13 after Fable's second review of what shipped (the campaign itself is in `archive/2026-12-12-global-menu/`). Rules: `jobs/CONTRACT.md`.
+
+## Baseline
+
+- Full suite on dev `0b4019413`: 313 passed, 2 skipped, 1 known flake (`launcher_card`), split by a lid sleep.
+
+## Jobs
+
+| Job | What | Owns | State |
+|---|---|---|---|
+| G6 | Quit scoped to one process; payload names its window (no stale or plain row, no stale click); honest plain menus; socket retry; plugin defers announceAll | bar menu QML, GlobalMenuService.qml, globalmenu/, plugins/koompi-appmenu/bus.cpp | dispatched |
+
+## Log
+
+- 2026-12-13 lead: Fable's review ranked eight findings. Lead confirmed by reading: Quit closes every window of the app's class (`AppWindowMenus.qml:55,213`), and the shell's `onError` starts the child daemon without arming the reconnect (`GlobalMenuService.qml:122-128`). Steps 1-4 of the review as G6; 5-8 to TODO.
