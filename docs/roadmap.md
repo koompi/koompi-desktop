@@ -8,6 +8,8 @@ Decisions here are made by Claude after consulting Fable, on Rithy's instruction
 
 ## Where it stands
 
+The road from here to an installable KOOMPI OS 1.0 is reviewed in `docs/design/koompi-os-1.0-2026-12.md` (2026-12-13): packaging, updates, rollback and hardware before features. Its decisions marked Rithy are open.
+
 - **One machine runs KOOMPI Desktop**: the founder's, which updates from its own checkout of `dev`.
   `main` is what `install.sh` and the ISO's first boot clone, so it is what future machines get.
   A one-way change (a rename, packages only, no shell copy in the home) costs one migration now; it will cost one per laptop once machines ship.
@@ -116,7 +118,7 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
 ## Alongside, any time
 
 - The "Fix" list in `TODO.md`, including GTK3 menubars on Wayland: the daemon could probe a pid for `/org/appmenu/gtk/window/<n>` as it does for Qt.
-- CI's Tests workflow back on (self-healing I1), plus a nightly suite that does not run on the founder's machine.
+- A nightly suite that does not run on the founder's machine (CI's Tests workflow has been back on since 2026-12-12, green on every push).
 
 ## Later
 
