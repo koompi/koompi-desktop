@@ -49,6 +49,11 @@ PanelWindow {
     /// popups float clear of it and should keep doing so.
     readonly property bool attachedToBar: !popup.submenu
     readonly property bool growsUp: popup.attachedToBar && Config.options.bar.bottom
+    // the island's joint: the top level leaves the bar through a concave fillet each side, a submenu is a card
+    readonly property real fillet: popup.attachedToBar ? Appearance.rounding.small : 0
+    readonly property real pad: Appearance.spacing.small
+    readonly property real bodyWidth: Math.max(152, Math.min(420, entryColumn.implicitWidth + 2 * popup.pad))
+    readonly property real bodyHeight: entryColumn.implicitHeight + 2 * popup.pad
     /// The anchor on the screen, taken as the menu opens (mapToItem is not tracked, and
     /// nothing under an open menu moves). The bar spans its screen from the top edge or
     /// the bottom one, and a level above says where it was placed.
@@ -59,13 +64,14 @@ PanelWindow {
         const y = popup.submenu ? host.placedY : popup.growsUp ? (popup.screen?.height ?? 0) - host.height : 0;
         return Qt.rect(x + at.x, y + at.y, popup.anchorItem.width, popup.anchorItem.height);
     }
-    // The top level starts at its title's hit target, 10px left of the text, and flush
-    // with the bar's edge; a submenu sits beside its entry, and turns to the left of it
-    // where the screen ends on the right.
+    // The top level's body starts at its title's hit target, 10px left of the text, and
+    // flush with the bar's edge, its fillets either side; kept on the screen, so both
+    // fillets stay on the bar. A submenu sits beside its entry, and turns to the left of
+    // it where the screen ends on the right.
     readonly property int placedX: {
         const r = popup.anchorRect, w = popup.implicitWidth, right = popup.bar?.width ?? 0;
         if (!popup.submenu)
-            return Math.round(Math.max(0, Math.min(r.x, right - w)));
+            return Math.round(Math.max(0, Math.min(r.x - popup.fillet, right - w)));
         const after = r.x + r.width + popup.visibleGap;
         return Math.round(after + w <= right || r.x - popup.visibleGap - w < 0 ? after : r.x - popup.visibleGap - w);
     }
@@ -75,7 +81,6 @@ PanelWindow {
             return Math.round(popup.growsUp ? r.y - h : r.y + r.height);
         return Math.round(Math.max(0, Math.min(r.y, (popup.screen?.height ?? 0) - h)));
     }
-    readonly property bool turned: popup.placedX < popup.anchorRect.x
 
     screen: popup.bar?.screen ?? null
     anchors {
@@ -93,11 +98,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: popup.menu.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
 
-    // The border row on the edge shared with the bar falls outside the surface, so it is
-    // never drawn across the seam. The other three sides stay: a menu can sit over a
-    // window of its own colour.
-    implicitWidth: background.implicitWidth
-    implicitHeight: background.implicitHeight - (popup.attachedToBar ? 1 : 0)
+    implicitWidth: shape.implicitWidth
+    implicitHeight: popup.bodyHeight
+    // the fillets are the bar's: a click there goes to what is under them
+    mask: Region {
+        item: shape.body
+    }
 
     function activate(entry) {
         if (!entry || entry.sep || !entry.enabled)
@@ -183,6 +189,25 @@ PanelWindow {
         return [mine].concat(childLoader.item ? childLoader.item.highlightedPath() : []);
     }
 
+    // each open level's window, its body in it and the shape's joint, down the chain, for the tests
+    function shapeReport(): var {
+        const mine = {
+            "x": popup.placedX,
+            "y": popup.placedY,
+            "width": popup.width,
+            "height": popup.height,
+            "bodyX": content.x,
+            "bodyWidth": shape.bodyWidth,
+            "bodyHeight": shape.bodyHeight,
+            "fillet": shape.f,
+            "detach": shape.detach,
+            "radius": shape.radius,
+            "anchorX": popup.anchorRect.x,
+            "screenWidth": popup.bar?.width ?? 0
+        };
+        return [mine].concat(childLoader.item ? childLoader.item.shapeReport() : []);
+    }
+
     function entryItemAt(i) {
         for (let n = 0; n < entryColumn.children.length; n++) {
             const child = entryColumn.children[n];
@@ -257,74 +282,39 @@ PanelWindow {
         onLoaded: item.dismissed.connect(popup.dismissed)
     }
 
-    Rectangle {
-        id: background
-        readonly property real innerPadding: 4
+    BarDropShape {
+        id: shape
+        bodyWidth: popup.bodyWidth
+        bodyHeight: popup.bodyHeight
+        width: shape.implicitWidth
+        height: shape.implicitHeight
+        fillet: popup.fillet
+        detach: popup.attachedToBar ? 0 : 1
+        radius: Appearance.rounding.normal
+        flipped: popup.growsUp
+        fill: popup.surface
+        floatFill: popup.surface
+        floatBorder: popup.scheme.separator
+        shadow: false
+    }
 
-        x: 0
-        y: popup.attachedToBar && !popup.growsUp ? -1 : 0
-        width: implicitWidth
-        height: implicitHeight
-        // The bar's own material, not a surface of its own. Layer 0 tracks the
-        // wallpaper theme, so a menu in it sat at a different brightness than the
-        // bar it hangs off, and moved every time the wallpaper did.
-        color: popup.surface
-        radius: Appearance.rounding.small
-        // Square off whichever edge meets the bar, so the two read as one
-        // surface rather than a card that happens to be parked there.
-        topLeftRadius: popup.attachedToBar && !popup.growsUp ? 0 : radius
-        topRightRadius: popup.attachedToBar && !popup.growsUp ? 0 : radius
-        bottomLeftRadius: popup.growsUp ? 0 : radius
-        bottomRightRadius: popup.growsUp ? 0 : radius
-        border.width: 1
-        border.color: popup.scheme.lightText
-            ? Qt.rgba(1, 1, 1, 0.16)
-            : Qt.rgba(0, 0, 0, 0.16)
-        clip: true
-
-        implicitWidth: Math.max(152, Math.min(420, entryColumn.implicitWidth + innerPadding * 2))
-        implicitHeight: entryColumn.implicitHeight + innerPadding * 2
-
-        // The glass is there at once and only the entries fade: Hyprland blurs no pixel
-        // under 0.2 alpha (quickshell:barMenu), so faded glass would come in clear and
-        // turn frosted part way.
-        scale: 0.975
-        transformOrigin: popup.growsUp ? Item.BottomLeft : popup.turned ? Item.TopRight : Item.TopLeft
-        Component.onCompleted: {
-            entryColumn.opacity = 1;
-            scale = 1;
-        }
-        Behavior on scale {
-            enabled: !Appearance.reduceMotion
-            NumberAnimation {
-                duration: Appearance.animationDuration.snap
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Rectangle { // top bevel, a free edge only
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                leftMargin: 10
-                rightMargin: 10
-            }
-            visible: !popup.attachedToBar || popup.growsUp
-            height: 1
-            color: popup.scheme.lightText
-                ? Qt.rgba(1, 1, 1, 0.08)
-                : Qt.rgba(1, 1, 1, 0.72)
-        }
+    Item {
+        id: content
+        x: shape.f
+        width: popup.bodyWidth
+        height: popup.bodyHeight
 
         ColumnLayout {
             id: entryColumn
             anchors {
                 fill: parent
-                margins: background.innerPadding
+                margins: popup.pad
             }
             spacing: 0
+            // the glass is there at once and only the entries fade: Hyprland blurs no pixel under 0.2 alpha
+            // (quickshell:barMenu), so faded glass would come in clear and turn frosted part way
             opacity: 0
+            Component.onCompleted: entryColumn.opacity = 1
             Behavior on opacity {
                 NumberAnimation {
                     duration: Appearance.animationDuration.snap
