@@ -59,7 +59,7 @@ chmod +x "$tmp/bin"/*
 # run <label>; prints rc, leaves the log in $tmp/log and the builds in $tmp/built
 run() {
     : > "$tmp/built"
-    PATH="$tmp/bin:$PATH" REPO_ROOT="$REPO_ROOT" NO_COLOR=1 bash -c '
+    PATH="$tmp/bin:$PATH" REPO_ROOT="$REPO_ROOT" NO_COLOR=1 DRY_RUN="${DRY_RUN:-false}" bash -c '
         source "$REPO_ROOT/sdata/lib/common.sh"
         sudo_refresh() { :; }
         source "$REPO_ROOT/sdata/dist-arch/infinitary.sh"
@@ -98,6 +98,15 @@ recipe 0.8.18 "$GOOD_SRC" "$GOOD_SUM"
 FAKE_OFFLINE=1 FAKE_INSTALLED=0.8.18-1 run; rc=$?
 { (( rc == 0 )) && ! built && grep -q 'could not read its latest release' "$tmp/log"; } &&
     pass "offline: a warning, the update goes on" || { cat "$tmp/log"; fail "offline failed the step (rc $rc)"; }
+
+FAKE_LATEST=0.8.18 FAKE_INSTALLED=0.8.17-1 DRY_RUN=true run; rc=$?
+{ (( rc == 0 )) && ! built; } && pass "--dry-run: checked, nothing built" || fail "--dry-run built (rc $rc)"
+
+# an update keeps an installed one current and offers it to nobody (update.sh
+# never re-offers the app set), and --no-apps / --only-files leave it alone
+grep -qF "if \$DO_APPS && pacman -Qq infinitary-bin" "$REPO_ROOT/sdata/install/update.sh" &&
+    grep -q 'install_infinitary || err' "$REPO_ROOT/sdata/install/update.sh" &&
+    pass "update.sh keeps an installed one current, under DO_APPS" || fail "update.sh does not update an installed Infinitary"
 
 # the app step runs it, and a failure there does not stop the update
 grep -q 'install_infinitary || err' "$REPO_ROOT/sdata/dist-arch/install-apps.sh" &&

@@ -1,16 +1,18 @@
 # shellcheck shell=bash
-# Sourced by install-apps.sh. Infinitary (github.com/infinitary-labs/infinitary-apps),
+# Sourced by install-apps.sh, which installs it, and update.sh, which keeps an
+# installed one current. Infinitary (github.com/infinitary-labs/infinitary-apps),
 # the AI studio with a crew of agents, from its maker's own Arch recipe.
 #
 # No copy of the recipe lives in this repo: every update reads the maker's latest
-# stable release, so a new Infinitary reaches a KOOMPI machine on its next
-# `./setup update` with no commit here. The app's own update notice stays on as
+# stable release, so a new Infinitary reaches a machine that has it on its next
+# `./setup update` with no commit here (the update does not offer it to one that
+# does not: it never re-offers the app set). The app's own update notice stays on as
 # well; for an Arch install it shows the same download-check-makepkg command.
 # The recipe is checked before it is built: its published checksum, its name and
 # version, and that it downloads only from the maker's host with pinned sums.
 
-readonly INFINITARY_REPO='infinitary-labs/infinitary-apps'
-readonly INFINITARY_HOST='https://downloads.getinfinitary.com/'
+INFINITARY_REPO='infinitary-labs/infinitary-apps'
+INFINITARY_HOST='https://downloads.getinfinitary.com/'
 
 # The latest stable release's version, without the v; nothing when it cannot be read.
 infinitary_latest_version() {
@@ -74,6 +76,10 @@ install_infinitary() {
     infinitary_recipe_ok "$dir" "$latest" || { rm -rf -- "$dir"; return 1; }
 
     info "Infinitary ${installed:+$installed -> }$latest (a 260 MB download)"
+    if [[ "${DRY_RUN:-false}" == true ]]; then
+        rm -rf -- "$dir"
+        return 0
+    fi
     sudo_refresh
     if ! (cd -- "$dir" && makepkg -si --needed --noconfirm); then
         err "Infinitary $latest did not build"

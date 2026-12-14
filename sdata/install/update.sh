@@ -300,6 +300,13 @@ run_update() {
     # answered that question, and an updater that keeps proposing to install
     # apps you declined is an updater people stop running. `./setup install
     # --only-apps` is still there for anyone who changes their mind.
+    # An app that follows its maker's releases is different: one already
+    # installed is kept current (Infinitary, sdata/dist-arch/infinitary.sh).
+    if $DO_APPS && pacman -Qq infinitary-bin >/dev/null 2>&1; then
+        # shellcheck source=sdata/dist-arch/infinitary.sh
+        source "$REPO_ROOT/sdata/dist-arch/infinitary.sh"
+        install_infinitary || err "Infinitary was not updated; the rest of the update goes on"
+    fi
 
     $DO_SETUPS && run_setups
     local held=false
