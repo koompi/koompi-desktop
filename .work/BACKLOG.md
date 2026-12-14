@@ -11,7 +11,9 @@ Opened 2026-12-13 after Fable's second review of what shipped (the campaign itse
 | Job | What | Owns | State |
 |---|---|---|---|
 | G6 | Quit scoped to one process; payload names its window (no stale or plain row, no stale click); honest plain menus; socket retry; plugin defers announceAll | bar menu QML, GlobalMenuService.qml, globalmenu/, plugins/koompi-appmenu/bus.cpp | dispatched |
+| G7 | The dropdown in the island's shape: one shape moved to the bar, fillets on the bar, clean rows, no pill while open, reveal without replay on title switch | GlobalMenuPopup/Entry/Button/GlobalMenu.qml, bar/BarDropShape.qml (from island/IslandShape.qml), three island tests' type names | after G6 merges |
 
 ## Log
 
 - 2026-12-13 lead: Fable's review ranked eight findings. Lead confirmed by reading: Quit closes every window of the app's class (`AppWindowMenus.qml:55,213`), and the shell's `onError` starts the child daemon without arming the reconnect (`GlobalMenuService.qml:122-128`). Steps 1-4 of the review as G6; 5-8 to TODO.
+- 2026-12-14 lead: Rithy asked for the dropdown in the island's shape (inverted curves, clean). Fable's design checked by reading (island imports bar so the shape moves to bar; three island tests find it by type name; `GlobalMenu.qml` at 381/400; title veil and the rebuild on switch as cited). Written as G7, to start after G6 merges.
