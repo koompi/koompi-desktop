@@ -535,6 +535,7 @@ run_session() {
     chmod 700 "$RUN"
     rm -f "$WORK/monitor" "$WORK/qs.log"
     env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY -u QT_QPA_PLATFORM WORK="$WORK" REPO_ROOT="$REPO_ROOT" PROBE_PALETTE="$palette" \
+        DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUN/no-system-bus" \
         HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$HOME_DIR/.config" \
         XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" \
         PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \
