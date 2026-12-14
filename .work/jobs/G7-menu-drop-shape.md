@@ -1,6 +1,6 @@
 # G7. The menu dropdown in the island's shape
 
-Rules: `jobs/CONTRACT.md`. Starts only after G6 is merged (same tests, same bar files); re-read `GlobalMenu.qml`, `GlobalMenuPopup.qml` and `tests/test_globalmenu_mac.sh` on the merged dev before writing.
+Rules: `jobs/CONTRACT.md`. Runs beside G6: G6 touches none of the popup files or the island (checked 2026-12-14 against its branch). So G7 does not edit `tests/test_globalmenu_mac.sh` (G6's); its checks and shots go in the new `tests/test_globalmenu_shape.sh`. Heavy runs queue on `.work/tools/heavy.sh` as always.
 
 ## Why
 
@@ -20,7 +20,7 @@ Then two close-ups, "we want to have it like this": `G7-ref/now-square-joint.png
 
 ## Owns
 
-`modules/koompi/bar/GlobalMenuPopup.qml`, `GlobalMenuEntry.qml`, `GlobalMenuButton.qml`, `GlobalMenu.qml`, new `bar/BarDropShape.qml` (moved from `island/IslandShape.qml`), `island/IslandWindow.qml` (the one use), the three island tests' type-name lines, `tests/test_globalmenu_mac.sh`, new `tests/test_globalmenu_shape.sh`.
+`modules/koompi/bar/GlobalMenuPopup.qml`, `GlobalMenuEntry.qml`, `GlobalMenuButton.qml`, `GlobalMenu.qml`, new `bar/BarDropShape.qml` (moved from `island/IslandShape.qml`), `island/IslandWindow.qml` (the one use), the three island tests' type-name lines, new `tests/test_globalmenu_shape.sh`. Not `tests/test_globalmenu_mac.sh` (G6).
 
 ## Done means
 
@@ -28,5 +28,5 @@ Then two close-ups, "we want to have it like this": `G7-ref/now-square-joint.png
 - Commit 2 (popup on the shape): `test_globalmenu_shape.sh` (nested) reads a per-level report and asserts window = body + 2×fillet, margin = anchor − fillet, submenu detach 1 and fillet 0, a pixel inside each fillet filled on a solid bar and the square's outer corner clear, a click on a fillet strip goes through; a menu at the right screen edge keeps both fillets on the bar.
 - The joint matches the island's: a shot of the dropdown's left joint and of the island's, cropped the same, side by side in the report (as `G7-ref/want-island-joint.png`); same curve, no line.
 - Commit 3 (title and motion): after Right to the next title the new popup reports reveal 1 at once; from closed it starts below 1; the open title has no pill.
-- Shots (`GM_SHOTS`) in dark and light, solid and glass, top and bottom bar; a one-row menu; a submenu; hover across titles; Super+M beside an open menu. test_globalmenu_mac.sh, the island tests and file limits pass.
+- Shots (`GM_SHOTS`) in dark and light, solid and glass, top and bottom bar; a one-row menu; a submenu; hover across titles; Super+M beside an open menu. test_globalmenu_mac.sh (run, not edited), the island tests and file limits pass.
 - Not in this job: one popup kept alive across title switches (the rebuild gap). If the gap shows with fillets, say so; it becomes its own job.
