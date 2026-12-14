@@ -7,7 +7,7 @@
 #   The bar turns tone under the open menu: the menu is the bar's strip and its text the bar's on
 #   every frame, and the three land together on the bar's fade; Reduce Motion: within its step. The
 #   fixture's bar builds its surface as BarContent does, on the scheme's one fade.
-#   Selection: the tray list's, the bar's veil (elementActive) with the text unchanged, 4.5:1.
+#   Selection: an island control's hover, the bar's light veil (hover) with the text unchanged, 4.5:1.
 #   On screen: a white window sits under the menu, and the menu still shows the same pixels as the
 #   bar, because a layer is blurred from the wallpaper as the bar is. A popup would show the window.
 #   The join: in every shot, down columns through the menu, the step from the bar's last row to the
@@ -21,8 +21,8 @@
 #   moves, on its fade, inside the effects role (200 ms, 100 with Reduce Motion) and a frame; the
 #   menu is the bar's surface on every frame and lands with it; closed, the bar's own tint again.
 #   A solid bar, or one drawn with no background: the bar's solid colour.
-#   Placement: flush under the title (over it, for a bar along the bottom), a submenu beside its
-#   entry, turned left at the screen's edge.
+#   Placement: flush under the title (over it, for a bar along the bottom), its body under the
+#   title's start with a fillet either side, a submenu beside its entry, turned left at the screen's edge.
 #   Keys: Down and Return activate the first entry.
 #   BarTone: the strip is the top of the wallpaper (a crop honoured the fill's gravity, and cut the
 #   middle), and the bands run top down.
@@ -175,7 +175,7 @@ ShellRoot {
     function over(c, under) {
         return Qt.rgba(c.a * c.r + (1 - c.a) * under.r, c.a * c.g + (1 - c.a) * under.g, c.a * c.b + (1 - c.a) * under.b, 1);
     }
-    // the first entry selected: the bar's veil under it, its text kept, over the band's worst wallpaper
+    // the first entry selected: the bar's light veil under it, its text kept, over the band's worst wallpaper
     function selection(tag, top, then) {
         top.highlight = 0;
         probe.later(150, () => {
@@ -183,8 +183,8 @@ ShellRoot {
             const tiles = BarTone.under(probe.wall, top.placedY / 800, (top.placedY + top.implicitHeight) / 800);
             const w = s.lightText ? Math.max(...tiles.map(t => Math.min(1, t.mean + t.sd))) : Math.min(...tiles.map(t => Math.max(0, t.mean - t.sd)));
             const back = plate ? probe.over(plate.color, probe.over(top.surface, Qt.rgba(w, w, w, 1))) : Qt.rgba(0, 0, 0, 1);
-            probe.verdict(!!plate && plate.visible && probe.same(plate.color, s.elementActive),
-                tag + ": a selected entry sits on the bar's veil, as the tray list's rows: " + (plate ? plate.color : "no plate"));
+            probe.verdict(!!plate && plate.visible && probe.same(plate.color, s.hover),
+                tag + ": a selected entry sits on the bar's light veil, as an island control's hover: " + (plate ? plate.color : "no plate"));
             const ratio = s.contrast(entry.foregroundColor, back);
             probe.verdict(probe.same(entry.foregroundColor, s.fg) && ratio >= 4.5, tag + ": its text stays the bar's, " + ratio.toFixed(2) + ":1 on the selection");
             probe.run(["grim", probe.work + "/select-" + tag + ".png"], () => {
@@ -233,7 +233,8 @@ ShellRoot {
             const entry = top.entryItemAt(0);
             probe.verdict(probe.same(entry.foregroundColor, host.barScheme.fg), "glass: an entry's text is the bar's: " + entry.foregroundColor);
             const anchor = probe.title(0).mapToItem(null, 0, 0);
-            probe.verdict(top.placedX === Math.round(anchor.x) && top.placedY === 40, "placement: flush under its title at " + top.placedX + "," + top.placedY + " (title at " + anchor.x + ")");
+            probe.verdict(top.placedX === Math.round(anchor.x - top.fillet) && top.placedY === 40,
+                "placement: flush under its title, a fillet to its left, at " + top.placedX + "," + top.placedY + " (title at " + anchor.x + ")");
             const mx = top.placedX + 110, my = top.placedY + 42;
             probe.run(["sh", "-c", "hyprctl -j layers > \"$WORK/layers.json\"; hyprctl -j clients > \"$WORK/clients.json\"; grim \"$WORK/own.png\""], () => {
                 console.log("PATCH own " + mx + " " + my);

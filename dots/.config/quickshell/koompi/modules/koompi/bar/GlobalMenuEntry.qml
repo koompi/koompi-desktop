@@ -20,8 +20,8 @@ Item {
     readonly property bool hasChildren: menu.hasChildrenFor(entry)
     readonly property bool showsToggle: entry.toggle ?? false
     readonly property bool selected: !isSeparator && enabled && (hoverHandler.hovered || keyHighlighted)
-    // the tray list's selection: a veil of the bar's ink, its text unchanged
-    readonly property color selectionColor: scheme.elementActive
+    // an island control's hover: a light veil of the bar's ink, its text unchanged
+    readonly property color selectionColor: scheme.hover
     readonly property color foregroundColor: scheme.fg
     readonly property color secondaryColor: scheme.subtext
 
@@ -37,15 +37,14 @@ Item {
 
     Rectangle {
         objectName: "globalMenuSelection"
+        // the popup's padding in from its far corners, so the row's round is theirs less the padding
         anchors {
             fill: parent
-            leftMargin: 4
-            rightMargin: 4
             topMargin: 1
             bottomMargin: 1
         }
         visible: root.selected
-        radius: Appearance.rounding.unsharpenmore
+        radius: Appearance.rounding.small
         color: root.selectionColor
     }
 

@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import qs.modules.common
-import qs.modules.common.functions
 import qs.modules.common.widgets
 
 // One title of the global menu (GlobalMenu): full bar height, its label on the app name's row.
@@ -42,10 +41,11 @@ Item {
         width: parent.width
         height: Math.min(parent.height, 26)
         radius: Appearance.rounding.small
-        // open is a denser veil than hover: 0 none, 1 hover, 2 open, eased as one number
-        property real veil: button.opened ? 2 : hoverHandler.hovered ? 1 : 0
-        color: ColorUtils.mix(button.barScheme.elementActive, button.barScheme.element, Math.max(0, veil - 1))
-        opacity: Math.min(1, veil)
+        objectName: "globalMenuTitlePill"
+        // hover alone: an open title has no plate, its menu is the bar's own surface grown down and the bar its neck
+        property real veil: !button.opened && hoverHandler.hovered ? 1 : 0
+        color: button.barScheme.element
+        opacity: veil
 
         Behavior on veil {
             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)

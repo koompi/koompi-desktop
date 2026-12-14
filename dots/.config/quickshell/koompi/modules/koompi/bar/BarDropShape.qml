@@ -3,8 +3,9 @@ import QtQuick.Shapes
 import qs.modules.common
 import qs.modules.common.widgets
 
-// One shape for both: at detach 0 the bar growing down, a square edge on the bar, a concave fillet each side and
-// round far corners; at 1 the theme's card, its border and shadow in. Every value between is a frame of the morph.
+// What drops from the bar: at detach 0 the bar growing down, a square edge on the bar, a concave fillet each side and
+// round far corners; at 1 a card in `floatFill` with `floatBorder` and a shadow. Every value between is a frame of the
+// morph. The island and the global menu are both drawn by it.
 Item {
     id: root
 
@@ -16,7 +17,11 @@ Item {
     property bool flipped: false
     // the attached fill, the bar's cut; detached it is the card's own
     property color fill: "transparent"
-    readonly property color drawn: root.detach >= 1 ? Appearance.colors.colLayer0 : root.mix(root.fill, Appearance.colors.colLayer0, root.detach)
+    property color floatFill: Appearance.colors.colLayer0
+    property color floatBorder: Appearance.colors.colLayer0Border
+    // detached, a shadow under the card; off for a float fill that is glass, which would show it through
+    property bool shadow: true
+    readonly property color drawn: root.detach >= 1 ? root.floatFill : root.mix(root.fill, root.floatFill, root.detach)
     readonly property Item body: card
 
     readonly property real f: root.fillet * (1 - root.detach)
@@ -30,7 +35,7 @@ Item {
 
     StyledRectangularShadow {
         target: card
-        visible: root.detach > 0
+        visible: root.shadow && root.detach > 0
         opacity: root.detach
     }
 
@@ -49,7 +54,7 @@ Item {
         color: root.drawn
         border.width: 1
         // attached the ring is the fill, so the edge on the bar has no line
-        border.color: root.detach >= 1 ? Appearance.colors.colLayer0Border : root.mix(root.drawn, Appearance.colors.colLayer0Border, root.detach)
+        border.color: root.detach >= 1 ? root.floatBorder : root.mix(root.drawn, root.floatBorder, root.detach)
     }
 
     Shape {
