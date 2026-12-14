@@ -54,6 +54,22 @@ PanelWindow {
     readonly property real pad: Appearance.spacing.small
     readonly property real bodyWidth: Math.max(152, Math.min(420, entryColumn.implicitWidth + 2 * popup.pad))
     readonly property real bodyHeight: entryColumn.implicitHeight + 2 * popup.pad
+    // opened from closed the body grows down from the bar, its fillets there from the first frame and its entries
+    // uncovered as it goes; a title switched to along the bar starts grown, so nothing plays again. Reduce Motion: the
+    // body at once, the entries fading in
+    property real reveal: !popup.submenu && popup.menu.fresh ? 0 : 1
+    readonly property real drawnHeight: Appearance.reduceMotion ? popup.bodyHeight : popup.bodyHeight * popup.reveal
+    Behavior on reveal {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+    // a window made for an open is drawn a frame or more later: the body grows from the first frame that is there
+    Connections {
+        target: content.Window.window
+        enabled: popup.reveal < 1
+        function onFrameSwapped() {
+            popup.reveal = 1;
+        }
+    }
     /// The anchor on the screen, taken as the menu opens (mapToItem is not tracked, and
     /// nothing under an open menu moves). The bar spans its screen from the top edge or
     /// the bottom one, and a level above says where it was placed.
@@ -203,7 +219,8 @@ PanelWindow {
             "detach": shape.detach,
             "radius": shape.radius,
             "anchorX": popup.anchorRect.x,
-            "screenWidth": popup.bar?.width ?? 0
+            "screenWidth": popup.bar?.width ?? 0,
+            "reveal": popup.reveal
         };
         return [mine].concat(childLoader.item ? childLoader.item.shapeReport() : []);
     }
@@ -284,8 +301,9 @@ PanelWindow {
 
     BarDropShape {
         id: shape
+        y: popup.growsUp ? popup.bodyHeight - popup.drawnHeight : 0
         bodyWidth: popup.bodyWidth
-        bodyHeight: popup.bodyHeight
+        bodyHeight: popup.drawnHeight
         width: shape.implicitWidth
         height: shape.implicitHeight
         fillet: popup.fillet
@@ -298,29 +316,22 @@ PanelWindow {
         shadow: false
     }
 
+    // laid out at the full size and uncovered as the body grows, so nothing reflows on the way
     Item {
         id: content
         x: shape.f
+        y: shape.y
         width: popup.bodyWidth
-        height: popup.bodyHeight
+        height: popup.drawnHeight
+        clip: true
 
         ColumnLayout {
             id: entryColumn
-            anchors {
-                fill: parent
-                margins: popup.pad
-            }
+            x: popup.pad
+            y: popup.pad - content.y
+            width: popup.bodyWidth - 2 * popup.pad
             spacing: 0
-            // the glass is there at once and only the entries fade: Hyprland blurs no pixel under 0.2 alpha
-            // (quickshell:barMenu), so faded glass would come in clear and turn frosted part way
-            opacity: 0
-            Component.onCompleted: entryColumn.opacity = 1
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animationDuration.snap
-                    easing.type: Easing.OutCubic
-                }
-            }
+            opacity: popup.reveal
 
             Repeater {
                 model: popup.entries

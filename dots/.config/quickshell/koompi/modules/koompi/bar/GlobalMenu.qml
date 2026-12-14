@@ -32,6 +32,8 @@ Item {
     /// one takes over.
     property var openedUnder: null
 
+    // a menu opened from closed drops down from the bar; one switched to along the titles is there at once
+    property bool fresh: true
     onMenuOpenChanged: {
         if (root.menuOpen) {
             root.openedUnder = ToplevelManager.activeToplevel;
@@ -39,6 +41,7 @@ Item {
         } else {
             root.openedUnder = null;
             root.keyOpened = false;
+            root.fresh = true;
         }
     }
 
@@ -148,6 +151,7 @@ Item {
             root.openIdx = index;
             return;
         }
+        root.fresh = false;
         popupLoader.rebuilding = true;
         Qt.callLater(() => {
             root.openIdx = index;

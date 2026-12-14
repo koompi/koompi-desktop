@@ -10,6 +10,10 @@
 #   on a solid bar the pixels say so: inside each fillet, just under the bar, the bar's own colour; the fillet square's
 #     outer corner the wallpaper; along a bar at the bottom too, the shape stood on the bar's upper edge
 #   a click on a fillet strip's clear corner goes through: the menu's grab reads it as a click away and closes
+#   opened from closed the body grows down from the bar: the new popup starts below reveal 1 and lands on 1, through
+#     values between, never back; Right on to the next title makes a popup that is at reveal 1 at once, nothing replays
+#   the open title has no plate (the menu under it is the bar grown down); a title under the pointer with no menu open
+#     keeps its hover plate
 # GM_SHOTS=<dir> keeps the shots, dark and light, solid and glass, top and bottom bar, a one-row menu, a submenu, the
 # island beside an open menu, and the left joint of the dropdown and of the island, cropped the same, side by side.
 set -uo pipefail
@@ -182,6 +186,28 @@ ShellRoot {
     function top() {
         return probe.chain[0]?.shapeReport()[0] ?? null;
     }
+    function pill(index) {
+        return probe.find(probe.title(index), i => i.objectName === "globalMenuTitlePill")?.opacity ?? -1;
+    }
+    // each new top level's reveal the moment it registers, and its reveal on every frame after
+    property var seen: null
+    property real firstReveal: -1
+    property var reveals: []
+    Connections {
+        target: globalMenu
+        function onPopupWindowsChanged() {
+            const p = globalMenu.popupWindows[0] ?? null;
+            if (p && p !== probe.seen) {
+                probe.seen = p;
+                probe.firstReveal = p.reveal;
+                probe.reveals = [];
+            }
+        }
+    }
+    FrameAnimation {
+        running: !!probe.seen && probe.reveals.length < 120
+        onTriggered: probe.reveals.push(probe.seen?.reveal ?? -1)
+    }
 
     // the top level's shape: the body and a fillet each side, a fillet left of its title
     function attached(tag, r) {
@@ -213,13 +239,27 @@ ShellRoot {
     function solidTop() {
         probe.glass = null;
         probe.open(0, () => {
-            const r = probe.top();
+            const r = probe.top(), seen = probe.reveals.filter(v => v >= 0);
             probe.attached("solid", r);
+            probe.verdict(probe.firstReveal >= 0 && probe.firstReveal < 1 && r.reveal === 1 && seen.some(v => v > 0 && v < 1)
+                && seen.every((v, i) => i === 0 || v >= seen[i - 1]),
+                "from closed: the body grows down, reveal " + probe.firstReveal + " at first, then " + seen.map(v => v.toFixed(2)).join(" "));
+            probe.verdict(probe.pill(0) === 0, "the open title has no plate: " + probe.pill(0));
             probe.shot("solid-top-dark", () => {
                 probe.pixels("solid-top-dark", r, false);
                 probe.joint("solid-top-dark", r.x + r.fillet, r.y, false);
-                probe.submenu();
+                probe.right();
             });
+        });
+    }
+    // Right along the titles: the next menu is there at once, no replay of the grow
+    function right() {
+        globalMenu.handleKey(Qt.Key_Right);
+        probe.later(500, () => {
+            probe.verdict(globalMenu.openIdx === 1 && probe.firstReveal === 1 && probe.top()?.reveal === 1,
+                "Right on to the next title: its popup is at reveal 1 at once (" + probe.firstReveal + "), nothing replays");
+            probe.verdict(probe.pill(1) === 0 && probe.pill(0) === 0, "the newly open title has no plate either: " + probe.pill(1));
+            probe.open(0, probe.submenu);
         });
     }
     function submenu() {
@@ -305,13 +345,16 @@ ShellRoot {
     function hover() {
         globalMenu.closeMenu();
         const a = probe.title(0).mapToItem(null, probe.title(0).width / 2, 20), b = probe.title(1).mapToItem(null, probe.title(1).width / 2, 20);
-        probe.pointer(a.x, a.y, true, () => {
-            probe.verdict(globalMenu.menuOpen && globalMenu.openIdx === 0, "hover: a click on the first title opens its menu");
-            probe.pointer(b.x, b.y, false, () => probe.later(300, () => {
-                probe.verdict(globalMenu.openIdx === 1, "hover: the pointer onto the next title opens its menu instead, " + globalMenu.openIdx);
-                probe.shot("hover-across-glass-dark", () => probe.pointer(host.width - 40, 400, false, probe.islandJoint));
+        probe.pointer(b.x, b.y, false, () => probe.later(300, () => {
+            probe.verdict(!globalMenu.menuOpen && probe.pill(1) === 1, "hover: with no menu open the title under the pointer keeps its plate: " + probe.pill(1));
+            probe.shot("hover-title-glass-dark", () => probe.pointer(a.x, a.y, true, () => {
+                probe.verdict(globalMenu.menuOpen && globalMenu.openIdx === 0, "hover: a click on the first title opens its menu");
+                probe.pointer(b.x, b.y, false, () => probe.later(300, () => {
+                    probe.verdict(globalMenu.openIdx === 1, "hover: the pointer onto the next title opens its menu instead, " + globalMenu.openIdx);
+                    probe.shot("hover-across-glass-dark", () => probe.pointer(host.width - 40, 400, false, probe.islandJoint));
+                }));
             }));
-        });
+        }));
     }
 
     // F: the island open on the same bar, solid and glass: its left joint, cropped as the dropdown's; then the island
@@ -557,4 +600,4 @@ for kind in solid glass; do
 done
 
 (( failed )) && exit 1
-echo "ok   the global menu drops in the island's shape: its window the body and a fillet each side, a fillet left of its title, kept on the screen with both fillets on the bar; a submenu the shape detached, no fillet; the bar's colour inside the fillets and the wallpaper at their outer corners, top and bottom; a click on a fillet strip goes through"
+echo "ok   the global menu drops in the island's shape: its window the body and a fillet each side, a fillet left of its title, kept on the screen with both fillets on the bar; a submenu the shape detached, no fillet; the bar's colour inside the fillets and the wallpaper at their outer corners, top and bottom; a click on a fillet strip goes through; from closed it grows down, along the titles it is there at once; the open title has no plate"
