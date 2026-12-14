@@ -533,7 +533,7 @@ ShellRoot {
     }
 
     function run() {
-        probe.shape = probe.one(i => probe.type(i, "IslandShape"));
+        probe.shape = probe.one(i => probe.type(i, "BarDropShape"));
         probe.stack = probe.one(i => probe.type(i, "IslandPageStack"));
         probe.dots = probe.one(i => probe.type(i, "IslandPageDots"));
         const content = probe.one(i => i.objectName === "islandContent");

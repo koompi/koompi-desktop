@@ -295,7 +295,7 @@ PanelWindow {
                 }
             }
 
-            IslandShape {
+            BarDropShape {
                 id: shape
                 anchors.fill: parent
                 bodyWidth: win.drawnWidth

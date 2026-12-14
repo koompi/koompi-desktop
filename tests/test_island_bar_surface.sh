@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The island on the bar's surface (design bar-surfaces-2026-12, section 4; M2, M4, M5, M6).
-# Static: no theme colour in modules/koompi/island but the detached card's colLayer0 and colLayer0Border, and every
-# StyledText and MaterialSymbol there sets its own colour; the scan is run on a fixture first, so a scan that finds
-# nothing has been seen to find something.
+# Static: no theme colour in modules/koompi/island, the detached card's colLayer0 and colLayer0Border are the only ones
+# in the shape it is drawn by (bar/BarDropShape.qml), and every StyledText and MaterialSymbol in the island sets its own
+# colour; the scan is run on a fixture first, so a scan that finds nothing has been seen to find something.
 # Runtime: the real Island in a headless KWin, on a private bus and runtime dir, under a stand-in bar registered in
 # BarSurface whose glass is flipped. At rest the island is its tab: its one window keeps to no zone, spans the screen
 # from the bar's lower edge, as tall as the tab's 24 px target, and after an open keeps the height it grew to; the tab
@@ -107,9 +107,9 @@ got="$(tokens "$FIX" | sed "s#^$FIX/##" | tr '\n' ' ')"
 [[ "$got" == "Bad.qml:10:Appearance.colors.colOnLayer0 " ]] || fail "the token scan on its fixture: want one colOnLayer0 in Bad.qml, got '$got'"
 rm -rf "$FIX"
 
-left="$(tokens "$ISLAND" | grep -vE '^[^:]*/IslandShape\.qml:[0-9]+:Appearance\.colors\.colLayer0(Border)?$')"
+left="$(tokens "$ISLAND")"
 [[ -z "$left" ]] || fail "theme colours left in the island: $(tr '\n' ' ' <<< "$left")"
-kept="$(tokens "$ISLAND" | sed 's/.*://' | sort -u | tr '\n' ' ')"
+kept="$(tokens "$SHELL_ROOT/modules/koompi/bar/BarDropShape.qml" | sed 's/.*://' | sort -u | tr '\n' ' ')"
 [[ "$kept" == "Appearance.colors.colLayer0 Appearance.colors.colLayer0Border " ]] || fail "the detached card keeps colLayer0 and colLayer0Border: '$kept'"
 bare="$(uncoloured $(find "$ISLAND" -name '*.qml' | sort) | sed "s#^$SHELL_ROOT/##")"
 [[ -z "$bare" ]] || fail "text or symbols in the island with no colour of their own: $(tr '\n' ' ' <<< "$bare")"
@@ -898,7 +898,7 @@ ShellRoot {
             standIn.own = true;
             probe.later(900, () => {
                 probe.win = island.window;
-                probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("IslandShape_QMLTYPE"));
+                probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("BarDropShape_QMLTYPE"));
                 probe.floorOpen(wall + (light ? ", light" : ", dark") + (reduce ? ", Reduce Motion" : ""), wall === "split" && !light, reduce, () => next(i + 1));
             });
         };
@@ -1005,7 +1005,7 @@ ShellRoot {
             probe.verdict(island.built && island.window.visible && island.state === "rest", "a bar: the island's window is built and shown at rest, as its tab ("
                 + island.built + ", shown " + island.window.visible + ", " + island.state + ")");
             probe.win = island.window;
-            probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("IslandShape_QMLTYPE"));
+            probe.shape = probe.find(probe.win.contentItem, i => i.toString().startsWith("BarDropShape_QMLTYPE"));
             probe.started = true;
             probe.later(1200, probe.run);
         }

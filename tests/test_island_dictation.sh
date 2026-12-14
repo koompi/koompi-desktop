@@ -156,7 +156,7 @@ ShellRoot {
         return probe.named(island.window?.contentItem ?? null, name);
     }
     function shape() {
-        return probe.walk(island.window?.contentItem ?? null, []).find(i => String(i).startsWith("IslandShape_QMLTYPE")) ?? null;
+        return probe.walk(island.window?.contentItem ?? null, []).find(i => String(i).startsWith("BarDropShape_QMLTYPE")) ?? null;
     }
     function same(a, b) {
         return Math.abs(a.r - b.r) < 2e-3 && Math.abs(a.g - b.g) < 2e-3 && Math.abs(a.b - b.b) < 2e-3 && Math.abs(a.a - b.a) < 2e-3;
