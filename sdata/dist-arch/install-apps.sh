@@ -31,6 +31,12 @@ else
 fi
 unset _koompi_pending
 
+# Infinitary follows its maker's releases, not this repo (infinitary.sh). A
+# refused or failed build is reported, and the rest of the update goes on.
+# shellcheck source=sdata/dist-arch/infinitary.sh
+source "$REPO_ROOT/sdata/dist-arch/infinitary.sh"
+install_infinitary || err "Infinitary was not installed; the rest of the update goes on"
+
 # mpvpaper is the only piece of shipped configuration with no packaged home on
 # any distro: switchwall.sh uses it to run a video file as the wallpaper. Every
 # other wallpaper type works without it, so it is asked for rather than assumed.
