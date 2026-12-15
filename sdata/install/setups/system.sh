@@ -308,11 +308,19 @@ setup_services() {
     fi
 
     # The to-do's reminders, apart from the shell so a restart of it costs none (shell-services/todo). Its own
-    # ConditionPathExists skips it where koompi-todo was not built.
+    # ConditionPathExists skips it where koompi-todo was not built. The unit is put in place here too, so a setups-only
+    # run (--only-setups copies no files) can enable it; --now, so an update starts the reminders without a new login.
+    local todo_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/koompi-todo.service"
+    local todo_src="${REPO_ROOT:-}/dots/.config/systemd/user/koompi-todo.service"
+    if [[ -f "$todo_src" ]]; then
+        run install -Dm644 "$todo_src" "$todo_unit"
+        manifest_add "$todo_unit"
+    fi
     if ! systemd_user_running; then
         warn "no user systemd manager here; enable koompi-todo after your next login"
     else
-        run systemctl --user enable koompi-todo
+        run systemctl --user daemon-reload
+        run systemctl --user enable --now koompi-todo
     fi
 
     setup_local_ai_units

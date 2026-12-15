@@ -13,7 +13,7 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
 grep -qx 'ExecStart=%h/.local/bin/koompi-todo daemon' "$UNIT" || fail "koompi-todo.service does not run the daemon"
 grep -qx 'WantedBy=graphical-session.target' "$UNIT" || fail "koompi-todo.service is not started with the session"
-grep -q 'systemctl --user enable koompi-todo' "$REPO_ROOT/sdata/install/setups/system.sh" || fail "setup never enables koompi-todo"
+grep -q 'systemctl --user enable --now koompi-todo' "$REPO_ROOT/sdata/install/setups/system.sh" || fail "setup never enables koompi-todo"
 grep -q -- '-p koompi-todo' "$REPO_ROOT/sdata/install/setups/system.sh" || fail "setup never builds koompi-todo"
 echo "ok   static: the unit runs the daemon with the session, and setup builds and enables it"
 
