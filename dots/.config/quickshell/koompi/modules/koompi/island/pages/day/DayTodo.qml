@@ -161,10 +161,13 @@ ColumnLayout {
         list.itemAtIndex(at)?.takeFocus();
     }
 
-    // a change rebuilds the rows, so the keyboard goes back to where it was once they are there
+    // a change rebuilds the rows, so a keyboard on a row goes back to where it was once they are there; a click leaves
+    // the keyboard where it was, in the field
     function act(at: int, change: var): void {
+        const onRow = list.activeFocus;
         change();
-        Qt.callLater(() => root.focusRow(Math.min(at, root.rows.length - 1)));
+        if (onRow)
+            Qt.callLater(() => root.focusRow(Math.min(at, root.rows.length - 1)));
     }
 
     spacing: Appearance.spacing.small

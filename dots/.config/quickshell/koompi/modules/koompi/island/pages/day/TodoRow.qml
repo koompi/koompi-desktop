@@ -135,10 +135,13 @@ Item {
         id: heading
         objectName: "day-todo-heading"
         visible: root.modelData.heading.length > 0
-        height: visible ? implicitHeight + Appearance.spacing.small : 0
+        // its own padding above it, so the height never reads back through the text's layout
+        height: visible ? implicitHeight : 0
         width: parent.width
+        topPadding: Appearance.spacing.small
         leftPadding: Appearance.spacing.small
-        verticalAlignment: Text.AlignBottom
+        wrapMode: Text.NoWrap
+        elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smallest
         font.weight: Font.DemiBold
         color: root.modelData.section === "overdue" ? root.scheme.error : root.scheme.subtext

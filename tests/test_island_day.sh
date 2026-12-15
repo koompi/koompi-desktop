@@ -242,7 +242,7 @@ check "the list is grouped by when it is due" "$(call probe headings)" "Tomorrow
 check "weather is off: the key's weather is passed over" "$(call probe tiles)" "week,focus"
 check "and the tile chooser offers to turn it on, saying what it sends" "$(call probe offer)" "true Sends your location to wttr.in"
 check "the calendar was read from its file" "$(call probe calendar)" "true 2 ok"
-check "today and the day with the second event are dotted" "$(call probe dots)" 2
+check "today, the day with the second event and the day of the dated task are dotted" "$(call probe dots)" 3
 
 check "island.widgets takes the names" "$(call probe widgets moon,battery)" "moon,battery"; sleep 0.5
 check "island.widgets picks the tiles" "$(call probe tiles)" "moon,battery"
