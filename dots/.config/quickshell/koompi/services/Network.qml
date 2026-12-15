@@ -30,12 +30,15 @@ Singleton {
     property WifiAccessPoint wifiConnectTarget
     readonly property list<WifiAccessPoint> wifiNetworks: []
     readonly property WifiAccessPoint active: wifiNetworks.find(n => n.active) ?? null
+    // The joined network, then each row at the place it was given. Sorting on the signal
+    // as it reads now made two neighbours a few percent apart trade places under the
+    // pointer, and under a password being typed.
     readonly property list<var> friendlyWifiNetworks: [...wifiNetworks].sort((a, b) => {
         if (a.active && !b.active)
             return -1;
         if (!a.active && b.active)
             return 1;
-        return b.strength - a.strength;
+        return a.rank - b.rank;
     })
     property string wifiStatus: root.state?.wifi?.status ?? "disconnected"
 
@@ -87,8 +90,23 @@ Singleton {
         enableWifi(!wifiEnabled);
     }
 
+    // What a list calls as it opens, which makes it the one moment the rows are put in
+    // order: nobody has read them yet.
     function rescanWifi(): void {
+        root._rankWifiNetworks();
         ShellServices.command("network", "request_scan");
+    }
+
+    readonly property bool _wifiListHeld: root.wifiConnectTarget !== null || root.wifiNetworks.some(n => n.askingPassword)
+    property int _nextRank: 0
+
+    // Strongest first, and the order they had where two read the same.
+    function _rankWifiNetworks(): void {
+        if (root._wifiListHeld)
+            return;
+        const ordered = [...root.wifiNetworks].sort((a, b) => (b.strength - a.strength) || (a.rank - b.rank));
+        ordered.forEach((network, index) => network.rank = index);
+        root._nextRank = ordered.length;
     }
 
     function connectToWifiNetwork(accessPoint: WifiAccessPoint): void {
@@ -166,25 +184,38 @@ Singleton {
         }));
 
         const existing = root.wifiNetworks;
-        // Keyed on the ssid bytes and the radio, not on the object path, which
-        // NetworkManager recreates on a rescan. Losing identity here would reset
-        // askingPassword and rebuild every delegate in the list.
-        const key = n => n.ssidHex + "\0" + n.bssid + "\0" + n.frequency;
+        // Keyed on the ssid bytes alone, which is what a row of this view is. Not on the
+        // object path, which NetworkManager recreates on a rescan, and not on the radio:
+        // the daemon keeps the strongest access point of an ssid, so a network with two
+        // of them changes radio from one scan to the next. Losing identity here resets
+        // askingPassword and rebuilds the delegate, with the password typed into it.
+        const key = n => n.ssidHex;
         const wanted = new Set(incoming.map(key));
 
-        const destroyed = existing.filter(n => !wanted.has(key(n)));
+        // No row leaves while a password is being typed or a connection is being made;
+        // the rows under it would move up. The ones that went leave on the next reading.
+        // An empty reading is Wi-Fi going off, and that takes them all.
+        const held = root._wifiListHeld && incoming.length > 0;
+        const destroyed = held ? [] : existing.filter(n => !wanted.has(key(n)));
         for (const network of destroyed)
             existing.splice(existing.indexOf(network), 1).forEach(n => n.destroy());
 
+        // A network that turns up goes to the end, strongest first among those that
+        // came with it, which orders the first reading too.
+        const arrived = [];
         for (const network of incoming) {
             const match = existing.find(n => key(n) === key(network));
             if (match)
                 match.lastIpcObject = network;
             else
-                existing.push(apComp.createObject(root, {
-                    lastIpcObject: network
-                }));
+                arrived.push(network);
         }
+        arrived.sort((a, b) => b.strength - a.strength);
+        for (const network of arrived)
+            existing.push(apComp.createObject(root, {
+                lastIpcObject: network,
+                rank: root._nextRank++
+            }));
     }
 
     Component.onCompleted: ShellServices.subscribe("network")

@@ -21,4 +21,7 @@ QtObject {
     readonly property int bandGhz: lastIpcObject.bandGhz ?? 0
 
     property bool askingPassword: false
+    // Its place in the list. Given by Network, and not by the signal as it reads now,
+    // so a row stays where the user saw it.
+    property int rank: 0
 }

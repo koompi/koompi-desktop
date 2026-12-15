@@ -13,7 +13,13 @@ ColumnLayout {
     readonly property var scheme: root.QsWindow.window?.scheme ?? CcMetrics.theme
     spacing: Appearance.spacing.small
 
-    Component.onCompleted: Network.rescanWifi()
+    Component.onCompleted: {
+        // a prompt left open when the list was last shut has lost what was typed into
+        // it, and would hold the list's order and its rows for as long as it stayed
+        for (const network of Network.wifiNetworks)
+            network.askingPassword = false;
+        Network.rescanWifi();
+    }
 
     StyledText {
         Layout.fillWidth: true
