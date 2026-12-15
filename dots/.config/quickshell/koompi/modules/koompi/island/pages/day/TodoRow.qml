@@ -5,10 +5,12 @@ import qs.modules.common
 import qs.modules.common.widgets
 import Quickshell
 import qs.modules.koompi.island
+import "../../vim-keys.js" as Vim
 
 // One task: its box, its words, and under them when, how often and how much it matters. The first row of a section
-// carries the section's name. Focused: Space ticks, E edits, T puts it off a day, 1 2 3 set the priority (0 none),
-// Delete deletes; the letters go by the key's place too, so they work under a Khmer layout.
+// carries the section's name. Focused: Space ticks (and unticks), Up Down or j k walk, g G go to the first and last,
+// i or o go to the add field, E edits, T puts it off a day, 1 2 3 set the priority (0 none), Delete deletes; the letters
+// go by the key's place too, so they work under a Khmer layout.
 Item {
     id: root
 
@@ -27,6 +29,8 @@ Item {
     signal postponeRequested
     signal priorityRequested(int priority)
     signal stepRequested(int step)
+    signal endRequested(bool last)
+    signal fieldRequested
 
     function takeFocus(): void {
         tick.forceActiveFocus(Qt.TabFocusReason);
@@ -53,11 +57,18 @@ Item {
         Keys.onPressed: event => {
             if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                 return;
-            const is = (key, scan) => event.key === key || event.nativeScanCode === scan;
-            if (event.key === Qt.Key_Up)
+            const is = (key, scan) => event.key === key || Vim.place(event) === scan;
+            const arrow = Vim.arrow(event);
+            if (arrow === Qt.Key_Up)
                 root.stepRequested(-1);
-            else if (event.key === Qt.Key_Down)
+            else if (arrow === Qt.Key_Down)
                 root.stepRequested(1);
+            else if (event.key === Qt.Key_Home || (is(Qt.Key_G, 42) && !(event.modifiers & Qt.ShiftModifier)))
+                root.endRequested(false);
+            else if (event.key === Qt.Key_End || (is(Qt.Key_G, 42) && (event.modifiers & Qt.ShiftModifier)))
+                root.endRequested(true);
+            else if (is(Qt.Key_I, 31) || is(Qt.Key_O, 32))
+                root.fieldRequested();
             else if (event.key === Qt.Key_Delete)
                 root.deleteRequested();
             else if (is(Qt.Key_E, 26) || event.key === Qt.Key_F2)

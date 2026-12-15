@@ -6,7 +6,7 @@
 # and nothing can fetch. It reads back: no subscribe at rest; open, one subscribe and `configure` with online off; a
 # local synced state widens the page, puts the source line one step under the lines, lights lines[index], moves with the
 # index (sliding, or a swap with Reduce Motion)
-# and seeks on a click; plain lyrics say "Not timed"; L and the toggle hide the column for the session; another player
+# and seeks on a click; plain lyrics say "Not timed"; Y and the toggle hide the column for the session; another player
 # than shelld's shows none; needs_consent is one row naming what is sent, with no lookup until the button, then one;
 # searching disables it; "Always look up" writes island.lyrics.online and sends configure; not_found and offline, and
 # Try again; configure again after an outage and after a daemon restart; unsubscribe on close; island.lyrics.enable off
@@ -391,10 +391,10 @@ put cached -1 false cache
 check "plain lyrics: nothing lit, Not timed, saved on this computer" \
     "$(call probe face)|$(call probe lit)|$(call probe untimed)|$(call probe source)" "lines beside|-|true|Saved on this computer"
 check "the toggle shows and is on" "$(call probe toggle)" "true true"
-keys -k l
-check "L hides the column for the session" "$(call probe face) $(call probe width) $(call probe toggle)" "- $narrow true false"
-keys -k l
-check "L again brings it back" "$(call probe face)" "lines beside"
+keys -k y
+check "Y hides the column for the session" "$(call probe face) $(call probe width) $(call probe toggle)" "- $narrow true false"
+keys -k y
+check "Y again brings it back" "$(call probe face)" "lines beside"
 
 start_player beta "Beta Player"; wait_players "Alpha Player,Beta Player"
 call probe pickPlayer "Beta Player"; sleep 0.8
@@ -471,4 +471,4 @@ grep -q '^FAIL ' "$WORK/kwin.log" && { grep -E 'WARN|ERROR' <<< "$plain" | grep 
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|island: page|media/|Lyrics' <<< "$plain")"
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" >&2; fail "the page logged errors"; }
 [[ ! -s "$WORK/net.log" ]] || { cat "$WORK/net.log" >&2; fail "something reached for the network"; }
-echo "ok   island lyrics: subscribed only while the page shows, configure on subscribe, after an outage and a restart, the column beside the player with lines[index] lit, a slide or a swap, a click seeks, Not timed, L hides it, none for another player, one lookup only on a press, Always look up, not_found, offline and Try again, enable off, nothing fetched"
+echo "ok   island lyrics: subscribed only while the page shows, configure on subscribe, after an outage and a restart, the column beside the player with lines[index] lit, a slide or a swap, a click seeks, Not timed, Y hides it, none for another player, one lookup only on a press, Always look up, not_found, offline and Try again, enable off, nothing fetched"

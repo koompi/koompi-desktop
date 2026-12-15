@@ -4,7 +4,8 @@
 # dir, with a seeded to-do file, a calendar served from a file:// link, weather off and a battery from a stand-in
 # koompi-shelld. Keys are real, through wtype. It reads back: the to-do rows in order, a tick marking the task done
 # and striking it through, Enter adding a task, a dated line read for its day, time and priority, shown before Enter
-# and grouped under its day, pageWith day calendar and day todo placing the focus, the
+# and grouped under its day, vim's j k g i on the rows and h l on the pages, a task ticked earlier today under Done today
+# and unticked there, pageWith day calendar and day todo placing the focus, the
 # islandCalendar, islandTodo and islandTimer shortcuts opening and closing their page, weather that is
 # off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
 # passing over an unknown name, the event days dotted, Space
@@ -186,6 +187,7 @@ ShellRoot {
         function count(): string { return probe.named("day-todo-count")[0]?.text ?? "none"; }
         function last(): string { const t = Todo.list.find(t => t.content === "Pay rent") ?? {}; return `${t.content}|${t.due ?? ""}|${t.priority ?? 0}|${t.repeat ?? ""}`; }
         function preview(): string { return probe.named("day-todo-preview")[0]?.text ?? "none"; }
+        function focusedRow(): string { return probe.named("day-todo-row").find(r => r.children[0].activeFocus)?.content ?? "none"; }
         function headings(): string { return probe.named("day-todo-heading").map(h => h.text).join("|"); }
         function tiles(): string {
             return ["weather", "week", "focus", "battery", "moon"].map(n => probe.named(`day-tile-${n}`)[0]).filter(t => t).sort((a, b) => a.mapToItem(null, 0, 0).y - b.mapToItem(null, 0, 0).y).map(t => t.objectName.slice(9)).join(",");
@@ -239,6 +241,24 @@ keys -k Return
 check "the line is read for its day, time and priority" "$(call probe last)" "Pay rent|$(date -d tomorrow +%Y-%m-%d)T17:00|1|"
 check "a dated task goes first, under its day" "$(call probe rows | cut -d'|' -f1)" "Pay rent"
 check "the list is grouped by when it is due" "$(call probe headings)" "Tomorrow|No date"
+keys -k Up
+check "Up from the field reaches the last task" "$(call probe focusedRow)" "Buy rice"
+keys -k k
+check "k moves up a task" "$(call probe focusedRow)" "Book the meeting room"
+keys -k j
+check "j moves down a task" "$(call probe focusedRow)" "Buy rice"
+keys -k g
+check "g goes to the first task" "$(call probe focusedRow)" "Pay rent"
+keys -k i
+check "i goes back to the add field" "$(call probe focused)" day-todo-field
+keys -k Up; keys -k l
+check "l steps to the next page, as Right does" "$(call probe snap)" "open timer"
+keys -k h
+check "h steps back" "$(call probe snap)" "open day"
+call island close; sleep 0.5; call island page day; sleep 1.5
+check "a task ticked earlier today waits under Done today" "$(call probe headings)" "Tomorrow|No date|Done today"
+keys -k Up; keys -k space; sleep 0.5
+check "and Space there unticks it" "$(call probe todo | tr '|' '\n' | grep '^Pay the electricity bill:')" "Pay the electricity bill:false"
 check "weather is off: the key's weather is passed over" "$(call probe tiles)" "week,focus"
 check "and the tile chooser offers to turn it on, saying what it sends" "$(call probe offer)" "true Sends your location to wttr.in"
 check "the calendar was read from its file" "$(call probe calendar)" "true 2 ok"

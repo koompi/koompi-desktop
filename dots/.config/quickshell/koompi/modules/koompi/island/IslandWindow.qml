@@ -6,6 +6,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.koompi.bar
 import qs.modules.koompi.island.peek
+import "vim-keys.js" as Vim
 
 // One window across the screen from the bar's lower edge, on the focused screen at rest. With a bar it stays shown at
 // rest, empty and taking no input, and the island comes out from under the edge inside the clip, as the right panel
@@ -124,15 +125,16 @@ PanelWindow {
     function handleKey(event: var): void {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0;
+        const arrow = Vim.arrow(event);
         const digit = ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9 ? win.availablePages()[event.key - Qt.Key_1] ?? "" : "";
         if (event.key === Qt.Key_Escape) {
             win.island.close();
         } else if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
             win.island.hold();
             win.island.nextPage(back ? -1 : 1);
-        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !win.typing()) {
+        } else if ((arrow === Qt.Key_Left || arrow === Qt.Key_Right) && !win.typing()) {
             win.island.hold();
-            win.island.nextPage(event.key === Qt.Key_Left ? -1 : 1);
+            win.island.nextPage(arrow === Qt.Key_Left ? -1 : 1);
         } else if (digit.length > 0) {
             // Ctrl and a digit: the page row's marks by position (1 to 5 today), as the row's tips say; it works while typing
             win.island.hold();

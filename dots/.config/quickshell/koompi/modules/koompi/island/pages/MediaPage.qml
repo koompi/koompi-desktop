@@ -68,7 +68,8 @@ FocusScope {
             player.next();
         else if (event.key === Qt.Key_P && player.canGoPrevious)
             player.previous();
-        else if (event.key === Qt.Key_L && Lyrics.shown(player) !== "")
+        // Y, not L: l is vim's right, which steps the island's pages
+        else if (event.key === Qt.Key_Y && Lyrics.shown(player) !== "")
             Lyrics.hidden = !Lyrics.hidden;
         else
             return;

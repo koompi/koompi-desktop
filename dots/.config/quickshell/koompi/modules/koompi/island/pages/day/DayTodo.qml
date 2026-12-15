@@ -21,18 +21,26 @@ ColumnLayout {
     property string editing: ""
     readonly property date now: DateTime.clock.date
     readonly property int doneCount: Todo.list.filter(t => t.done).length
-    readonly property var shown: Todo.list.filter(t => !t.done || root.ticked.includes(t.id))
+    readonly property string today: Qt.formatDate(root.now, "yyyy-MM-dd")
+    // what is still to do, and a tick from this page in place, struck through, so a slip is unticked where it was
+    readonly property var open: Todo.list.filter(t => !t.done || root.ticked.includes(t.id))
+    // and under them what was ticked today anywhere else, so a tick made by mistake is found again the same day
+    readonly property var doneToday: Todo.list.filter(t => t.done && !root.ticked.includes(t.id) && (t.done_at ?? "").startsWith(root.today))
+        .map(t => Object.assign({}, t, {
+                "section": "done"
+            }))
+    readonly property var shown: root.open.concat(root.doneToday)
     readonly property var rows: {
         const headed = root.shown.some(t => t.section !== "none");
         return root.shown.map((t, i) => Object.assign({}, t, {
                     "late": t.section === "overdue",
                     "heading": headed && t.section !== root.shown[i - 1]?.section ? root.sectionName(t.section) : "",
-                    "meta": root.meta(t)
+                    "meta": t.section === "done" ? "" : root.meta(t)
                 }));
     }
     // one line on where the day stands, when anything is dated
     readonly property string summary: {
-        const open = root.shown.filter(t => !t.done);
+        const open = root.open.filter(t => !t.done);
         if (!open.some(t => t.section !== "none"))
             return "";
         const late = open.filter(t => t.section === "overdue").length;
@@ -66,7 +74,8 @@ ColumnLayout {
             "tomorrow": Translation.tr("Tomorrow"),
             "week": Translation.tr("Next 7 days"),
             "later": Translation.tr("Later"),
-            "none": Translation.tr("No date")
+            "none": Translation.tr("No date"),
+            "done": Translation.tr("Done today")
         }[id];
     }
 
@@ -246,6 +255,8 @@ ColumnLayout {
                 onPostponeRequested: root.act(index, () => Todo.postpone(modelData.id))
                 onPriorityRequested: priority => root.act(index, () => Todo.setPriority(modelData.id, priority))
                 onStepRequested: step => root.focusRow(index + step)
+                onEndRequested: last => root.focusRow(last ? root.rows.length - 1 : 0)
+                onFieldRequested: addField.forceActiveFocus()
             }
 
             IslandScrollTint {

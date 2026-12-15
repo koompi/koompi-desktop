@@ -3,10 +3,11 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import "calendar_layout.js" as CalendarLayout
+import "../../vim-keys.js" as Vim
 import Quickshell
 import qs.modules.koompi.island
 
-// focused, the arrows walk the days, so Left and Right do not switch pages there
+// focused, the arrows and h j k l walk the days, so they do not switch pages there
 Item {
     id: root
 
@@ -41,8 +42,9 @@ Item {
             [Qt.Key_Up]: -7,
             [Qt.Key_Down]: 7
         };
-        if (event.key in steps)
-            root.picked(CalendarLayout.addDays(root.selected, steps[event.key]));
+        const arrow = Vim.arrow(event);
+        if (arrow in steps)
+            root.picked(CalendarLayout.addDays(root.selected, steps[arrow]));
         else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
             root.picked(new Date(root.selected.getFullYear(), root.selected.getMonth() + (event.key === Qt.Key_PageUp ? -1 : 1), 1));
         else if (event.key === Qt.Key_Home)

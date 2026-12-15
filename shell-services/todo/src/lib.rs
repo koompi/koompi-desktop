@@ -62,10 +62,12 @@ pub fn done(list: &mut Vec<Task>, id: &str, now: Moment) -> Result<usize> {
         return Ok(i);
     }
     list[i].done = true;
+    list[i].done_at = Some(now.to_string());
     if list[i].repeat().is_some() && list[i].due() != Due::None {
         let mut next = list[i].clone();
         next.id = None;
         next.done = false;
+        next.done_at = None;
         next.alerted = None;
         next.after = list[i].due.clone();
         next.set_due(order::next_due(&list[i], now));
@@ -78,6 +80,7 @@ pub fn done(list: &mut Vec<Task>, id: &str, now: Moment) -> Result<usize> {
 pub fn undone(list: &mut Vec<Task>, id: &str) -> Result<usize> {
     let i = find(list, id).ok_or_else(|| Error::NoTask(id.into()))?;
     list[i].done = false;
+    list[i].done_at = None;
     let (content, due) = (list[i].content.clone(), list[i].due.clone());
     if list[i].repeat().is_some() && due.is_some() {
         if let Some(made) = list.iter().position(|t| !t.done && t.after == due && t.content == content) {
@@ -135,6 +138,8 @@ pub struct Row<'a> {
     pub priority: u8,
     pub repeat: &'a str,
     pub section: Section,
+    /// when it was ticked, "yyyy-mm-ddThh:mm", empty while open
+    pub done_at: &'a str,
     /// the line that edits it: it reads back to this task
     pub line: String,
 }
@@ -152,6 +157,7 @@ pub fn rows(list: &[Task], now: Moment) -> Vec<Row<'_>> {
                 priority: t.priority(),
                 repeat: t.repeat.as_deref().unwrap_or(""),
                 section,
+                done_at: t.done_at.as_deref().unwrap_or(""),
                 line: rules::compose(t, now),
             }
         })
@@ -179,12 +185,14 @@ mod tests {
     fn a_tick_brings_a_repeat_back_and_an_untick_takes_it_away() {
         let mut list = with_ids(&["standup every weekday at 9:00"]);
         done(&mut list, "t0", now()).unwrap();
+        assert_eq!(list[0].done_at.as_deref(), Some("2026-12-15T10:00"));
         assert_eq!(list.len(), 2);
+        assert_eq!(list[1].done_at, None);
         assert_eq!(list[1].due.as_deref(), Some("2026-12-17T09:00"));
         assert!(!list[1].done && list[0].done);
         undone(&mut list, "t0").unwrap();
         assert_eq!(list.len(), 1);
-        assert!(!list[0].done);
+        assert!(!list[0].done && list[0].done_at.is_none());
     }
 
     #[test]

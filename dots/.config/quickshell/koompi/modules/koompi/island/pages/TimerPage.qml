@@ -41,7 +41,8 @@ FocusScope {
             root.toggle();
         else if (event.key === Qt.Key_R)
             root.stopwatch ? TimerService.stopwatchReset() : TimerService.resetPomodoro();
-        else if (event.key === Qt.Key_L && root.stopwatch && TimerService.stopwatchRunning)
+        // Enter, not L: l is vim's right, which steps the island's pages
+        else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.stopwatch && TimerService.stopwatchRunning)
             TimerService.stopwatchRecordLap();
         else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
             root.stopwatch = !root.stopwatch;

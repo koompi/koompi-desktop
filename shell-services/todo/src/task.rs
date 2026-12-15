@@ -107,6 +107,9 @@ pub struct Task {
     /// the due a notice was sent for, so it is sent once
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alerted: Option<String>,
+    /// when it was ticked, so a tick made by mistake can be found and undone that day
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_at: Option<String>,
     /// on a repeat a tick made: the due of the task it came from, so unticking takes it back
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<String>,

@@ -3,6 +3,7 @@ import qs.services
 import qs.modules.common
 import Quickshell
 import qs.modules.koompi.island
+import "../../vim-keys.js" as Vim
 
 // Left and Right are taken here, so with the focus they step the track instead of switching pages
 Item {
@@ -28,9 +29,10 @@ Item {
     Keys.onPressed: event => {
         if (!root.seekable || event.modifiers !== Qt.NoModifier)
             return;
-        if (event.key === Qt.Key_Left)
+        const arrow = Vim.arrow(event);
+        if (arrow === Qt.Key_Left)
             root.step(-5);
-        else if (event.key === Qt.Key_Right)
+        else if (arrow === Qt.Key_Right)
             root.step(5);
         else
             return;
