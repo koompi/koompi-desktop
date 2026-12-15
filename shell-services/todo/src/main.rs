@@ -16,7 +16,7 @@
 //!   koompi-todo check              one reminder pass, then exit
 //!   koompi-todo daemon             a reminder pass every 20 s
 //!
-//! `--json` prints JSON. The file is $XDG_STATE_HOME/quickshell/user/todo.json, or KOOMPI_TODO_FILE.
+//! `--json` before the command prints JSON. The file is $XDG_STATE_HOME/quickshell/user/todo.json, or KOOMPI_TODO_FILE.
 
 mod mcp;
 mod notify;
@@ -45,11 +45,16 @@ fn run(path: &Path, cmd: &str, args: &[String]) -> Result<Value, Error> {
     let id = || args.first().cloned().unwrap_or_default();
     Ok(match cmd {
         "parse" => json!(rules::parse(&line(), now)),
-        "add" => store::update(path, |l| koompi_todo::add(l, &line(), now)).and_then(|i| Ok(task_json(&store::read(path)?[i])))?,
+        "add" => {
+            if rules::parse(&line(), now).title.trim().is_empty() {
+                return Err(Error::Empty);
+            }
+            store::update_then(path, |l| koompi_todo::add(l, &line(), now), |l, i| task_json(&l[i]))?
+        }
         "list" => {
             // ids are given on the first write; a list read gives them too
             let all = args.iter().any(|a| a == "--all");
-            let list = store::update(path, |l| l.clone())?;
+            let list = store::update_then(path, |_| (), |l, ()| l.to_vec())?;
             let rows: Vec<_> = koompi_todo::rows(&list, now).into_iter().filter(|r| all || !r.done).collect();
             json!({ "now": now.to_string(), "tasks": rows })
         }
@@ -72,8 +77,10 @@ fn run(path: &Path, cmd: &str, args: &[String]) -> Result<Value, Error> {
             json!(gone.into_iter().map(|(i, t)| json!({ "index": i, "task": t })).collect::<Vec<_>>())
         }
         "clear-done" => {
-            let ids: Vec<String> = store::read(path)?.iter().filter(|t| t.done).filter_map(|t| t.id.clone()).collect();
-            let gone = store::update(path, |l| koompi_todo::remove(l, &ids))?;
+            let gone = store::update(path, |l| {
+                let ids: Vec<String> = l.iter().filter(|t| t.done).filter_map(|t| t.id.clone()).collect();
+                koompi_todo::remove(l, &ids)
+            })?;
             json!(gone.into_iter().map(|(i, t)| json!({ "index": i, "task": t })).collect::<Vec<_>>())
         }
         "restore" => {
@@ -165,8 +172,11 @@ const KNOWN: &[&str] = &["add", "parse", "list", "done", "undone", "postpone", "
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let as_json = args.iter().any(|a| a == "--json");
-    args.retain(|a| a != "--json");
+    // --json only before the command: after it, it is a word of the task
+    let as_json = args.first().is_some_and(|a| a == "--json");
+    if as_json {
+        args.remove(0);
+    }
     let Some(cmd) = args.first().cloned() else { usage() };
     let rest = &args[1..];
     let path = store::default_path();

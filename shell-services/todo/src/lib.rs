@@ -33,6 +33,8 @@ fn find(list: &[Task], id: &str) -> Option<usize> {
 pub enum Error {
     #[error("no task with id {0}")]
     NoTask(String),
+    #[error("a task needs some words")]
+    Empty,
     #[error("{0}")]
     Io(#[from] std::io::Error),
 }
@@ -48,9 +50,19 @@ pub fn add(list: &mut Vec<Task>, line: &str, now: Moment) -> usize {
 pub fn edit(list: &mut [Task], id: &str, line: &str, now: Moment) -> Result<usize> {
     let i = find(list, id).ok_or_else(|| Error::NoTask(id.into()))?;
     let mut task = from_parsed(&rules::parse(line, now));
-    task.id = list[i].id.take();
-    task.done = list[i].done;
-    task.extra = std::mem::take(&mut list[i].extra);
+    let old = &mut list[i];
+    task.id = old.id.take();
+    task.done = old.done;
+    task.done_at = old.done_at.take();
+    task.after = old.after.take();
+    task.extra = std::mem::take(&mut old.extra);
+    // the same due: a notice already sent is not sent again, and a monthly task keeps the day it keeps to
+    if task.due == old.due {
+        task.alerted = old.alerted.take();
+        if task.repeat == old.repeat {
+            task.anchor = old.anchor.or(task.anchor);
+        }
+    }
     list[i] = task;
     Ok(i)
 }
@@ -224,6 +236,22 @@ mod tests {
         assert_eq!((list[0].content.as_str(), list[0].due.as_deref(), list[0].priority, list[0].done), ("new", Some("2026-12-18"), Some(1), true));
         assert_eq!(list[0].id.as_deref(), Some("t0"));
         assert_eq!(list[0].extra["note"], "kept");
+    }
+
+    #[test]
+    fn an_edit_that_keeps_the_due_keeps_the_notice_and_the_day_of_the_month() {
+        let mut list = with_ids(&["rent monthly 2026-12-31"]);
+        list[0].alerted = list[0].due.clone();
+        done(&mut list, "t0", now()).unwrap();
+        let next = list[1].id.get_or_insert("t1".into()).clone();
+        assert_eq!((list[1].due.as_deref(), list[1].anchor), (Some("2027-01-31"), Some(31)));
+        list[1].due = Some("2027-02-28".into());
+        list[1].alerted = list[1].due.clone();
+        let line = rules::compose(&list[1], now());
+        edit(&mut list, &next, &format!("{line} !!"), now()).unwrap();
+        assert_eq!((list[1].anchor, list[1].alerted.as_deref(), list[1].priority), (Some(31), Some("2027-02-28"), Some(1)));
+        edit(&mut list, "t0", "rent monthly 2026-12-30", now()).unwrap();
+        assert_eq!((list[0].anchor, list[0].alerted.as_deref()), (Some(30), None));
     }
 
     #[test]

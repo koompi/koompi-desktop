@@ -31,10 +31,15 @@ Singleton {
     property bool ready: false
     property int _tag: 0
     property var _waiting: ({})
+    // serve stops one after another: wait longer each time, up to a minute
+    property int _failures: 0
+    // the day the sections were last worked out for; past midnight they are worked out again
+    property string _day: Qt.formatDate(new Date(), "yyyy-MM-dd")
 
+    // `done(ok, out, error)`: every request is answered, also when serve goes before it answers
     function request(op: string, args: var, done: var): void {
         if (!server.running) {
-            done?.(false, null);
+            done?.(false, null, "koompi-todo is not running");
             return;
         }
         const tag = ++root._tag;
@@ -49,18 +54,20 @@ Singleton {
 
     // ask again after a change; the file watch also asks, for changes made elsewhere
     function change(op: string, args: var, done: var): void {
-        root.request(op, args, (ok, out) => {
-            done?.(ok, out);
+        root.request(op, args, (ok, out, error) => {
+            done?.(ok, out, error);
             root.refresh();
         });
     }
 
     function refresh(): void {
+        root._day = Qt.formatDate(new Date(), "yyyy-MM-dd");
         if (server.running)
             root.request("list", ["--all"], (ok, out) => {
                 if (ok) {
                     root.list = out.tasks;
                     root.ready = true;
+                    root._failures = 0;
                 }
             });
         else
@@ -73,6 +80,8 @@ Singleton {
     }
 
     function addTask(line: string): void {
+        if (line.trim().length === 0)
+            return;
         if (root.smart)
             root.change("add", [line], null);
         else
@@ -176,7 +185,7 @@ Singleton {
                 delete root._waiting[reply.tag];
                 if (!reply.ok)
                     console.warn("[To Do]", reply.error);
-                done?.(reply.ok === true, reply.out);
+                done?.(reply.ok === true, reply.out, reply.error ?? "");
             }
         }
         stderr: SplitParser {
@@ -189,19 +198,36 @@ Singleton {
                 return;
             }
             root.ready = false;
+            const waiting = root._waiting;
             root._waiting = {};
+            for (const tag in waiting)
+                waiting[tag](false, null, "koompi-todo stopped before it answered");
             todoFileView.reload();
         }
         onExited: exitCode => {
-            if (exitCode !== 127)
-                restart.start();
+            if (exitCode === 127)
+                return;
+            restart.interval = Math.min(60000, 1000 * Math.pow(2, root._failures));
+            root._failures++;
+            restart.start();
         }
     }
 
     Timer {
         id: restart
-        interval: 5000
+        interval: 1000
         onTriggered: server.running = true
+    }
+
+    // Today, Tomorrow and Overdue move at midnight, and after a suspend that slept through it
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (Qt.formatDate(new Date(), "yyyy-MM-dd") !== root._day)
+                root.refresh();
+        }
     }
 
     FileView {

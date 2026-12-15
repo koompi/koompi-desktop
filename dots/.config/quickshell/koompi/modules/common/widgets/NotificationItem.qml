@@ -185,6 +185,7 @@ Item { // Notification item area
                     font.pixelSize: root.fontSize
                     color: root.scheme ? root.scheme.fg : Appearance.colors.colOnLayer3
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText // the spec gives the summary no markup
                     text: root.notificationObject.summary || ""
                 }
                 StyledText {

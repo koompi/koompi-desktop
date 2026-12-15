@@ -18,6 +18,8 @@ Item {
     required property var modelData
     required property int index
     readonly property string content: root.modelData.content
+    // with no koompi-todo the list is a plain one: nothing to put off, edit or rank
+    readonly property bool smart: Todo.smart
     readonly property bool done: root.modelData.done
     readonly property int priority: root.modelData.priority
     readonly property bool late: root.modelData.late && !root.done
@@ -71,6 +73,8 @@ Item {
                 root.fieldRequested();
             else if (event.key === Qt.Key_Delete)
                 root.deleteRequested();
+            else if (!root.smart)
+                return;
             else if (is(Qt.Key_E, 26) || event.key === Qt.Key_F2)
                 root.editRequested();
             else if (is(Qt.Key_T, 28))
@@ -126,6 +130,7 @@ Item {
                     font.pixelSize: Appearance.font.pixelSize.small
                     font.strikeout: root.done
                     color: root.done ? root.scheme.subtext : root.scheme.fg
+                    textFormat: Text.PlainText // a task's words as written, never markup
                     text: root.content
                 }
                 StyledText {
@@ -170,7 +175,7 @@ Item {
 
         IslandIconButton {
             id: postpone
-            visible: !root.done
+            visible: !root.done && root.smart
             symbol: "event_upcoming"
             tip: Translation.tr("Put off a day (T)")
             colIcon: root.scheme.subtext
@@ -178,7 +183,7 @@ Item {
         }
         IslandIconButton {
             id: edit
-            visible: !root.done
+            visible: !root.done && root.smart
             symbol: "edit"
             name: Translation.tr("Edit")
             colIcon: root.scheme.subtext

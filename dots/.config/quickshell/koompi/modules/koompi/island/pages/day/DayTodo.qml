@@ -19,9 +19,11 @@ ColumnLayout {
     property var undoable: []
     // the id of the task whose line is in the field, "" when the field adds
     property string editing: ""
-    readonly property date now: DateTime.clock.date
     readonly property int doneCount: Todo.list.filter(t => t.done).length
-    readonly property string today: Qt.formatDate(root.now, "yyyy-MM-dd")
+    // the day, not the minute: the rows are built again when it turns, not every time the clock ticks, which would
+    // throw away the scroll and the keyboard's place
+    readonly property string today: Qt.formatDate(DateTime.clock.date, "yyyy-MM-dd")
+    readonly property date now: new Date(`${root.today}T12:00`)
     // what is still to do, and a tick from this page in place, struck through, so a slip is unticked where it was
     readonly property var open: Todo.list.filter(t => !t.done || root.ticked.includes(t.id))
     // and under them what was ticked today anywhere else, so a tick made by mistake is found again the same day
@@ -108,7 +110,9 @@ ColumnLayout {
         return parts.join(" · ");
     }
 
+    // each time the page opens: sections as of now, should a change have been missed
     function reset(): void {
+        Todo.refresh();
         root.ticked = [];
         root.undoable = [];
         root.editing = "";
@@ -232,6 +236,7 @@ ColumnLayout {
         elide: Text.ElideRight
         font.pixelSize: Appearance.font.pixelSize.smaller
         color: root.scheme.subtext
+        textFormat: Text.PlainText
         text: root.summary
     }
 
@@ -285,6 +290,7 @@ ColumnLayout {
         leftPadding: Appearance.spacing.normal
         font.pixelSize: Appearance.font.pixelSize.smaller
         color: root.scheme.fg
+        textFormat: Text.PlainText
         text: root.editing.length === 0 ? root.preview : [Translation.tr("Editing, Esc keeps it as it was"), root.preview].filter(s => s.length > 0).join(" · ")
     }
 

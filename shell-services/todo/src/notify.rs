@@ -52,6 +52,11 @@ async fn locked(system: Option<&zbus::Connection>) -> bool {
     read.await.unwrap_or(false)
 }
 
+/// the body is markup to the notification server: a task's own words are shown as written
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
 fn clock(due: Due) -> String {
     match due {
         Due::At(m) => format!("{:02}:{:02}", m.min / 60, m.min % 60),
@@ -64,7 +69,8 @@ async fn pass(path: &Path, session: &zbus::Connection, system: Option<&zbus::Con
         return Ok(());
     }
     let now = time::now();
-    let list = store::read(path).map_err(|e| e.to_string())?;
+    // a task another program added with no id gets one first, so it can be marked said
+    let list = store::update_then(path, |_| (), |l, ()| l.to_vec()).map_err(|e| e.to_string())?;
 
     let due = order::to_alert(&list, now);
     if !due.is_empty() {
@@ -72,7 +78,7 @@ async fn pass(path: &Path, session: &zbus::Connection, system: Option<&zbus::Con
         let (title, body) = if let [i] = due[..] {
             (list[i].content.clone(), format!("Due at {}", clock(list[i].due())))
         } else {
-            (format!("{} tasks are due", due.len()), due.iter().map(|&i| list[i].content.as_str()).collect::<Vec<_>>().join("\n"))
+            (format!("{} tasks are due", due.len()), due.iter().map(|&i| escape(&list[i].content)).collect::<Vec<_>>().join("\n"))
         };
         // it stays until it is seen
         send(session, &title, &body, high, 0).await.map_err(|e| format!("notify: {e}"))?;
@@ -100,7 +106,7 @@ async fn pass(path: &Path, session: &zbus::Connection, system: Option<&zbus::Con
             if late > 0 {
                 title.push_str(&format!(" · {late} overdue"));
             }
-            let lines: Vec<String> = day.iter().take(4).map(|&(i, _)| format!("{} {}", clock(list[i].due()), list[i].content).trim().to_string()).collect();
+            let lines: Vec<String> = day.iter().take(4).map(|&(i, _)| format!("{} {}", clock(list[i].due()), escape(&list[i].content)).trim().to_string()).collect();
             send(session, &title, &lines.join("\n"), false, 15_000).await.map_err(|e| format!("notify: {e}"))?;
         }
         if let Some(dir) = brief_file().parent() {
@@ -127,16 +133,24 @@ pub fn daemon(path: &Path) -> ! {
     runtime().block_on(async {
         let mut session: Option<zbus::Connection> = None;
         let system = zbus::Connection::system().await.ok();
+        // the same trouble every 20 s is said once, and again only when it changes
+        let mut last = String::new();
         loop {
             if session.is_none() {
                 session = zbus::Connection::session().await.ok();
             }
             if let Some(conn) = &session {
-                if let Err(e) = pass(path, conn, system.as_ref()).await {
-                    eprintln!("koompi-todo: {e}");
-                    if e.starts_with("notify") {
-                        // the server may have gone with the shell; ask the bus again next time
-                        session = None;
+                match pass(path, conn, system.as_ref()).await {
+                    Ok(()) => last.clear(),
+                    Err(e) => {
+                        if e != last {
+                            eprintln!("koompi-todo: {e}");
+                        }
+                        if e.starts_with("notify") {
+                            // the server may have gone with the shell; ask the bus again next time
+                            session = None;
+                        }
+                        last = e;
                     }
                 }
             }

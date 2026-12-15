@@ -6,8 +6,11 @@ stdout carries state and events, stdin carries commands.
 
 This document, not the Rust source, is what a consumer implements against.
 
-One daemon multiplexes every service in the `shell-services` workspace, so the shell holds
-one `Process` and the system bus holds one connection.
+One daemon multiplexes every service in the `shell-services` workspace but one, so the shell
+holds one `Process` for them and the system bus holds one connection. The one apart is
+`koompi-todo` (`shell-services/todo`): it owns the to-do list, runs its reminders from its own
+user unit so they fire with the shell down, and talks to the shell through its own
+`koompi-todo serve`, documented in `shell-services/todo/src/main.rs`.
 Every message therefore carries a `service` alongside its `type`.
 
 A field marked optional may be absent or `null`; treat both the same.

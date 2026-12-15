@@ -91,18 +91,18 @@ pub struct Task {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub content: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::flag")]
     pub done: bool,
     /// "yyyy-mm-dd" or "yyyy-mm-ddThh:mm", local time
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due: Option<String>,
     /// 1 high, 2 medium, 3 low
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient::small")]
     pub priority: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repeat: Option<String>,
     /// the day of the month a monthly task keeps to
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient::day")]
     pub anchor: Option<u32>,
     /// the due a notice was sent for, so it is sent once
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -136,5 +136,44 @@ impl Task {
 
     pub fn set_due(&mut self, due: Due) {
         self.due = (due != Due::None).then(|| due.to_string());
+    }
+}
+
+/// Fields another program may have written oddly (a priority of 7.5, "2" in quotes, a done of 1) are read as the
+/// nearest sense, or as unset, so one odd task never makes the whole list unreadable.
+mod lenient {
+    use serde::{Deserialize, Deserializer};
+    use serde_json::Value;
+
+    fn number(v: &Value) -> Option<f64> {
+        match v {
+            Value::Number(n) => n.as_f64(),
+            Value::String(s) => s.trim().parse().ok(),
+            _ => None,
+        }
+    }
+
+    fn within<'de, D: Deserializer<'de>>(d: D, low: f64, high: f64) -> Result<Option<f64>, D::Error> {
+        let v = Value::deserialize(d)?;
+        Ok(number(&v).map(f64::round).filter(|n| (low..=high).contains(n)))
+    }
+
+    /// a priority: 1, 2 or 3; 0 or anything else is none
+    pub fn small<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+        Ok(within(d, 1.0, 3.0)?.map(|n| n as u8))
+    }
+
+    /// a day of the month
+    pub fn day<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+        Ok(within(d, 1.0, 31.0)?.map(|n| n as u32))
+    }
+
+    pub fn flag<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+        Ok(match Value::deserialize(d)? {
+            Value::Bool(b) => b,
+            Value::Number(n) => n.as_f64().is_some_and(|n| n != 0.0),
+            Value::String(s) => matches!(s.as_str(), "true" | "1" | "yes"),
+            _ => false,
+        })
     }
 }

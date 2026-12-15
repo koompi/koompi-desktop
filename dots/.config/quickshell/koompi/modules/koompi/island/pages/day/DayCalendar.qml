@@ -136,6 +136,7 @@ ColumnLayout {
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.fg
+            textFormat: Text.PlainText // an event's or a task's words as written
             text: modelData
         }
 
