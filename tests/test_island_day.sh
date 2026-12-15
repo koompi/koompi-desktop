@@ -3,7 +3,8 @@
 # real Island and two bar pomodoro chips in Hyprland nested in a headless KWin, on a private bus and its own runtime
 # dir, with a seeded to-do file, a calendar served from a file:// link, weather off and a battery from a stand-in
 # koompi-shelld. Keys are real, through wtype. It reads back: the to-do rows in order, a tick marking the task done
-# and striking it through, Enter adding a task, pageWith day calendar and day todo placing the focus, the
+# and striking it through, Enter adding a task, a dated line read for its day, time and priority, shown before Enter
+# and grouped under its day, pageWith day calendar and day todo placing the focus, the
 # islandCalendar, islandTodo and islandTimer shortcuts opening and closing their page, weather that is
 # off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
 # passing over an unknown name, the event days dotted, Space
@@ -39,9 +40,12 @@ T|islandTimer|Shell: Island - timer
 EOF
 echo "ok   static: Day and Timer pages exist, the right panel has no cards or moved drawers, Super+Alt+C/D/T are bound once to the island, as the cheatsheet says"
 
-for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype curl; do
+for tool in Hyprland hyprctl kwin_wayland qs dbus-run-session jq wtype curl cargo; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed, static checks only"; exit 0; }
 done
+# the list's one writer, as setup builds it (shell-services/todo)
+TODO_TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/koompi/test-build/shell-services"
+(cd "$REPO_ROOT/shell-services" && cargo build --quiet --locked -p koompi-todo --target-dir "$TODO_TARGET") || fail "koompi-todo did not build"
 
 WORK="$(mktemp -d)"
 RUN="$(mktemp -d /tmp/hr.XXXXXX)"
@@ -169,7 +173,7 @@ ShellRoot {
 
     IpcHandler {
         target: "probe"
-        function ready(): string { return String(Config.ready && Persistent.ready); }
+        function ready(): string { return String(Config.ready && Persistent.ready && Todo.smart); }
         function snap(): string { return `${island.state} ${island.opened ? island.page : "-"}`; }
         function focused(): string {
             const item = island.window?.contentItem?.Window.window?.activeFocusItem;
@@ -180,6 +184,9 @@ ShellRoot {
         function row(n: int): string { const r = probe.named("day-todo-row")[n]; return r ? `${r.content} done=${r.done} struck=${probe.struck(r)}` : "none"; }
         function todo(): string { return Todo.list.map(t => `${t.content}:${t.done}`).join("|"); }
         function count(): string { return probe.named("day-todo-count")[0]?.text ?? "none"; }
+        function last(): string { const t = Todo.list.find(t => t.content === "Pay rent") ?? {}; return `${t.content}|${t.due ?? ""}|${t.priority ?? 0}|${t.repeat ?? ""}`; }
+        function preview(): string { return probe.named("day-todo-preview")[0]?.text ?? "none"; }
+        function headings(): string { return probe.named("day-todo-heading").map(h => h.text).join("|"); }
         function tiles(): string {
             return ["weather", "week", "focus", "battery", "moon"].map(n => probe.named(`day-tile-${n}`)[0]).filter(t => t).sort((a, b) => a.mapToItem(null, 0, 0).y - b.mapToItem(null, 0, 0).y).map(t => t.objectName.slice(9)).join(",");
         }
@@ -226,6 +233,12 @@ check "and it stays, checked and struck through" "$(call probe row 0)" "Pay the 
 wtype -k Shift_R; wtype "Buy rice"; sleep 0.5; keys -k Return
 check "Enter adds the typed task" "$(call probe todo | awk -F'|' '{ print $NF }')" "Buy rice:false"
 check "and it shows in the list" "$(call probe rows | awk -F'|' '{ print $NF }')" "Buy rice"
+wtype -k Shift_R; wtype "Pay rent tomorrow 5pm !!"; sleep 0.5
+check "what the line says is shown before Enter" "$(call probe preview | sed -E 's/^Tomorrow .+ · High$/day, time and priority/')" "day, time and priority"
+keys -k Return
+check "the line is read for its day, time and priority" "$(call probe last)" "Pay rent|$(date -d tomorrow +%Y-%m-%d)T17:00|1|"
+check "a dated task goes first, under its day" "$(call probe rows | cut -d'|' -f1)" "Pay rent"
+check "the list is grouped by when it is due" "$(call probe headings)" "Tomorrow|No date"
 check "weather is off: the key's weather is passed over" "$(call probe tiles)" "week,focus"
 check "and the tile chooser offers to turn it on, saying what it sends" "$(call probe offer)" "true Sends your location to wttr.in"
 check "the calendar was read from its file" "$(call probe calendar)" "true 2 ok"
@@ -283,7 +296,7 @@ chmod +x "$WORK/inner.sh"
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY WORK="$WORK" REPO_ROOT="$REPO_ROOT" REAL_CURL="$REAL_CURL" \
     HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$HOME_DIR/.config" \
     XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" XDG_DATA_HOME="$HOME_DIR/.local/share" \
-    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
+    PATH="$WORK/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" KOOMPI_TODO_BIN="$TODO_TARGET/debug/koompi-todo" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
     timeout 240 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 1480 --height 1000 \
         --no-lockscreen --no-global-shortcuts --exit-with-session "$WORK/inner.sh" > "$WORK/kwin.log" 2>&1
 

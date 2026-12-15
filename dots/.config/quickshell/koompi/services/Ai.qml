@@ -46,6 +46,9 @@ Singleton {
     readonly property ToolApproval approval: ToolApproval { engine: root }
     readonly property BrowserTool browserTool: BrowserTool { engine: root }
     readonly property DesktopTool desktopTool: DesktopTool { engine: root }
+    readonly property TodoTool todoTool: TodoTool { engine: root }
+    // tools whose handler lives beside them, past ToolRunner's own table
+    readonly property var toolHandlers: ({ "todo": (args, message) => root.todoTool.handle(args) })
 
     /* ---- models ---- */
 

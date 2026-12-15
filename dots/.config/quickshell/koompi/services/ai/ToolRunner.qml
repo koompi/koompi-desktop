@@ -355,7 +355,7 @@ QtObject {
     }
 
     function handleFunctionCall(name, args: var, message: AiMessageData) {
-        const handler = root.handlers[name];
+        const handler = root.handlers[name] ?? root.engine.toolHandlers[name];
         if (!handler) {
             root.engine.addMessage(Translation.tr("Unknown function call: %1").arg(name), "assistant");
             root.addToolResult(name, Translation.tr("No such tool: %1").arg(name), false);

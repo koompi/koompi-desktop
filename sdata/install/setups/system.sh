@@ -17,10 +17,14 @@ setup_shell_services() {
         warn "re-run: ./setup install --only-setups"
         return 0
     fi
-    run_in_dir "$src" cargo build --release --locked -p koompi-shelld --target-dir "$build_root"
+    run_in_dir "$src" cargo build --release --locked -p koompi-shelld -p koompi-todo --target-dir "$build_root"
     run install -Dm755 "$binary" "$XDG_BIN_HOME/koompi-shelld"
     manifest_add "$XDG_BIN_HOME/koompi-shelld"
     ok "koompi-shelld installed"
+    # the to-do list's one writer and its reminders (koompi-todo.service); without it the island's list is a plain one
+    run install -Dm755 "$build_root/release/koompi-todo" "$XDG_BIN_HOME/koompi-todo"
+    manifest_add "$XDG_BIN_HOME/koompi-todo"
+    ok "koompi-todo installed"
 }
 
 # ddcutil needs i2c to talk to external monitors; ydotool and the on-screen
@@ -301,6 +305,14 @@ setup_services() {
         warn "no user systemd manager here; enable koompi-crash-watch after your next login"
     else
         run systemctl --user enable koompi-crash-watch
+    fi
+
+    # The to-do's reminders, apart from the shell so a restart of it costs none (shell-services/todo). Its own
+    # ConditionPathExists skips it where koompi-todo was not built.
+    if ! systemd_user_running; then
+        warn "no user systemd manager here; enable koompi-todo after your next login"
+    else
+        run systemctl --user enable koompi-todo
     fi
 
     setup_local_ai_units

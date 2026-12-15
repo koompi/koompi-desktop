@@ -117,6 +117,7 @@ const TURNS = {
     "chat":     "hey, what can you do?",
     "browse":   "open koompi.com in the browser and click the About link",
     "desktop":  "open the Calculator app and press the 7 button",
+    "todo":     "remind me to call Dara on Friday at 5pm",
     "empty":    "",
 };
 

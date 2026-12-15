@@ -18,6 +18,7 @@ Item {
     readonly property var eventDays: {
         const days = {};
         GoogleCalendar.events.forEach(e => days[e.start.toDateString()] = true);
+        Todo.list.filter(t => !t.done && t.due).forEach(t => days[new Date(`${t.due.slice(0, 10)}T12:00`).toDateString()] = true);
         return days;
     }
     // two digits with air either side; a row tall enough for a number and the dot under it

@@ -39,6 +39,14 @@ Decided 2026-12-09 by Claude with Fable. They were first put to Rithy, and then 
 | 6 | The displays tool in Rust? | Yes, inside `koompi-shelld`, in phase 5. Its next features (monitor identity, resolution, rotation, mirror) are built now in the current tool and ported then. | 5 |
 | 7 | Pin Quickshell, or follow Arch? | Follow Arch through a KOOMPI repo of Arch snapshots that passed the tests, so Qt and Quickshell ship together. A pin tried on 2026-09-30 left every login without a shell. | 4 |
 
+Decided 2026-12-15 by Claude with Fable, after Rithy asked whether Ask (`Super+O`) could run on Hermes Agent or ZeroClaw:
+
+| # | Question | Decision | Phase |
+|---|---|---|---|
+| 8 | Replace Ask's runtime with Hermes Agent or ZeroClaw? | Neither, and neither behind Ask's window. Hermes is Python and Node. ZeroClaw is Rust and in Arch `extra`, but it would bring a second memory, cron, approval system and dashboard, and its own prompts would swamp the 1461 bytes of tools gemma4-e4b takes. Ask's approvals, trust ledger and desktop tool stay. ZeroClaw may come later as an optional ACP agent, as Bon plans for agents, never the default. Decision 4 stands. | Later |
+| 9 | One local model for Ask, Kiri and the to-do | The socket-activated `litert-lm` proxy on `127.0.0.1:9379` is the one local endpoint. Kiri's cleanup still points at LM Studio (`cleanup_base_url` in `~/.config/kiri/settings.toml`); point it at 9379, so the machine never holds two or three models. | 1 |
+| 10 | Where the to-do lives | `koompi-todo` (`shell-services/todo`, Rust) owns `todo.json`, reads lines, keeps the order and sends the reminders from its own user unit, never from an agent's cron: they must fire with no model loaded and the shell down. Ask reaches it through a compact `todo` tool; a `koompi-todo mcp` mode for other agents comes next. Built on 2026-12-15 (branch `smart-todo`). | 1 |
+
 Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026-12.md`), KOOMPI Connect D1 to D8, Bon D1 to D7.
 
 ## Next: the December wave

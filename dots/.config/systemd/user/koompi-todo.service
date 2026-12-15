@@ -1,0 +1,17 @@
+[Unit]
+Description=The to-do list's reminders: a notice when a timed task is due, and the morning brief
+# Notices go to the session bus's notification server, the shell's, which is up only with the graphical session.
+# Kept apart from the shell, so a restart of it misses no reminder: one due meanwhile comes at the next pass.
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionPathExists=%h/.local/bin/koompi-todo
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/koompi-todo daemon
+Restart=on-failure
+RestartSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

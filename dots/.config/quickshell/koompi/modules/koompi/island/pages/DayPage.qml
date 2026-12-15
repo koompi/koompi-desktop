@@ -13,10 +13,11 @@ Item {
     property Item initialFocusItem: todo.field
     // the month grid is seven two-em cells; the other columns take its width
     readonly property real columnWidth: Appearance.font.pixelSize.normal * 14
-    // six weeks of the month with two lines of events under them
-    readonly property real columnHeight: Appearance.font.pixelSize.normal * 16
-    // under three columns' width the month goes below the other two
-    readonly property bool wide: root.maxWidth <= 0 || root.maxWidth >= 3 * root.columnWidth + 2 * layout.columnSpacing
+    // the to-do list is what the page is for: twice a side column, and tall enough for a day's tasks
+    readonly property real todoWidth: 2 * root.columnWidth
+    readonly property real columnHeight: Appearance.font.pixelSize.normal * 24
+    // under the three columns' width the month goes below the other two
+    readonly property bool wide: root.maxWidth <= 0 || root.maxWidth >= 2 * root.columnWidth + root.todoWidth + 2 * layout.columnSpacing
 
     implicitWidth: layout.implicitWidth
     implicitHeight: layout.implicitHeight
@@ -49,7 +50,7 @@ Item {
         }
         DayTodo {
             id: todo
-            Layout.preferredWidth: root.columnWidth
+            Layout.preferredWidth: root.todoWidth
             Layout.preferredHeight: root.columnHeight
             Layout.fillHeight: true
         }

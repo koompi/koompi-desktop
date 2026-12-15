@@ -17,6 +17,10 @@ ColumnLayout {
     readonly property date first: CalendarLayout.monthOf(root.selected, 0)
     readonly property bool thisMonth: root.first.getMonth() === DateTime.clock.date.getMonth() && root.first.getFullYear() === DateTime.clock.date.getFullYear()
     readonly property var events: GoogleCalendar.eventsOn(root.selected)
+    // the day's open tasks sit under its events
+    readonly property var tasks: Todo.list.filter(t => !t.done && (t.due ?? "").startsWith(Qt.formatDate(root.selected, "yyyy-MM-dd")))
+    readonly property var lines: root.events.map(e => `${e.allDay ? Translation.tr("All day") : Qt.locale().toString(e.start, Config.options.time.format)}  ${e.summary}`)
+        .concat(root.tasks.map(t => `☐ ${Todo.when(t)}  ${t.content}`))
 
     function reset(): void {
         root.selected = new Date();
@@ -84,7 +88,7 @@ ColumnLayout {
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext
-            text: !GoogleCalendar.connected ? Translation.tr("No calendar connected") : root.events.length === 0 ? Translation.tr("Nothing on %1").arg(root.selected.toLocaleDateString(Qt.locale(), "ddd d MMM")) : root.selected.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+            text: !GoogleCalendar.connected && root.tasks.length === 0 ? Translation.tr("No calendar connected") : root.lines.length === 0 ? Translation.tr("Nothing on %1").arg(root.selected.toLocaleDateString(Qt.locale(), "ddd d MMM")) : root.selected.toLocaleDateString(Qt.locale(), "dddd d MMMM")
         }
         IslandPill {
             objectName: "day-calendar-connect"
@@ -122,17 +126,17 @@ ColumnLayout {
         snapMode: ListView.SnapToItem
         animateAppearance: false
         scrollAnimation: false
-        model: root.events
+        model: root.lines
 
         delegate: StyledText {
-            required property var modelData
+            required property string modelData
             width: ListView.view.width
             height: line.implicitHeight
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.fg
-            text: `${modelData.allDay ? Translation.tr("All day") : Qt.locale().toString(modelData.start, Config.options.time.format)}  ${modelData.summary}`
+            text: modelData
         }
 
         IslandScrollTint {

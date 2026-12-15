@@ -356,6 +356,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "koompi-todo"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "zbus",
+ "zvariant",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.189"
 source = "registry+https://github.com/rust-lang/crates.io-index"
