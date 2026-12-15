@@ -21,7 +21,8 @@
 mod mcp;
 mod notify;
 
-use koompi_todo::rules::{self, Section};
+use koompi_todo::order::Section;
+use koompi_todo::rules;
 use koompi_todo::task::Task;
 use koompi_todo::{store, time, Error};
 use serde_json::{json, Value};

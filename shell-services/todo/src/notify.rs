@@ -2,7 +2,7 @@
 //! Nothing is said while logind says the session is locked; it waits for the unlock. A notice is marked said only once
 //! the notification server took it, so one missed while the shell restarts comes at the next pass.
 
-use koompi_todo::rules::{self, Section};
+use koompi_todo::order::{self, Section};
 use koompi_todo::task::Due;
 use koompi_todo::{store, time};
 use std::collections::HashMap;
@@ -66,7 +66,7 @@ async fn pass(path: &Path, session: &zbus::Connection, system: Option<&zbus::Con
     let now = time::now();
     let list = store::read(path).map_err(|e| e.to_string())?;
 
-    let due = rules::to_alert(&list, now);
+    let due = order::to_alert(&list, now);
     if !due.is_empty() {
         let high = due.iter().any(|&i| list[i].priority() == 1);
         let (title, body) = if let [i] = due[..] {
@@ -90,7 +90,7 @@ async fn pass(path: &Path, session: &zbus::Connection, system: Option<&zbus::Con
     let today = now.day.to_string();
     let said = std::fs::read_to_string(brief_file()).unwrap_or_default();
     if now.hour() >= BRIEF_HOUR && said.trim() != today {
-        let day: Vec<_> = rules::arrange(&list, now)
+        let day: Vec<_> = order::arrange(&list, now)
             .into_iter()
             .filter(|&(i, s)| !list[i].done && matches!(s, Section::Overdue | Section::Today))
             .collect();

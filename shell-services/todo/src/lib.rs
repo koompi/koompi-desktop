@@ -2,12 +2,14 @@
 //! repeat, the order they are shown in, and what a tick, a put-off or an edit does. `koompi-todo` is the one writer the
 //! island, the assistant's tool and the reminder daemon go through.
 
+pub mod order;
 pub mod rules;
 pub mod store;
 pub mod task;
 pub mod time;
 
-use rules::{Parsed, Section};
+use order::Section;
+use rules::Parsed;
 use serde::Serialize;
 use task::{Due, Task};
 use time::Moment;
@@ -66,7 +68,7 @@ pub fn done(list: &mut Vec<Task>, id: &str, now: Moment) -> Result<usize> {
         next.done = false;
         next.alerted = None;
         next.after = list[i].due.clone();
-        next.set_due(rules::next_due(&list[i], now));
+        next.set_due(order::next_due(&list[i], now));
         list.push(next);
     }
     Ok(i)
@@ -138,7 +140,7 @@ pub struct Row<'a> {
 }
 
 pub fn rows(list: &[Task], now: Moment) -> Vec<Row<'_>> {
-    rules::arrange(list, now)
+    order::arrange(list, now)
         .into_iter()
         .map(|(i, section)| {
             let t = &list[i];
