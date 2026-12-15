@@ -76,6 +76,13 @@ check "from 08:00 the overdue ones are in the brief" "$(last .summary)" "2 tasks
 id="$(at 2026-12-16T09:00 add standup every weekday 9am | cut -d' ' -f1)"
 at 2026-12-18T09:05 done "$id" > /dev/null
 check "ticking a weekday repeat on Friday brings it back on Monday" "$(jq -r '[.[] | select(.content == "standup" and .done == false)][0].due' "$KOOMPI_TODO_FILE")" "2026-12-21T09:00"
+mcp="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+    '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"todo","arguments":{"op":"add","line":"call Dara fri 5pm p1"}}}' \
+    '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"todo","arguments":{"op":"rm","id":"x"}}}' | at 2026-12-16T09:00 mcp)"
+check "mcp: one todo tool, with no delete" "$(jq -rs '.[1].result.tools | map(.name + ":" + (.inputSchema.properties.op.enum | join(","))) | join(" ")' <<< "$mcp")" "todo:list,add,done,postpone"
+check "mcp: add reads the line like the island" "$(jq -rs '.[2].result.content[0].text' <<< "$mcp" | sed 's/^Added: [^ ]* · //')" "call Dara · 2026-12-18 17:00 · high"
+check "mcp: anything else is refused" "$(jq -rs '.[3].result.isError' <<< "$mcp")" true
 echo DONE
 SH
 chmod +x "$WORK/inner.sh"

@@ -12,11 +12,13 @@
 //!   koompi-todo restore <json>     puts removed tasks back where they were
 //!   koompi-todo clear-done
 //!   koompi-todo serve              the same as NDJSON on stdin and stdout, for the shell
+//!   koompi-todo mcp                an MCP server on stdio with one `todo` tool, for other agents
 //!   koompi-todo check              one reminder pass, then exit
 //!   koompi-todo daemon             a reminder pass every 20 s
 //!
 //! `--json` prints JSON. The file is $XDG_STATE_HOME/quickshell/user/todo.json, or KOOMPI_TODO_FILE.
 
+mod mcp;
 mod notify;
 
 use koompi_todo::rules::{self, Section};
@@ -169,6 +171,7 @@ fn main() {
     let path = store::default_path();
     match cmd.as_str() {
         "serve" => serve(&path),
+        "mcp" => mcp::serve(|op, args| run(&path, op, args).map_err(|e| e.to_string())),
         "check" => {
             if let Err(e) = notify::run_once(&path) {
                 eprintln!("koompi-todo: {e}");
