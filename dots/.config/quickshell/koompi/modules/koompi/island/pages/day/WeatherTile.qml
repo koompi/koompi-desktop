@@ -21,7 +21,6 @@ DayTile {
     Loader {
         id: now
         Layout.fillWidth: true
-        Layout.fillHeight: true
         active: root.on
         sourceComponent: ColumnLayout {
             readonly property string place: Weather.data.city ? `${Weather.data.city}` : Translation.tr("Weather")
@@ -31,7 +30,7 @@ DayTile {
             StyledText {
                 font.family: Appearance.font.family.numbers
                 font.variableAxes: Appearance.font.variableAxes.numbers
-                font.pixelSize: Appearance.font.pixelSize.huge
+                font.pixelSize: root.valueSize
                 color: root.scheme.fg
                 text: Weather.data.temp || "--"
             }

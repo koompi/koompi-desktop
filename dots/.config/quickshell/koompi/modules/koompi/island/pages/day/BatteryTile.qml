@@ -23,7 +23,7 @@ DayTile {
     StyledText {
         font.family: Appearance.font.family.numbers
         font.variableAxes: Appearance.font.variableAxes.numbers
-        font.pixelSize: Appearance.font.pixelSize.huge
+        font.pixelSize: root.valueSize
         color: Battery.isLowAndNotCharging ? root.scheme.error : root.scheme.fg
         text: `${Math.round(Battery.percentage * 100)}%`
     }

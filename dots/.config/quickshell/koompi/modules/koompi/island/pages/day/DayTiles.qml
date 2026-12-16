@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import "calendar_layout.js" as CalendarLayout
 import Quickshell
 import qs.modules.koompi.island
 
@@ -65,23 +66,52 @@ ColumnLayout {
         Config.options.island.widgets = [root.shown[root.shown.length - 1], name];
     }
 
-    spacing: Appearance.spacing.small
+    spacing: Appearance.spacing.normal
 
+    // the date is the column's hero: the day large, its weekday and week beside it, wrapped and never cut (a Khmer
+    // weekday is long); read whole, it is the full date
     RowLayout {
         Layout.fillWidth: true
-        spacing: Appearance.spacing.small
+        spacing: Appearance.spacing.normal
+        Accessible.role: Accessible.StaticText
+        Accessible.name: DateTime.fullDate
 
         StyledText {
-            Layout.fillWidth: true
-            elide: Text.ElideRight
-            font.family: Appearance.font.family.title
-            font.variableAxes: Appearance.font.variableAxes.title
-            font.pixelSize: Appearance.font.pixelSize.large
+            objectName: "day-hero-number"
+            Layout.alignment: Qt.AlignVCenter
+            font.family: Appearance.font.family.numbers
+            font.variableAxes: Appearance.font.variableAxes.numbers
+            font.pixelSize: Appearance.font.pixelSize.normal * 3
             color: root.scheme.fg
-            text: DateTime.fullDate
+            text: DateTime.clock.date.getDate()
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 0
+
+            StyledText {
+                objectName: "day-hero-weekday"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.family: Appearance.font.family.title
+                font.variableAxes: Appearance.font.variableAxes.title
+                font.pixelSize: Appearance.font.pixelSize.large
+                color: root.scheme.fg
+                text: Qt.locale().toString(DateTime.clock.date, "dddd")
+            }
+            StyledText {
+                objectName: "day-hero-week"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.scheme.subtext
+                text: Translation.tr("Today · W%1").arg(CalendarLayout.isoWeek(DateTime.clock.date))
+            }
         }
         IslandIconButton {
             objectName: "day-tiles-edit"
+            Layout.alignment: Qt.AlignTop
             symbol: root.editing ? "check" : "edit"
             tip: root.editing ? Translation.tr("Done") : Translation.tr("Choose tiles")
             onClicked: root.editing = !root.editing

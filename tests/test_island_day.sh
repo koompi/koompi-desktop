@@ -5,7 +5,7 @@
 # koompi-shelld. Keys are real, through wtype. It reads back: the to-do rows in order, a tick marking the task done
 # and striking it through, Enter adding a task, a dated line read for its day, time and priority, shown before Enter
 # and grouped under its day, vim's j k g i on the rows and h l on the pages, a task ticked earlier today under Done today
-# and unticked there, pageWith day calendar and day todo placing the focus, the
+# and unticked there, the date as the hero with its ISO week, today's event in the week tile, pageWith day calendar and day todo placing the focus, the
 # islandCalendar, islandTodo and islandTimer shortcuts opening and closing their page, weather that is
 # off passed over in the key and offered in the tile chooser with what it sends, island.widgets choosing the tiles and
 # passing over an unknown name, the event days dotted, Space
@@ -201,6 +201,8 @@ ShellRoot {
             return row ? `${row.enabled} ${row.note}` : "none";
         }
         function dots(): int { return probe.named("day-calendar-dot").length; }
+        function hero(): string { return ["day-hero-number", "day-hero-week"].map(n => probe.named(n)[0]?.text ?? "-").join("|"); }
+        function weekItems(): string { return probe.named("day-week-item").map(i => i.text).join("|"); }
         function calendar(): string { return `${GoogleCalendar.connected} ${GoogleCalendar.events.length} ${GoogleCalendar.error || "ok"}`; }
         function running(): string { return String(TimerService.pomodoroRunning); }
         function peek(): string { return `${probe.peeks} ${probe.peekText}`; }
@@ -263,6 +265,8 @@ check "weather is off: the key's weather is passed over" "$(call probe tiles)" "
 check "and the tile chooser offers to turn it on, saying what it sends" "$(call probe offer)" "true Sends your location to wttr.in"
 check "the calendar was read from its file" "$(call probe calendar)" "true 2 ok"
 check "today, the day with the second event and the day of the dated task are dotted" "$(call probe dots)" 3
+check "the date is the hero: the day large, and today's week" "$(call probe hero)" "$(date +%-d)|Today · W$((10#$(date +%V)))"
+check "the week tile lists today's first items" "$(call probe weekItems)" "Team standup"
 
 check "island.widgets takes the names" "$(call probe widgets moon,battery)" "moon,battery"; sleep 0.5
 check "island.widgets picks the tiles" "$(call probe tiles)" "moon,battery"

@@ -33,3 +33,10 @@ function weekOf(date) {
         days.push(addDays(start, i));
     return days;
 }
+
+// the ISO 8601 week: the one that holds the year's first Thursday is week 1
+function isoWeek(date) {
+    const thursday = addDays(date, 3 - mondayIndex(date));
+    const first = new Date(thursday.getFullYear(), 0, 4);
+    return 1 + Math.round((thursday - addDays(first, 3 - mondayIndex(first))) / (7 * 86400000));
+}

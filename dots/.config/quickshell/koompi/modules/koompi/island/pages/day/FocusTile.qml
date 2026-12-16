@@ -18,7 +18,7 @@ DayTile {
     StyledText {
         font.family: Appearance.font.family.numbers
         font.variableAxes: Appearance.font.variableAxes.numbers
-        font.pixelSize: Appearance.font.pixelSize.huge
+        font.pixelSize: root.valueSize
         color: root.scheme.fg
         text: Translation.tr("%1 min").arg(PomodoroLog.todayMinutes)
     }

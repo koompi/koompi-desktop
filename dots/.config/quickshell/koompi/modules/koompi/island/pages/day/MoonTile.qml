@@ -33,7 +33,7 @@ DayTile {
         elide: Text.ElideRight
         font.family: Appearance.font.family.title
         font.variableAxes: Appearance.font.variableAxes.title
-        font.pixelSize: Appearance.font.pixelSize.large
+        font.pixelSize: Appearance.font.pixelSize.huge
         color: root.scheme.fg
         text: root.names[Moon.phaseName(root.today)]
     }
