@@ -1,5 +1,5 @@
 //! `koompi-todo mcp`: the list as one MCP tool on stdio (JSON-RPC 2.0, one message a line), so an agent other than
-//! Ask (Claude Code, an ACP agent in Bon) reads and adds to the same list through the same rules. The ops are Ask's:
+//! Ask (Claude Code, any MCP client) reads and adds to the same list through the same rules. The ops are Ask's:
 //! list, add, done, undone, postpone. No delete: a task goes only by the user's own hand.
 
 use serde_json::{json, Value};

@@ -34,7 +34,7 @@ Decided 2026-12-09 by Claude with Fable. They were first put to Rithy, and then 
 | 1 | Full fork from end-4, with no more porting? | Yes. `UPSTREAM.md` and About say so, and keep the GPL-3.0 credit to end-4. | 1 |
 | 2 | The shell's name | "KOOMPI Desktop" wherever people read it. "KOOMPI DE", "KOOMPI Hyprland" and "KOOMPI HD" go from strings, and the ISO artifact is renamed at its next build. Paths are not renamed: they already say `koompi`. | 1 |
 | 3 | `./setup` after packaging? | Packages are the only route for users. `./setup` stays as the developers' route. | 4 |
-| 4 | An AI engine daemon in Rust, shared with Bon? | Not now, and not shared: Bon uses each provider's own agent (ACP). Revisit after packaging. If anything is shared, it is the memory daemon and the credential broker. | Later |
+| 4 | An AI engine daemon in Rust? | Not now. Revisit after packaging. If one comes, what it would share is the memory daemon and the credential broker. | Later |
 | 5 | An editable copy of the shell in each `~/.config`? | No: the package owns the shell. For Hyprland, the package ships the defaults; `~/.config/hypr/hyprland.lua` becomes a short stub that loads them and `custom/`; `monitors.lua` stays the user's state. | 4 |
 | 6 | The displays tool in Rust? | Yes, inside `koompi-shelld`, in phase 5. Its next features (monitor identity, resolution, rotation, mirror) are built now in the current tool and ported then. | 5 |
 | 7 | Pin Quickshell, or follow Arch? | Follow Arch through a KOOMPI repo of Arch snapshots that passed the tests, so Qt and Quickshell ship together. A pin tried on 2026-09-30 left every login without a shell. | 4 |
@@ -43,11 +43,11 @@ Decided 2026-12-15 by Claude with Fable, after Rithy asked whether Ask (`Super+O
 
 | # | Question | Decision | Phase |
 |---|---|---|---|
-| 8 | Replace Ask's runtime with Hermes Agent or ZeroClaw? | Neither, and neither behind Ask's window. Hermes is Python and Node. ZeroClaw is Rust and in Arch `extra`, but it would bring a second memory, cron, approval system and dashboard, and its own prompts would swamp the 1461 bytes of tools gemma4-e4b takes. Ask's approvals, trust ledger and desktop tool stay. ZeroClaw may come later as an optional ACP agent, as Bon plans for agents, never the default. Decision 4 stands. | Later |
+| 8 | Replace Ask's runtime with Hermes Agent or ZeroClaw? | Neither, and neither behind Ask's window. Hermes is Python and Node. ZeroClaw is Rust and in Arch `extra`, but it would bring a second memory, cron, approval system and dashboard, and its own prompts would swamp the 1461 bytes of tools gemma4-e4b takes. Ask's approvals, trust ledger and desktop tool stay. ZeroClaw may come later as an optional ACP agent, never the default. Decision 4 stands. | Later |
 | 9 | One local model for Ask, Kiri and the to-do | The socket-activated `litert-lm` proxy on `127.0.0.1:9379` is the one local endpoint. Kiri's grammar cleanup is off on the founder's machine, but its default still names LM Studio (`cleanup_base_url` in `~/.config/kiri/settings.toml`, set by Kiri itself, not this repo): Kiri's own default should become 9379 before cleanup is offered, so the machine never holds two or three models. | 1 |
 | 10 | Where the to-do lives | `koompi-todo` (`shell-services/todo`, Rust) owns `todo.json`, reads lines, keeps the order and sends the reminders from its own user unit, never from an agent's cron: they must fire with no model loaded and the shell down. Ask reaches it through a compact `todo` tool; `koompi-todo mcp` serves the same tool to other agents over stdio, built but in no agent's MCP config yet. Built on 2026-12-15 (branch `smart-todo`). | 1 |
 
-Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026-12.md`), KOOMPI Connect D1 to D8, Bon D1 to D7.
+Still open in other plans: self-healing D1 to D6 (`docs/design/self-healing-2026-12.md`) and KOOMPI Connect D1 to D8.
 
 ## Next: the December wave
 
@@ -140,7 +140,7 @@ Items 1 to 6 were built, deployed to the live machine and pushed on 2026-12-10 (
   - battery health as one line on the Battery page;
   - a held Alt+Tab that opens the overview in recent order, if newcomers ask for a switcher.
 - Secure Boot and TPM unlock, after the signed repo. Look at systemd-boot and unified kernel images again then.
-- The AI engine (decision 4), Bon (`docs/design/bon-plan.md`), and installer C (`docs/design/koompi-os-iso-plan.md`).
+- The AI engine (decision 4) and installer C (`docs/design/koompi-os-iso-plan.md`).
 
 **What stays as it is:**
 - the QML UI, which is where the design lives;

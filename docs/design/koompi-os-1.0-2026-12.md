@@ -63,6 +63,6 @@ Top risks to shipping: no way back from a bad update on an ISO install; first bo
 - **P2: signed repo, snapshots, the package-owned shell** (phase 4); the founder's machine moves to packages.
 - **P3: ISO from packages, rollback, the hardware gate**; 1.0-beta on ten KOOMPI laptops.
 - **P4: Khmer, crash reports, channels**; then 1.0.
-- After 1.0: N5's rest, N6, N7, Secure Boot, KOOMPI Connect, Bon.
+- After 1.0: N5's rest, N6, N7, Secure Boot, KOOMPI Connect.
 
 Where this differs from `docs/roadmap.md`: packages before N5 (the shell already restarts itself and the menu daemon is already a service), phase 5 is not a 1.0 gate, and Khmer as the last gate before 1.0.

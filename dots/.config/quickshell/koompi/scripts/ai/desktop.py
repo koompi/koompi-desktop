@@ -61,7 +61,7 @@ AUTH_TITLE = re.compile(r"\b(authenticat\w*|authorization required|unlock (the )
                         r"enter password)\b", re.I)
 TERMINAL_CLASS = re.compile(r"(^|[.\-])(wezterm|foot|footclient|kitty|alacritty|konsole|kgx|console|xterm|uxterm|"
                             r"urxvt|rxvt|st|st-256color|ghostty|terminal|terminator|tilix|termite|yakuake|"
-                            r"guake|tilda|contour|rio|blackbox|ptyxis|bon)($|[.\-])")
+                            r"guake|tilda|contour|rio|blackbox|ptyxis)($|[.\-])")
 BROWSER_CLASS = re.compile(r"chrom|firefox|brave|vivaldi|opera|microsoft-edge|msedge|librewolf|zen|waterfox|"
                            r"epiphany|qutebrowser|falkon|floorp|mullvad|tor ?browser")
 
