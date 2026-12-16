@@ -20,6 +20,15 @@ hl.bind("SUPER + SHIFT + Comma", hl.dsp.exec_cmd(notifications .. " dismissAll")
 hl.bind("SUPER + ALT + Comma", hl.dsp.exec_cmd(notifications .. " invokeLast"),
     { description = "Shell: Notifications - open the one on screen (its default action)" })
 
+-- One step of scale for the display in use, saved for that display at once
+-- (koompi-displays-scale). Super+= and Super+- alone are the screen zoom.
+hl.bind("CTRL + SUPER + Equal", hl.dsp.exec_cmd("koompi-displays scale up"),
+    { description = "Screen: Display scale - larger" })
+hl.bind("CTRL + SUPER + Minus", hl.dsp.exec_cmd("koompi-displays scale down"),
+    { description = "Screen: Display scale - smaller" })
+hl.bind("CTRL + SUPER + 0", hl.dsp.exec_cmd("koompi-displays scale reset"),
+    { description = "Screen: Display scale - back to the recommended one" })
+
 -- Wallpaper re-rolls from one source, without opening anything. A re-roll from
 -- any source is Ctrl+Super+Alt+T in keybinds.lua.
 hl.bind("SUPER + ALT + SHIFT + W", hl.dsp.global("quickshell:wallpaperRandomCambodia"),

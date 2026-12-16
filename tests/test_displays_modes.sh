@@ -99,10 +99,10 @@ run_displays rotate HDMI-A-1 90
 status=$?
 (( status == 0 )) || fail "rotate exited $status: $(cat "$tmp/out")"
 jq -e '.kind == "rotate" and .rotation == 90 and .previous == 0' "$tmp/out" > /dev/null || fail "rotate did not print the new and old rotation: $(cat "$tmp/out")"
-[[ "$(cat "$tmp/eval.log")" == "$(call "$edp" 1920x1200@60 0x1920 1 0); $(call "$wam" 1920x1080@60 0x0 1 1)" ]] \
-    || fail "the laptop below the turned display did not move down to its new, taller bottom edge in the same eval: $(cat "$tmp/eval.log")"
+[[ "$(cat "$tmp/eval.log")" == "$(call "$edp" 1920x1200@60 0x1920 1 0); $(call "$wam" 1920x1080@60 420x0 1 1)" ]] \
+    || fail "the laptop below the turned display did not move down to its new, taller bottom edge, the display centred over it, in the same eval: $(cat "$tmp/eval.log")"
 run_displays keep
-[[ "$(lua_text | tail -n +3)" == "$(rule "$edp" 1920x1200@60 0x1920 1 0)"$'\n'"$(rule "$wam" 1920x1080@60 0x0 1 1)" ]] \
+[[ "$(lua_text | tail -n +3)" == "$(rule "$edp" 1920x1200@60 0x1920 1 0)"$'\n'"$(rule "$wam" 1920x1080@60 420x0 1 1)" ]] \
     || fail "keep did not save the turn under the desc: rule: $(lua_text)"
 run_displays rotate HDMI-A-1 0
 run_displays revert

@@ -53,14 +53,15 @@ function distance(heightMm) {
 
 // the scale a display gets when no rule names it (hypr/hyprland/display_scale.lua, `scale_n120`, the same numbers):
 // text as big from where a screen that size is seen as on a 27-inch 1440p monitor, never less than CMonitor::getDefaultScale
-// ("auto": 2 above 200 ppi, 1.5 above 140, else 1); a display that reports no believable size gets none
+// ("auto": 2 above 200 ppi, 1.5 above 140, else 1); a display that reports no believable size goes by its pixels alone,
+// 1 or from 4K up 1.5, where "auto" divides by the size and gives 2
 function recommended(info) {
     const [mmW, mmH] = [info.physicalWidth ?? 0, info.physicalHeight ?? 0];
-    if (!(info.width > 0) || !(info.height > 0) || !(Math.min(mmW, mmH) >= 100))
+    if (!(info.width > 0) || !(info.height > 0))
         return 0;
-    const ppi = Math.hypot(info.width, info.height) / (Math.hypot(mmW, mmH) / 25.4);
+    const ppi = Math.min(mmW, mmH) >= 100 ? Math.hypot(info.width, info.height) / (Math.hypot(mmW, mmH) / 25.4) : 0;
     if (ppi < 20 || ppi > 600)
-        return 0;
+        return snap(info, Math.min(info.width, info.height) >= 2000 ? 180 : 120);
     const auto = ppi > 200 ? 2 : ppi > 140 ? 1.5 : 1;
     const ideal = ppi * distance(Math.min(mmW, mmH)) / REFERENCE;
     const step = STEPS.reduce((best, s) => Math.abs(s - ideal) < Math.abs(best - ideal) ? s : best, STEPS[0]);

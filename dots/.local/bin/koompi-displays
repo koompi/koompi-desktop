@@ -27,6 +27,7 @@ usage() {
     echo "usage: koompi-displays place <monitor> <left|right|above|below> [anchor]" >&2
     echo "       koompi-displays rate <monitor> <hz>   (switches; keep saves it, revert or ${CONFIRM_SECONDS} s of silence undoes it)" >&2
     echo "       koompi-displays scale <monitor> <scale>   (the same; the displays beside it move to stay touching)" >&2
+    echo "       koompi-displays scale up|down|reset [monitor]   (one step, saved at once; no monitor is the one in use)" >&2
     echo "       koompi-displays mode <monitor> <WxH>   (the same; the rate follows: the current one if offered, else the highest)" >&2
     echo "       koompi-displays rotate <monitor> <0|90|180|270> | mirror <monitor|all> <source> | extend   (the same)" >&2
     echo "       koompi-displays keep | revert" >&2
@@ -216,14 +217,12 @@ cmd_place() {
     fi
     [ -n "$anchor" ] && [ "$anchor" != "$mon" ] || die "no anchor monitor to place against"
 
-    # Logical (scale-aware) sizes.
-    local aw ah mw mh
+    local aw ah mw mh mx my
     read -r aw ah <<< "$(jq -r --arg a "$anchor" "$JQ_SCALE"'.[] | select(.name == $a) | logical(.scale | n120) | join(" ")' <<< "$monjson")"
     read -r mw mh <<< "$(jq -r --arg m "$mon" "$JQ_SCALE"'.[] | select(.name == $m) | logical(.scale | n120) | join(" ")' <<< "$monjson")"
-    [ -n "$aw" ] && [ -n "$mw" ] || { echo "koompi-displays: unknown monitor" >&2; exit 1; }
+    [ -n "$aw" ] && [ -n "$mw" ] || die "unknown monitor"
 
-    # Anchor at origin, monitor beside it, then shift both non-negative.
-    local mx my
+    # anchor at the origin, the monitor beside it, then both shifted to be non-negative
     case "$dir" in
         left)  mx=$((-mw)); my=0 ;;
         right) mx=$aw;      my=0 ;;
@@ -232,12 +231,8 @@ cmd_place() {
         *) usage ;;
     esac
     local shiftx=$(( mx < 0 ? -mx : 0 )) shifty=$(( my < 0 ? -my : 0 ))
-    local ax=$shiftx ay=$shifty
-    mx=$((mx+shiftx)); my=$((my+shifty))
-
-    apply_one "$monjson" "$anchor" "$ax" "$ay"
-    apply_one "$monjson" "$mon" "$mx" "$my"
-
+    apply_one "$monjson" "$anchor" "$shiftx" "$shifty"
+    apply_one "$monjson" "$mon" "$((mx + shiftx))" "$((my + shifty))"
     sleep 0.3
     persist_layout
 }
@@ -276,7 +271,8 @@ cmd_rate() {
     print_pending
 }
 
-# a changed display keeps its corner and those right of or below it move by its change in size; extend lines the mirrors up right of the rest
+# a changed display keeps its corner and those right of or below it move by its change in size; two that stand one above the other,
+# centred (a second display's default place, display_scale.lua), stay so; extend lines the mirrors up right of the rest
 plan_program() {
     cat <<'JQ'
 map(select(.disabled != true)) as $mons
@@ -290,10 +286,14 @@ map(select(.disabled != true)) as $mons
   def entry: {name, key: key, mode: mode, transform: (.transform // 0), scale, x, y, width, height};
   def apart: [range(0; length) as $i | range($i + 1; length) as $j | .[$i] as $p | .[$j] as $q
     | $p.a.x < $q.a.x + $q.w and $q.a.x < $p.a.x + $p.w and $p.a.y < $q.a.y + $q.h and $q.a.y < $p.a.y + $p.h] | any | not;
+  def stacked: length == 2 and (sort_by(.y) | . as [$p, $q] | ($p | size) as [$pw, $ph] | ($q | size) as [$qw, $_]
+    | $p.y == 0 and $q.y == $ph and ([$p.x, $q.x] | min) == 0 and ($p.x * 2 + $pw - $q.x * 2 - $qw | fabs) <= 1);
+  def restack: min_by(.b.y) as $top | ([.[].w] | max) as $wide
+    | map(.a += {x: (($wide - .w) / 2 | floor), y: (if .b.name == $top.b.name then 0 else $top.h end)});
   def resize($u; $what): ($t | size) as [$ow, $oh] | ($t + $u) as $n | ($n | size) as [$nw, $nh]
     | [$placed[] | entry as $b | size as [$w, $h] | if .name == $m then {b: $b, a: ($n | entry), w: $nw, h: $nh}
         else {b: $b, a: ($b + {x: (if .x >= $t.x + $ow then .x + $nw - $ow else .x end), y: (if .y >= $t.y + $oh then .y + $nh - $oh else .y end)}), w: $w, h: $h} end]
-    | map(select(.a != .b)) as $moved
+    | if $placed | stacked then restack else . end | map(select(.a != .b)) as $moved
     | if $moved == [] then {error: "\($m) already uses \($what)"}
       elif apart | not then {error: "the displays beside \($m) do not fit around it at \($what)"}
       else {before: [$moved[].b], after: [$moved[].a], fail: "\($m) did not switch to \($what)", lost: "\($m) is no longer at the new \($noun)"} end;
@@ -388,7 +388,7 @@ cmd_revert() {
 case "${1:-}" in
     place) shift; cmd_place "$@" ;;
     rate) shift; cmd_rate "$@" ;;
-    scale) [ -n "${3:-}" ] || usage; [[ $3 =~ ^[0-9]+([.][0-9]+)?$ ]] || die "'$3' is not a scale"; cmd_layout "$@" ;;
+    scale) [[ ${2:-} =~ ^(up|down|reset)$ ]] && exec "${SELF%/*}/koompi-displays-scale" "${@:2}"; [ -n "${3:-}" ] || usage; [[ $3 =~ ^[0-9]+([.][0-9]+)?$ ]] || die "'$3' is not a scale"; cmd_layout "$@" ;;
     mode) [ -n "${3:-}" ] || usage; [[ $3 =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || die "'$3' is not a resolution like 1920x1080"; cmd_layout "$@" ;;
     rotate) [ -n "${3:-}" ] || usage; [[ $3 =~ ^(0|90|180|270)$ ]] || die "'$3' is not a rotation: 0, 90, 180 or 270"; cmd_layout "$@" ;;
     mirror) [ -n "${3:-}" ] || usage; cmd_layout "$@" ;;

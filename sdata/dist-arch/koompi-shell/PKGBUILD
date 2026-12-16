@@ -40,6 +40,7 @@ _tools=(
   koompi-crash-diagnose
   koompi-crash-watch
   koompi-displays
+  koompi-displays-scale
   koompi-factory-reset
   koompi-flatpak-open
   koompi-health

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A display no rule names gets a scale for its size and the distance it is seen from (hypr/hyprland/display_scale.lua):
-# a 40-inch 4K screen no longer gets "auto"'s 1, a laptop or desk monitor keeps what "auto" gave, and Settings marks
-# the same scale Recommended (display-scale.js). Then, in a nested Hyprland, the config loads with it, a rule that
+# a 40-inch 4K screen no longer gets "auto"'s 1, a laptop or desk monitor keeps what "auto" gave, one that reports no size
+# gets 1 or, from 4K up, 1.5 instead of "auto"'s 2, Settings marks the same scale Recommended (display-scale.js) and
+# `koompi display scale reset` goes back to it (koompi-displays-scale). Then, in a nested Hyprland, the config loads with it, a rule that
 # names a display keeps it, and a display no rule names gets the scale.
 set -uo pipefail
 
@@ -15,7 +16,7 @@ command -v node > /dev/null || { echo "skip: no node, Settings' recommended scal
 failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
-# name, pixels, millimetres, the scale in 1/120 steps (0: none, the display keeps "auto")
+# name, pixels, millimetres, the scale in 1/120 steps
 CASES='14-inch 1920x1200 laptop|1920|1200|300|190|180
 13-inch 2560x1600 laptop|2560|1600|286|179|240
 24-inch 1080p|1920|1080|531|299|120
@@ -30,8 +31,11 @@ CASES='14-inch 1920x1200 laptop|1920|1200|300|190|180
 75-inch 4K TV|3840|2160|1650|928|240
 40-inch 1080p TV|1920|1080|885|498|120
 43-inch 1440p|2560|1440|952|535|120
-a size given as a 16:9 aspect|3840|2160|160|90|0
-no size|3840|2160|0|0|0'
+a size given as a 16:9 aspect|3840|2160|160|90|180
+4K with no size|3840|2160|0|0|180
+1440p with no size|2560|1440|0|0|120
+1080p with no size|1920|1080|0|0|120
+1366x768 with no size|1366|768|0|0|120'
 
 lua_out="$(CASES="$CASES" lua - "$HYPR" <<'LUA'
 local set = {}
@@ -87,7 +91,9 @@ for (const line of process.env.CASES.split("\n")) {
 NODE
 )" || { echo "FAIL: display-scale.js did not run: $js_out" >&2; exit 1; }
 
-while IFS='|' read -r name _ _ _ _ want; do
+while IFS='|' read -r name width height mm_w mm_h want; do
+    got_jq="$(jq -n "{width: $width, height: $height, physicalWidth: $mm_w, physicalHeight: $mm_h}" | bash "$REPO_ROOT/dots/.local/bin/koompi-displays-scale" _recommended)"
+    [[ $got_jq == "$want" ]] || fail "$name: scale reset goes to ${got_jq}/120, wanted $want/120 as the default gives"
     got_lua="$(grep -F -m1 "$name|" <<< "$lua_out" | cut -d'|' -f2)"
     got_js="$(grep -F -m1 "$name|" <<< "$js_out" | cut -d'|' -f2)"
     [[ $got_lua == "$want" ]] || fail "$name: the default scale is ${got_lua}/120, wanted $want/120"
@@ -96,7 +102,7 @@ done <<< "$CASES"
 while IFS='|' read -r verdict text; do
     [[ $verdict == ok ]] && echo "ok   $text" || fail "$text"
 done < <(grep -E '^(ok|FAIL)\|' <<< "$lua_out")
-(( failed )) || echo "ok   $(wc -l <<< "$CASES") displays: the default scale and Settings' Recommended agree"
+(( failed )) || echo "ok   $(wc -l <<< "$CASES") displays: the default scale, Settings' Recommended and scale reset agree"
 
 # In Hyprland itself: the config loads with the module, a display no rule names gets the scale, one a rule names keeps it.
 tmp="$(mktemp -d)"

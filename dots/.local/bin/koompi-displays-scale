@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# koompi-displays-scale - one step of scale for a display, saved at once: `koompi display scale up|down|reset [monitor]`,
+# on Ctrl+Super+=, Ctrl+Super+- and Ctrl+Super+0. No monitor means the one in use. koompi-displays makes the change,
+# moves the display beside it and writes monitors.lua, so the choice stays with that display.
+set -euo pipefail
+
+BIN="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+
+# snap and clean are koompi-displays' JQ_SCALE, duplicated. steps and roomy are the list Settings shows
+# (display-scale.js, `choices`); recommended is the scale a display gets when no rule names it
+# (hypr/hyprland/display_scale.lua, `scale_n120`). tests/test_display_scale_default.sh holds the three together.
+JQ_STEP='def n120: . * 120 | round;
+def clean($n): ($n / 120) as $s | [.width, .height] | map(. / $s) | all(. == round);
+def snap($n): . as $m | if clean($n) then $n
+    else first(range(1; 90) as $i | ($n + $i, $n - $i) | select(. > 0) as $c | select($m | clean($c)) | $c) // null end;
+def steps: [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+def roomy($n): [.width, .height] | map(. * 120 / $n | round) | max >= 1024 and min >= 640;
+def choices: . as $m | [steps[] | . as $s | $m | snap($s | n120) | select(. != null) | select(. as $n | $m | roomy($n))]
+    + [.scale | n120] | unique;
+def hypot: map(. * .) | add | sqrt;
+def distance: . as $mm | [[190, 0.5], [340, 0.7], [400, 0.8], [500, 1.1], [685, 1.9], [935, 2.6]] as $t
+    | if $mm <= $t[0][0] then $t[0][1]
+      else first(range(1; $t | length) as $i | select($mm <= $t[$i][0]) | $t[$i - 1] as $lo | $t[$i] as $hi
+        | $lo[1] + ($hi[1] - $lo[1]) * ($mm - $lo[0]) / ($hi[0] - $lo[0])) // $t[-1][1] end;
+def recommended: [.physicalWidth // 0, .physicalHeight // 0] as $mm
+    | (if ($mm | min) < 100 then 0 else ([.width, .height] | hypot) / (($mm | hypot) / 25.4) end) as $ppi
+    | if .width <= 0 or .height <= 0 then null
+      elif $ppi < 20 or $ppi > 600 then snap((if ([.width, .height] | min) >= 2000 then 1.5 else 1 end) | n120)
+      else ([steps[] | {s: ., d: (. - $ppi * ($mm | min | distance) / 80 | fabs)}] | min_by(.d).s) as $step
+        | snap([(if $ppi > 200 then 2 elif $ppi > 140 then 1.5 else 1 end), $step] | max | n120) end;'
+
+usage() {
+    echo "usage: koompi-displays scale up|down|reset [monitor]" >&2
+    exit 1
+}
+
+[[ ${1:-} =~ ^(up|down|reset|_recommended)$ ]] || usage
+if [[ $1 == _recommended ]]; then
+    jq -r "$JQ_STEP"'recommended // 0'
+    exit
+fi
+
+plan=$(hyprctl monitors -j | jq -c --arg dir "$1" --arg mon "${2:-}" "$JQ_STEP"'
+    first(.[] | select(if $mon == "" then .focused == true else .name == $mon end)) as $m
+    | ($m.scale | n120) as $now | ($m | choices) as $c
+    | {name: $m.name, now: $now, to: (if $dir == "up" then [$c[] | select(. > $now)][0]
+        elif $dir == "down" then [$c[] | select(. < $now)][-1] else $m | recommended end // $now)}
+    | . + {arg: (.to / 120 * 10000 | round / 10000), percent: (.to / 120 * 100 | round)}') || plan=""
+[[ -n $plan ]] || { echo "koompi-displays: ${2:+unknown monitor }${2:-no display is in use}" >&2; exit 1; }
+
+if jq -e '.to != .now' <<< "$plan" > /dev/null; then
+    "$BIN/koompi-displays" scale "$(jq -r .name <<< "$plan")" "$(jq -r .arg <<< "$plan")" > /dev/null
+    "$BIN/koompi-displays" keep
+fi
+koompi-osd -i desktop_windows -m "$(jq -r .percent <<< "$plan")%" > /dev/null 2>&1 || true

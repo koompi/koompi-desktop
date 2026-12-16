@@ -362,6 +362,7 @@ Number binds are duplicated on raw keycodes and on the keypad, because some layo
 | `Super+Shift+Alt+R` | record screen with sound |
 | `Super+Space` | switch keyboard layout, EN and KM; on the lock screen too |
 | `Super+-` and `Super+=` | screen zoom |
+| `Ctrl+Super+=`, `Ctrl+Super+-` and `Ctrl+Super+0` | display scale of the screen in use: one step larger, one smaller, back to the recommended one |
 
 ### Media
 
@@ -492,6 +493,9 @@ A kept change is saved under that display's own `desc:` rule, mirror and rotatio
 Hyprland 0.57.2 keeps a mirror through a rule that leaves `mirror` out, so the tool ends one with `mirror = ""`.
 Scale lists only the 1/120 steps Hyprland keeps as they are and that leave at least 1024x640, marks the default as Recommended, says what each looks like, and moves the displays right of or below the scaled one so they still touch; a new resolution or rotation moves them the same way, and a resolution the scale does not divide into whole pixels takes the nearest scale that does.
 The default is what a display gets until a rule names it (`hypr/hyprland/display_scale.lua`): the scale that makes its text as big, from where a screen its size is usually seen, as on a 27-inch 1440p monitor at arm's length, and never less than Hyprland's auto, which goes by pixel density alone and gave a 40-inch 4K screen 1. A laptop or a desk monitor keeps what auto gave it; a 40-inch 4K gets 150%, a 55-inch TV 200%.
+A display that reports no size (many HDMI adapters, every projector) gets 100%, or 150% from 4K up: auto divides by the size, and gave a 1080p one 200%, a 960x540 desktop.
+The same file places a laptop's one other display above the laptop's own screen, centred, with that screen right under it, until a rule places it; a saved pair whose places overlap or leave a gap, which happens because the laptop's saved place is the one it had beside the display it was last arranged with, is put the same way.
+`Ctrl+Super+=` and `Ctrl+Super+-` step the display in use through the scales Settings lists, and `Ctrl+Super+0` goes back to the default (`koompi display scale up|down|reset [monitor]`, `koompi-displays-scale`); the step is the same change as Settings', saved at once with no question, and the percentage shows in the island. Two displays that stand one above the other, centred, stay so through a change of scale, resolution or rotation.
 
 ## Super on its own
 

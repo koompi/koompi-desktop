@@ -81,7 +81,7 @@ end_case "scale changes one display, the one to its right moves to the new edge,
 fresh
 stacked
 run_displays scale HDMI-A-1 1.25
-[[ "$(layout)" == "eDP-1 0,864 1 | HDMI-A-1 0,0 1.25" ]] || fail "the laptop below the scaled HDMI display did not move up to its new bottom edge: $(layout)"
+[[ "$(layout)" == "eDP-1 0,864 1 | HDMI-A-1 192,0 1.25" ]] || fail "the laptop below the scaled HDMI display did not move up to its new bottom edge, the display centred over it: $(layout)"
 run_displays revert
 status=$?
 (( status == 0 )) || fail "revert exited $status: $(cat "$tmp/out")"
@@ -90,10 +90,10 @@ status=$?
 [[ "$(layout)" == "eDP-1 0,1080 1 | HDMI-A-1 0,0 1" ]] || fail "revert left the layout at $(layout)"
 [[ ! -e "$lua" && ! -e "$pending" ]] || fail "revert saved something or left the record behind"
 run_displays scale eDP-1 1.5
-(( $(eval_lines) == 3 )) && [[ "$(eval_n 3)" == "$(call 'desc:BOE 0x0CE0' 1920x1200@60 0x1080 1.5)" ]] \
-    || fail "scaling the laptop under the HDMI display moved something else: $(eval_n 3)"
+(( $(eval_lines) == 3 )) && [[ "$(eval_n 3)" == "$(call 'desc:BOE 0x0CE0' 1920x1200@60 320x1080 1.5)" ]] \
+    || fail "scaling the laptop under the HDMI display did not centre it there, or moved something else: $(eval_n 3)"
 run_displays revert
-end_case "a display below moves up with the one above it; revert puts the scale and both places back"
+end_case "a display below moves up with the one above it and the pair stays centred; revert puts the scale and both places back"
 
 fresh
 printf -- '-- kept\n' > "$lua"
