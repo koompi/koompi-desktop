@@ -62,6 +62,7 @@ ShellRoot {
         Updates.load()
         SessionRestore.load()
         StartupApps.load()
+        AppUsage.load()
     }
 
     // nothing is built before config.json has been read, so a surface's own flag is not read before then either

@@ -39,6 +39,7 @@ Singleton {
     property var bluetooth: null
     property var mpris: null
     property var lyrics: null
+    property var usage: null
 
     // A service the daemon could not reach. Absent from this map means healthy;
     // present means the reason it named.
@@ -140,6 +141,8 @@ Singleton {
                 root.mpris = root.wanted.mpris ? payload.state : null;
             else if (payload.service === "lyrics")
                 root.lyrics = root.wanted.lyrics ? payload.state : null;
+            else if (payload.service === "usage")
+                root.usage = payload.state;
             break;
         case "unavailable":
             // the daemon says this once per outage, and the log is where a missing wifi list is explained
@@ -190,6 +193,7 @@ Singleton {
             root.bluetooth = null;
             root.mpris = null;
             root.lyrics = null;
+            root.usage = null;
         }
 
         onExited: (exitCode, exitStatus) => {
