@@ -114,3 +114,48 @@ function desk_walk(n, carry)
         end
     end
 end
+
+-- A screen's box on the desktop, in the layout's units: its pixels over its scale,
+-- turned with the screen.
+local function screen_box(m)
+    local w, h = m.width / m.scale, m.height / m.scale
+    if (m.transform or 0) % 2 == 1 then w, h = h, w end
+    return { x = m.x, y = m.y, w = w, h = h }
+end
+
+-- The screen that touches `from` on side d (l, r, u, d), the one sharing most of that
+-- edge; nil when there is none.
+local function screen_beside(from, d)
+    local a, best, most = screen_box(from), nil, 0
+    for _, m in ipairs(hl.get_monitors()) do
+        local b = screen_box(m)
+        if m.name ~= from.name and m.enabled ~= false and not m.is_mirror then
+            local touch, shared
+            if d == "l" or d == "r" then
+                touch = math.abs(d == "l" and b.x + b.w - a.x or a.x + a.w - b.x) < 2
+                shared = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
+            else
+                touch = math.abs(d == "u" and b.y + b.h - a.y or a.y + a.h - b.y) < 2
+                shared = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
+            end
+            if touch and shared > most then best, most = m, shared end
+        end
+    end
+    return best
+end
+
+-- Super+Shift+arrow. A tiled window moves through its layout and, at the screen's
+-- edge, onto the screen beyond: Hyprland's own move. A floating window has no layout
+-- to move through, and Hyprland's move only slides it to its own screen's edge, so it
+-- goes to the screen on that side, where it keeps its place on the screen.
+function window_move(d)
+    return function()
+        local w = hl.get_active_window()
+        local beside = w and w.floating and w.monitor and screen_beside(w.monitor, d)
+        if beside then
+            hl.dispatch(hl.dsp.window.move({ monitor = beside.name }))
+        else
+            hl.dispatch(hl.dsp.window.move({ direction = d }))
+        end
+    end
+end

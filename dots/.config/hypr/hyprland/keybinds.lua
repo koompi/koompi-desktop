@@ -210,11 +210,11 @@ hl.bind("ALT + Tab", function()
     if last then hl.dispatch(hl.dsp.focus({ window = "address:" .. last.address })) end
 end, { description = "Window: Back to the previous window" })
 hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next(), { description = "Window: Next window on this workspace" })
---#/# bind = SUPER + SHIFT, ←/↑/→/↓,, -- Move in direction
+--#/# bind = SUPER + SHIFT, ←/↑/→/↓,, -- Move in direction, onto the next screen at the edge
 for i = 1, 4 do
     local arrowkey = { "Left", "Right", "Up", "Down" }
     local focusdir = { "l", "r", "u", "d" }
-    hl.bind("SUPER + SHIFT + " .. arrowkey[i], hl.dsp.window.move({ direction = focusdir[i] }),
+    hl.bind("SUPER + SHIFT + " .. arrowkey[i], window_move(focusdir[i]),
         { description = "Window: Move " .. arrowkey[i] })
 end
 

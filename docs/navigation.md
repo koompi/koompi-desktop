@@ -309,7 +309,7 @@ Each chord closes the column only from its own scope, which is what makes `Super
 | `Super+arrows` | focus in direction |
 | `Alt+Tab` | back to the window used before, on any workspace |
 | `Alt+Shift+Tab` | next window on this workspace |
-| `Super+Shift+arrows` | move in direction |
+| `Super+Shift+arrows` | move in direction; at the screen's edge onto the next screen, a floating window too (`window_move` in `hypr/hyprland/lib/init.lua`) |
 | `Super+Q` | close |
 | `Super+Shift+Alt+Q` | force quit |
 | `Super+D` | maximize |
