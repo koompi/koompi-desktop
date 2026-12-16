@@ -89,7 +89,7 @@ Already ours, not taken again: a charge limit (`CcBatteryPage.qml:60`, "Limit ch
 
 ## Refused, with the rule each breaks
 
-- **The dock and floating title bars:** one way (rule 2), and tiling first. Our dock was removed on 2026-12-05 (`05b7b5af5`).
+- **The dock and floating title bars:** one way (rule 2), and tiling first. Our dock was removed on 2026-12-05 (`05b7b5af5`). The founder asked for one again on 2026-12-17: a new dock, an island at the bottom edge that stays out of the way until called (`modules/koompi/dock`).
 - **A clear bar with a computed mist:** one surface (rule 1). We have one fixed palette, and contrast is held by tests rather than computed at runtime.
 - **greetd, their greeter and their unlock splash:** felt detail (rule 5). It is their largest bug cluster; we keep SDDM and Plymouth.
 - **A separate visual Alt+Tab:** one way (rule 2). `docs/navigation.md:325` makes the overview the place to pick a window. If newcomers need it, a held Alt+Tab opens the overview in recent order (later, M). This rewrites November's G14.

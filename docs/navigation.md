@@ -15,7 +15,7 @@ Four roles, and nothing else may claim a primary gesture or a bare `Super` chord
 | --- | --- | --- | --- | --- |
 | Overview | "where are my windows" | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
-| Apps and search | "show me my apps, take me to a thing" | `Launchpad.qml`, a column at the screen's top left under the bar's logo; the dock, `Dock.qml`, one row at the bottom edge | `Super` release, the KOOMPI logo at the bar's left end, 4-finger spread; the dock: its tab, `Super+Alt+A` | `launchpadOpen`, `dockOpen` |
+| Apps and search | "show me my apps, take me to a thing" | `Launchpad.qml`, a column at the screen's top left under the bar's logo; the dock, `Dock.qml`, one row at the bottom edge | `Super` release, the KOOMPI logo at the bar's left end, 4-finger spread; the dock: its tab, `Super+Alt+B` | `launchpadOpen`, `dockOpen` |
 | Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
 The apps column is the one launcher and the one search: nothing typed, it is the grid of apps; typed, the grid gives its place to one ranked list (`services/LauncherSearch.qml`, drawn by `launchpad/LaunchpadResults.qml`).
@@ -127,7 +127,7 @@ At rest it is a tab rising from the bottom edge of each screen, the island's sha
 It keeps to no zone. When a window on the desk shown lies under the tab, the tab sinks to a 6 px sliver of the line, inside the gap windows keep, and rises again while the pointer is at the screen's edge under it; on an empty desk it shows whole.
 Qt kept the tab hovered after the pointer left once the dock had been open, so while the tab is up over a window `dock/DockTabPointer.qml` asks `hyprctl cursorpos` where the pointer is, every 400 ms and only then.
 It is not there over a fullscreen window (`FullscreenCover`), while the screen is locked, or while the apps column or the overview is open.
-A click on the tab, or `Super+Alt+A` on the focused screen, grows the one shape from the tab into the row on the island's reveal (`elementMoveEnter`, back on `elementMoveExit`); with Reduce Motion the shape changes at once and the row fades.
+A click on the tab, or `Super+Alt+B` on the focused screen, grows the one shape from the tab into the row on the island's reveal (`elementMoveEnter`, back on `elementMoveExit`); with Reduce Motion the shape changes at once and the row fades.
 The row is the kept apps, then a thin line, then the running apps that are not kept; a running app has a dot under its icon, the focused app a longer one in the accent. Icons are 48 px on the island's padding.
 Under the pointer an icon grows to 1.4 times, half as much a neighbour away and nothing two away, up out of the row, measured from where the icons sit at rest so nothing jumps at the row's ends; its name shows above it. With Reduce Motion it lifts 4 px instead.
 A click starts an app that is not running, through `LauncherSearch.launch` as the apps column does (and counts the launch), goes to the most recent window of one that is (its desk too), and, while that app has the focus, on to its window used longest ago, so clicks walk them all. A middle click opens a new window. A right click opens a menu in the global menu's rows: New Window, then Keep in Dock or Remove from Dock. A kept app dragged along the row takes its new place.
@@ -155,7 +155,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Apps and search | `Super`; `Super+V` and `Super+.` on their scopes | the KOOMPI logo at the left end, always there, drawn toggled while the column is open on its screen | none | 4-finger spread and close | yes, `launchpad`; `search` is an alias |
 | Cheatsheet | `Super+/` | none | none | none | yes |
-| Dock | `Super+Alt+A`, again or `Escape` to close | none; its own tab at the bottom edge | none | none | yes, `dock` |
+| Dock | `Super+Alt+B`, again or `Escape` to close | none; its own tab at the bottom edge | none | none | yes, `dock` |
 | App menu and Window menu | none of their own: `Super+B`, then `Enter` on the app's name or on Window | left-click the app's name, or Window, in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
@@ -298,7 +298,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+/` | cheatsheet |
 | `Super+K` | on-screen keyboard |
 | `Super+M` | the island |
-| `Super+Alt+A` | the dock: your kept and running apps in one row at the bottom |
+| `Super+Alt+B` | the dock: your kept and running apps in one row at the bottom |
 | `Super+Alt+C` | the island's Day page, the month focused; again closes it |
 | `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
 | `Super+Alt+T` | the island's Timer page; again closes it |

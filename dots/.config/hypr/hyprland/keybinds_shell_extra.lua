@@ -38,4 +38,4 @@ hl.bind("CTRL + SUPER + ALT + W", hl.dsp.global("quickshell:wallpaperRandomAbstr
 
 -- The dock along the bottom edge: the kept apps and the running ones in one row (modules/koompi/dock). Left and Right
 -- walk it, Enter goes to the app, Escape puts it back.
-hl.bind("SUPER + ALT + A", hl.dsp.global("quickshell:dockToggle"), { description = "Shell: Dock - your apps along the bottom" })
+hl.bind("SUPER + ALT + B", hl.dsp.global("quickshell:dockToggle"), { description = "Shell: Dock - your apps along the bottom" })

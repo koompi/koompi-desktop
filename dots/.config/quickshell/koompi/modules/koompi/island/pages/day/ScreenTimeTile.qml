@@ -61,7 +61,6 @@ DayTile {
                 size: Appearance.font.pixelSize.normal * 1.25
                 iconName: row.modelData.icon ?? ""
                 label: row.modelData.name ?? ""
-                bare: (root.scheme.fg.hslLightness > 0.5) !== Appearance.m3colors.darkmode && plate.resolved
             }
             ColumnLayout {
                 Layout.fillWidth: true

@@ -136,14 +136,14 @@ note island.closes "$(prop state)"
 call island close
 sleep 0.6
 
-# by keyboard: on desk 2 with another window focused, Super+Alt+A, Left twice to the kept Probe A, Enter: its window,
+# by keyboard: on desk 2 with another window focused, Super+Alt+B, Left twice to the kept Probe A, Enter: its window,
 # back on desk 1
 hl 'hl.dsp.focus({ workspace = 2 })'
 sleep 0.5
 window alpha
 sleep 1
 note keys.before "$(active) $(hyprctl activeworkspace -j | jq -r .id)"
-kk super+alt+a
+kk super+alt+b
 note keys.open "$(prop state) $(call dock keys)"
 kk left left
 note keys.ring "$(call dock keys) $(ids | jq -r --argjson i "$(call dock keys)" '.[$i]')"

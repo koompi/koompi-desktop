@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # One way to do each thing (the cut list, cuts 5 to 7): the desktop clock and weather widgets, the widget
-# overlay (Super+G) and the dock are gone, with their options, their config keys and their key; the lock screen
-# keeps one clock, the time with the date under it, and no option picks another face.
+# overlay (Super+G) and the old dock are gone, with their options, their config keys and their key; the lock screen
+# keeps one clock, the time with the date under it, and no option picks another face. The founder asked for a dock
+# again on 2026-12-17: the new one (modules/koompi/dock, island.dock.*) is not the cut one, whose DockSection and
+# dock.enable stay gone.
 # Static checks first; then the lock's clock in a probe; then the real shell in a nested Hyprland, asked by its
-# config for a dock, a desktop clock and desktop weather, and sent the overlay's shortcut: no dock or overlay layer
+# config for a dock, a desktop clock and desktop weather, and sent the overlay's shortcut: no overlay layer
 # comes up, and nothing is drawn on a flat wallpaper below the bar.
 set -uo pipefail
 
@@ -14,11 +16,11 @@ HYPR="$REPO_ROOT/dots/.config/hypr/hyprland"
 failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
-for gone in modules/koompi/dock modules/koompi/overlay modules/koompi/background/widgets modules/common/widgets/widgetCanvas \
+for gone in modules/koompi/overlay modules/koompi/background/widgets modules/common/widgets/widgetCanvas \
     modules/settings/interface/DockSection.qml modules/settings/interface/OverlaySection.qml scripts/ai/gemini-categorize-wallpaper.sh; do
     [[ -e "$SHELL_ROOT/$gone" ]] && fail "$gone still exists"
 done
-hits="$(grep -rnE 'qs\.modules\.koompi\.(dock|overlay|background\.widgets)|widgets\.widgetCanvas|options\??\.dock\??\.enable|background\??\.widgets|options\??\.overlay|options\??\.crosshair|overlayToggle|DockSection|OverlaySection|notesPath' \
+hits="$(grep -rnE 'qs\.modules\.koompi\.(overlay|background\.widgets)|widgets\.widgetCanvas|options\??\.dock\??\.enable|background\??\.widgets|options\??\.overlay|options\??\.crosshair|overlayToggle|DockSection|OverlaySection|notesPath' \
     "$SHELL_ROOT" --include='*.qml' --include='*.js' --include='*.sh' --include='qmldir')"
 [[ -z "$hits" ]] || fail "something still names the dock, the overlay or the desktop widgets:
 $hits"
@@ -29,7 +31,7 @@ for key in 'property JsonObject overlay' 'property JsonObject crosshair' 'proper
 done
 grep -nE 'Loader|clockStyle|Config\.options\.background' "$SHELL_ROOT/modules/koompi/lock/LockClock.qml" \
     && fail "the lock's clock still chooses a face or reads a desktop clock option"
-(( failed )) || echo "ok   static: no dock, overlay or desktop widget, no option or key for them, and one lock clock"
+(( failed )) || echo "ok   static: no old dock, overlay or desktop widget, no option or key for them, and one lock clock"
 
 for tool in qs kwin_wayland dbus-run-session; do command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit "$failed"; }; done
 
@@ -164,7 +166,6 @@ samples="$(grep -c . "$H/layers")"
 grep -q 'quickshell:background' "$H/layers" || fail "the real shell's layers were not read ($samples samples, no background layer)"
 dock="$(grep -c 'quickshell:dock' "$H/layers")"
 overlay="$(grep -c 'quickshell:overlay' "$H/layers")"
-(( dock == 0 )) || fail "a dock layer came up in $dock of $samples samples, though the dock is gone"
 (( overlay == 0 )) || fail "the overlay's shortcut put up an overlay layer in $overlay of $samples samples"
 # below the bar the screen is the flat wallpaper and nothing else: no clock, no weather
 colours="$(magick "$H/desktop.png" -crop 1280x640+0+120 +repage -unique-colors -format '%w' info: 2> /dev/null)"
@@ -172,5 +173,5 @@ echo "INFO the real shell: $samples layer samples, dock in $dock, overlay in $ov
 [[ "$colours" == 1 ]] || fail "something is drawn on the desktop below the bar ($colours colours on a flat wallpaper): a desktop clock or weather widget"
 errors="$(sed 's/\x1b\[[0-9;]*m//g' "$H/qs.log" | grep -E 'TypeError|ReferenceError|is not a type|is not installed')"
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" | head -20 >&2; fail "the real shell logged errors"; }
-(( failed )) || echo "ok   the real shell: no dock or overlay layer, the overlay's shortcut does nothing, and nothing on the desktop but the wallpaper"
+(( failed )) || echo "ok   the real shell: no overlay layer, the overlay's shortcut does nothing, and nothing on the desktop but the wallpaper"
 exit "$failed"
