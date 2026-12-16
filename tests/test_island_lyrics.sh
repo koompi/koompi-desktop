@@ -4,7 +4,7 @@
 # dir, beside fixture MPRIS players (python3 gi). koompi-shelld is a stand-in that replays the `lyrics` state the test
 # writes, logs every command it is sent, answers `unavailable` on cue and exits on cue; nothing here is the real daemon
 # and nothing can fetch. It reads back: no subscribe at rest; open, one subscribe and `configure` with online off; a
-# local synced state widens the page, puts the source line one step under the lines, lights lines[index], moves with the
+# local synced state goes under the seek bar at the page's own width, puts the source line one step under the lines, lights lines[index], moves with the
 # index (sliding, or a swap with Reduce Motion)
 # and seeks on a click; plain lyrics say "Not timed"; Y and the toggle hide the column for the session; another player
 # than shelld's shows none; needs_consent is one row naming what is sent, with no lookup until the button, then one;
@@ -371,9 +371,8 @@ narrow="$(call probe width)"
 check "no lyrics for the track: no column, no toggle" "$(call probe face) $(call probe toggle)" "- false"
 
 put local 1
-check "a local synced state puts the column beside the player" "$(call probe face)" "lines beside"
-wide="$(call probe width)"
-check "and the page is wider ($narrow to $wide)" "$(( wide > narrow + 150 ))" 1
+check "a local synced state puts the lines under the seek bar" "$(call probe face)" "lines under"
+check "and the page keeps its width" "$(call probe width)" "$narrow"
 check "the lit line is lines[index]" "$(call probe lit)" "Line two"
 check "the source line names the file" "$(call probe source)" "From a file beside the song"
 check "and sits under the lines, not at the column's foot" "$(call probe under)" "under"
@@ -389,21 +388,21 @@ check "a click on a line seeks the player to it" "$(grep -c "^alpha SetPosition 
 
 put cached -1 false cache
 check "plain lyrics: nothing lit, Not timed, saved on this computer" \
-    "$(call probe face)|$(call probe lit)|$(call probe untimed)|$(call probe source)" "lines beside|-|true|Saved on this computer"
+    "$(call probe face)|$(call probe lit)|$(call probe untimed)|$(call probe source)" "lines under|-|true|Saved on this computer"
 check "the toggle shows and is on" "$(call probe toggle)" "true true"
 keys -k y
 check "Y hides the column for the session" "$(call probe face) $(call probe width) $(call probe toggle)" "- $narrow true false"
 keys -k y
-check "Y again brings it back" "$(call probe face)" "lines beside"
+check "Y again brings it back" "$(call probe face)" "lines under"
 
 start_player beta "Beta Player"; wait_players "Alpha Player,Beta Player"
 call probe pickPlayer "Beta Player"; sleep 0.8
 check "the page on another player than shelld's: no column, no toggle" "$(call probe face) $(call probe toggle)" "- false"
 call probe pickPlayer "Alpha Player"; sleep 0.8
-check "back on alpha the column returns" "$(call probe face)" "lines beside"
+check "back on alpha the column returns" "$(call probe face)" "lines under"
 put local 1
-check "the switcher makes the player taller than the lines, and the source line stays one step under them" \
-    "$(call probe slack) $(call probe under)" "taller under"
+check "with the switcher showing, the column is no taller than its lines and source line, one step under them" \
+    "$(call probe slack | cut -d' ' -f1) $(call probe under)" "fits under"
 kill "${players[-1]}"; wait_players "Alpha Player"
 
 put needs_consent
@@ -436,11 +435,11 @@ touch "$WORK/lyrics_down"; sleep 1
 check "an outage takes the column away" "$(call probe outage) $(call probe face)" "disconnected -"
 rm -f "$WORK/lyrics_down"; sleep 1
 check "the first state after it sends the user's choice again" "$(configured true)" 2
-check "and the column is back" "$(call probe face)" "lines beside"
+check "and the column is back" "$(call probe face)" "lines under"
 touch "$WORK/shelld_exit"; sleep 1; rm -f "$WORK/shelld_exit"; sleep 5
 check "after a daemon restart lyrics is subscribed again" "$(subs)" 2
 check "and told the user's choice again" "$(configured true)" 3
-check "and the column is back" "$(call probe face)" "lines beside"
+check "and the column is back" "$(call probe face)" "lines under"
 
 call island close; sleep 0.8
 check "closing the page unsubscribes lyrics" "$(count '.cmd == "unsubscribe" and (.services | index("lyrics"))')" 1
@@ -471,4 +470,4 @@ grep -q '^FAIL ' "$WORK/kwin.log" && { grep -E 'WARN|ERROR' <<< "$plain" | grep 
 errors="$(grep -E 'TypeError|ReferenceError|Binding loop|Cannot assign|island: page|media/|Lyrics' <<< "$plain")"
 [[ -z "$errors" ]] || { printf '%s\n' "$errors" >&2; fail "the page logged errors"; }
 [[ ! -s "$WORK/net.log" ]] || { cat "$WORK/net.log" >&2; fail "something reached for the network"; }
-echo "ok   island lyrics: subscribed only while the page shows, configure on subscribe, after an outage and a restart, the column beside the player with lines[index] lit, a slide or a swap, a click seeks, Not timed, Y hides it, none for another player, one lookup only on a press, Always look up, not_found, offline and Try again, enable off, nothing fetched"
+echo "ok   island lyrics: subscribed only while the page shows, configure on subscribe, after an outage and a restart, the lines under the seek bar at the page's own width with lines[index] lit, a slide or a swap, a click seeks, Not timed, Y hides it, none for another player, one lookup only on a press, Always look up, not_found, offline and Try again, enable off, nothing fetched"

@@ -17,10 +17,10 @@ ClippingRectangle {
     property bool fetched: false
     property string fetching: ""
 
-    // the design's cover size
-    implicitWidth: 64
-    implicitHeight: 64
-    radius: Appearance.rounding.small
+    // the cover is the page's hero, eight ems
+    implicitWidth: Appearance.font.pixelSize.normal * 8
+    implicitHeight: root.implicitWidth
+    radius: IslandMetrics.cardRadius
     color: root.scheme.element
 
     function fetch(): void {
@@ -46,7 +46,7 @@ esac && mv "$2.part" "$2" || { rm -f "$2.part"; exit 1; }`, "cover-art", root.ur
         anchors.centerIn: parent
         visible: art.status !== Image.Ready
         fill: 1
-        iconSize: Appearance.font.pixelSize.hugeass
+        iconSize: Math.round(root.width * 0.375)
         color: root.scheme.subtext
         text: "music_note"
     }

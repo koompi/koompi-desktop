@@ -30,14 +30,6 @@ ColumnLayout {
         return StringUtils.friendlyTimeForSeconds(Math.floor(ms / 1000));
     }
 
-    // both times as wide as the longest, so the bar's ends hold still while the numbers turn
-    TextMetrics {
-        id: widest
-        font.family: Appearance.font.family.numbers
-        font.pixelSize: Appearance.font.pixelSize.smaller
-        text: `−${root.time(Math.max(root.lengthMs, root.positionMs))}`
-    }
-
     Timer {
         // a repaint, not a motion: the times turn once a second and the bar moves a pixel or less a tick
         interval: 250
@@ -51,12 +43,31 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
+    // wide and short: the cover, the words beside it, the transport at the row's end
     RowLayout {
         Layout.fillWidth: true
         spacing: Appearance.spacing.large
 
-        MediaArt {
-            url: root.player?.trackArtUrl ?? ""
+        Item {
+            implicitWidth: art.implicitWidth
+            implicitHeight: art.implicitHeight
+
+            MediaArt {
+                id: art
+                anchors.fill: parent
+                url: root.player?.trackArtUrl ?? ""
+            }
+            // which app plays, on the cover's corner
+            AppIconPlate {
+                objectName: "media-badge"
+                anchors.right: art.right
+                anchors.bottom: art.bottom
+                anchors.margins: Appearance.spacing.small
+                visible: !!root.player
+                size: Appearance.font.pixelSize.normal * 2
+                iconName: AppSearch.guessIcon(root.player?.desktopEntry || root.player?.identity || "")
+                label: root.player?.identity ?? ""
+            }
         }
 
         ColumnLayout {
@@ -70,7 +81,7 @@ ColumnLayout {
                 elide: Text.ElideRight
                 font.family: Appearance.font.family.title
                 font.variableAxes: Appearance.font.variableAxes.title
-                font.pixelSize: Appearance.font.pixelSize.larger
+                font.pixelSize: Appearance.font.pixelSize.huge
                 color: root.scheme.fg
                 text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || root.player?.trackTitle || Translation.tr("Unknown Title")
             }
@@ -94,24 +105,24 @@ ColumnLayout {
             }
         }
 
+        // before the transport, so its coming and going never moves play
         LyricsToggle {
-            Layout.alignment: Qt.AlignTop
+            Layout.alignment: Qt.AlignVCenter
+            player: root.player
+        }
+
+        MediaTransport {
+            id: transport
+            Layout.alignment: Qt.AlignVCenter
             player: root.player
         }
     }
 
-    RowLayout {
+    // the bar spans the page, each time under its own end
+    ColumnLayout {
         Layout.fillWidth: true
-        spacing: Appearance.spacing.normal
+        spacing: Appearance.spacing.hairline
 
-        StyledText {
-            objectName: "media-elapsed"
-            Layout.preferredWidth: Math.ceil(widest.advanceWidth)
-            font.family: Appearance.font.family.numbers
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: root.scheme.subtext
-            text: root.time(Math.min(root.positionMs, root.lengthMs || root.positionMs))
-        }
         SeekBar {
             id: seek
             objectName: "media-seek"
@@ -122,20 +133,27 @@ ColumnLayout {
             onSeekTo: fraction => root.player.position = fraction * root.lengthMs / 1000
             onStep: seconds => root.player.seek(seconds)
         }
-        StyledText {
-            objectName: "media-remaining"
-            Layout.preferredWidth: Math.ceil(widest.advanceWidth)
-            horizontalAlignment: Text.AlignRight
-            font.family: Appearance.font.family.numbers
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: root.scheme.subtext
-            text: root.lengthMs > 0 ? `−${root.time(Math.max(0, root.lengthMs - root.positionMs))}` : ""
-        }
-    }
 
-    MediaTransport {
-        id: transport
-        Layout.alignment: Qt.AlignHCenter
-        player: root.player
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.normal
+
+            StyledText {
+                objectName: "media-elapsed"
+                Layout.fillWidth: true
+                font.family: Appearance.font.family.numbers
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.scheme.subtext
+                text: root.time(Math.min(root.positionMs, root.lengthMs || root.positionMs))
+            }
+            StyledText {
+                objectName: "media-remaining"
+                horizontalAlignment: Text.AlignRight
+                font.family: Appearance.font.family.numbers
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: root.scheme.subtext
+                text: root.lengthMs > 0 ? `−${root.time(Math.max(0, root.lengthMs - root.positionMs))}` : ""
+            }
+        }
     }
 }

@@ -7,8 +7,8 @@ import qs.modules.koompi.island.pages.day
 import Quickshell
 import qs.modules.koompi.island
 
-// play or pause is the one filled control so it reads first, a dense plate and never the accent; previous and next
-// sit either side, quieter
+// play or pause is the one filled control so it reads first, a dense plate and never the accent, three ems so it
+// holds its own beside the cover; previous and next sit either side, quieter
 Row {
     id: root
 
@@ -16,7 +16,7 @@ Row {
     required property MprisPlayer player
     readonly property Item playButton: play
 
-    spacing: Appearance.spacing.large
+    spacing: Appearance.spacing.normal
 
     IslandIconButton {
         objectName: "media-previous"
@@ -34,7 +34,7 @@ Row {
         readonly property bool playing: root.player?.isPlaying ?? false
 
         implicitWidth: implicitHeight
-        implicitHeight: Appearance.font.pixelSize.huge + 2 * Appearance.spacing.normal
+        implicitHeight: Appearance.font.pixelSize.normal * 3
         buttonRadius: Appearance.rounding.full
         colBackground: root.scheme.target.elementActive
         colBackgroundHover: root.scheme.target.pressed
@@ -47,7 +47,7 @@ Row {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             fill: 1
-            iconSize: Appearance.font.pixelSize.huge
+            iconSize: Math.round(play.height * 0.55)
             color: root.scheme.fg
             text: play.playing ? "pause" : "play_arrow"
         }

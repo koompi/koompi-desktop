@@ -5,7 +5,7 @@
 # PlayPause, Next, Seek and Seeked). koompi-shelld is a stand-in that replays each fixture's own anchor as shelld's `mpris`
 # state, logs what it is asked, and answers `unavailable` on cue. Keys are real, through wtype. It reads back: nothing
 # subscribed at rest; with no player ever, the empty page and no button; toggle opening on Now Playing with the
-# fixture's names and cover; the shown position against the player's after five seconds and held while paused; Space,
+# fixture's names and cover, the cover eight ems with the app's badge, play on its row and the seek bar spanning the page; the shown position against the player's after five seconds and held while paused; Space,
 # N, P and a seek on the bus; one peek per new track at rest, none for the same title, none while open or while the
 # player's window is focused; the fallback position with shelld's mpris unavailable; the switcher with two players and
 # a data: cover; `controlCenter module nowPlaying` landing on the page; and, the player gone, "Nothing playing" with
@@ -387,6 +387,18 @@ ShellRoot {
         function switches(): string { return probe.named("media-switch").map(s => s.Accessible.name).join(","); }
         function pick(identity: string): void { probe.named("media-switch").find(s => s.Accessible.name === identity)?.clicked(); }
         function focusSeek(): void { probe.named("media-seek")[0]?.forceActiveFocus(); }
+        // the cover is the hero, eight ems with the app's badge; play sits beside it on its row; the bar spans the page under it
+        function hero(): string {
+            const art = probe.named("media-art")[0], play = probe.named("media-play")[0], seek = probe.named("media-seek")[0];
+            const page = probe.named("media-page")[0];
+            if (!art || !play || !seek || !page)
+                return "missing";
+            const a = art.mapToItem(null, 0, 0), p = play.mapToItem(null, 0, play.height / 2), s = seek.mapToItem(null, 0, 0);
+            return [art.width >= Appearance.font.pixelSize.normal * 8 - 0.5 ? "big" : `small ${art.width}`,
+                probe.named("media-badge").length === 1 ? "badge" : "no badge",
+                p.y > a.y && p.y < a.y + art.height ? "beside" : "under",
+                s.y >= a.y + art.height && Math.abs(seek.width - page.width) <= 1 ? "spans" : `seek ${seek.width} of ${page.width}`].join(" ");
+        }
         function peek(): string { return `${probe.peeks} ${probe.peekText}|${probe.peekShown}`; }
         function panel(): string { return String(GlobalStates.sidebarRightOpen); }
     }
@@ -434,6 +446,7 @@ check "the title, artist and album are the player's" "$(call probe track)" "Firs
 check "the play button has the focus" "$(call probe focused)" media-play
 check "the position is shelld's anchor" "$(call probe source)" anchor
 check "the file:// cover is drawn" "$(call probe art)" true
+check "the cover is the hero with the app's badge, play beside it, the bar spanning the page under them" "$(call probe hero)" "big badge beside spans"
 sleep 5
 shown="$(call probe shownMs)"; real="$(position alpha)"
 within "five seconds in, the shown position is within a second of the player's" "$shown" "$real" 1000

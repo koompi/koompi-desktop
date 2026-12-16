@@ -7,7 +7,8 @@ import qs.modules.common.widgets
 import Quickshell
 import qs.modules.koompi.island
 
-// three lines in sight, the current one lit in the middle; the list slides with elementMove, so reduce motion swaps it
+// two lines in sight under the seek bar, centred: the current one lit, the next dimmer under it; the list slides
+// with elementMove, so reduce motion swaps it
 Item {
     id: root
 
@@ -20,11 +21,10 @@ Item {
         return root.index >= 0 ? repeater.itemAt(root.index) : null;
     }
     // before the first line an empty slot stands in for it, so the first line waits underneath
-    readonly property real middle: root.current ? root.current.y + root.current.height / 2 : -list.spacing - litMetrics.lineSpacing / 2
-    readonly property real target: Math.round(root.height / 2 - root.middle)
+    readonly property real target: Math.round(root.current ? -root.current.y : litMetrics.lineSpacing + list.spacing)
     readonly property alias offset: list.y
-    // three lines, each wrapped to two at most
-    readonly property real fullHeight: Math.ceil(2 * litMetrics.lineSpacing + 4 * dimMetrics.lineSpacing + 2 * list.spacing)
+    // the lit line wrapped to two at most, the next one line
+    readonly property real fullHeight: Math.ceil(2 * litMetrics.lineSpacing + dimMetrics.lineSpacing + list.spacing)
 
     signal seek(int ms)
 
@@ -61,7 +61,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool lit: line.index === root.index
-                readonly property bool near: Math.abs(line.index - root.index) <= 1
+                readonly property bool near: line.index === root.index || line.index === root.index + 1
                 readonly property bool timed: typeof line.modelData.t_ms === "number"
 
                 function pick(): void {
@@ -71,8 +71,9 @@ Item {
 
                 objectName: "lyrics-line"
                 width: list.width
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                maximumLineCount: 2
+                maximumLineCount: line.lit ? 2 : 1
                 elide: Text.ElideRight
                 font.family: line.lit ? Appearance.font.family.title : Appearance.font.family.main
                 font.variableAxes: line.lit ? Appearance.font.variableAxes.title : Appearance.font.variableAxes.main

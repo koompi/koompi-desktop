@@ -15,23 +15,18 @@ FocusScope {
     property bool shown: false
 
     readonly property real cap: root.maxWidth > 0 ? root.maxWidth : Infinity
-    // the design's 440 less the island's padding, in ems so it follows the text size
-    readonly property real narrow: Appearance.font.pixelSize.normal * 26
-    // and its 660 with the lyrics beside the player
-    readonly property real wide: Appearance.font.pixelSize.normal * 40
+    // wide and short, in ems so it follows the text size: the cover, the words and the transport on one row
+    readonly property real span: Appearance.font.pixelSize.normal * 36
     readonly property real gap: Appearance.spacing.large
-    // "lines", "ask" or nothing, for the player this page shows
+    // "lines", "ask" or nothing, for the player this page shows; either goes under the seek bar, so the width holds
     readonly property string lyrics: root.live && !Lyrics.hidden ? Lyrics.shown(NowPlaying.player) : ""
-    readonly property bool beside: root.lyrics === "lines" && root.cap >= root.wide
-    readonly property Item below: root.beside ? null : root.lyrics === "lines" ? column : root.lyrics === "ask" ? ask : null
+    readonly property Item below: root.lyrics === "lines" ? column : root.lyrics === "ask" ? ask : null
 
     objectName: "media-page"
-    implicitWidth: Math.min(root.beside ? root.wide : root.narrow, root.cap)
+    implicitWidth: Math.min(root.span, root.cap)
     implicitHeight: {
         if (!root.live)
             return empty.implicitHeight;
-        if (root.beside)
-            return Math.max(track.implicitHeight, column.implicitHeight);
         return track.implicitHeight + (root.below ? root.gap + root.below.implicitHeight : 0);
     }
 
@@ -78,7 +73,7 @@ FocusScope {
 
     MediaTrack {
         id: track
-        width: root.beside ? root.narrow : root.width
+        width: root.width
         height: track.implicitHeight
         visible: root.live
         player: NowPlaying.player
@@ -87,10 +82,9 @@ FocusScope {
 
     LyricsColumn {
         id: column
-        x: root.beside ? root.narrow + root.gap : 0
-        y: root.beside ? 0 : track.height + root.gap
-        width: root.width - column.x
-        height: root.beside ? root.height : column.implicitHeight
+        y: track.height + root.gap
+        width: root.width
+        height: column.implicitHeight
         opacity: root.lyrics === "lines" ? 1 : 0
         visible: column.opacity > 0
         seekable: (NowPlaying.player?.canSeek ?? false) && Lyrics.matches(NowPlaying.player)

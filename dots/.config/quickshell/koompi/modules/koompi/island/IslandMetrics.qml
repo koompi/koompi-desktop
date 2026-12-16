@@ -29,6 +29,8 @@ Singleton {
 
     readonly property real fillet: Appearance.rounding.small
     readonly property real padding: Appearance.spacing.normal
+    // a card on a page (the cover, a Day tile): the open island's corner less its padding, so the curves share a centre
+    readonly property real cardRadius: Appearance.rounding.large - root.padding
 
     // a page's mark in the page row: its glyph on a pill as wide as a pointer target
     readonly property real markIcon: Appearance.font.pixelSize.normal

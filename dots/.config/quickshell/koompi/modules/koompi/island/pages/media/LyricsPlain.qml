@@ -6,7 +6,7 @@ import qs.modules.common.widgets
 import Quickshell
 import qs.modules.koompi.island
 
-// untimed lyrics have no current line, so nothing is lit and the reader scrolls
+// untimed lyrics have no current line, so nothing is lit and the reader scrolls; centred like the timed ones
 StyledFlickable {
     id: root
 
@@ -35,6 +35,7 @@ StyledFlickable {
                 required property var modelData
 
                 width: column.width
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.pixelSize: Appearance.font.pixelSize.small
                 color: root.scheme.fg

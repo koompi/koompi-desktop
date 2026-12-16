@@ -30,25 +30,21 @@ ColumnLayout {
 
     LyricsPlain {
         Layout.fillWidth: true
-        Layout.fillHeight: true
         Layout.preferredHeight: synced.fullHeight
         visible: !Lyrics.synced
         lines: Lyrics.lines
     }
 
-    // timed lines keep their own height and the source line takes what is left, its words at the top, so they sit
-    // one step under the lines and not at the column's foot; the words fill too, or the row could grow no taller
-    // than them and the layout would hand the rest out between the lines and the row
+    // where they came from, one quiet line centred under them
     RowLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: Lyrics.synced
-        spacing: Appearance.spacing.small
+        Layout.alignment: Qt.AlignHCenter
+        Layout.maximumWidth: root.width
+        spacing: Appearance.spacing.normal
 
         StyledText {
             objectName: "lyrics-source"
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            verticalAlignment: Text.AlignTop
+            Layout.maximumWidth: implicitWidth
             elide: Text.ElideRight
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext
@@ -56,7 +52,6 @@ ColumnLayout {
         }
         StyledText {
             objectName: "lyrics-untimed"
-            Layout.alignment: Qt.AlignTop
             visible: !Lyrics.synced
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: root.scheme.subtext
