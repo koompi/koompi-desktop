@@ -1534,5 +1534,10 @@
   "Cut": "Cut",
   "New Window": "New Window",
   "Select All": "Select All",
-  "File": "File"
+  "File": "File",
+  "Keep in Dock": "Keep in Dock",
+  "Remove from Dock": "Remove from Dock",
+  "Nothing recorded yet": "Nothing recorded yet",
+  "Screen time": "Screen time",
+  "Today · W%1": "Today · W%1"
 }

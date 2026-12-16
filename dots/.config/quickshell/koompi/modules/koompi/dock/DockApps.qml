@@ -37,9 +37,12 @@ Singleton {
         return !!entry && !entry.noDisplay;
     }
 
-    // most used first, as desktop ids: today the apps column's launch counts. D1's AppUsage.ranking takes this place
+    // most used first, as desktop ids: time in front (AppUsage) leads, launch counts fill in behind it, so a machine
+    // with no focus history yet still seeds from what was launched
     function rankedIds(): var {
-        return AppSearch.list.filter(e => LaunchpadUsage.score(e.id) > 0).sort((a, b) => LaunchpadUsage.score(b.id) - LaunchpadUsage.score(a.id)).map(e => e.id);
+        const focused = Array.from(AppUsage.ranking).map(cls => DesktopEntries.heuristicLookup(cls)?.id).filter(id => !!id);
+        const launched = AppSearch.list.filter(e => LaunchpadUsage.score(e.id) > 0).sort((a, b) => LaunchpadUsage.score(b.id) - LaunchpadUsage.score(a.id)).map(e => e.id);
+        return focused.concat(launched).filter((id, i, all) => all.indexOf(id) === i);
     }
 
     // with nothing ranked yet: files, a browser, a terminal and settings, the first of each that is installed, in the

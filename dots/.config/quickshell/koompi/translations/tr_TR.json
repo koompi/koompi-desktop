@@ -1527,5 +1527,10 @@
   "View": "View",
   "Select All": "Select All",
   "Actual Size": "Actual Size",
-  "Zoom Out": "Zoom Out"
+  "Zoom Out": "Zoom Out",
+  "Keep in Dock": "Keep in Dock",
+  "Remove from Dock": "Remove from Dock",
+  "Nothing recorded yet": "Nothing recorded yet",
+  "Screen time": "Screen time",
+  "Today · W%1": "Today · W%1"
 }
