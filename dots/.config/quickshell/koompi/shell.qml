@@ -17,6 +17,7 @@ import qs.modules.koompi.aiControl
 import qs.modules.koompi.background
 import qs.modules.koompi.bar
 import qs.modules.koompi.cheatsheet
+import qs.modules.koompi.dock
 import qs.modules.koompi.intelligence
 import qs.modules.koompi.island
 import qs.modules.koompi.launchpad
@@ -72,6 +73,7 @@ ShellRoot {
             PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
             PanelLoader { component: Background {} }
             PanelLoader { component: Cheatsheet {} }
+            PanelLoader { component: Dock {} }
             PanelLoader { component: Intelligence {} }
             PanelLoader { component: Island {} }
             PanelLoader { component: AiControl {} }

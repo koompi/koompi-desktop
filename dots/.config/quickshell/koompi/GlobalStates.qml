@@ -11,6 +11,7 @@ Singleton {
     id: root
     property bool barOpen: true
     property bool cheatsheetOpen: false
+    property bool dockOpen: false
     property bool intelligenceOpen: false
     property bool islandOpen: false
     property bool launchpadOpen: false
@@ -49,6 +50,7 @@ Singleton {
             Notifications.timeoutAll();
             seenTimer.restart();
             root.launchpadOpen = false;
+            root.dockOpen = false;
         } else {
             seenTimer.stop();
         }
@@ -60,12 +62,29 @@ Singleton {
         if (!launchpadOpen)
             return;
         root.islandOpen = false;
+        root.dockOpen = false;
         if (!Persistent.states.sidebar.pinned)
             root.sidebarRightOpen = false;
     }
     onIslandOpenChanged: {
-        if (islandOpen)
-            root.launchpadOpen = false;
+        if (!islandOpen)
+            return;
+        root.launchpadOpen = false;
+        root.dockOpen = false;
+    }
+    // the dock (modules/koompi/dock) is one of them too, and the overview closes it
+    onOverviewOpenChanged: {
+        if (overviewOpen)
+            root.dockOpen = false;
+    }
+    onDockOpenChanged: {
+        if (!dockOpen)
+            return;
+        root.islandOpen = false;
+        root.launchpadOpen = false;
+        root.overviewOpen = false;
+        if (!Persistent.states.sidebar.pinned)
+            root.sidebarRightOpen = false;
     }
 
     // read = panel stayed open long enough to be seen

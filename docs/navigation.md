@@ -15,7 +15,7 @@ Four roles, and nothing else may claim a primary gesture or a bare `Super` chord
 | --- | --- | --- | --- | --- |
 | Overview | "where are my windows" | `OverviewPanel.qml` | `Super+Tab`, 4-finger up (down closes) | `overviewOpen` |
 | Today | "what is waiting for me, what can I switch" | the right panel, `SidebarRight.qml`: quick settings, then notifications | `Super+N` | `sidebarRightOpen` |
-| Apps and search | "show me my apps, take me to a thing" | `Launchpad.qml`, a column at the screen's top left under the bar's logo | `Super` release, the KOOMPI logo at the bar's left end, 4-finger spread | `launchpadOpen` |
+| Apps and search | "show me my apps, take me to a thing" | `Launchpad.qml`, a column at the screen's top left under the bar's logo; the dock, `Dock.qml`, one row at the bottom edge | `Super` release, the KOOMPI logo at the bar's left end, 4-finger spread; the dock: its tab, `Super+Alt+A` | `launchpadOpen`, `dockOpen` |
 | Island | "what is live right now, and what is my day" | `Island.qml`, under the bar's centre | `Super+M` | `islandOpen` |
 
 The apps column is the one launcher and the one search: nothing typed, it is the grid of apps; typed, the grid gives its place to one ranked list (`services/LauncherSearch.qml`, drawn by `launchpad/LaunchpadResults.qml`).
@@ -122,6 +122,19 @@ Its window's screen and visibility come from `LaunchpadState` and the bar there,
 The old Search names still work for binds and scripts written against them: the shortcuts `searchToggleRelease`, `searchToggle`, `overviewClipboardToggle` and `overviewEmojiToggle`, and the IPC target `search` (`toggle`, `open`, `close`, `clipboardToggle`; its `workspacesToggle` is the overview's). `searchToggleReleaseInterrupt` keeps its name: it is the wrapper below.
 IPC target `launchpad`: `toggle`, `open`, `close`, `clipboard`, `emoji`, `keys` (where the keys are, each row on screen and the column's two text colours, as JSON), and the readable `opened`, `screen`, `attached`, `reveal`, `card`, `grid`, `searching`, `query`, `mode` (`grid`, `list` or `emoji`), `listed` (the fade, 0 to 1) and `frames` (frame times, recorded only with `KOOMPI_LAUNCHPAD_FRAMES=1`) that `tests/test_launcher_card.sh` reads.
 
+**The dock** is the same role's other door, for the apps you keep and the ones running: one row along the bottom edge of the screen (`modules/koompi/dock/`, layer `quickshell:dock`).
+At rest it is a tab rising from the bottom edge of each screen, the island's shape and the bar's glass upside down: a concave fillet each side where it meets the edge and round far corners, 200x28 px, holding one short dim line, a phone's home indicator, and nothing else (`dock/DockGrip.qml`); the bar already shows the time.
+It keeps to no zone. When a window on the desk shown lies under the tab, the tab sinks to a 6 px sliver of the line, inside the gap windows keep, and rises again while the pointer is at the screen's edge under it; on an empty desk it shows whole.
+Qt kept the tab hovered after the pointer left once the dock had been open, so while the tab is up over a window `dock/DockTabPointer.qml` asks `hyprctl cursorpos` where the pointer is, every 400 ms and only then.
+It is not there over a fullscreen window (`FullscreenCover`), while the screen is locked, or while the apps column or the overview is open.
+A click on the tab, or `Super+Alt+A` on the focused screen, grows the one shape from the tab into the row on the island's reveal (`elementMoveEnter`, back on `elementMoveExit`); with Reduce Motion the shape changes at once and the row fades.
+The row is the kept apps, then a thin line, then the running apps that are not kept; a running app has a dot under its icon, the focused app a longer one in the accent. Icons are 48 px on the island's padding.
+Under the pointer an icon grows to 1.4 times, half as much a neighbour away and nothing two away, up out of the row, measured from where the icons sit at rest so nothing jumps at the row's ends; its name shows above it. With Reduce Motion it lifts 4 px instead.
+A click starts an app that is not running, through `LauncherSearch.launch` as the apps column does (and counts the launch), goes to the most recent window of one that is (its desk too), and, while that app has the focus, on to its window used longest ago, so clicks walk them all. A middle click opens a new window. A right click opens a menu in the global menu's rows: New Window, then Keep in Dock or Remove from Dock. A kept app dragged along the row takes its new place.
+`Left` and `Right` (vim's `h` and `l`) move a ring in the text colour, starting on the focused app, `Home` and `End` go to the ends, `Enter` or `Space` goes to the app, the Menu key or `Shift+F10` opens its menu (`Up`, `Down`, `Enter` inside it), and `Escape` puts the menu away, then the dock. Going to an app, `Escape`, a click outside and opening the island, the apps column, the overview or an unpinned right panel put it back, and opening it closes each of them (`GlobalStates.qml`).
+The kept apps are `island.dock.kept`, desktop ids in the user's order. The first time the dock opens with `island.dock.seeded` false it is filled once with the eight apps launched most (`DockApps.seedKept`, from the apps column's launch counts), or with nothing launched yet, a file manager, a browser, a terminal and settings, as installed. After that the order changes only by hand: an app newly among the eight most launched joins at the end while fewer than ten are kept, one the user removed (`island.dock.removed`) never comes back by itself, and an app no longer installed is not shown. `island.dock.enable` off takes the dock away.
+IPC target `dock`: `toggle`, `open`, `close`, `items` and `keys`, and the readable `state` (`open`, else the focused screen's `tab` or `sliver`), `screen`, `kept` and `seeded`; `tests/test_dock.sh` drives it and `tests/test_dock_apps.sh` holds its rules.
+
 **Overview** shows the desks in use on its screen side by side, each with its windows as tiles where they sit, and one empty slot for the next free desk, the bar's rule (`modules/koompi/overview/`, `workspace-slots.js`).
 A click on a tile goes to that window and a click on a desk goes to the desk; a middle-click closes a window; dragging a tile onto another desk moves the window there and stays where you are.
 Typing filters the windows by title and app, `Escape` clears the filter and then closes, and the keys are in "The bar, the list's actions and the overview by keyboard" below.
@@ -142,6 +155,7 @@ The horizontal bar and the vertical bar are alternative bars, so a given session
 | Overview | `Super+Tab` | right-click on the workspaces widget | none | 4-finger up to open, down to close | yes |
 | Apps and search | `Super`; `Super+V` and `Super+.` on their scopes | the KOOMPI logo at the left end, always there, drawn toggled while the column is open on its screen | none | 4-finger spread and close | yes, `launchpad`; `search` is an alias |
 | Cheatsheet | `Super+/` | none | none | none | yes |
+| Dock | `Super+Alt+A`, again or `Escape` to close | none; its own tab at the bottom edge | none | none | yes, `dock` |
 | App menu and Window menu | none of their own: `Super+B`, then `Enter` on the app's name or on Window | left-click the app's name, or Window, in the left section | none | none | no |
 | Snap preview | none of its own, rides `Super+drag` | none | none | none | no |
 | Workspace hint | none | shown under the workspaces widget on a first run; centred on the widget, which is as wide as the desks in use | none | none | no |
@@ -284,6 +298,7 @@ Many shell binds have a second copy guarded by `qs ipc call TEST_ALIVE ||` that 
 | `Super+/` | cheatsheet |
 | `Super+K` | on-screen keyboard |
 | `Super+M` | the island |
+| `Super+Alt+A` | the dock: your kept and running apps in one row at the bottom |
 | `Super+Alt+C` | the island's Day page, the month focused; again closes it |
 | `Super+Alt+D` | the island's Day page, the to-do field focused; again closes it |
 | `Super+Alt+T` | the island's Timer page; again closes it |
@@ -550,6 +565,7 @@ Conformance as of 2026-07-30:
 | Snap preview | none needed, empty input mask | `None` |
 | Workspace hint | none, dismissed by its own button only | `None` |
 | Launchpad | dismissable once its window is mapped | `OnDemand` while open (`launchpadOpen`), else `None` |
+| Dock | dismissable while open; its window is mapped at rest for the tab | `OnDemand` while open on its screen (`dockOpen`), else `None` |
 | Intelligence window | none: its scrim takes every click outside the card and closes it, and `Escape` closes it too | gated on `intelligenceOpen`, `Exclusive` |
 | Region selector | none, modal capture surface | unconditional `OnDemand` |
 | Screen translator | none, modal capture surface | unconditional `OnDemand` |
@@ -639,7 +655,7 @@ These are the overview's own keys, not a submap: none of them is a compositor ch
 
 ## App icons
 
-Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the apps column's grid and list, the Overview, the bar's workspace and active-window icons, and the region selector's window targets.
+Every app icon the shell draws goes through `AppIconPlate` (`modules/common/widgets`): the apps column's grid and list, the dock, the Overview, the bar's workspace and active-window icons, and the region selector's window targets.
 `tests/test_icon_plate_sites.sh` lists those sites and fails on one that draws an icon around the plate.
 
 The plate is a squircle whose corner is 28 % of its side and follows `rounding_power` (2.5), filled with the highest surface layer in dark mode and white in light, with a 1 px edge and an elevation-1 shadow.
