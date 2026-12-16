@@ -8,6 +8,8 @@ JsonObject {
     // called up (Super+M, a chip), so at rest nothing hangs under the bar
     property bool tab: false
     property list<string> widgets: ["weather", "week"]
+    // the island's twin at the bottom edge
+    property JsonObject dock: DockOptions {}
     property JsonObject lyrics: JsonObject {
         property bool enable: true
         property bool online: false
