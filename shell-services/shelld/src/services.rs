@@ -2,7 +2,6 @@
 //! how its state reaches the wire, and the commands it takes.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use koompi_bluetooth::{BluetoothService, BluetoothState};
 use koompi_brightness::{BrightnessService, BrightnessState};
@@ -14,6 +13,7 @@ use serde_json::Value;
 use tokio::sync::watch;
 
 use crate::actor::Managed;
+use crate::hypr;
 use crate::proto::{ErrorCode, Failure, Outcome, Request};
 use crate::wire;
 
@@ -248,12 +248,6 @@ impl Managed for BluetoothService {
     }
 }
 
-/// The compositor is reachable the moment its socket is, but the state behind it is empty
-/// until the first query lands. `SessionRestore.qml` replays a saved session when it
-/// sees no windows, so publishing that empty snapshot would relaunch a desktop that is
-/// already open.
-const FIRST_QUERY: Duration = Duration::from_secs(2);
-
 /// Read-only. Every write the shell makes to Hyprland is a `dispatch`, which
 /// `Quickshell.Hyprland` already owns.
 pub enum HyprlandCmd {}
@@ -264,24 +258,21 @@ impl HyprlandCmd {
     }
 }
 
-impl Managed for HyprlandService {
+/// The connection [`hypr::shared`] holds, which `usage` may be holding too.
+pub struct Hyprland(Arc<HyprlandService>);
+
+impl Managed for Hyprland {
     type State = HyprlandState;
     type Cmd = HyprlandCmd;
 
     const NAME: &'static str = "hyprland";
 
     async fn connect() -> koompi_service::Result<Self> {
-        let service = HyprlandService::start().await?;
-        tokio::time::timeout(FIRST_QUERY, service.ready())
-            .await
-            .map_err(|_| {
-                koompi_service::Error::Unavailable("hyprland did not answer its socket".into())
-            })?;
-        Ok(service)
+        Ok(Self(hypr::shared().await?))
     }
 
     fn watch(&self) -> watch::Receiver<HyprlandState> {
-        self.subscribe()
+        self.0.subscribe()
     }
 
     fn encode(state: &HyprlandState) -> Value {

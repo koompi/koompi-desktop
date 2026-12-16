@@ -2,19 +2,20 @@
 //! contract; this file is only how it is met.
 
 mod actor;
+mod hypr;
 mod lyrics;
 mod mpris;
 mod mpris_wire;
 mod out;
 mod proto;
 mod services;
+mod usage;
 mod wire;
 
 use std::time::Duration;
 
 use koompi_bluetooth::BluetoothService;
 use koompi_brightness::BrightnessService;
-use koompi_hyprland::HyprlandService;
 use koompi_network::NetworkService;
 use koompi_power::PowerService;
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -25,7 +26,8 @@ use crate::lyrics::{Lyrics, LyricsCmd};
 use crate::mpris::{Mpris, MprisCmd};
 use crate::out::Out;
 use crate::proto::{ErrorCode, Failure, Outcome, Request};
-use crate::services::{BluetoothCmd, BrightnessCmd, HyprlandCmd, NetworkCmd, PowerCmd};
+use crate::services::{BluetoothCmd, BrightnessCmd, Hyprland, HyprlandCmd, NetworkCmd, PowerCmd};
+use crate::usage::{Usage, UsageCmd};
 
 const SERVICES: &[&str] = &[
     "hyprland",
@@ -35,6 +37,7 @@ const SERVICES: &[&str] = &[
     "bluetooth",
     "mpris",
     "lyrics",
+    "usage",
 ];
 const DEBOUNCE_BASE: Duration = Duration::from_millis(100);
 const DEBOUNCE_ENV: &str = "KOOMPI_SHELLD_DEBOUNCE_MS";
@@ -43,13 +46,14 @@ const MAX_LINE: usize = 256 * 1024;
 struct Shelld {
     out: Out,
     debounce: Duration,
-    hyprland: Option<Jobs<HyprlandService>>,
+    hyprland: Option<Jobs<Hyprland>>,
     network: Option<Jobs<NetworkService>>,
     power: Option<Jobs<PowerService>>,
     brightness: Option<Jobs<BrightnessService>>,
     bluetooth: Option<Jobs<BluetoothService>>,
     mpris: Option<Jobs<Mpris>>,
     lyrics: Option<Jobs<Lyrics>>,
+    usage: Option<Jobs<Usage>>,
 }
 
 impl Shelld {
@@ -64,6 +68,7 @@ impl Shelld {
             bluetooth: None,
             mpris: None,
             lyrics: None,
+            usage: None,
         }
     }
 
@@ -99,13 +104,14 @@ impl Shelld {
         for name in &names {
             let (out, debounce) = (&self.out, self.debounce);
             let signal = match name.as_str() {
-                "hyprland" => start::<HyprlandService>(&mut self.hyprland, out, debounce),
+                "hyprland" => start::<Hyprland>(&mut self.hyprland, out, debounce),
                 "network" => start::<NetworkService>(&mut self.network, out, debounce),
                 "power" => start::<PowerService>(&mut self.power, out, debounce),
                 "brightness" => start::<BrightnessService>(&mut self.brightness, out, debounce),
                 "bluetooth" => start::<BluetoothService>(&mut self.bluetooth, out, debounce),
                 "mpris" => start::<Mpris>(&mut self.mpris, out, debounce),
                 "lyrics" => start::<Lyrics>(&mut self.lyrics, out, debounce),
+                "usage" => start::<Usage>(&mut self.usage, out, debounce),
                 other => {
                     let failure = Failure::new(ErrorCode::UnknownService, other);
                     return self.out.send(proto::reply(request.id, Err(failure)));
@@ -137,6 +143,7 @@ impl Shelld {
                 "bluetooth" => self.bluetooth = None,
                 "mpris" => self.mpris = None,
                 "lyrics" => self.lyrics = None,
+                "usage" => self.usage = None,
                 other => return Err(Failure::new(ErrorCode::UnknownService, other)),
             }
         }
@@ -151,7 +158,7 @@ impl Shelld {
         };
 
         let outcome = match service {
-            "hyprland" => job::<HyprlandService>(&self.hyprland, request, HyprlandCmd::parse),
+            "hyprland" => job::<Hyprland>(&self.hyprland, request, HyprlandCmd::parse),
             "network" => job::<NetworkService>(&self.network, request, NetworkCmd::parse),
             "power" => job::<PowerService>(&self.power, request, PowerCmd::parse),
             "brightness" => {
@@ -160,6 +167,7 @@ impl Shelld {
             "bluetooth" => job::<BluetoothService>(&self.bluetooth, request, BluetoothCmd::parse),
             "mpris" => job::<Mpris>(&self.mpris, request, MprisCmd::parse),
             "lyrics" => job::<Lyrics>(&self.lyrics, request, LyricsCmd::parse),
+            "usage" => job::<Usage>(&self.usage, request, UsageCmd::parse),
             other => Err(Failure::new(ErrorCode::UnknownService, other)),
         };
 

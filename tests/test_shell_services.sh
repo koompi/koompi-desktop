@@ -102,7 +102,7 @@ fi
 # brightness keeps ddcutil for external panels, which have no logind path, and
 # lyrics runs curl for the one lookup a user consents to (no http client crate,
 # see UI_PATTERN). Adding a third means changing this line.
-subprocess_free=(bluetooth hyprland mpris network power session shelld todo)
+subprocess_free=(bluetooth hyprland mpris network power session shelld todo usage)
 printf '%s\n' "${subprocess_free[@]}" | sort > "$tmp/free_expected"
 grep -vxE 'service|brightness|lyrics' "$tmp/present" > "$tmp/free_actual"
 if ! diff -q "$tmp/free_expected" "$tmp/free_actual" > /dev/null; then

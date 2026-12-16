@@ -30,6 +30,7 @@ the protocol can grow without a version bump.
 | `bluetooth` | `koompi-bluetooth` | `BluetoothStatus.qml` |
 | `mpris` | `koompi-mpris` | `MediaClock.qml` |
 | `lyrics` | `koompi-lyrics` | `Lyrics.qml` |
+| `usage` | `koompi-usage` | `AppUsage.qml` |
 
 A consumer that asks for a service not named here gets `unknown_service`, never silence.
 
@@ -282,6 +283,25 @@ not-found. On `local`, `cached`, `online` or `searching` it does nothing and rep
 | `bad_request` | `configure` without a boolean `online`; `lookup` while `track` is null; `lookup` on a track without both a title and an artist |
 | `unavailable` | the service stopped between the command arriving and running |
 | `unknown_command` | any other `cmd`, including one meant for `mpris` |
+
+### `usage` commands
+
+| cmd | arguments | effect |
+|---|---|---|
+| `presence` | `idle` boolean, `locked` boolean | whether the session is idle or locked. Neither is counted |
+
+The daemon cannot see either, so the shell says: `idle` is two minutes without input, a
+window holding an idle inhibitor (a video playing) not idle; `locked` is the lock screen
+up. Both are false whenever the service starts: at `subscribe`, and after a daemon
+restart. The daemon keeps nothing of what it was told, so the consumer sends `presence`
+after every subscribe and again whenever either changes.
+
+`presence` closes the stretch counted so far and publishes a `state` at once.
+
+| code | |
+|---|---|
+| `bad_request` | `presence` without both booleans |
+| `unknown_command` | any other `cmd` |
 
 ## `network` state
 
@@ -677,3 +697,55 @@ the same on every install, because LRCLIB asks clients to name themselves. A tra
 change or an `unsubscribe` kills a lookup under way, and its answer is neither shown nor
 cached. `KOOMPI_LYRICS_FETCH` names a program to run instead of `curl`, with the same
 arguments; the tests use it, and nothing in them reaches the network.
+
+## `usage` state
+
+How long each app had focus, by local calendar day.
+
+| field | type | |
+|---|---|---|
+| `day` | string | today, `yyyy-mm-dd` in the local zone. What `today` is for |
+| `today` | array of spent | today's classes, most first |
+| `days` | array of day total | the last 7 days, oldest first, ending with today. Always 7 |
+| `week` | array of spent | the last 7 days per class, most first |
+| `ranking` | array of string | classes by focus over the last 14 days weighted by age, most first: today counts four times, the six days before twice, the week before once. A class under 60 weighted seconds is left out; at most 24 |
+
+### spent object
+
+| field | type | |
+|---|---|---|
+| `class` | string | the window class, as `hyprland`'s `active_window.class` names it |
+| `seconds` | integer | whole seconds. A class under one second is left out |
+
+### day total object
+
+| field | type | |
+|---|---|---|
+| `day` | string | `yyyy-mm-dd` |
+| `seconds` | integer | every class on that day |
+
+**What counts.** One second of wall time is one second for the class of the focused
+window, read from the same Hyprland connection `hyprland` publishes (subscribing to both
+opens one). Nothing is counted with no window focused, no compositor answering, a window
+with no class, or the session idle or locked (see `presence`). A layer surface such as a
+launcher never has focus in Hyprland's sense, so the shell's own surfaces count as the
+window under them.
+
+The open stretch is closed and credited every 10 s and on every focus or presence change.
+A stretch in which the wall clock moved more than 2 s further than the monotonic clock,
+or backwards, is a suspend or a clock being set, and none of it is credited. A stretch
+across midnight is split between the two days.
+
+**When it is sent.** Once a minute, at once on `presence`, and within 10 s of midnight,
+when `day` rolls over without a restart. A `state` is the count as of that moment:
+`get_state` re-sends the last one rather than counting up to now. Never `unavailable`:
+with no compositor nothing is focused, and the days counted so far are still a state.
+
+**What is kept.** `$XDG_STATE_HOME/koompi/usage.json`, else
+`~/.local/state/koompi/usage.json`: `{"version": 1, "days": {"yyyy-mm-dd": {class:
+seconds}}}` for the last 35 days, and nothing else: no window title, no path, no time of
+day. It is written whole and renamed into place at most once a minute, on `unsubscribe`
+and when the daemon exits on `quit` or a closed stdin. A daemon killed outright loses at
+most the last minute. A file that cannot be read as this is moved to `usage.json.corrupt`
+and counting starts afresh. Deleting the file while the daemon runs forgets the days it had
+read only until its next write; to forget them, delete it with the shell stopped.

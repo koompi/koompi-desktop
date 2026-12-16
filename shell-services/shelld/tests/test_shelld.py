@@ -461,6 +461,7 @@ class StubCompositor:
         os.makedirs(instance)
         self.broken = False
         self.events = None
+        self.subscribers = 0
         self.servers = [
             self._listen(os.path.join(instance, ".socket.sock"), self._answer),
             self._listen(os.path.join(instance, ".socket2.sock"), self._hold),
@@ -503,6 +504,7 @@ class StubCompositor:
             conn.sendall(reply.encode())
 
     def _hold(self, conn):
+        self.subscribers += 1
         self.events = conn
 
     def post(self, line):
@@ -711,6 +713,58 @@ def test_quit_replies_before_it_exits():
         "the reply to quit reached the consumer before the process went away",
     )
 
+
+
+def test_usage_counts_the_focused_class_and_keeps_only_classes():
+    """Against the stub compositor, whose focused window is wezterm titled "herdr", and a
+    state directory of its own, never the user's."""
+    compositor = StubCompositor()
+    home = tempfile.mkdtemp(prefix="shelld-state-")
+    kept = os.path.join(home, "koompi", "usage.json")
+    daemon = Daemon(XDG_STATE_HOME=home, **compositor.env())
+    try:
+        hello = daemon.wait_for(lambda m: m.get("type") == "hello", timeout=10)[1]
+        check(hello is not None and "usage" in hello.get("services", []), "hello.services lists usage")
+        daemon.send(cmd="subscribe", id=400, services=["usage", "hyprland"])
+        check(ok(daemon.reply_to(400, timeout=15)), "subscribe usage is accepted")
+        _, first = daemon.wait_for(is_state("usage"), timeout=1)
+        state = (first or {}).get("state", {})
+        check(
+            set(state) >= {"day", "today", "days", "week", "ranking"} and len(state.get("days", [])) == 7,
+            "the usage state carries the fields the document names (got %s)" % state,
+        )
+        check(state.get("days", [{}])[-1].get("day") == state.get("day"), "days end with today")
+        check(compositor.subscribers == 1, "usage and hyprland share one event socket (got %d)" % compositor.subscribers)
+
+        time.sleep(2.5)
+        daemon.send(cmd="presence", id=401, service="usage", idle=True, locked=False)
+        check(ok(daemon.reply_to(401, timeout=5)), "presence is accepted")
+        _, counted = daemon.wait_for(lambda m: is_state("usage")(m) and m["state"]["today"], timeout=5)
+        today = (counted or {}).get("state", {}).get("today", [])
+        check(
+            len(today) == 1 and today[0]["class"] == "org.wezfurlong.wezterm" and today[0]["seconds"] >= 2,
+            "presence publishes the focused class's seconds at once (got %s)" % today,
+        )
+        check("herdr" not in json.dumps(counted), "no window title on the wire")
+
+        daemon.send(cmd="presence", id=402, service="usage", idle=True)
+        reply = daemon.reply_to(402, timeout=5)
+        check(reply is not None and reply.get("error") == "bad_request", "presence wants both booleans")
+
+        daemon.send(cmd="quit", id=403)
+        daemon.close()
+        text = open(kept).read() if os.path.exists(kept) else ""
+        saved = json.loads(text) if text else {}
+        classes = next(iter(saved.get("days", {}).values()), {})
+        check(
+            saved.get("version") == 1 and list(classes) == ["org.wezfurlong.wezterm"],
+            "quit writes the count to usage.json (got %r)" % text,
+        )
+        check("herdr" not in text, "no window title in the file")
+    finally:
+        daemon.close()
+        compositor.close()
+        shutil.rmtree(home, ignore_errors=True)
 
 def mpris_states(daemon, since):
     return [m for m in daemon.seen()[since:] if is_state("mpris")(m)]
@@ -1384,6 +1438,7 @@ SEAT_TESTS = (
     test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,
     test_unsubscribe_stops_the_service,
     test_quit_replies_before_it_exits,
+    test_usage_counts_the_focused_class_and_keeps_only_classes,
     test_mpris_on_a_private_session_bus,
 )
 
