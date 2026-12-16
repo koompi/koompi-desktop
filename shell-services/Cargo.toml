@@ -11,6 +11,7 @@ members = [
     "brightness",
     "lyrics",
     "todo",
+    "usage",
     "shelld",
 ]
 
@@ -33,6 +34,7 @@ koompi-brightness = { path = "brightness" }
 koompi-bluetooth = { path = "bluetooth" }
 koompi-mpris = { path = "mpris" }
 koompi-lyrics = { path = "lyrics" }
+koompi-usage = { path = "usage" }
 tokio = { version = "1", features = [
     "rt-multi-thread",
     "macros",

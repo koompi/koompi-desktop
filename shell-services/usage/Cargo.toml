@@ -1,0 +1,14 @@
+[package]
+name = "koompi-usage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "How long each app had focus, by local day: window classes and seconds, never titles"
+
+[dependencies]
+koompi-service.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true

@@ -19,6 +19,7 @@ koompi-brightness.workspace = true
 koompi-bluetooth.workspace = true
 koompi-mpris.workspace = true
 koompi-lyrics.workspace = true
+koompi-usage.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

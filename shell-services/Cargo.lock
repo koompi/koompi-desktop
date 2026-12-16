@@ -350,6 +350,7 @@ dependencies = [
  "koompi-network",
  "koompi-power",
  "koompi-service",
+ "koompi-usage",
  "serde",
  "serde_json",
  "tokio",
@@ -366,6 +367,17 @@ dependencies = [
  "tokio",
  "zbus",
  "zvariant",
+]
+
+[[package]]
+name = "koompi-usage"
+version = "0.1.0"
+dependencies = [
+ "koompi-service",
+ "libc",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
