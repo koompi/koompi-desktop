@@ -17,6 +17,11 @@
 -- `koompi display scale reset` goes back to it (koompi-displays-scale); the three
 -- are checked against each other by tests/test_display_scale_default.sh.
 --
+-- The mode: the display's own size at the fastest refresh that size offers (`mode`).
+-- On Intel the TV timings, 1080p at 60 among them, go out as limited-range colour,
+-- which a monitor that ignores the signal for it shows washed out, black as grey; a
+-- faster rate of the same size is no TV timing, so it goes out in full range.
+--
 -- The place: a laptop with one more display has that display above its own screen,
 -- centred, the laptop's screen right under it (`arrange`). A display no rule names
 -- is put there, and so is a pair whose saved places overlap or do not touch: every
@@ -55,6 +60,32 @@ function M.snap(width, height, n)
         end
     end
     return nil
+end
+
+-- "WxH@R" for the preferred size at its highest refresh, or "preferred" when the
+-- display lists no modes.
+function M.mode(m)
+    local modes = type(m.available_modes) == "table" and m.available_modes or {}
+    local size
+    for _, md in ipairs(modes) do
+        if type(md) == "table" and md.preferred then size = md; break end
+    end
+    if not size then return "preferred" end
+    local best = size
+    for _, md in ipairs(modes) do
+        if type(md) == "table" and md.width == size.width and md.height == size.height
+            and (md.refresh_rate or 0) > (best.refresh_rate or 0) then
+            best = md
+        end
+    end
+    return string.format("%dx%d@%.2f", best.width, best.height, best.refresh_rate or 60)
+end
+
+-- true when the display already runs `mode` (a "WxH@R" from M.mode, or "preferred")
+local function runs(m, mode)
+    local w, h, r = tostring(mode):match("^(%d+)x(%d+)@([%d.]+)$")
+    if not w then return true end
+    return tonumber(w) == m.width and tonumber(h) == m.height and math.abs((m.refresh_rate or 0) - tonumber(r)) < 0.05
 end
 
 local function distance(height_mm)
@@ -142,12 +173,13 @@ function M.apply(m, always)
     if not n then
         return
     end
-    if not always and math.floor((m.scale or 0) * 120 + 0.5) == n then
+    local mode = M.mode(m)
+    if not always and math.floor((m.scale or 0) * 120 + 0.5) == n and runs(m, mode) then
         return
     end
     set_rule({
         output = own_key(m),
-        mode = "preferred",
+        mode = mode,
         position = "auto",
         scale = n / 120,
     })
@@ -162,7 +194,7 @@ local function planned(m)
         if not n then
             return nil
         end
-        rule, fresh = { output = own_key(m), mode = "preferred", scale = n / 120 }, true
+        rule, fresh = { output = own_key(m), mode = M.mode(m), scale = n / 120 }, true
     end
     if (rule.mirror or "") ~= "" then
         return nil
@@ -186,7 +218,7 @@ end
 
 local function place(d, x, y, always)
     local same = math.floor((d.m.scale or 0) * 120 + 0.5) == math.floor(d.scale * 120 + 0.5)
-    if not always and same and d.m.x == x and d.m.y == y then
+    if not always and same and d.m.x == x and d.m.y == y and runs(d.m, d.rule.mode) then
         return
     end
     local rule = {}

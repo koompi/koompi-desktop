@@ -23,9 +23,9 @@ local function display(base, extra)
     return m
 end
 local LAPTOP = { name = "eDP-1", description = "BOE 0x0CE0", width = 1920, height = 1200, physical_width = 300,
-                 physical_height = 190, x = 0, y = 0, scale = 1, transform = 0, enabled = true }
+                 physical_height = 190, x = 0, y = 0, scale = 1, transform = 0, enabled = true, refresh_rate = 60.0 }
 local HDMI = { name = "DP-1", description = "IPS Inc. HDMI 0000000000001", width = 1920, height = 1080, physical_width = 0,
-               physical_height = 0, x = 1920, y = 0, scale = 2, transform = 0, enabled = true }
+               physical_height = 0, x = 1920, y = 0, scale = 2, transform = 0, enabled = true, refresh_rate = 60.0 }
 local LAPTOP_RULE = { output = "desc:BOE 0x0CE0", mode = "1920x1200@60", position = "0x0", scale = 1, transform = 0, vrr = 1 }
 
 -- a config load with these displays attached and these rules in the files; returns the rules the module set, by output
