@@ -11,11 +11,12 @@ ColumnLayout {
     id: root
 
     readonly property IslandScheme scheme: root.QsWindow.window?.scheme ?? IslandMetrics.theme
-    readonly property var kinds: ["weather", "week", "focus", "battery", "moon"]
+    readonly property var kinds: ["weather", "week", "focus", "screentime", "battery", "moon"]
     readonly property var titles: ({
             "weather": Translation.tr("Weather"),
             "week": Translation.tr("This week"),
             "focus": Translation.tr("Focus today"),
+            "screentime": Translation.tr("Screen time"),
             "battery": Translation.tr("Battery"),
             "moon": Translation.tr("Moon")
         })
@@ -23,6 +24,7 @@ ColumnLayout {
             "weather": "partly_cloudy_day",
             "week": "date_range",
             "focus": "local_fire_department",
+            "screentime": "hourglass_top",
             "battery": "battery_full",
             "moon": "dark_mode"
         })
@@ -30,6 +32,7 @@ ColumnLayout {
             "weather": weatherTile,
             "week": weekTile,
             "focus": focusTile,
+            "screentime": screenTimeTile,
             "battery": batteryTile,
             "moon": moonTile
         })
@@ -153,6 +156,10 @@ ColumnLayout {
     Component {
         id: focusTile
         FocusTile {}
+    }
+    Component {
+        id: screenTimeTile
+        ScreenTimeTile {}
     }
     Component {
         id: batteryTile
