@@ -161,10 +161,9 @@ QtObject {
             "enabled": true
         },
         {
-            // the to-do list, through koompi-todo; the handler is TodoTool.qml. No delete: a task goes only by hand
             "name": "todo", "priority": 60, "risk": "writes-system", "approval": "never",
             "hints": "todo to-do task tasks remind reminder list due deadline today tomorrow plan agenda done finish undo postpone later",
-            "description": "The user's to-do list. add takes one line with the day, time, repeat and priority in words: `call Dara fri 5pm p1`, `rent every month on dec 1`, `standup every weekday 9am`. list shows ids.",
+            "description": "The user's to-do list. add takes one line with the day, time, repeat and priority in words: `call Vanna fri 5pm p1`, `rent every month on dec 1`, `standup every weekday 9am`. list shows ids.",
             "parameters": { "type": "object", "required": ["op"], "properties": {
                 "op": { "type": "string", "enum": ["list", "add", "done", "undone", "postpone"] },
                 "line": { "type": "string", "description": "for add" },
