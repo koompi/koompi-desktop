@@ -58,7 +58,7 @@ DayTile {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: size
                 implicitHeight: size
-                size: Appearance.font.pixelSize.normal * 1.25
+                size: 24 // a plate size (app-icon-plate.js): one texel to a pixel
                 iconName: row.modelData.icon ?? ""
                 label: row.modelData.name ?? ""
             }

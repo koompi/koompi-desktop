@@ -9,7 +9,7 @@ Item {
 
     property var entry
     required property var scheme
-    property real iconSize: 56
+    property real iconSize: 64
     property bool selected: false
     property bool ringed: false
     property bool launching: false

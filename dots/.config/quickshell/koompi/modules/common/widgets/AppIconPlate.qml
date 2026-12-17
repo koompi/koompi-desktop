@@ -25,6 +25,9 @@ Item {
     property bool maskFailed: false
     readonly property bool masked: !root.bare && root.box !== null && !root.maskFailed
     readonly property real glyph: root.bare ? 1 : Plate.glyphRatio()
+    // the glyph's side on a plate of the bucket's size: whole pixels, an even margin each side, so at rest it is drawn
+    // one texel to a pixel
+    readonly property int glyphSide: root.tile - 2 * Math.round(root.tile * (1 - root.glyph) / 2)
 
     readonly property real tile: Plate.bucket(root.size)
     readonly property real margin: Plate.shadowMargin(root.tile)
@@ -107,9 +110,9 @@ Item {
     Image {
         visible: root.resolved && !root.masked
         anchors.centerIn: parent
-        width: root.size * root.glyph
+        width: root.glyphSide * root.ratio
         height: width
-        sourceSize: Qt.size(root.tile * root.glyph * 2, root.tile * root.glyph * 2)
+        sourceSize: Qt.size(root.glyphSide, root.glyphSide)
         source: visible ? root.path : ""
         asynchronous: true
         smooth: true

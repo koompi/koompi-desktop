@@ -50,7 +50,7 @@ Item {
     property int workspaceButtonWidth: Appearance.sizes.baseBarHeight
     property int workspaceVisualSize: 26
     property real activeWorkspaceMargin: 2
-    property real workspaceIconSize: workspaceVisualSize * 0.69
+    property real workspaceIconSize: 16 // a plate size (app-icon-plate.js), so the icon is drawn one texel to a pixel
     property int workspaceIndexInGroup: Math.max(0, slotIds.indexOf(effectiveActiveWorkspaceId))
 
     property bool showNumbers: false

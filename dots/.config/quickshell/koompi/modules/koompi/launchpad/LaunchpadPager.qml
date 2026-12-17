@@ -16,7 +16,7 @@ Item {
     property int rows: 4
     property real cellWidth: 104
     property real cellHeight: 112
-    property real iconSize: 56
+    property real iconSize: 64
     property int selectedIndex: 0
     // the selection was moved by a key or by typing, so it wears the ring
     property bool keyed: false

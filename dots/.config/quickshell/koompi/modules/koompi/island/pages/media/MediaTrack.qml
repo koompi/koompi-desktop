@@ -64,7 +64,7 @@ ColumnLayout {
                 anchors.bottom: art.bottom
                 anchors.margins: Appearance.spacing.small
                 visible: !!root.player
-                size: Appearance.font.pixelSize.normal * 2
+                size: 32 // a plate size (app-icon-plate.js): one texel to a pixel
                 iconName: AppSearch.guessIcon(root.player?.desktopEntry || root.player?.identity || "")
                 label: root.player?.identity ?? ""
             }

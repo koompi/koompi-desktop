@@ -22,7 +22,7 @@ FocusScope {
     readonly property int pageSize: root.columns * root.rows
 
     readonly property real pad: Appearance.spacing.normal
-    readonly property real iconSize: 56
+    readonly property real iconSize: 64
     // the name's two lines, with room for Khmer's taller line
     readonly property real nameHeight: 2 * Math.ceil(nameMetrics.height * 1.3)
     readonly property real cellWidth: 104
