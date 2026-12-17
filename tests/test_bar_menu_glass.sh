@@ -9,7 +9,7 @@
 #   fixture's bar builds its surface as BarContent does, on the scheme's one fade.
 #   Selection: an island control's hover, the bar's light veil (hover) with the text unchanged, 4.5:1.
 #   On screen: a white window sits under the menu, and the menu still shows the same pixels as the
-#   bar, because a layer is blurred from the wallpaper as the bar is. A popup would show the window.
+#   bar, because the menu draws its glass from the wallpaper, as the bar does. A popup would show the window.
 #   The join: in every shot, down columns through the menu, the step from the bar's last row to the
 #   menu's first is no more than 2 levels past the largest step between neighbouring rows either
 #   side: no line where they meet.
@@ -483,18 +483,28 @@ ShellRoot {
         Qt.quit();
     }
 
-    // the wallpaper, under everything: what a layer's blur sees
+    // the wallpaper, under everything: what the glass the shell draws reads, as it reads Background.qml's
     PanelWindow {
+        id: wallpaper
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "probe-wallpaper"
         exclusionMode: ExclusionMode.Ignore
         anchors { left: true; right: true; top: true; bottom: true }
         color: "black"
-        Image {
+        Item {
+            id: pan
             anchors.fill: parent
-            source: "file://" + probe.wall
-            fillMode: Image.Stretch
+            Item {
+                anchors.fill: parent
+                Image {
+                    id: picture
+                    anchors.fill: parent
+                    source: "file://" + probe.wall
+                    fillMode: Image.Stretch
+                }
+            }
         }
+        Component.onCompleted: GlassWallpaper.register(wallpaper.screen.name, { "glassPan": pan, "glassCells": [picture] })
     }
 
     // a white window under the menu
@@ -534,11 +544,21 @@ ShellRoot {
             own: probe.glass?.tint ?? 0
         }
 
+        // the bar's glass, drawn as Bar.qml draws it
         Rectangle {
+            id: barCut
             y: host.surfaceY
             width: parent.width
             height: 40
-            color: host.barSurface
+            visible: false
+        }
+        BarGlass {
+            y: host.surfaceY
+            width: parent.width
+            height: 40
+            mask: barCut
+            tint: host.barSurface
+            at: Qt.point(0, (Config.options.bar.bottom ? (host.screen?.height ?? 0) - host.height : 0) + host.surfaceY)
         }
         GlobalMenu {
             id: globalMenu

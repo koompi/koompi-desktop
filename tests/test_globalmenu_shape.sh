@@ -430,18 +430,28 @@ ShellRoot {
         id: island
     }
 
-    // the wallpaper, under everything: what a layer's blur sees
+    // the wallpaper, under everything: what the glass the shell draws reads, as it reads Background.qml's
     PanelWindow {
+        id: wallpaper
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "probe-wallpaper"
         exclusionMode: ExclusionMode.Ignore
         anchors { left: true; right: true; top: true; bottom: true }
         color: "black"
-        Image {
+        Item {
+            id: pan
             anchors.fill: parent
-            source: "file://" + probe.wall
-            fillMode: Image.Stretch
+            Item {
+                anchors.fill: parent
+                Image {
+                    id: picture
+                    anchors.fill: parent
+                    source: "file://" + probe.wall
+                    fillMode: Image.Stretch
+                }
+            }
         }
+        Component.onCompleted: GlassWallpaper.register(wallpaper.screen.name, { "glassPan": pan, "glassCells": [picture] })
     }
 
     PanelWindow {
@@ -467,9 +477,17 @@ ShellRoot {
             own: probe.glass?.tint ?? 0
         }
 
+        // the bar's glass, drawn as Bar.qml draws it
         Rectangle {
+            id: barCut
             anchors.fill: parent
-            color: host.barSurface
+            visible: false
+        }
+        BarGlass {
+            anchors.fill: parent
+            mask: barCut
+            tint: host.barSurface
+            at: Qt.point(0, Config.options.bar.bottom ? (host.screen?.height ?? 0) - host.height : 0)
         }
         GlobalMenu {
             id: globalMenu

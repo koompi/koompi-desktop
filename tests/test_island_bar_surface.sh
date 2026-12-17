@@ -621,7 +621,9 @@ ShellRoot {
             + probe.vec(probe.shape.drawn).map(c => c.toFixed(3)) + " against " + probe.vec(standIn.barSurface).map(c => c.toFixed(3)) + ")");
         const drawn = [];
         probe.walk(w.contentItem, drawn);
-        const other = drawn.filter(i => i !== s && !probe.find(s, x => x === i) && i !== b && i.color.a > 0);
+        // the shape's fill is the glass it draws (BarGlass), not a thing beside it
+        const glass = probe.find(w.contentItem, i => i.objectName === "barGlass");
+        const other = drawn.filter(i => i !== s && !probe.find(s, x => x === i) && i !== b && i.color.a > 0 && !(glass && probe.find(glass, x => x === i)));
         probe.verdict(other.length === 0, "the tab draws its shape and the glyph alone: " + (other.map(probe.name).join(", ") || "nothing else"));
     }
 
