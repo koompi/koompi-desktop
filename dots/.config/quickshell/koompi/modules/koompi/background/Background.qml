@@ -66,10 +66,9 @@ Variants {
         // Layer props
         screen: modelData
         exclusionMode: ExclusionMode.Ignore
-        // Strictly the desktop background. The session lock draws its own
-        // wallpaper on its own surface, which the compositor composites above
-        // every layer-shell layer, so raising this one while locked only ever
-        // produced a second wallpaper nobody could see.
+        // Strictly the desktop background. The session lock draws its own wallpaper on its own surface, which the
+        // compositor composites above every layer-shell layer, so raising this one while locked only ever produced a
+        // second wallpaper nobody could see.
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "quickshell:background"
         anchors {
@@ -90,15 +89,14 @@ Variants {
         onWallpaperPathChanged: {
             bgRoot.updateZoomScale();
 
-            // Same workspace, different picture: there is nowhere to travel
-            // from, so just swap it. Guarded because this also fires as part of
-            // a workspace change, where the pan is already handling it.
+            // Same workspace, different picture: there is nowhere to travel from, so just swap it. Guarded because
+            // this also fires as part of a workspace change, where the pan is already handling it.
             if (!panAnimation.running && wallpaperPan.armedWorkspaceId === 0 && bgRoot.shownWorkspaceId === bgRoot.activeWorkspaceId)
                 wallpaperPan.settle(bgRoot.wallpaperPath);
         }
 
-        // Video wallpaper, work-safety blank and a bad path never produce a Ready image, so
-        // the timer is the floor under the handoff curtain at the bottom of this file.
+        // Video wallpaper, work-safety blank and a bad path never produce a Ready image, so the timer is the floor
+        // under the handoff curtain at the bottom of this file.
         property bool wallpaperArrived: false
         Timer {
             interval: 3000
@@ -106,11 +104,15 @@ Variants {
             onTriggered: bgRoot.wallpaperArrived = true
         }
 
-        // Which workspace the wallpaper on screen belongs to. Hyprland slides
-        // the windows of both workspaces across, so the wallpaper has to travel
-        // with them; swapping the source in place is the blink.
+        // Which workspace the wallpaper on screen belongs to. Hyprland slides the windows of both workspaces across,
+        // so the wallpaper has to travel with them; swapping the source in place is the blink.
         property int shownWorkspaceId: 1
+        // what the glass the shell draws reads (GlassWallpaper): the items that draw the picture, not a copy of its maths
+        readonly property Item glassPan: wallpaperPan
+        readonly property list<Item> glassCells: [cellAImage, cellBImage]
+        Component.onDestruction: GlassWallpaper.unregister(bgRoot.modelData.name, bgRoot)
         Component.onCompleted: {
+            GlassWallpaper.register(bgRoot.modelData.name, bgRoot);
             bgRoot.shownWorkspaceId = bgRoot.activeWorkspaceId;
             wallpaperPan.currentCell.path = Wallpapers.forWorkspace(bgRoot.activeWorkspaceId);
             // Neither of these ever produces a Ready image.
@@ -118,8 +120,8 @@ Variants {
                 bgRoot.wallpaperArrived = true;
         }
         onActiveWorkspaceIdChanged: {
-            // Ask the service rather than reading wallpaperPath: that binding
-            // and this handler wake on the same change, in no guaranteed order.
+            // Ask the service rather than reading wallpaperPath: that binding and this handler wake on the same
+            // change, in no guaranteed order.
             const id = bgRoot.activeWorkspaceId;
             const direction = id > bgRoot.shownWorkspaceId ? 1 : -1;
             bgRoot.shownWorkspaceId = id;
@@ -133,9 +135,8 @@ Variants {
                 wallpaperPan.switchTo(Wallpapers.forWorkspace(id), direction);
         }
 
-        // Hyprland moves a workspace by the monitor width plus the gap between
-        // workspaces; the wallpaper only has a monitor to move across, so swipe
-        // offsets are scaled down by the difference.
+        // Hyprland moves a workspace by the monitor width plus the gap between workspaces; the wallpaper only has a
+        // monitor to move across, so swipe offsets are scaled down by the difference.
         HyprlandConfigOption {
             id: workspaceGapOption
             key: "general:gaps_workspaces"
@@ -255,9 +256,8 @@ Variants {
                 width: parent.width
                 height: parent.height
 
-                // The cells swap roles rather than swapping sources, so a swipe
-                // that commits carries on from where the finger left it instead
-                // of restarting from the screen edge.
+                // The cells swap roles rather than swapping sources, so a swipe that commits carries on from where
+                // the finger left it instead of restarting from the screen edge.
                 property Item currentCell: cellA
                 readonly property Item otherCell: currentCell === cellA ? cellB : cellA
                 // Workspace the far cell is loaded with, 0 when nothing is armed.
