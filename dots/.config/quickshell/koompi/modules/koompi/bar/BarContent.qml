@@ -14,7 +14,7 @@ Item { // Bar content region
 
     // a menu hanging from the bar is up: the window's, the app's, the tray's list or an app's own
     readonly property bool menuOpen: activeWindow.menuOpen || sysTray.listOpen || sysTray.activeMenu !== null
-    // the bar by keyboard (Super+B)
+    // the bar by keyboard (Super+Alt+B)
     readonly property alias keys: barKeys
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)

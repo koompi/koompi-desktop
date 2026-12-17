@@ -255,11 +255,11 @@ if [[ $part == bar ]]; then
     await stops_have tray:Fcitx
     sleep 1
 
-    note b_binds "$(hyprctl binds -j | jq -c '[.[] | select(.modmask == 64 and (.key | ascii_downcase) == "b")]')"
+    note b_binds "$(hyprctl binds -j | jq -c '[.[] | select(.modmask == 72 and (.key | ascii_downcase) == "b")]')"
     note b_binds_o "$(hyprctl binds -j | jq -c '[.[] | select(.modmask == 64 and (.key | ascii_downcase) == "o") | {description, arg}]')"
     note b_rest "$(bk)"
     note b_active_rest "$(active_class)"
-    kk super+b
+    kk super+alt+b
     note b_enter "$(bk)"
     shot bar-keys-dark "0,0 ${MW}x48"
     kk right
@@ -300,7 +300,7 @@ if [[ $part == bar ]]; then
 
     # a pinned tray icon's menu, by Down
     await stops_have tray:Fcitx
-    kk super+b
+    kk super+alt+b
     to_stop tray:Fcitx
     note b_tray_stop "$(bk)"
     kk down
@@ -316,7 +316,7 @@ if [[ $part == bar ]]; then
     note b_tray_log "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
 
     # the tray's list: Enter opens it, Right the app's menu beside it, Escape one level at a time, Enter on a row
-    kk super+b
+    kk super+alt+b
     to_stop tray
     kk enter
     note b_list "$(bk)"
@@ -332,18 +332,18 @@ if [[ $part == bar ]]; then
     note b_list_taken "$(bk)"
     note b_list_log "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
 
-    # Super+B again, and Escape, give the keys back
-    kk super+b
+    # Super+Alt+B again, and Escape, give the keys back
+    kk super+alt+b
     note b_again_on "$(bk)"
-    kk super+b
+    kk super+alt+b
     note b_again_off "$(bk)"
-    kk super+b escape
+    kk super+alt+b escape
     note b_escape_off "$(bk)"
     note b_active_back "$(active_class)"
 
     # a click on the empty bar closes a tray icon's menu, opened by a right click or by Down: the spot is the bar's
     # slack, left of the tray
-    kk super+b
+    kk super+alt+b
     to_stop tray:Fcitx
     read -r fx fy < <(bk | jq -r '.at | "\(.[0]) \(.[1])"')
     kk escape
@@ -355,7 +355,7 @@ if [[ $part == bar ]]; then
     click "$((bx + fx - 150))" "$((by + fy))"
     sleep 0.6
     note b_click_away "$(bk)"
-    kk super+b
+    kk super+alt+b
     to_stop tray:Fcitx
     kk down
     note b_key_menu "$(bk)"
@@ -368,7 +368,7 @@ if [[ $part == bar ]]; then
     sleep 0.3
 
     # the clock: Enter opens the right panel, which takes the keys
-    kk super+b end enter
+    kk super+alt+b end enter
     sleep 0.8
     note b_clock "$(hyprctl layers -j | jq -c '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length') $(bk | jq -c '{on, stop}')"
     kk escape
@@ -377,7 +377,7 @@ if [[ $part == bar ]]; then
     # light: the ring in the light bar's text colour
     palette light
     sleep 2
-    kk super+b
+    kk super+alt+b
     note b_light "$(bk)"
     shot bar-keys-light "0,0 ${MW}x48"
     kk down down
@@ -481,14 +481,14 @@ PY
     stop_gone() { ! stops_have "$1"; }
     prop() { qs -c koompi ipc prop get "$1" "$2" 2> /dev/null; }
     panel() { hyprctl layers -j | jq '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length'; }
-    # $2 (Enter unless given) on the stop named $1: Super+B if the bar has not the keys (twice if it says it has them
+    # $2 (Enter unless given) on the stop named $1: Super+Alt+B if the bar has not the keys (twice if it says it has them
     # but has not the keyboard, so one stop's failure does not take the rest with it), then Home and Right to it,
     # typed in one go
     press() {
         local at
         if ! bk | jq -e '.on and .focus' > /dev/null; then
-            bk | jq -e .on > /dev/null && kk super+b
-            kk super+b
+            bk | jq -e .on > /dev/null && kk super+alt+b
+            kk super+alt+b
         fi
         at="$(bk | jq -r --arg s "$1" '.stops | index($s) // -1')"
         (( at >= 0 )) || return 1
@@ -500,7 +500,7 @@ PY
     }
 
     # every stop, one Right at a time, from the logo: its name and the rings that show
-    kk super+b home
+    kk super+alt+b home
     note i_enter "$(bk)"
     shot bar-items-dark "0,0 ${MW}x48"
     walk="[]"
@@ -659,7 +659,7 @@ QML
     await stops_have mode:modeMicMuted
     sleep 1
     note m_lit "$(call micstub state) $(bk | jq -c .stops)"
-    kk super+b home
+    kk super+alt+b home
     for name in mode:modeMicInUse mode:modeMicMuted; do
         to_stop "$name"
         note "m_stop_${name#mode:}" "$(bk | jq -c '{stop, rings, fg}')"
@@ -677,7 +677,7 @@ QML
     panel() { hyprctl layers -j | jq '[.[].levels[][] | select(.namespace == "quickshell:sidebarRight")] | length'; }
     # Enter on the stop named $1, the bar given the keys first
     press() {
-        bk | jq -e '.on and .focus' > /dev/null || kk super+b
+        bk | jq -e '.on and .focus' > /dev/null || kk super+alt+b
         kk home
         to_stop "$1" || return 1
         kk enter

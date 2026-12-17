@@ -5,10 +5,10 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.modules.common
 
-// The bar by keyboard. Super+B gives this bar the keys (Bar.qml) and puts them on the app's first menu: its first menu
+// The bar by keyboard. Super+Alt+B gives this bar the keys (Bar.qml) and puts them on the app's first menu: its first menu
 // title, else its name, else the logo. Left and Right (Tab and Shift+Tab, Home and End) walk the items in the order
 // they are drawn; Enter or Space does what a click does; Down opens what hangs from an item (a menu, the tray's list,
-// the apps card). Escape, or Super+B again, gives the keys back to the window that had them.
+// the apps card). Escape, or Super+Alt+B again, gives the keys back to the window that had them.
 // A bar menu opened from here has the keys while it is up; Escape out of it comes back to its item, and anything else
 // that closes it (a choice, a click away) gives the keys back. A surface an item opens (the right panel, the island,
 // the apps card) takes the keys with its own grab, which ends this.
@@ -67,7 +67,7 @@ Item {
         if (was)
             keys.gaveBack();
     }
-    // the keys went back: a menu still up from here goes with them (Super+B over an open menu)
+    // the keys went back: a menu still up from here goes with them (Super+Alt+B over an open menu)
     signal gaveBack
 
     function step(by: int): void {
@@ -170,7 +170,7 @@ Item {
     }
 
     // The menu's grab and its popup go first: a grab taken while they are still there leaves the keyboard where the
-    // compositor puts it when the popup goes, on the app. Taken a moment after, it brings the keys here, as Super+B's
+    // compositor puts it when the popup goes, on the app. Taken a moment after, it brings the keys here, as Super+Alt+B's
     // does.
     Timer {
         id: regrab

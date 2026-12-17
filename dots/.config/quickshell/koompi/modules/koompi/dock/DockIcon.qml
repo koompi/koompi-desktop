@@ -45,14 +45,16 @@ Item {
     AppIconPlate {
         id: icon
         objectName: "dockIcon"
-        // drawn at the grown size and shrunk, so the grown icon is sharp and the row moves no texture
-        size: DockMetrics.icon * DockMetrics.magnify
+        // at rest drawn at its own size, one texel to a pixel; while it grows, drawn at the grown size (a plate size of
+        // its own) and shrunk, so the icon under the pointer is sharp too
+        readonly property bool growing: root.grown > 1
+        size: growing ? DockMetrics.icon * DockMetrics.magnify : DockMetrics.icon
         width: size
         height: size
-        x: (root.width - width) / 2
+        x: Math.round((root.width - width) / 2)
         y: DockMetrics.pad + DockMetrics.icon - height
         transformOrigin: Item.Bottom
-        scale: root.grown / DockMetrics.magnify
+        scale: growing ? root.grown / DockMetrics.magnify : 1
         iconName: root.row.entry?.icon ?? ""
         label: root.row.entry?.name ?? root.row.id
         // as the apps column's: on glass of the other tone a lit plate is a tile on a tile, so the icon goes bare

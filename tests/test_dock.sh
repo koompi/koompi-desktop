@@ -4,7 +4,7 @@
 # On an empty desk its tab shows whole; a click on it opens the row, seeded on that first open from the launch ranking
 # (Probe C, A, B); Escape puts it back. A window over the tab sinks it to a sliver, the pointer at the screen's edge
 # under it brings it up, away it sinks again. Open, a running app carries its mark, the focused one's. Opening the
-# island closes it. From another desk, Super+Alt+B, Left twice and Enter go to the kept app's window, on its own desk.
+# island closes it. From another desk, Super+B, Left twice and Enter go to the kept app's window, on its own desk.
 # A kept app dragged to the front takes its place, and that order is still there after the shell starts again.
 set -uo pipefail
 
@@ -54,7 +54,7 @@ expect running.a "true true" "open, the running app carries its mark, the focuse
 expect running.c "false false" "a kept app that is not running carries none"
 expect island.closes "sliver" "opening the island closes the dock"
 expect keys.before "alpha 2" "setup: another window has the focus, on desk 2"
-expect keys.open "open 3" "Super+Alt+B opens the dock with the keys on the focused app"
+expect keys.open "open 3" "Super+B opens the dock with the keys on the focused app"
 expect keys.ring "1 probe-a" "Left twice moves the ring to the kept Probe A"
 expect keys.after "sliver probe-a 1" "Enter goes to Probe A's window on its own desk and puts the dock back, sunk over it"
 expect drag.kept '["probe-b","probe-c","probe-a"]' "a kept app dragged to the front takes its place"

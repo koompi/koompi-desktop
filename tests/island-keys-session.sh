@@ -111,8 +111,8 @@ island_layer() {
 }
 read -r TX TY _ < <(island_layer)
 note tab "${TX:-none} ${TY:-none}"
-# where the media chip is: the bar's keys put on it (Super+B, Right), read back, and given back with Escape
-kk super+b home
+# where the media chip is: the bar's keys put on it (Super+Alt+B, Right), read back, and given back with Escape
+kk super+alt+b home
 for _ in $(seq 1 24); do [[ $(call bar keys | jq -r .stop) == media ]] && break; kk right; done
 read -r CX CY < <(call bar keys | jq -r 'if .stop == "media" then "\(.at[0]) \(.at[1])" else "none none" end')
 kk escape

@@ -121,7 +121,7 @@ for (const category of categories) {
 check("Workspace: Focus left keeps the arrow beside page and scroll keys", chordsOf("Workspace", "Focus left").includes("Super + Ctrl + ←") && chordsOf("Workspace", "Focus left").includes("Super + PgUp"));
 check("Shell: no bar popup chords; the bar keeps no popups to open", rowsOf("Shell").every(r => !/bar popup/i.test(r.text)), rowsOf("Shell").map(r => r.text).join("; "));
 check("Shell: Apps and search is Super alone", same(chordsOf("Shell", "Apps and search"), ["Super"]));
-check("Shell: the bar by keyboard is Super+B, and can be run from the sheet", same(chordsOf("Shell", "Bar - use it from the keyboard"), ["Super + B"]) && (row("Shell", "Bar - use it from the keyboard")?.runId ?? -1) >= 0,
+check("Shell: the bar by keyboard is Super+Alt+B, and can be run from the sheet", same(chordsOf("Shell", "Bar - use it from the keyboard"), ["Super + Alt + B"]) && (row("Shell", "Bar - use it from the keyboard")?.runId ?? -1) >= 0,
       JSON.stringify(row("Shell", "Bar - use it from the keyboard") ?? null));
 check("Kiri: the AI key alone", same(chordsOf("Kiri", "Voice transcription"), ["AI"]), JSON.stringify(chordsOf("Kiri", "Voice transcription")));
 check("Kiri: the two Khmer dictation binds are one row, the AI key with Alt first", same(chordsOf("Kiri", "Khmer dictation"), ["Alt + AI", "Super + Shift + K"]), JSON.stringify(chordsOf("Kiri", "Khmer dictation")));

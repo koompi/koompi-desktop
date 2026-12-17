@@ -38,8 +38,9 @@ Singleton {
     readonly property real dot: 4
     readonly property real focusedDot: 12
 
-    // the pointer's icon grows to this, its neighbours less, up out of the row
-    readonly property real magnify: 1.4
+    // the pointer's icon grows to this, its neighbours less, up out of the row: 64 px, a size the icon plates are drawn
+    // at, so the grown icon is not resampled
+    readonly property real magnify: 64 / 48
     // with Reduce Motion it does not grow: it lifts this far
     readonly property real lift: 4
     // the name above the icon under the pointer

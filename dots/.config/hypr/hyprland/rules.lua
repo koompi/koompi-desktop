@@ -144,8 +144,11 @@ hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, no_anim = true})
 -- The island hangs from the bar and is cut from the same glass, from the same cutoff.
 hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})
--- The dock rises from the bottom edge, cut from the same glass, from the same cutoff; the shell grows it out of its tab.
+-- The dock rises from the bottom edge, cut from the same glass; the shell grows it out of its tab.
+-- No xray: it is frosted from the windows it sits over. The blur is cut per whole pixel at the cutoff, and with xray a
+-- round edge's antialiased pixels lit up on the wallpaper's blur over a dark window; over what is really behind they fade.
 hl.layer_rule({ match = { namespace = "quickshell:dock" }, ignore_alpha = 0.2})
+hl.layer_rule({ match = { namespace = "quickshell:dock" }, xray = false})
 hl.layer_rule({ match = { namespace = "quickshell:dock" }, no_anim = true})
 -- The right panel is the bar's surface grown down at the right, the apps card's mirror: the same glass, the same cutoff.
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2})

@@ -2,13 +2,13 @@
 # The bar, the apps column's search and the overview by keyboard (job Z1; the founder, 2026-12-05: "everything on this
 # desktop must have keyboard shortcuts to all things"). Each part runs the repo's Hyprland config and the whole shell
 # nested in a headless KWin: tests/keyboard-bar-session.sh through tests/with-nested-hyprland.sh, with real keys typed
-# into the KWin (tests/kwin_fake_keys.py), so Super+B fires as Hyprland's own bind. It reads back:
-#   bar: Super+B is bound with a description and puts the keys on the bar, on the app's first menu title, with one
+# into the KWin (tests/kwin_fake_keys.py), so Super+Alt+B fires as Hyprland's own bind. It reads back:
+#   bar: Super+Alt+B is bound with a description and puts the keys on the bar, on the app's first menu title, with one
 #     ring in the bar's text colour; Left and Right walk the items in the order drawn; Enter on the app's name opens
 #     its App menu on its first entry, Down walks it, Escape comes back to the name; Down opens a menu title, Right and
 #     Left go to the next title and past the first to the App menu; Enter takes an entry, the app hears it and the keys go
 #     back to the app; a pinned tray icon's menu by Down, walked, closed and taken by key; the tray's list by Enter,
-#     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+B again and
+#     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+Alt+B again and
 #     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key;
 #     Enter on the clock opens the right panel; in light the ring is the light bar's text
 #   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
@@ -82,10 +82,10 @@ parts="${KB_PARTS:-bar items mics search overview}"
 if [[ " $parts " == *" bar "* ]]; then
     before=$failed
     run_part bar
-    want b_binds 'map(select(.description | test("Bar"))) | length == 1' "Super+B is bound once, with a description the cheatsheet lists"
+    want b_binds 'map(select(.description | test("Bar"))) | length == 1' "Super+Alt+B is bound once, with a description the cheatsheet lists"
     want b_rest '.on == false' "at rest the bar does not have the keys"
     want b_enter '.on and .focus and .stop == "menu:File" and (.rings | length) == 1 and .rings[0] == .fg' \
-        "Super+B puts the keys on the app's first menu title, one ring in the bar's text colour"
+        "Super+Alt+B puts the keys on the app's first menu title, one ring in the bar's text colour"
     want b_right '.stop == "menu:Edit" and (.rings | length) == 1' "Right goes to the next item"
     want b_left '.stop == "app"' "Left twice comes back past File to the app's name"
     want b_wrap '.stop == "logo"' "Left from the app's name reaches the logo"
@@ -113,8 +113,8 @@ if [[ " $parts " == *" bar "* ]]; then
     want b_list_escape '.on and (.list | not) and .stop == "tray"' "Escape closes the list and the keys come back to the tray button"
     want b_list_taken '.on == false and (.list | not)' "Enter on a row activates the app, closes the list and gives the keys back"
     expect b_list_log 'steam Activate' "the app in the list was activated"
-    want b_again_on '.on' "Super+B again gives the bar the keys"
-    want b_again_off '.on == false' "Super+B once more gives them back"
+    want b_again_on '.on' "Super+Alt+B again gives the bar the keys"
+    want b_again_off '.on == false' "Super+Alt+B once more gives them back"
     want b_escape_off '.on == false' "Escape gives them back"
     expect b_active_back '^alpha$' "the window that had the keyboard has it again"
     want b_click_menu '.on == false and .appMenu != null' "a right click on the pinned tray icon opens its menu"
@@ -125,7 +125,7 @@ if [[ " $parts " == *" bar "* ]]; then
     expect b_clock '^1 \{"on":false' "End and Enter on the clock open the right panel, which takes the keys"
     want b_light '.on and (.rings | length) == 1 and .rings[0] == .fg' "light: one ring in the bar's text colour"
     [[ "$(reading b_light | jq -r .fg)" != "$(reading b_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"
-    (( failed == before )) && echo "ok   bar: Super+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the App menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+B and Escape give them back"
+    (( failed == before )) && echo "ok   bar: Super+Alt+B gives it the keys on the app's first menu title, ring in the bar's text colour ($(reading b_enter | jq -r .fg) dark, $(reading b_light | jq -r .fg) light); Left and Right walk $(reading b_enter | jq -r '.stops | join(" ")'); the App menu, the app's titles, a pinned icon's menu and the tray's list open, walk and close by key; an entry taken gives the keys back; Super+Alt+B and Escape give them back"
     finish bar
 fi
 

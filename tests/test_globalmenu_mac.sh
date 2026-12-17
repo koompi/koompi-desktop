@@ -158,8 +158,8 @@ PY
 }
 # Down (or Up) in the open menu until the chosen path is $1, at most 8 presses
 choose() { local _; for _ in $(seq 1 8); do [[ $(bk | jq -c .chosen) == "$1" ]] && return 0; kk "${2:-down}"; done; [[ $(bk | jq -c .chosen) == "$1" ]]; }
-# Super+B, Right on to the title $1, and Enter
-open_title() { local _; kk super+b; for _ in $(seq 1 10); do [[ $(bk | jq -r .stop) == "menu:$1" ]] && break; kk right; done; kk enter; }
+# Super+Alt+B, Right on to the title $1, and Enter
+open_title() { local _; kk super+alt+b; for _ in $(seq 1 10); do [[ $(bk | jq -r .stop) == "menu:$1" ]] && break; kk right; done; kk enter; }
 plain() { printf '["%s","File","Edit","View","Window","Help"]' "$1"; }
 has_line() { [[ -s $1 ]] && grep -qx -- "$2" "$1"; }
 size_moved() { [[ -s $1 && $(wc -l < "$1") -ge 2 && $(head -1 "$1") != "$(tail -1 "$1")" ]]; }
@@ -214,11 +214,11 @@ hl 'hl.dsp.exec_cmd("kitty -o confirm_os_window_close=0 --title two")'
 await count_is kitty 2
 focus_title two
 sleep 1
-kk super+b
-want "Super+B puts the keys on the first menu title, which is File" '.on and .stop == "menu:File"' "$(bk)"
+kk super+alt+b
+want "Super+Alt+B puts the keys on the first menu title, which is File" '.on and .stop == "menu:File"' "$(bk)"
 kk escape
 open_title Window
-# Super+B can hand Hyprland's focus to the window under the pointer; the menu is for whichever has it
+# Super+Alt+B can hand Hyprland's focus to the window under the pointer; the menu is for whichever has it
 mine="$(active_title)"
 other=one
 [[ $mine == one ]] && other=two
@@ -245,7 +245,7 @@ moved="$(hyprctl clients -j | jq -r '[.[] | select(.workspace.id == 2) | .title]
 stays=one
 [[ $mover == one ]] && stays=two
 focus_title "$stays"
-kk super+b left
+kk super+alt+b left
 want "Left from the first title is the app's name" '.stop == "app"' "$(bk)"
 kk enter
 want "Enter on the name opens the App menu on About" '.app and .chosen == ["About Kitty"]' "$(bk)"
@@ -340,7 +340,7 @@ want "Dolphin reads its own titles, no second File, and one Window title, just b
     '.titles[0] == "Dolphin" and .titles[1] == "File" and ([.titles[] | select(. == "Window" or . == "File")] | length) == 2 and (.titles | index("Window")) == (.titles | index("Help")) - 1 and .titles[-1] == "Help"' "$r"
 echo "     dolphin: $(jq -c .titles <<< "$r")"
 shot dolphin-dark "0,0 900x60"
-kk super+b
+kk super+alt+b
 for _ in $(seq 1 10); do [[ $(bk | jq -r .stop) == menu:Window ]] && break; kk right; done
 kk enter
 want "Dolphin's Window menu is ours, its window listed by the title the bar shows, and checked" '.title == "Window" and .entries[0] == "Fullscreen" and .checked == ["Home"]' "$(bk)"
@@ -379,7 +379,7 @@ if hyprctl -j monitors | jq -e 'any(.[]; .name == "HEADLESS-2")' > /dev/null; th
     shot outputs-first-light "0,0 900x60"
     shot outputs-second-light "$bx,$by 900x60"
     shot dolphin-light "0,0 900x60"
-    kk super+b
+    kk super+alt+b
     for _ in $(seq 1 10); do [[ $(bk | jq -r .stop) == menu:Window ]] && break; kk right; done
     kk enter
     shot dolphin-window-menu-light "0,0 900x420"

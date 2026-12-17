@@ -79,7 +79,7 @@ Scope {
                 readonly property string barWallpaper: barContent.wallpaper
                 // what holds the glass's tint up while a surface hangs flush from the bar (BarHang)
                 readonly property var barFloor: barContent.floor
-                // the bar by keyboard (Super+B, BarKeys), for the rings on its items and its popups'
+                // the bar by keyboard (Super+Alt+B, BarKeys), for the rings on its items and its popups'
                 readonly property var barKeys: barContent.keys
                 function barMenus(): var {
                     return barContent.menuReport();
@@ -128,7 +128,7 @@ Scope {
                     GlobalFocusGrab.addPersistent(barRoot);
                     barRoot.registeredScreen = barLoader.modelData.name;
                     BarSurface.register(barRoot.registeredScreen, barRoot);
-                    // Super+B opened the bar: the focused monitor's takes the keys once it is up
+                    // Super+Alt+B opened the bar: the focused monitor's takes the keys once it is up
                     if (bar.keysWanted && barLoader.modelData.name === (Hyprland.focusedMonitor?.name ?? barLoader.modelData.name)) {
                         bar.keysWanted = false;
                         Qt.callLater(() => barContent.keys.enter());
@@ -271,7 +271,7 @@ Scope {
         }
     }
 
-    // Super+B (keybinds_bar.lua): the focused monitor's bar takes the keys, or, when one has them, gives them back
+    // Super+Alt+B (keybinds_bar.lua): the focused monitor's bar takes the keys, or, when one has them, gives them back
     // to the window that had them. A bar turned off comes back on for it.
     property bool keysWanted: false
     function toggleKeys(): void {

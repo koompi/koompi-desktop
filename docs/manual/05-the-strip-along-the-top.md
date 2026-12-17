@@ -82,11 +82,11 @@ Scroll anywhere on the right half of the strip to change the volume.
 
 ## The strip from the keyboard
 
-Press `Super+B` and the strip takes the keys, starting on the program's first menu.
+Press `Super+Alt+B` and the strip takes the keys, starting on the program's first menu.
 A ring shows where you are.
 The arrow keys left and right move along the strip; Enter does what a click does, and the down arrow opens what hangs from it: a menu, the list of background programs, the overview from a desk.
 In a menu, the up and down arrows choose, Enter takes it, and the arrows left and right go to the menu beside it.
-Escape goes back one step; Escape again, or `Super+B` again, gives the keys back to the program you were in.
+Escape goes back one step; Escape again, or `Super+Alt+B` again, gives the keys back to the program you were in.
 
 ## Notifications
 

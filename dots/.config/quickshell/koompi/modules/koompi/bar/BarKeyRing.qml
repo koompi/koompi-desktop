@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.modules.common.widgets
 
-// Where the bar's keys are (Super+B, BarKeys): the shared ring on the item they are on, in the bar's text colour,
+// Where the bar's keys are (Super+Alt+B, BarKeys): the shared ring on the item they are on, in the bar's text colour,
 // while the bar has the keyboard. It fills its parent; `inset` stands it off a glyph.
 FocusRing {
     id: ring
