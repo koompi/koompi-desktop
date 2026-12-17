@@ -338,20 +338,22 @@ elif shell_lives "the join"; then
         seam="$(fillet_excess "$HOME/join-$mode-$bar-$wall-rest.png" "$edge" $(( cx - tab_w / 2 - 2 )) $(( cx + tab_w / 2 + 2 )))"
         (( ${seam%% *} <= 2 )) || fail "the join, $name: a line between the bar and the tab's fillets, a step ${seam%% *} levels past the rows above (column:step/above${seam#* })"
         echo "INFO the join, $name, the tab's fillets: worst ${seam%% *} past the rows above (column:step/above${seam#* })"
-        # ISLAND_SHOTS=<dir> keeps the shots at rest, for crops
+        # ISLAND_SHOTS=<dir> keeps the shots at rest and open, for crops
         [[ -z ${ISLAND_SHOTS:-} ]] || cp -- "$HOME/join-$mode-$bar-$wall-rest.png" "$ISLAND_SHOTS/rest-$mode-$bar-${wall%-top}.png"
         qs -c koompi ipc call island page day > /dev/null 2>&1
         sleep 1.5
         got="$(layer_on "$a" island)"
         why="$(hangs "$a" "$got" "" $(( 3 * tab_h )))" || { fail "the join, $name: the open island $why"; qs -c koompi ipc call island close > /dev/null 2>&1; continue; }
         grim -o "$a" "$HOME/join-$mode-$bar-$wall-open.png"
+        [[ -z ${ISLAND_SHOTS:-} ]] || cp -- "$HOME/join-$mode-$bar-$wall-open.png" "$ISLAND_SHOTS/open-$mode-$bar-${wall%-top}.png"
         qs -c koompi ipc call island close > /dev/null 2>&1
         # through the open island's body, inside the fillets, either side of the bar's centre and away from it; its span
         # is where the open shot differs from the one at rest, a row under the bar's edge, the run of columns either
         # side of the tab, which is in both shots, with no gap wider than 8 px (the bar's hug corners differ too when the
-        # open island raises the bar's tint, BarFloor, and they are not the island)
+        # open island raises the bar's tint, BarFloor, and they are not the island); 1%, since the shell draws its glass with
+        # no grain: over a calm dark band the open island is within a few levels of the wallpaper it blurs
         span="$(magick "$HOME/join-$mode-$bar-$wall-open.png" "$HOME/join-$mode-$bar-$wall-rest.png" -compose difference -composite \
-            -crop "${wide}x1+$(mon "$a" .x)+$(( edge + 2 ))" +repage -colorspace gray -threshold 2% txt:- \
+            -crop "${wide}x1+$(mon "$a" .x)+$(( edge + 2 ))" +repage -colorspace gray -threshold 1% txt:- \
             | awk -F'[,:]' -v c="$(( wide / 2 ))" -v g=8 'NR > 1 && /#FFFFFF/ { on[$1] = 1 } END {
                 for (l = c; l > c - 60 && !on[l]; l--); for (r = c; r < c + 60 && !on[r]; r++);
                 if (!on[l] || !on[r]) { print 0, 0; exit }
