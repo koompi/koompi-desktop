@@ -252,7 +252,7 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    BarGlassCard {
         id: background
         objectName: "trayListGlass"
         readonly property real innerPadding: 4 // the bar menus' (GlobalMenuPopup)
@@ -265,23 +265,18 @@ PanelWindow {
         y: background.squareTop ? -1 : 0
         width: implicitWidth
         height: implicitHeight
-        color: "transparent"
+        radius: Appearance.rounding.small
+        topLeftRadius: background.squareTop || background.squareLeft ? 0 : radius
+        topRightRadius: background.squareTop || background.squareRight ? 0 : radius
+        bottomLeftRadius: background.squareBottom || background.squareLeft ? 0 : radius
+        bottomRightRadius: background.squareBottom || background.squareRight ? 0 : radius
+        color: list.surface
+        border.color: list.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
+        at: Qt.point(list.placedX + background.x, list.placedY + background.y)
         clip: true
 
         implicitWidth: Math.ceil(Math.max(200, rowColumn.implicitWidth + innerPadding * 2)) // 200: one short name still reads as a list
         implicitHeight: Math.ceil(rowColumn.implicitHeight + innerPadding * 2)
-
-        BarGlassCard {
-            anchors.fill: parent
-            readonly property real r: Appearance.rounding.small
-            topLeftRadius: background.squareTop || background.squareLeft ? 0 : r
-            topRightRadius: background.squareTop || background.squareRight ? 0 : r
-            bottomLeftRadius: background.squareBottom || background.squareLeft ? 0 : r
-            bottomRightRadius: background.squareBottom || background.squareRight ? 0 : r
-            color: list.surface
-            border.color: list.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
-            at: Qt.point(list.placedX + background.x, list.placedY + background.y)
-        }
 
         // the glass is there at once, only the rows fade
         scale: Appearance.reduceMotion ? 1 : 0.975 + 0.025 * list.shown

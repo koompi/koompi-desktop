@@ -24,7 +24,7 @@ Item {
     // detached, a shadow under the card; off for a float fill that is glass, which would show it through
     property bool shadow: true
     readonly property color drawn: root.detach >= 1 ? root.floatFill : root.mix(root.fill, root.floatFill, root.detach)
-    readonly property Item body: bodyProxy
+    readonly property Item body: card
     property bool glass: false
     property point glassAt: Qt.point(0, 0)
     readonly property color ring: root.detach >= 1 ? root.floatBorder : root.mix(root.drawn, root.floatBorder, root.detach)
@@ -45,7 +45,7 @@ Item {
         opacity: root.detach
     }
 
-    // the card's place, for a reader (an input region, a tip) and the shadow, drawn or not
+    // the card's twin beside the shadow, which takes only a sibling: the card is in the outline, drawn or not
     Rectangle {
         id: bodyProxy
         x: card.x
@@ -53,6 +53,10 @@ Item {
         width: card.width
         height: card.height
         radius: card.radius
+        topLeftRadius: card.topLeftRadius
+        topRightRadius: card.topRightRadius
+        bottomLeftRadius: card.bottomLeftRadius
+        bottomRightRadius: card.bottomRightRadius
         color: "transparent"
     }
 
