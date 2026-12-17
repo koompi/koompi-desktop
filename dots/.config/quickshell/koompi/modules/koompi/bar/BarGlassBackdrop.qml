@@ -20,6 +20,8 @@ Item {
     // vibrancy 0.5 and contrast 0.89 as near as one even boost comes (measured nested, 2026-12-17: within 5 levels of
     // 255 on a bright wallpaper, 14 on a dark blue one, whose light blues Hyprland deepens and dark ones it leaves)
     readonly property int down: 8
+    // the blur's reach on the copy (blurMax)
+    readonly property int pad: 32
     readonly property bool drawn: cells.count > 0 && [...Array(cells.count).keys()].some(i => cells.itemAt(i)?.shown)
 
     width: root.screen?.width ?? 0
@@ -48,29 +50,75 @@ Item {
             clip: true
             visible: cell.shown
 
-            Image {
-                id: small
-                source: cell.picture.source
-                sourceSize: Qt.size(Math.max(1, Math.round(cell.picture.width / root.down)), Math.max(1, Math.round(cell.picture.height / root.down)))
-                width: small.sourceSize.width
-                height: small.sourceSize.height
-                asynchronous: true
-                retainWhileLoading: true
+            // the copy with its edge pixels drawn out past it, so the blur's reach past the picture's edge finds the
+            // edge, as Hyprland's blur of the screen does, and not nothing, which let what is behind through
+            Item {
+                id: padded
+                width: small.width + 2 * root.pad
+                height: small.height + 2 * root.pad
                 visible: false
+
+                Image {
+                    id: small
+                    x: root.pad
+                    y: root.pad
+                    source: cell.picture.source
+                    sourceSize: Qt.size(Math.max(1, Math.round(cell.picture.width / root.down)), Math.max(1, Math.round(cell.picture.height / root.down)))
+                    width: small.sourceSize.width
+                    height: small.sourceSize.height
+                    asynchronous: true
+                    retainWhileLoading: true
+                }
+
+                Repeater {
+                    // each strip and corner: where it goes round the copy, then the row, column or pixel of the edge it repeats
+                    model: {
+                        const w = small.width, h = small.height, p = root.pad;
+                        return [[0, -p, w, p, 0, 0, w, 1], [0, h, w, p, 0, h - 1, w, 1], [-p, 0, p, h, 0, 0, 1, h], [w, 0, p, h, w - 1, 0, 1, h],
+                            [-p, -p, p, p, 0, 0, 1, 1], [w, -p, p, p, w - 1, 0, 1, 1], [-p, h, p, p, 0, h - 1, 1, 1], [w, h, p, p, w - 1, h - 1, 1, 1]];
+                    }
+                    delegate: ShaderEffectSource {
+                        required property var modelData
+                        x: root.pad + modelData[0]
+                        y: root.pad + modelData[1]
+                        width: modelData[2]
+                        height: modelData[3]
+                        sourceItem: small
+                        sourceRect: Qt.rect(modelData[4], modelData[5], modelData[6], modelData[7])
+                        textureSize: Qt.size(modelData[6], modelData[7])
+                        smooth: false
+                    }
+                }
+            }
+
+            // the copy unblurred under the blur, whose weights fall a little short of one: without it a few percent of
+            // the window behind showed through
+            ShaderEffectSource {
+                sourceItem: padded
+                x: blurred.x
+                y: blurred.y
+                width: padded.width
+                height: padded.height
+                transform: Scale {
+                    xScale: scale.xScale
+                    yScale: scale.yScale
+                }
             }
 
             MultiEffect {
-                source: small
-                x: cell.picture.x
-                y: cell.picture.y
-                width: small.width
-                height: small.height
+                id: blurred
+                source: padded
+                x: cell.picture.x - root.pad * scale.xScale
+                y: cell.picture.y - root.pad * scale.yScale
+                width: padded.width
+                height: padded.height
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blur: 1
                 blurMax: 32
                 saturation: 0.4
                 transform: Scale {
+                    id: scale
                     xScale: cell.picture.width / Math.max(1, small.width)
                     yScale: cell.picture.height / Math.max(1, small.height)
                 }

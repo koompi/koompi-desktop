@@ -18,8 +18,8 @@ Item {
     property var screen: root.QsWindow.window?.screen ?? null
     property point at: Qt.point(0, 0)
     property color tint: "transparent"
-    // where no picture can be drawn: the solid glass of the bar's tone there (BarScheme.glass)
-    property color fallback: BarSurface.bars[root.screen?.name ?? ""]?.barScheme.glass ?? Appearance.colors.colLayer0
+    // where no picture can be drawn: the tint made opaque, the tone's solid glass (BarScheme.glass) on its own fade
+    readonly property color fallback: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 1)
     default property alias content: over.data
 
     // a tint that fades from nothing (a bar with no background) brings the glass in with it
