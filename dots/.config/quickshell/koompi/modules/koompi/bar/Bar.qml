@@ -157,6 +157,16 @@ Scope {
                         }
                     }
 
+                    // the bar's surface: the wallpaper behind it blurred under its tint, cut to barCut (BarGlass)
+                    BarGlass {
+                        id: barGlass
+                        width: barRoot.width
+                        height: barRoot.height
+                        mask: barCut
+                        tint: barContent.scheme.surface
+                        at: Qt.point(0, Config.options.bar.bottom ? (barRoot.screen?.height ?? 0) - barRoot.height - barRoot.margins.bottom : 0)
+                    }
+
                     BarContent {
                         id: barContent
                         
@@ -197,72 +207,32 @@ Scope {
                         }
                     }
 
-                    // Round decorators
-                    Loader {
-                        id: roundDecorators
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            top: barContent.bottom
-                            bottom: undefined
+                    // the cut of the bar's glass, white and hidden: the bar's background and, hugging, the round
+                    // corners that hang from its ends
+                    Item {
+                        id: barCut
+                        objectName: "barCut"
+                        width: barGlass.width
+                        height: barGlass.height
+                        visible: false
+
+                        Rectangle {
+                            x: barContent.x + barContent.background.x
+                            y: barContent.y + barContent.background.y
+                            width: barContent.background.width
+                            height: barContent.background.height
+                            radius: barContent.background.radius
                         }
-                        height: Appearance.rounding.screenRounding
-                        active: showBarBackground && Config.options.bar.cornerStyle === 0 // Hug
-
-                        states: State {
-                            name: "bottom"
-                            when: Config.options.bar.bottom
-                            AnchorChanges {
-                                target: roundDecorators
-                                anchors {
-                                    right: parent.right
-                                    left: parent.left
-                                    top: undefined
-                                    bottom: barContent.top
-                                }
-                            }
-                        }
-
-                        sourceComponent: Item {
-                            implicitHeight: Appearance.rounding.screenRounding
+                        Repeater {
+                            model: showBarBackground && Config.options.bar.cornerStyle === 0 ? 2 : 0 // Hug
                             RoundCorner {
-                                id: leftCorner
-                                anchors {
-                                    top: parent.top
-                                    bottom: parent.bottom
-                                    left: parent.left
-                                }
-
+                                required property int index
                                 implicitSize: Appearance.rounding.screenRounding
-                                color: barContent.scheme.surface
-
-                                corner: RoundCorner.CornerEnum.TopLeft
-                                states: State {
-                                    name: "bottom"
-                                    when: Config.options.bar.bottom
-                                    PropertyChanges {
-                                        leftCorner.corner: RoundCorner.CornerEnum.BottomLeft
-                                    }
-                                }
-                            }
-                            RoundCorner {
-                                id: rightCorner
-                                anchors {
-                                    right: parent.right
-                                    top: !Config.options.bar.bottom ? parent.top : undefined
-                                    bottom: Config.options.bar.bottom ? parent.bottom : undefined
-                                }
-                                implicitSize: Appearance.rounding.screenRounding
-                                color: barContent.scheme.surface
-
-                                corner: RoundCorner.CornerEnum.TopRight
-                                states: State {
-                                    name: "bottom"
-                                    when: Config.options.bar.bottom
-                                    PropertyChanges {
-                                        rightCorner.corner: RoundCorner.CornerEnum.BottomRight
-                                    }
-                                }
+                                color: "white"
+                                x: index === 0 ? 0 : hoverRegion.width - implicitSize
+                                y: Config.options.bar.bottom ? barContent.y - implicitSize : barContent.y + barContent.height
+                                corner: Config.options.bar.bottom ? (index === 0 ? RoundCorner.CornerEnum.BottomLeft : RoundCorner.CornerEnum.BottomRight)
+                                    : (index === 0 ? RoundCorner.CornerEnum.TopLeft : RoundCorner.CornerEnum.TopRight)
                             }
                         }
                     }

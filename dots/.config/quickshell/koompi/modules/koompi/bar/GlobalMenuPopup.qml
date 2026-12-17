@@ -10,9 +10,8 @@ import qs.modules.common.widgets
 
 // One level of the global menu. A submenu loads this same file again through a
 // Loader, because QML refuses to instantiate a type inside itself.
-// A layer, not a popup of the bar: Hyprland blurs a popup live, through the window
-// under it, and a layer from the wallpaper alone, as it blurs the bar. Only a layer
-// can be cut from the bar's own glass.
+// A layer, not a popup of the bar: it draws its glass from the wallpaper, as the bar
+// does (BarGlass), at its own place on the screen, so it is cut from the bar's own glass.
 PanelWindow {
     id: popup
 
@@ -314,6 +313,8 @@ PanelWindow {
         floatFill: popup.surface
         floatBorder: popup.scheme.separator
         shadow: false
+        glass: true
+        glassAt: Qt.point(popup.placedX, popup.placedY + shape.y)
     }
 
     // laid out at the full size and uncovered as the body grows, so nothing reflows on the way

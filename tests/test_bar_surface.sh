@@ -10,7 +10,7 @@
 #   into place (a new inode, no temporary left beside it), written once per switch and not on
 #   the fade's frames; it goes when the bar has no background or no bar is open, and after the
 #   shell quits; nothing is written outside the runtime dir.
-#   Layer rules: quickshell:island at ignore_alpha 0.2, kiri-voice blurred at 0.2.
+#   Layer rules: quickshell:island not blurred by Hyprland (its glass is drawn, BarGlass), kiri-voice blurred at 0.2.
 # Headless: KWin's virtual backend with two outputs, on a private bus; Hyprland's state faked.
 #   A floating window moved against the bar, nested in Hyprland with the real daemon
 #   (tests/bar-float-session.sh): solid within 1.5 s, and glass again within 1.5 s when it is moved away,
@@ -26,13 +26,13 @@ failed=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; failed=1; }
 
 # --- layer rules ---------------------------------------------------------------
-grep -qxF 'hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})' "$RULES" \
-    || fail "rules.lua: quickshell:island has no ignore_alpha = 0.2"
+grep -qxF 'hl.layer_rule({ match = { namespace = "quickshell:island" }, blur = false})' "$RULES" \
+    || fail "rules.lua: Hyprland blurs quickshell:island, whose glass the shell draws"
 grep -qxF 'hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})' "$RULES" \
     || fail "rules.lua: kiri-voice is not blurred"
 grep -qxF 'hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})' "$RULES" \
     || fail "rules.lua: kiri-voice has no ignore_alpha = 0.2"
-(( failed )) || echo "ok   layer rules: quickshell:island at 0.2, kiri-voice blurred at 0.2"
+(( failed )) || echo "ok   layer rules: quickshell:island drawn glass, not blurred by Hyprland; kiri-voice blurred at 0.2"
 
 # --- headless --------------------------------------------------------------------
 for tool in qs kwin_wayland dbus-run-session magick; do

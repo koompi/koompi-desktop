@@ -9,7 +9,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
-// a layer, not a popup: hyprland blurs a layer from the wallpaper, as it blurs the bar
+// a layer, not a popup: it draws its glass from the wallpaper, as the bar does (BarGlass)
 PanelWindow {
     id: list
 
@@ -265,20 +265,25 @@ PanelWindow {
         y: background.squareTop ? -1 : 0
         width: implicitWidth
         height: implicitHeight
-        color: list.surface
-        radius: Appearance.rounding.small
-        topLeftRadius: background.squareTop || background.squareLeft ? 0 : radius
-        topRightRadius: background.squareTop || background.squareRight ? 0 : radius
-        bottomLeftRadius: background.squareBottom || background.squareLeft ? 0 : radius
-        bottomRightRadius: background.squareBottom || background.squareRight ? 0 : radius
-        border.width: 1
-        border.color: list.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
+        color: "transparent"
         clip: true
 
-        implicitWidth: Math.max(200, rowColumn.implicitWidth + innerPadding * 2) // 200: one short name still reads as a list
-        implicitHeight: rowColumn.implicitHeight + innerPadding * 2
+        implicitWidth: Math.ceil(Math.max(200, rowColumn.implicitWidth + innerPadding * 2)) // 200: one short name still reads as a list
+        implicitHeight: Math.ceil(rowColumn.implicitHeight + innerPadding * 2)
 
-        // hyprland blurs no pixel under 0.2 alpha: the glass is there at once, only the rows fade
+        BarGlassCard {
+            anchors.fill: parent
+            readonly property real r: Appearance.rounding.small
+            topLeftRadius: background.squareTop || background.squareLeft ? 0 : r
+            topRightRadius: background.squareTop || background.squareRight ? 0 : r
+            bottomLeftRadius: background.squareBottom || background.squareLeft ? 0 : r
+            bottomRightRadius: background.squareBottom || background.squareRight ? 0 : r
+            color: list.surface
+            border.color: list.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
+            at: Qt.point(list.placedX + background.x, list.placedY + background.y)
+        }
+
+        // the glass is there at once, only the rows fade
         scale: Appearance.reduceMotion ? 1 : 0.975 + 0.025 * list.shown
         transformOrigin: list.vertical ? (list.atEnd ? Item.TopRight : Item.TopLeft) : (list.atEnd ? Item.BottomRight : Item.TopRight)
 

@@ -21,7 +21,7 @@ Item { // Bar content region
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
 
     // Glass, after the macOS menu bar. Over the wallpaper the bar is blurred glass with a flat
-    // tint (Hyprland blurs the quickshell:bar layer from 0.2 alpha), keeping the hug shape and
+    // tint (the shell draws the blurred wallpaper under it, BarGlass), keeping the hug shape and
     // its corners. The tint is as light as legibility allows: the bar measures the wallpaper
     // under it (BarTone) and takes the least tint that keeps its text at 4.5:1. When glass of
     // the other tone needs clearly less - a bright wallpaper in dark mode - the text turns dark
@@ -73,6 +73,9 @@ Item { // Bar content region
     // where the bar's surface is going; scheme.surface is what is drawn
     readonly property color surfaceColor: !Config.options.bar.showBackground ? "transparent"
         : root.glassChoice ? ColorUtils.applyAlpha(root.scheme.glass, root.floor.tint) : Appearance.colors.colBarBackground
+
+    // where the bar's surface is: the glass the bar window draws (Bar.qml) is cut to it
+    readonly property Item background: barBackground
 
     // the items the bar's keys walk, in the order they are drawn (BarKeys)
     function keyStops(): var {
@@ -131,14 +134,14 @@ Item { // Bar content region
             target: barBackground
         }
     }
-    // Background
+    // Background: its fill is the bar window's glass (Bar.qml), only the floating bar's ring is drawn here
     Rectangle {
         id: barBackground
         anchors {
             fill: parent
             margins: Config.options.bar.cornerStyle === 1 ? (Appearance.sizes.hyprlandGapsOut) : 0 // idk why but +1 is needed
         }
-        color: root.scheme.surface
+        color: "transparent"
         radius: Config.options.bar.cornerStyle === 1 ? Appearance.rounding.windowRounding : 0
         border.width: Config.options.bar.cornerStyle === 1 ? 1 : 0
         border.color: Appearance.colors.colLayer0Border

@@ -14,6 +14,8 @@ Item {
     // the row it is for, null while it is shut
     property var row: null
     property int highlight: -1
+    // where its top left is on the screen, for its glass
+    property point glassAt: Qt.point(0, 0)
     readonly property bool shown: root.row !== null && root.entries.length > 0
     readonly property var entries: {
         const row = root.row;
@@ -45,8 +47,8 @@ Item {
     signal chosen(string id)
 
     visible: root.shown
-    implicitWidth: Math.max(152, column.implicitWidth + 2 * Appearance.spacing.small)
-    implicitHeight: column.implicitHeight + 2 * Appearance.spacing.small
+    implicitWidth: Math.ceil(Math.max(152, column.implicitWidth + 2 * Appearance.spacing.small))
+    implicitHeight: Math.ceil(column.implicitHeight + 2 * Appearance.spacing.small)
 
     function step(by: int): void {
         const count = root.entries.length;
@@ -68,12 +70,12 @@ Item {
 
     onRowChanged: root.highlight = -1
 
-    Rectangle {
+    BarGlassCard {
         anchors.fill: parent
         radius: Appearance.rounding.normal
         color: root.fill
-        border.width: 1
         border.color: root.scheme.separator
+        at: root.glassAt
     }
 
     ColumnLayout {

@@ -98,14 +98,14 @@ for prop in colEnabled colBackground colBackgroundHover colRipple; do
     (( n == buttons )) || fail "$prop is the scheme's target colour on $n of the popups' $buttons DialogButtons"
 done
 popup="$BAR/StyledPopup.qml"
-for want in 'WlrLayershell.namespace: "quickshell:barMenu"' 'color: cut.color' 'border.color: root.scheme.separator' \
+for want in 'WlrLayershell.namespace: "quickshell:barMenu"' 'color: cut.color' 'border.color: root.scheme.separator' 'BarGlassCard {' \
             'readonly property BarScheme barScheme: root.scheme' 'BarCutFill {'; do
     grep -qF -- "$want" "$popup" || fail "StyledPopup is not cut from the bar: no '$want'"
 done
 grep -q 'Shadow' "$popup" "$BAR/WorkspaceHelp.qml" && fail "a bar popup draws a shadow; the bar's menus have none and glass shows it through"
 grep -qE '^StyledPopup \{' "$BAR/WorkspaceHelp.qml" || fail "WorkspaceHelp is its own copy of the card, not a StyledPopup"
-grep -qF 'match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2' "$REPO_ROOT/dots/.config/hypr/hyprland/rules.lua" \
-    || fail "rules.lua no longer blurs quickshell:barMenu from 0.2 alpha; the popups' glass is clear there"
+grep -qF 'match = { namespace = "quickshell:barMenu" }, blur = false' "$REPO_ROOT/dots/.config/hypr/hyprland/rules.lua" \
+    || fail "rules.lua lets Hyprland blur quickshell:barMenu, whose glass the popups draw (BarGlassCard)"
 (( failed )) || echo "ok   static: the popups are barMenu layers with no shadow, BarCutFill's fill and the scheme's edge; no theme colour, every text and glyph coloured, no eased colour, every button on the scheme (the scans find what they should on a fixture first)"
 
 for tool in qs kwin_wayland dbus-run-session magick jq; do
@@ -186,7 +186,8 @@ ShellRoot {
         }
     }
     function walk(item, out) {
-        if (!item || !item.visible || item.opacity === 0)
+        // the glass a card draws under itself (BarGlass) is its fill, not a thing coloured in it
+        if (!item || !item.visible || item.opacity === 0 || item.objectName === "barGlass")
             return;
         const c = item.color;
         if (c !== undefined && c !== null && c.r !== undefined && item.width > 0 && item.height > 0)
@@ -231,7 +232,7 @@ ShellRoot {
 
     // what moves in a switch: the bar's background (the reference), each card, its edge and every coloured item in it
     function track() {
-        const list = [{ key: "bar background", get: () => probe.background.color }];
+        const list = [{ key: "bar background", get: () => probe.background.tint }];
         for (const [label, w] of probe.opened()) {
             const c = probe.card(w);
             list.push({ key: label + " card", get: () => c.color });
@@ -431,7 +432,8 @@ ShellRoot {
     property int looks: 0
     function run() {
         probe.content = probe.find(probe.win.contentItem, it => it.toString().startsWith("BarContent_QMLTYPE"));
-        probe.background = probe.content ? Array.from(probe.content.children).find(c => c.toString().startsWith("QQuickRectangle")) ?? null : null;
+        // the bar's surface is the glass its window draws (BarGlass)
+        probe.background = probe.find(probe.win.contentItem, it => it.objectName === "barGlass");
         probe.updates = probe.find(probe.win.contentItem, it => it.objectName === "updatesPopup");
         // the badge, and the popup in it, come with the forced update count
         if ((!probe.background || !probe.updates) && ++probe.looks < 20)

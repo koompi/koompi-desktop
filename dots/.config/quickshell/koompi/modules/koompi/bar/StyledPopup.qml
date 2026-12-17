@@ -108,7 +108,7 @@ LazyLoader {
             right: popupWindow.barEdgeOffset(Appearance.sizes.verticalBarWidth)
             bottom: popupWindow.barEdgeOffset(Appearance.sizes.barHeight)
         }
-        // the bar's menus' layer: blurred from the wallpaper from 0.2 alpha, as the bar is, and no layer animation
+        // the bar's menus' layer: its glass drawn by the shell, as the bar's is (BarGlass), and no layer animation
         WlrLayershell.namespace: "quickshell:barMenu"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.keyed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -143,7 +143,7 @@ LazyLoader {
             bottom: popupWindow.cardTop + popupBackground.implicitHeight
         }
 
-        // as the tray list comes in: the glass at once (hyprland blurs nothing under 0.2 alpha), only the rows fade
+        // as the tray list comes in: the glass at once, only the rows fade
         property real shown: 0
         NumberAnimation on shown {
             from: 0
@@ -153,19 +153,19 @@ LazyLoader {
             easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
         }
 
-        Rectangle {
+        BarGlassCard {
             id: popupBackground
             readonly property real padding: Appearance.spacing.normal
             anchors {
                 fill: parent
                 margins: Appearance.sizes.elevationMargin
             }
-            implicitWidth: root.contentItem.implicitWidth + padding * 2
-            implicitHeight: root.contentItem.implicitHeight + padding * 2
+            implicitWidth: Math.ceil(root.contentItem.implicitWidth + padding * 2)
+            implicitHeight: Math.ceil(root.contentItem.implicitHeight + padding * 2)
             color: cut.color
             radius: Appearance.rounding.small
-            border.width: 1
             border.color: root.scheme.separator
+            at: Qt.point(GlassWallpaper.windowAt(popupWindow).x + x, GlassWallpaper.windowAt(popupWindow).y + y)
             scale: Appearance.reduceMotion ? 1 : 0.975 + 0.025 * popupWindow.shown
             transformOrigin: Config.options.bar.vertical ? (Config.options.bar.bottom ? Item.Right : Item.Left)
                 : (Config.options.bar.bottom ? Item.Bottom : Item.Top)

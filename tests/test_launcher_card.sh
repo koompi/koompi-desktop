@@ -33,8 +33,8 @@ writers="$(grep -rnE 'launchpadOpen = (true|!)' --include='*.qml' "$SHELL_ROOT" 
 [[ -z $writers ]] || fail "something opens the launcher around LaunchpadState, a second door that skips its screen: $writers"
 grep -q 'quickshell:launchpadOpen' "$HYPR/general.lua" && grep -q 'quickshell:launchpadClose' "$HYPR/general.lua" \
     || fail "the four-finger spread and close no longer dispatch quickshell:launchpadOpen and quickshell:launchpadClose"
-grep -q 'namespace = "quickshell:launchpad" }, ignore_alpha = 0.2' "$HYPR/rules.lua" \
-    || fail "rules.lua does not cut the card from the bar's glass at the bar's cutoff (ignore_alpha 0.2)"
+grep -q 'namespace = "quickshell:launchpad" }, blur = false' "$HYPR/rules.lua" \
+    || fail "rules.lua lets Hyprland blur the card, whose glass the shell draws as the bar's (BarGlass)"
 grep -q 'Translation.tr("Search")' "$PAD/LaunchpadField.qml" || fail "the field's placeholder is not \"Search\""
 # one search: the floating panel, its flag and its layer are gone, and the column is the engine's only front
 gone="$(ls "$SHELL_ROOT"/modules/koompi/overview/Search*.qml 2> /dev/null | tr '\n' ' ')"

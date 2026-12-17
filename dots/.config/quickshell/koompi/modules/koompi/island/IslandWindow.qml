@@ -162,8 +162,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     // open however it was opened, by hover too, the shell's grab brings it the keyboard and a click away ends it
     WlrLayershell.keyboardFocus: GlobalStates.islandOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    // no zone of its own, and none it waits on: it starts where the island says the edge is, and tiled windows keep
-    // their place under the tab
+    // no zone of its own, and none it waits on: it starts where the island says the edge is, windows keep theirs
     exclusionMode: ExclusionMode.Ignore
     anchors {
         top: !win.bottomBar
@@ -307,6 +306,8 @@ PanelWindow {
                 flipped: win.bottomBar
                 radius: win.drawnRadius
                 fill: win.barFill
+                glass: true
+                glassAt: Qt.point(card.x, (win.bottomBar ? (win.screen?.height ?? 0) - win.island.edge - win.height : win.island.edge) + card.y)
             }
 
             Item {

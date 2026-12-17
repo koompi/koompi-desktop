@@ -56,6 +56,7 @@ PanelWindow {
     readonly property BarHang hang: BarHang {
         id: hang
         readonly property real edge: win.bar?.exclusiveZone ?? 0
+        readonly property real zone: win.fullscreen ? 0 : hang.edge
         bar: win.attached ? win.bar : null
         out: win.wanted && revealMotion.targetValue > 0
         top: win.bottomBar ? (win.target?.height ?? 0) - hang.edge - win.cardHeight : hang.edge
@@ -202,6 +203,9 @@ PanelWindow {
             flipped: win.bottomBar
             fill: win.barFill
             opacity: Appearance.reduceMotion ? win.fade : 1
+            glass: true
+            // the window starts under the bar's zone, gone over a full screen window
+            glassAt: Qt.point(0, win.bottomBar ? (win.target?.height ?? 0) - hang.zone - win.height : hang.zone)
         }
 
         Item {

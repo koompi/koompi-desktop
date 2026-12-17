@@ -66,15 +66,20 @@ PanelWindow {
         id: body
         y: card.growsUp ? 0 : -1
         width: card.implicitWidth
-        implicitHeight: content.implicitHeight + 40
-        color: cut.color
-        radius: Appearance.rounding.small
-        topLeftRadius: card.growsUp ? radius : 0
-        topRightRadius: card.growsUp ? radius : 0
-        bottomLeftRadius: card.growsUp ? 0 : radius
-        bottomRightRadius: card.growsUp ? 0 : radius
-        border.width: 1
-        border.color: cut.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
+        implicitHeight: Math.ceil(content.implicitHeight + 40)
+        color: "transparent"
+
+        BarGlassCard {
+            anchors.fill: parent
+            readonly property real r: Appearance.rounding.small
+            topLeftRadius: card.growsUp ? r : 0
+            topRightRadius: card.growsUp ? r : 0
+            bottomLeftRadius: card.growsUp ? 0 : r
+            bottomRightRadius: card.growsUp ? 0 : r
+            color: cut.color
+            border.color: cut.scheme.lightText ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.16)
+            at: Qt.point(card.placedX, card.placedY + body.y)
+        }
 
         Item {
             id: keys

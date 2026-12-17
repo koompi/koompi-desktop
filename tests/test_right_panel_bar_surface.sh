@@ -99,10 +99,10 @@ bare="$(uncoloured $(find "$PANEL" "$CC" -name '*.qml' | sort) | sed "s#^$SHELL_
 eased="$(grep -rn 'Behavior on color' "$PANEL" "$CC" | sed "s#^$SHELL_ROOT/##")"
 [[ -z "$eased" ]] || fail "a Behavior eases a colour in the right panel, off the scheme's one progress: $(tr '\n' ' ' <<< "$eased")"
 catchall="$(grep -n 'namespace = "quickshell:\.\*" }, ignore_alpha' "$RULES" | cut -d: -f1)"
-own="$(grep -n 'namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2})' "$RULES" | cut -d: -f1)"
+own="$(grep -n 'namespace = "quickshell:sidebarRight" }, blur = false})' "$RULES" | cut -d: -f1)"
 [[ -n "$catchall" && -n "$own" ]] && (( own > catchall )) \
-    || fail "rules.lua: the panel's ignore_alpha 0.2 after the quickshell:.* catch-all (catch-all line '${catchall}', the panel's '${own}')"
-(( failed )) || echo "ok   static: no theme colour in the right panel, every text and symbol in it has a colour, no Behavior on a colour (the scans find what they should on a fixture first), its glass blurs from 0.2 alpha"
+    || fail "rules.lua: the panel's blur off (its glass is drawn, BarGlass) after the quickshell:.* catch-all (catch-all line '${catchall}', the panel's '${own}')"
+(( failed )) || echo "ok   static: no theme colour in the right panel, every text and symbol in it has a colour, no Behavior on a colour (the scans find what they should on a fixture first), its glass drawn by the shell, not blurred by Hyprland"
 
 for tool in qs kwin_wayland dbus-run-session magick; do
     command -v "$tool" > /dev/null 2>&1 || { echo "skip: $tool not installed"; exit $failed; }

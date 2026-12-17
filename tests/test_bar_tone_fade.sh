@@ -55,6 +55,7 @@ ShellRoot {
     property var win: null
     property var content: null
     property var background: null
+    property int corners: 0
     property var items: []
     property var still: []
     property var frames: []
@@ -104,6 +105,18 @@ ShellRoot {
         }
         return null;
     }
+    function named(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = probe.named(item.children[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
     function name(item) {
         return item.toString().replace(/\(0x[0-9a-f]+.*$/, "").replace(/_QMLTYPE_[0-9]+/, "") + (item.objectName ? "#" + item.objectName : "");
     }
@@ -111,7 +124,7 @@ ShellRoot {
     // the window's barSurface, and every coloured item
     function read() {
         const s = probe.win.barScheme;
-        const v = { "background": probe.vec(probe.background.color), "barSurface": probe.vec(probe.win.barSurface),
+        const v = { "background": probe.vec(probe.background.tint), "barSurface": probe.vec(probe.win.barSurface),
                     "scheme.fg": probe.vec(s.fg), "scheme.subtext": probe.vec(s.subtext), "scheme.element": probe.vec(s.element), "scheme.accent": probe.vec(s.accent) };
         for (let i = 0; i < probe.items.length; i++)
             v[i + " " + probe.name(probe.items[i])] = probe.vec(probe.items[i].color);
@@ -206,10 +219,8 @@ ShellRoot {
         probe.verdict(took <= budget + frame, label + ": at rest " + took + " ms after the switch, budget " + budget
             + " ms and one frame (" + frame + " ms); " + (rest(ref) - f0) + " frames in motion");
         const alphas = frames.map(f => f.v[ref][3]);
-        const corners = live.filter(k => k.includes("RoundCorner"));
-        const cornerMin = Math.min(1, ...frames.map(f => Math.min(1, ...corners.map(k => f.v[k][3]))));
-        probe.verdict(Math.min(...alphas) >= 0.2 && cornerMin >= 0.2 && corners.length === 2, label + ": the background's alpha "
-            + Math.min(...alphas).toFixed(3) + " and the hug corners' " + cornerMin.toFixed(3) + " (" + corners.length + " corners) stay at 0.2 or more");
+        probe.verdict(Math.min(...alphas) >= 0.2 && probe.corners === 2, label + ": the background's alpha, and so the hug corners' (cut from the same glass, "
+            + probe.corners + " corners), " + Math.min(...alphas).toFixed(3) + " at least, stays at 0.2 or more");
         probe.verdict((probe.content.glassChoice === null) === expectSolid, label + ": ends " + (probe.content.glassChoice === null ? "solid"
             : "glass" + (probe.content.glassChoice.flipped ? ", flipped" : "") + " at " + probe.content.glassChoice.tint.toFixed(2)));
     }
@@ -226,7 +237,6 @@ ShellRoot {
         probe.later(900, () => probe.capture(go, () => {
             const frames = probe.frames, ref = "background";
             const a = f => f.v[ref][3], last = frames[frames.length - 1];
-            const corners = Object.keys(frames[0].v).filter(k => k.includes("RoundCorner"));
             const text = ["scheme.fg", "scheme.subtext"].filter(k => probe.dist(frames[0].v[k], last.v[k]) > 1e-4);
             const moved = frames.findIndex(f => Math.abs(a(f) - a(frames[0])) > 1e-4);
             const rest = frames.findIndex((f, i) => frames.slice(i).every(g => Math.abs(a(g) - a(last)) <= 1e-4));
@@ -238,8 +248,8 @@ ShellRoot {
                 + (text.length ? ", but " + text.join(", ") + " moved" : ""));
             probe.verdict(took >= 0 && took <= budget + frame && rest - moved >= (budget >= 200 ? 2 : 1), label + ": at rest " + took
                 + " ms after the hang changed, budget " + budget + " ms and one frame (" + frame + " ms); " + (rest - moved) + " frames in motion");
-            const apart = frames.findIndex(f => corners.some(k => probe.dist(f.v[k], f.v["barSurface"]) > 1e-4) || probe.dist(f.v[ref], f.v["barSurface"]) > 1e-4);
-            probe.verdict(corners.length === 2 && apart < 0, label + ": the background and the hug corners are the bar's surface on every frame"
+            const apart = frames.findIndex(f => probe.dist(f.v[ref], f.v["barSurface"]) > 1e-4);
+            probe.verdict(probe.corners === 2 && apart < 0, label + ": the background and the hug corners are the bar's surface on every frame"
                 + (apart < 0 ? "" : ", not at frame " + apart));
             next();
         }));
@@ -294,7 +304,10 @@ ShellRoot {
 
     function run() {
         probe.content = probe.find(probe.win.contentItem, "BarContent_QMLTYPE");
-        probe.background = probe.content ? Array.from(probe.content.children).find(c => c.toString().startsWith("QQuickRectangle")) ?? null : null;
+        // the bar's surface is the glass its window draws (BarGlass), the hug corners cut from it (barCut)
+        probe.background = probe.find(probe.win.contentItem, "BarGlass_QMLTYPE");
+        const cut = probe.named(probe.win.contentItem, "barCut");
+        probe.corners = cut ? Array.from(cut.children).filter(c => c.toString().startsWith("RoundCorner")).length : 0;
         const found = [];
         probe.walk(probe.win.contentItem, found);
         probe.items = found;

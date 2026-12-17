@@ -133,34 +133,29 @@ hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur_popups = true})
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true})
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79})
 hl.layer_rule({ match = { namespace = "quickshell:bar" }, animation = "slide"})
--- The bar is glass over the wallpaper: a flat tint from 0.3 alpha (BarContent.glassFloor),
--- under the 0.79 cutoff above, so its own lower cutoff lets the blur through.
-hl.layer_rule({ match = { namespace = "quickshell:bar" }, ignore_alpha = 0.2})
--- The bar's menus are cut from that glass (GlobalMenuPopup). They are layers rather than popups
--- because a layer is blurred from the wallpaper, as the bar is, and a popup through the window
--- under it. No layer animation: they scale in themselves, and a fade would cross two menus as
--- the pointer runs along the titles.
-hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, ignore_alpha = 0.2})
+-- The bar and what is cut from its glass (the island, the right panel, the apps card, the bar's menus, the dock) draw
+-- the glass themselves (BarGlass.qml): the blurred wallpaper behind them, cut to their shape by its antialiased
+-- coverage. Hyprland's blur went under a pixel or not, a whole pixel at a time past ignore_alpha, and with xray a round
+-- edge's antialiased pixels lit up into a bright, stepped rim over a dark window.
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = false})
+hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, blur = false})
+hl.layer_rule({ match = { namespace = "quickshell:island" }, blur = false})
+hl.layer_rule({ match = { namespace = "quickshell:dock" }, blur = false})
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, blur = false})
+hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, blur = false})
+-- The bar's menus are cut from the bar's glass (GlobalMenuPopup). No layer animation: they scale in themselves, and a fade
+-- would cross two menus as the pointer runs along the titles.
 hl.layer_rule({ match = { namespace = "quickshell:barMenu" }, no_anim = true})
--- The island hangs from the bar and is cut from the same glass, from the same cutoff.
-hl.layer_rule({ match = { namespace = "quickshell:island" }, ignore_alpha = 0.2})
 -- The dock rises from the bottom edge, cut from the same glass; the shell grows it out of its tab.
--- No xray: it is frosted from the windows it sits over. The blur is cut per whole pixel at the cutoff, and with xray a
--- round edge's antialiased pixels lit up on the wallpaper's blur over a dark window; over what is really behind they fade.
-hl.layer_rule({ match = { namespace = "quickshell:dock" }, ignore_alpha = 0.2})
-hl.layer_rule({ match = { namespace = "quickshell:dock" }, xray = false})
 hl.layer_rule({ match = { namespace = "quickshell:dock" }, no_anim = true})
--- The right panel is the bar's surface grown down at the right, the apps card's mirror: the same glass, the same cutoff.
-hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2})
 -- Kiri's dictation pill is cut from the bar's glass too (koompi-bar-surface.json), once Kiri names its layer so.
 hl.layer_rule({ match = { namespace = "kiri-voice" }, blur = true})
 hl.layer_rule({ match = { namespace = "kiri-voice" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom"})
 hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%"})
--- The apps card is the bar's surface grown down at the left: cut from the same glass, from the same cutoff, and the
--- shell slides it out of the screen's edge itself.
+-- The apps card is the bar's surface grown down at the left, cut from the same glass; the shell slides it out of the
+-- screen's edge itself.
 hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, no_anim = true})
-hl.layer_rule({ match = { namespace = "quickshell:launchpad" }, ignore_alpha = 0.2})
 hl.layer_rule({ match = { namespace = "quickshell:intelligence" }, no_anim = true}) -- the shell fades and scales its card itself
 hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true})
 hl.layer_rule({ match = { namespace = "quickshell:osk" }, animation = "slide bottom"})

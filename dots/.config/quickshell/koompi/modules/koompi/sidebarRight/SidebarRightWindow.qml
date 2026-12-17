@@ -216,6 +216,8 @@ PanelWindow {
             floatFill: cut.color
             floatBorder: win.scheme.separator
             shadow: false
+            glass: true
+            glassAt: Qt.point((win.target?.width ?? 0) - win.width, win.edge)
             opacity: Appearance.reduceMotion ? win.fade : 1
         }
 

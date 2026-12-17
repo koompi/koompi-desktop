@@ -1,6 +1,7 @@
 import QtQuick
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.koompi.bar
 
 // The name of the app under the pointer, or under the keys, above its icon: on the dock's glass with its hairline,
 // clear of the grown icon, so it covers no other control.
@@ -12,6 +13,8 @@ Item {
     required property var scheme
     property color fill: "transparent"
     property bool hidden: false
+    // where its top left is on the screen, for its glass
+    property point glassAt: Qt.point(0, 0)
     // read so the place follows the row as the dock comes up
     property real moving: 0
 
@@ -29,17 +32,17 @@ Item {
     }
 
     visible: !root.hidden && root.text.length > 0 && root.opacity > 0
-    width: Math.min(name.implicitWidth + 2 * Appearance.spacing.normal, 320)
+    width: Math.ceil(Math.min(name.implicitWidth + 2 * Appearance.spacing.normal, 320))
     height: DockMetrics.labelHeight
     x: Math.round(root.at.x - root.width / 2)
     y: Math.round(root.at.y - DockMetrics.labelGap - root.height)
 
-    Rectangle {
+    BarGlassCard {
         anchors.fill: parent
         radius: Appearance.rounding.small
         color: root.fill
-        border.width: 1
         border.color: root.scheme.separator
+        at: root.glassAt
     }
 
     StyledText {

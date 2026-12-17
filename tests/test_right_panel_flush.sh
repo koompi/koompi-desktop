@@ -40,8 +40,8 @@ fi
 grep -nE '^\s*border\.(width|color)' "$SR/SidebarRightContent.qml" && fail "the panel's content still draws a card edge of its own; the surface is the bar's"
 grep -qE 'readonly property real natural:' "$SR/SidebarRightContent.qml" || fail "the panel's content does not say how tall it wants to be"
 grep -q 'function onIslandOpenChanged' "$SR/SidebarRight.qml" || fail "the island does not close an unpinned panel"
-grep -q 'namespace = "quickshell:sidebarRight" }, ignore_alpha = 0.2' "$HYPR/rules.lua" \
-    || fail "rules.lua does not cut the panel from the bar's glass at the bar's cutoff (ignore_alpha 0.2)"
+grep -q 'namespace = "quickshell:sidebarRight" }, blur = false' "$HYPR/rules.lua" \
+    || fail "rules.lua lets Hyprland blur the panel, whose glass the shell draws as the bar's (BarGlass)"
 grep -q 'namespace = "quickshell:sidebarRight" }, no_anim = true' "$HYPR/rules.lua" || fail "rules.lua lets Hyprland animate the panel's layer; the shell slides it"
 # a panel that hangs from the bar comes out from beneath it (docs/navigation.md, Motion); slide top starts at the screen's edge
 grep -nE 'animation *= *"slide top"' "$HYPR/rules.lua" && fail "a layer slides down from the screen's top edge, across the bar"

@@ -68,6 +68,8 @@ PanelWindow {
         bottom: win.modelData?.height ?? 0
     }
     readonly property BarScheme scheme: win.cut.scheme
+    // the window's top on the screen: it stands on the bottom edge
+    readonly property real top: (win.modelData?.height ?? 0) - win.height
 
     readonly property var row: rowLoader.item
     readonly property real openWidth: win.row?.width ?? DockMetrics.tabWidth
@@ -268,6 +270,8 @@ PanelWindow {
             radius: win.drawnRadius
             flipped: true
             fill: win.cut.color
+            glass: true
+            glassAt: Qt.point(card.x, win.top + card.y)
         }
 
         Item {
@@ -333,6 +337,7 @@ PanelWindow {
         fill: win.cut.color
         moving: win.reveal
         opacity: win.bloom
+        glassAt: Qt.point(label.x, win.top + label.y)
         hidden: win.menuRow !== null
     }
 
@@ -341,6 +346,7 @@ PanelWindow {
         scheme: win.scheme
         fill: win.cut.color
         row: win.menuRow
+        glassAt: Qt.point(menuCard.x, win.top + menuCard.y)
         readonly property point at: win.menuRow && win.row ? win.row.centreOf(win.menuIndex) : Qt.point(0, 0)
         x: Math.round(Math.max(0, Math.min(win.width - width, menuCard.at.x - width / 2)))
         y: Math.round(card.y - DockMetrics.labelGap - height)
