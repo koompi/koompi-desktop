@@ -98,7 +98,7 @@ sleep 2
 read -r LX LY LW LH < <(layer)
 note layer "${LX:-none} ${LY:-none} ${LW:-none} ${LH:-none}"
 TX=$((LX + LW / 2))
-TY=$((LY + LH - 14))
+TY=$((LY + LH - 7))
 EDGE=$((LY + LH - 1))
 note rest.empty "$(prop state)"
 

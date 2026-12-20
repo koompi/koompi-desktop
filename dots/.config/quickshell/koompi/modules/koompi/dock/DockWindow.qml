@@ -221,7 +221,7 @@ PanelWindow {
         id: tabHit
         objectName: "dockTabHit"
         width: DockMetrics.tabWidth
-        height: win.sunk ? DockMetrics.sliverTarget : DockMetrics.tabHeight
+        height: win.sunk ? DockMetrics.sliverTarget : DockMetrics.tabTarget
         x: Math.round((win.width - width) / 2)
         y: win.height - height
         DockTabPointer {

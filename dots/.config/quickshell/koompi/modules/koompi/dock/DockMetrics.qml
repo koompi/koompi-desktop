@@ -9,12 +9,16 @@ import qs.modules.koompi.island
 Singleton {
     id: root
 
-    // the tab at rest: as wide as the founder's picture, low enough to stay quiet with only a grip in it, and each side
-    // one curve, the fillet on the screen's edge running into the round far corner, as the island's tab
+    // the tab at rest: as wide as the founder's picture, a short bump with only the grip in it (the founder,
+    // 2026-12-20: half the 28 it was), and each side one curve, the fillet on the screen's edge running into the round
+    // far corner, as the island's tab
     readonly property real tabWidth: 200
-    readonly property real tabHeight: 28
+    readonly property real tabHeight: 14
     readonly property real tabFillet: IslandMetrics.tabFillet
     readonly property real tabRadius: root.tabHeight - root.tabFillet
+    // its click and hover target: its width, and 24 px tall from the edge, the least a pointer target is (WCAG 2.5.8),
+    // as the island's tab
+    readonly property real tabTarget: Math.max(root.tabHeight, 24)
     // over a window it sinks to the grip's own height and a pixel either side, inside the gap windows keep
     readonly property real sliverHeight: root.gripHeight + 2
     // the grip, a phone's home indicator: says "pull me up" and nothing else
