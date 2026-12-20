@@ -99,7 +99,6 @@ read -r LX LY LW LH < <(layer)
 note layer "${LX:-none} ${LY:-none} ${LW:-none} ${LH:-none}"
 TX=$((LX + LW / 2))
 TY=$((LY + LH - 7))
-EDGE=$((LY + LH - 1))
 note rest.empty "$(prop state)"
 
 # a click on the tab: the dock opens, seeded from the ranking
@@ -112,18 +111,11 @@ note seed.seeded "$(prop seeded)"
 kk escape
 note click.escape "$(prop state)"
 
-# a window over the tab sinks it to a sliver; the pointer at the edge under it brings it up, away it sinks again
+# a window over the tab leaves it whole
 pointer move "$TX" $((MH / 3))
 window probe-a
 sleep 1.5
 note window.rest "$(prop state)"
-pointer move "$TX" "$EDGE"
-sleep 0.8
-note window.edge "$(prop state)"
-pointer move "$TX" $((MH / 3))
-sleep 0.8
-note window.away "$(prop state)"
-note window.cursor "$(hyprctl cursorpos)"
 
 # its running mark, the focused one's
 call dock open

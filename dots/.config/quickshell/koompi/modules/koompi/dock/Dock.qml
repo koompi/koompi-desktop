@@ -64,8 +64,8 @@ Scope {
     IpcHandler {
         target: "dock"
 
-        // open, else the focused screen's tab: tab or sliver
-        readonly property string state: root.opened ? "open" : (root.windowOn(root.focusedScreen()?.name ?? "")?.rest ?? "none")
+        // open, else the focused screen's tab
+        readonly property string state: root.opened ? "open" : (root.windowOn(root.focusedScreen()?.name ?? "") ? "tab" : "none")
         readonly property string screen: root.opened ? (root.screen?.name ?? "") : ""
         readonly property bool seeded: Config.options.island.dock.seeded
         // read by tests/test_dock.sh

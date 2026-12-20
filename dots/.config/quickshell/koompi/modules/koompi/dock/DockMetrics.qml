@@ -19,14 +19,9 @@ Singleton {
     // its click and hover target: its width, and 24 px tall from the edge, the least a pointer target is (WCAG 2.5.8),
     // as the island's tab
     readonly property real tabTarget: Math.max(root.tabHeight, 24)
-    // over a window it sinks to the grip's own height and a pixel either side, inside the gap windows keep
-    readonly property real sliverHeight: root.gripHeight + 2
     // the grip, a phone's home indicator: says "pull me up" and nothing else
     readonly property real gripWidth: 40
     readonly property real gripHeight: 4
-    // the pointer target at rest, from the screen's edge up: the tab, or over a window the sliver, which is too thin to
-    // find; at the edge the pointer cannot pass it
-    readonly property real sliverTarget: root.sliverHeight + 2
 
     // open: one row of icons on the island's padding, the same step between them
     readonly property real icon: 48

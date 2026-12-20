@@ -2,8 +2,7 @@
 # The dock (modules/koompi/dock), driven in the repo's Hyprland nested in a headless KWin (tests/with-nested-hyprland.sh;
 # the session: tests/dock-session.sh), with koompi-shelld for the window list and a real pointer and real keys.
 # On an empty desk its tab shows whole; a click on it opens the row, seeded on that first open from the launch ranking
-# (Probe C, A, B); Escape puts it back. A window over the tab sinks it to a sliver, the pointer at the screen's edge
-# under it brings it up, away it sinks again. Open, a running app carries its mark, the focused one's. Opening the
+# (Probe C, A, B); Escape puts it back. A window over the tab leaves it whole, as on an empty desk. Open, a running app carries its mark, the focused one's. Opening the
 # island closes it. From another desk, Super+B, Left twice and Enter go to the kept app's window, on its own desk.
 # A kept app dragged to the front takes its place, and that order is still there after the shell starts again.
 set -uo pipefail
@@ -47,16 +46,14 @@ expect click.ids '["probe-c","probe-a","probe-b"]' "the first open seeds the kep
 expect seed.kept '["probe-c","probe-a","probe-b"]' "the seed is written to island.dock.kept"
 expect seed.seeded "true" "and the dock is marked seeded, so it never seeds again"
 expect click.escape "tab" "Escape puts it back"
-expect window.rest "sliver" "a window over the tab sinks it to a sliver"
-expect window.edge "tab" "the pointer at the screen's edge under the sliver brings the tab up"
-expect window.away "sliver" "the pointer gone, it sinks again"
+expect window.rest "tab" "a window over the tab leaves it whole"
 expect running.a "true true" "open, the running app carries its mark, the focused one's"
 expect running.c "false false" "a kept app that is not running carries none"
-expect island.closes "sliver" "opening the island closes the dock"
+expect island.closes "tab" "opening the island closes the dock"
 expect keys.before "alpha 2" "setup: another window has the focus, on desk 2"
 expect keys.open "open 3" "Super+B opens the dock with the keys on the focused app"
 expect keys.ring "1 probe-a" "Left twice moves the ring to the kept Probe A"
-expect keys.after "sliver probe-a 1" "Enter goes to Probe A's window on its own desk and puts the dock back, sunk over it"
+expect keys.after "tab probe-a 1" "Enter goes to Probe A's window on its own desk and puts the dock back"
 expect drag.kept '["probe-b","probe-c","probe-a"]' "a kept app dragged to the front takes its place"
 expect reload.kept '["probe-b","probe-c","probe-a"]' "the kept order is still there after the shell starts again"
 expect reload.ids '["probe-b","probe-c","probe-a","alpha"]' "and the row shows it, the running app that is not kept after it"
@@ -70,4 +67,4 @@ if (( failed )); then
     cat -- "$OUT/readings" >&2
     exit 1
 fi
-echo "ok   the dock rises from its tab, sinks over windows, opens by click and key, goes to the app, keeps its order"
+echo "ok   the dock rises from its tab, whole over windows too, opens by click and key, goes to the app, keeps its order"

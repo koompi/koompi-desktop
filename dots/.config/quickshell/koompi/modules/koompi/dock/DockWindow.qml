@@ -8,8 +8,7 @@ import qs.modules.koompi.bar
 import "../island/vim-keys.js" as Vim
 
 // One screen's dock: a strip along the bottom edge, clear and taking input only where something is drawn. At rest the
-// tab rises from the edge, the island's shape upside down; over a window it sinks to a sliver until the pointer comes
-// to it. Called up, the one shape grows from the tab into the row on the island's motion and shrinks back into it.
+// tab rises from the edge, the island's shape upside down, the same over a window as on an empty desk. Called up, the one shape grows from the tab into the row on the island's motion and shrinks back into it.
 PanelWindow {
     id: win
 
@@ -44,23 +43,6 @@ PanelWindow {
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
-    // over a window the tab sinks to a sliver, and rises while the pointer is on it
-    property bool tabHovered: false
-    readonly property bool sunk: win.resting && under.covered && !win.tabHovered
-    property real sink: win.sunk ? 1 : 0
-    Behavior on sink {
-        animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
-    }
-    readonly property string rest: win.sunk ? "sliver" : "tab"
-
-    readonly property DockUnder under: DockUnder {
-        id: under
-        screen: win.modelData
-        left: ((win.modelData?.width ?? 0) - DockMetrics.tabWidth) / 2
-        width: DockMetrics.tabWidth
-        height: DockMetrics.tabHeight
-        watching: !win.hidden
-    }
     // the bar's glass at the tint the band under the open row asks, never under the bar's own; its colours
     readonly property BarCutFill cut: BarCutFill {
         screen: win.modelData
@@ -73,11 +55,11 @@ PanelWindow {
 
     readonly property var row: rowLoader.item
     readonly property real openWidth: win.row?.width ?? DockMetrics.tabWidth
-    readonly property real restHeight: DockMetrics.tabHeight + (DockMetrics.sliverHeight - DockMetrics.tabHeight) * win.sink
+    readonly property real restHeight: DockMetrics.tabHeight
     readonly property real drawnWidth: DockMetrics.tabWidth + (win.openWidth - DockMetrics.tabWidth) * win.reveal
     readonly property real drawnHeight: win.restHeight + (DockMetrics.cardHeight - win.restHeight) * win.reveal
     readonly property real drawnRadius: DockMetrics.tabRadius + (DockMetrics.radius - DockMetrics.tabRadius) * win.reveal
-    readonly property real restFillet: Math.min(DockMetrics.tabFillet, win.restHeight)
+    readonly property real restFillet: DockMetrics.tabFillet
     readonly property real drawnFillet: win.restFillet + (DockMetrics.fillet - win.restFillet) * win.reveal
 
     // the keys: which icon wears the ring, and whether a key put it there
@@ -216,22 +198,16 @@ PanelWindow {
         acceptedButtons: Qt.NoButton
     }
 
-    // at rest: the tab, or the strip along the edge under the sliver, as the pointer's target
-    Item {
+    // at rest: the tab, as the pointer's target
+    MouseArea {
         id: tabHit
         objectName: "dockTabHit"
         width: DockMetrics.tabWidth
-        height: win.sunk ? DockMetrics.sliverTarget : DockMetrics.tabTarget
+        height: DockMetrics.tabTarget
         x: Math.round((win.width - width) / 2)
         y: win.height - height
-        DockTabPointer {
-            anchors.fill: parent
-            enabled: win.resting
-            origin: Qt.point(win.modelData.x, win.modelData.y + win.modelData.height - win.height)
-            watching: win.resting && win.under.covered
-            onPresentChanged: win.tabHovered = present
-            onClicked: win.dock.toggle(win.modelData, false)
-        }
+        enabled: win.resting
+        onClicked: win.dock.toggle(win.modelData, false)
     }
 
     // open: the card, the room above it the grown icons take, and the menu
