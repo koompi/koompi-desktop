@@ -14,6 +14,8 @@ Item {
 
     property var screen: null
     property color fallback: "black"
+    // the boost Hyprland's vibrancy asks (below); 0 leaves the wallpaper's own colours, for a part that is to be them
+    property real saturation: 0.4
 
     readonly property var background: GlassWallpaper.backgrounds[root.screen?.name ?? ""] ?? null
     // the copy an eighth the size; on it a blur of 32 is Hyprland's size 10 in 3 passes, and a saturation of 0.4 its
@@ -116,7 +118,7 @@ Item {
                 blurEnabled: true
                 blur: 1
                 blurMax: 32
-                saturation: 0.4
+                saturation: root.saturation
                 transform: Scale {
                     id: scale
                     xScale: cell.picture.width / Math.max(1, small.width)

@@ -18,6 +18,8 @@ Item {
     property var screen: root.QsWindow.window?.screen ?? null
     property point at: Qt.point(0, 0)
     property color tint: "transparent"
+    // the backdrop's boost (BarGlassBackdrop)
+    property real saturation: 0.4
     // where no picture can be drawn: the tint made opaque, the tone's solid glass (BarScheme.glass) on its own fade
     readonly property color fallback: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 1)
     default property alias content: over.data
@@ -32,6 +34,7 @@ Item {
     BarGlassBackdrop {
         screen: root.screen
         fallback: root.fallback
+        saturation: root.saturation
         x: -root.at.x
         y: -root.at.y
         // an opaque tint hides it all

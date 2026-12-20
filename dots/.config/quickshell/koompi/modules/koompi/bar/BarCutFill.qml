@@ -19,6 +19,12 @@ QtObject {
     property bool flush: false
     property real top: 0
     property real bottom: 0
+    // floating, a tint floor of its own below the bar's, and the colours it has to keep legible, to `ratio`: for a part
+    // that holds no text (the dock's tab and its grip), so it takes the wallpaper's colour. -1 and null: the bar's
+    // floor, its text
+    property real floor: -1
+    property var inks: null
+    property real ratio: 4.5
 
     readonly property var bar: BarSurface.bars[root.screen?.name ?? ""] ?? null
     readonly property BarScheme scheme: root.bar?.barScheme ?? own
@@ -30,7 +36,9 @@ QtObject {
         }
         const height = root.screen?.height || 1;
         const tiles = BarTone.under(root.bar.barWallpaper, root.top / height, root.bottom / height);
-        return ColorUtils.applyAlpha(root.scheme.glass, tiles ? root.scheme.tintOver(tiles, glass.tint) : 1);
+        const floor = root.floor >= 0 ? root.floor : glass.tint;
+        const tint = !tiles ? 1 : root.inks ? root.scheme.tintUnder(tiles, floor, root.inks, root.ratio) : root.scheme.tintOver(tiles, floor);
+        return ColorUtils.applyAlpha(root.scheme.glass, tint);
     }
     readonly property color color: root.flush ? (root.bar && root.bar.barSurfaceTarget.a > 0 ? root.bar.barSurface : root.target)
         : root._progress >= 1 ? root._to : root.scheme.blend(root._from, root._to, root._progress)

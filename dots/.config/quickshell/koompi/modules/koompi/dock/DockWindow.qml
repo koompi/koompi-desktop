@@ -51,6 +51,17 @@ PanelWindow {
         bottom: win.modelData?.height ?? 0
     }
     readonly property BarScheme scheme: win.cut.scheme
+    // the tab at rest holds only its grip, so it is the wallpaper's own colour: the glass at the least tint that keeps
+    // the glass drawn (BarGlass fades it in below 0.2) and the grip seen, 3:1 as a graphic; the tint rises to the row's
+    // as it opens
+    readonly property BarCutFill restCut: BarCutFill {
+        screen: win.modelData
+        top: (win.modelData?.height ?? 0) - DockMetrics.hoverHeight
+        bottom: win.modelData?.height ?? 0
+        floor: 0.2
+        inks: [win.scheme.subtext]
+        ratio: 3
+    }
     // the window's top on the screen: it stands on the bottom edge
     readonly property real top: (win.modelData?.height ?? 0) - win.height
 
@@ -266,9 +277,11 @@ PanelWindow {
             fillet: win.drawnFillet
             radius: win.drawnRadius
             flipped: true
-            fill: win.cut.color
+            fill: ColorUtils.mix(win.cut.color, win.restCut.color, win.reveal)
             glass: true
             glassAt: Qt.point(card.x, win.top + card.y)
+            // at rest the wallpaper's own colours, the glass's boost coming in as it opens
+            glassSaturation: 0.4 * win.reveal
         }
 
         Item {

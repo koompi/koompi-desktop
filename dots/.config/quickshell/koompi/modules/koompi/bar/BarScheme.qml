@@ -198,15 +198,16 @@ QtObject {
     function tintOver(columns: var, floor: real): real {
         return scheme.tintUnder(columns, floor, [scheme.target.inactive]);
     }
-    // the same for any set of text colours, each held to 4.5:1 (BarFloor asks it for fg and subtext)
-    function tintUnder(columns: var, floor: real, inks: var): real {
+    // the same for any set of text colours, each held to 4.5:1 (BarFloor asks it for fg and subtext), or to `ratio` (3:1
+    // for a graphic, WCAG 1.4.11)
+    function tintUnder(columns: var, floor: real, inks: var, ratio = 4.5): real {
         const wall = scheme.lightText ? Math.max(...columns.map(c => Math.min(1, c.mean + c.sd)))
             : Math.min(...columns.map(c => Math.max(0, c.mean - c.sd)));
         const glass = scheme.glass;
         for (let step = Math.round(floor * 20); step <= 20; step++) {
             const a = step / 20;
             const under = Qt.rgba(a * glass.r + (1 - a) * wall, a * glass.g + (1 - a) * wall, a * glass.b + (1 - a) * wall, 1);
-            if (inks.every(ink => scheme.contrast(ink, under) >= 4.5))
+            if (inks.every(ink => scheme.contrast(ink, under) >= ratio))
                 return a;
         }
         return 1;

@@ -27,6 +27,7 @@ Item {
     readonly property Item body: card
     property bool glass: false
     property point glassAt: Qt.point(0, 0)
+    property real glassSaturation: 0.4
     readonly property color ring: root.detach >= 1 ? root.floatBorder : root.mix(root.drawn, root.floatBorder, root.detach)
 
     readonly property real f: root.fillet * (1 - root.detach)
@@ -122,6 +123,7 @@ Item {
         mask: outline
         at: root.glassAt
         tint: root.drawn
+        saturation: root.glassSaturation
 
         // detached, the card's ring over the tint, a pixel past the cut so only the cut makes its outer edge
         Rectangle {
