@@ -22,6 +22,10 @@ Singleton {
     // the grip, a phone's home indicator: says "pull me up" and nothing else
     readonly property real gripWidth: 40
     readonly property real gripHeight: 4
+    // with the pointer on it the tab rises a little and its grip grows longer and brighter, so it answers before the
+    // click; whole pixels at either end, so it rests sharp
+    readonly property real hoverHeight: root.tabHeight + 6
+    readonly property real hoverGripWidth: 56
 
     // open: one row of icons on the island's padding, the same step between them
     readonly property real icon: 48

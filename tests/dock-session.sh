@@ -111,6 +111,14 @@ note seed.seeded "$(prop seeded)"
 kk escape
 note click.escape "$(prop state)"
 
+# the pointer on the tab lifts it; gone, the tab is back down, though the dock has been open
+pointer move $((TX + 4)) "$TY"
+sleep 0.5
+note hover.on "$(prop lifted)"
+pointer move "$TX" $((MH / 3))
+sleep 0.8
+note hover.off "$(prop lifted)"
+
 # a window over the tab leaves it whole
 pointer move "$TX" $((MH / 3))
 window probe-a

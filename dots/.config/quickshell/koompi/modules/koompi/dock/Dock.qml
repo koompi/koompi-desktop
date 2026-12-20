@@ -67,6 +67,8 @@ Scope {
         // open, else the focused screen's tab
         readonly property string state: root.opened ? "open" : (root.windowOn(root.focusedScreen()?.name ?? "") ? "tab" : "none")
         readonly property string screen: root.opened ? (root.screen?.name ?? "") : ""
+        // the pointer on the focused screen's tab, which lifts it
+        readonly property bool lifted: root.windowOn(root.focusedScreen()?.name ?? "")?.lifted ?? false
         readonly property bool seeded: Config.options.island.dock.seeded
         // read by tests/test_dock.sh
         readonly property string kept: JSON.stringify(Array.from(Config.options.island.dock.kept))

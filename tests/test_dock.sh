@@ -2,8 +2,9 @@
 # The dock (modules/koompi/dock), driven in the repo's Hyprland nested in a headless KWin (tests/with-nested-hyprland.sh;
 # the session: tests/dock-session.sh), with koompi-shelld for the window list and a real pointer and real keys.
 # On an empty desk its tab shows whole; a click on it opens the row, seeded on that first open from the launch ranking
-# (Probe C, A, B); Escape puts it back. A window over the tab leaves it whole, as on an empty desk. Open, a running app carries its mark, the focused one's. Opening the
-# island closes it. From another desk, Super+B, Left twice and Enter go to the kept app's window, on its own desk.
+# (Probe C, A, B); Escape puts it back. The pointer on the tab lifts it, and gone it lets it down, though the dock has
+# been open. A window over the tab leaves it whole, as on an empty desk. Open, a running app carries its mark, the
+# focused one's. Opening the island closes it. From another desk, Super+B, Left twice and Enter go to the kept app's window, on its own desk.
 # A kept app dragged to the front takes its place, and that order is still there after the shell starts again.
 set -uo pipefail
 
@@ -46,6 +47,8 @@ expect click.ids '["probe-c","probe-a","probe-b"]' "the first open seeds the kep
 expect seed.kept '["probe-c","probe-a","probe-b"]' "the seed is written to island.dock.kept"
 expect seed.seeded "true" "and the dock is marked seeded, so it never seeds again"
 expect click.escape "tab" "Escape puts it back"
+expect hover.on "true" "the pointer on the tab lifts it"
+expect hover.off "false" "the pointer gone, the tab is down again, though the dock has been open"
 expect window.rest "tab" "a window over the tab leaves it whole"
 expect running.a "true true" "open, the running app carries its mark, the focused one's"
 expect running.c "false false" "a kept app that is not running carries none"
@@ -67,4 +70,4 @@ if (( failed )); then
     cat -- "$OUT/readings" >&2
     exit 1
 fi
-echo "ok   the dock rises from its tab, whole over windows too, opens by click and key, goes to the app, keeps its order"
+echo "ok   the dock rises from its tab, whole over windows too, lifts under the pointer, opens by click and key, goes to the app, keeps its order"

@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.functions
 import qs.modules.koompi.bar
 import "../island/vim-keys.js" as Vim
 
@@ -55,10 +56,23 @@ PanelWindow {
 
     readonly property var row: rowLoader.item
     readonly property real openWidth: win.row?.width ?? DockMetrics.tabWidth
-    readonly property real restHeight: DockMetrics.tabHeight
+    // the pointer on the tab at rest
+    readonly property bool lifted: win.resting && tabHit.hovered
+    // 0 at rest, 1 lifted: the tab rises and its grip grows; with Reduce Motion only the grip brightens
+    property real lift: win.lifted && !win.still ? 1 : 0
+    Behavior on lift {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+    property real glow: win.lifted ? 1 : 0
+    Behavior on glow {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+    }
+    readonly property real restHeight: DockMetrics.tabHeight + (DockMetrics.hoverHeight - DockMetrics.tabHeight) * win.lift
     readonly property real drawnWidth: DockMetrics.tabWidth + (win.openWidth - DockMetrics.tabWidth) * win.reveal
     readonly property real drawnHeight: win.restHeight + (DockMetrics.cardHeight - win.restHeight) * win.reveal
-    readonly property real drawnRadius: DockMetrics.tabRadius + (DockMetrics.radius - DockMetrics.tabRadius) * win.reveal
+    // the tab's side stays one curve as it rises: its corner is its height less the fillet
+    readonly property real restRadius: win.restHeight - DockMetrics.tabFillet
+    readonly property real drawnRadius: win.restRadius + (DockMetrics.radius - win.restRadius) * win.reveal
     readonly property real restFillet: DockMetrics.tabFillet
     readonly property real drawnFillet: win.restFillet + (DockMetrics.fillet - win.restFillet) * win.reveal
 
@@ -199,15 +213,22 @@ PanelWindow {
     }
 
     // at rest: the tab, as the pointer's target
-    MouseArea {
+    Item {
         id: tabHit
         objectName: "dockTabHit"
+        readonly property bool hovered: tabPointer.present
         width: DockMetrics.tabWidth
         height: DockMetrics.tabTarget
         x: Math.round((win.width - width) / 2)
         y: win.height - height
-        enabled: win.resting
-        onClicked: win.dock.toggle(win.modelData, false)
+        DockTabPointer {
+            id: tabPointer
+            anchors.fill: parent
+            enabled: win.resting
+            origin: Qt.point(win.modelData.x, win.modelData.y + win.modelData.height - win.height)
+            watching: win.resting
+            onClicked: win.dock.toggle(win.modelData, false)
+        }
     }
 
     // open: the card, the room above it the grown icons take, and the menu
@@ -259,7 +280,8 @@ PanelWindow {
             clip: win.reveal < 1
 
             DockGrip {
-                ink: win.scheme.subtext
+                ink: ColorUtils.mix(win.scheme.fg, win.scheme.subtext, win.glow)
+                width: DockMetrics.gripWidth + (DockMetrics.hoverGripWidth - DockMetrics.gripWidth) * win.lift
                 opacity: 1 - win.bloom
                 visible: opacity > 0
                 x: Math.round((body.width - width) / 2)
