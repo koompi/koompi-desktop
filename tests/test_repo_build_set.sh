@@ -5,7 +5,9 @@
 # signed [koompi] repo could never satisfy its own metas (BUG-AUDIT H4). Pins
 # both loops to every sdata/dist-arch/*/PKGBUILD: the script is run with
 # makepkg, gpg and repo-add shadowed and the directories it visited compared;
-# the workflow's glob is read out of the YAML and expanded the same way.
+# the workflow's loop, up to its build, is read out of the YAML and run the same way.
+# One recipe is left out on purpose: koompi-lunar, whose author grants no licence to
+# hand out a build. Both loops must skip it, and nothing else.
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +24,7 @@ trap 'rm -rf "$tmp"' EXIT
 expected="$tmp/expected"
 for pkgbuild in "$DIST_ARCH"/*/PKGBUILD; do
     basename -- "$(dirname -- "$pkgbuild")"
-done | sort > "$expected"
+done | grep -vx 'koompi-lunar' | sort > "$expected"
 grep -qx 'ttf-koompi-star' "$expected" || fail "sdata/dist-arch/ttf-koompi-star/PKGBUILD is gone; the test's premise changed"
 
 # 1. build-repo.sh, with everything that would build, sign or publish shadowed.
@@ -45,15 +47,15 @@ if ! diff -u "$expected" "$tmp/built.sorted" > "$tmp/script.diff"; then
     fail "build-repo.sh does not build every sdata/dist-arch/*/PKGBUILD (- missing, + extra)"
 fi
 
-# 2. The workflow: the loop's glob, expanded against this checkout.
-glob="$(sed -n 's/^[[:space:]]*for pkgdir in \(.*\); do[[:space:]]*$/\1/p' "$WORKFLOW" | head -1)"
-[[ -n "$glob" ]] || fail "build-packages.yml has no 'for pkgdir in ...; do' loop to check"
-GITHUB_WORKSPACE="$REPO_ROOT" bash -c "for pkgdir in $glob; do [ -f \"\$pkgdir/PKGBUILD\" ] && basename -- \"\$pkgdir\"; done" \
-    | sort > "$tmp/workflow.sorted"
+# 2. The workflow: its loop up to the build, run against this checkout, so its skips count too.
+loop="$(sed -n '/^[[:space:]]*for pkgdir in .*; do[[:space:]]*$/,/::group::build/p' "$WORKFLOW" | sed '$d')"
+[[ -n "$loop" ]] || fail "build-packages.yml has no 'for pkgdir in ...; do' loop to check"
+GITHUB_WORKSPACE="$REPO_ROOT" bash -c "$loop"'
+basename -- "$pkgdir"; done' | sort > "$tmp/workflow.sorted"
 if ! diff -u "$expected" "$tmp/workflow.sorted" > "$tmp/workflow.diff"; then
     cat "$tmp/workflow.diff" >&2
     fail "build-packages.yml does not build every sdata/dist-arch/*/PKGBUILD (- missing, + extra)"
 fi
 
 (( failed == 0 )) || exit 1
-printf 'ok: both repo build loops cover all %d PKGBUILDs\n' "$(wc -l < "$expected")"
+printf 'ok: both repo build loops cover all %d publishable PKGBUILDs\n' "$(wc -l < "$expected")"
