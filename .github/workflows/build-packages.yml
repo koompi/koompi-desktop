@@ -63,6 +63,8 @@ jobs:
           install -dm755 -o builder -g builder "$GITHUB_WORKSPACE/sdata/dist-arch/repo/packages"
           for pkgdir in "$GITHUB_WORKSPACE"/sdata/dist-arch/*/; do
             [ -f "$pkgdir/PKGBUILD" ] || continue
+            # no licence to redistribute it: see its PKGBUILD
+            [[ "$(basename "$pkgdir")" == koompi-lunar ]] && continue
             echo "::group::build $(basename "$pkgdir")"
             sudo -u builder bash -c "cd '$pkgdir' && \
               PKGDEST='$GITHUB_WORKSPACE/sdata/dist-arch/repo/packages' \

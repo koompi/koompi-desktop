@@ -5,6 +5,15 @@
 `Super+E` opens the file manager.
 A full KOOMPI Desktop install gives you Dolphin; on a machine without it, the key falls through to whichever one is there.
 
+The installer also offers Lunar, a glass file manager with tabs, split view, video previews and a terminal.
+If you say yes, `Super+E` and folders open Lunar, and Dolphin stays in your apps.
+To go back to Dolphin:
+
+```sh
+sudo pacman -Rns koompi-lunar
+xdg-mime default org.kde.dolphin.desktop inode/directory
+```
+
 ## Finding
 
 Tap Super, type `~`, then part of the name.

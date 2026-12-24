@@ -48,7 +48,7 @@ Singleton {
     // with nothing ranked yet: files, a browser, a terminal and settings, the first of each that is installed, in the
     // order the desktop's own keys pick them (hypr/hyprland/variables.lua)
     function defaults(): var {
-        const groups = [["org.kde.dolphin", "org.gnome.Nautilus", "nemo", "thunar"], ["google-chrome", "zen", "firefox", "brave-browser", "chromium", "microsoft-edge", "opera", "librewolf"], ["org.wezfurlong.wezterm", "foot", "kitty", "Alacritty", "org.kde.konsole", "org.gnome.Console"], ["koompi-settings", "systemsettings", "org.gnome.Settings"]];
+        const groups = [["lunar", "org.kde.dolphin", "org.gnome.Nautilus", "nemo", "thunar"], ["google-chrome", "zen", "firefox", "brave-browser", "chromium", "microsoft-edge", "opera", "librewolf"], ["org.wezfurlong.wezterm", "foot", "kitty", "Alacritty", "org.kde.konsole", "org.gnome.Console"], ["koompi-settings", "systemsettings", "org.gnome.Settings"]];
         return groups.map(ids => ids.find(id => root.installed(id))).filter(id => !!id);
     }
 

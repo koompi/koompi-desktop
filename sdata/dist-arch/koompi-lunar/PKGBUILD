@@ -1,0 +1,63 @@
+# koompi-lunar - Lunar, a glass file manager for Hyprland by phoenix2610.
+#
+# Optional: install-apps.sh offers it, default no, and koompi-apps does not depend on
+# it. Dolphin stays installed; Lunar is ahead of it in variables.lua, so Super+E opens
+# Lunar on a machine that has it.
+#
+# LICENCE: upstream grants none (no LICENSE file, no licence field in Cargo.toml), so
+# KOOMPI may not hand out its code or a build of it. This recipe holds neither: each
+# machine fetches the source from its author and builds it. repo/build-repo.sh skips it
+# for the same reason. Drop the skip once upstream publishes a licence that allows it.
+#
+# PKGVER NOTE: _commit is pinned and pkgver() derives from it, so makepkg never rewrites
+# this file (sdata/README.md). Bump both together, after reading the upstream diff.
+groups=(koompi)
+pkgname=koompi-lunar
+_pkgname=lunar
+_commit='e5cc414249e5b0e9e484e5b6bc9f5ce6be35aa67'
+pkgver=2.0.0.r9.ge5cc414
+pkgrel=1
+pkgdesc='Lunar, a glass file manager for Hyprland (optional)'
+arch=(x86_64 aarch64)
+url='https://github.com/phoenix2610/Lunar'
+license=('LicenseRef-lunar-undeclared')
+depends=(
+  gtk3
+  # opened with dlopen: the terminal pane, and the file-type logos
+  vte3
+  librsvg
+  # recursive search
+  fd
+  # video stills, durations and scrubbing
+  ffmpeg
+  # theme.rs names these fonts
+  adwaita-fonts
+  ttf-jetbrains-mono-nerd
+)
+makedepends=(git rust)
+provides=("$_pkgname=$pkgver")
+conflicts=("$_pkgname")
+
+source=("$_pkgname::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$_pkgname"
+  printf '2.0.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd "$_pkgname/rs"
+  export CARGO_HOME="$srcdir/cargo-home"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$_pkgname"
+  # the binary itself: upstream's `lunar` script only finds it beside a checkout
+  install -Dm755 rs/target/release/lunar "$pkgdir/usr/bin/lunar"
+  install -Dm644 lunar.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/lunar.svg"
+  install -Dm644 "$startdir/lunar.desktop" "$pkgdir/usr/share/applications/lunar.desktop"
+  # the logos compiled into the binary are devicon's, MIT
+  install -Dm644 rs/icon_section/icons/LICENSE "$pkgdir/usr/share/licenses/$pkgname/devicon-LICENSE"
+}

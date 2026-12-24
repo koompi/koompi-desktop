@@ -39,6 +39,8 @@ build_packages() {
   # Every directory with a PKGBUILD, not koompi-*/: ttf-koompi-star lives here too.
   for pkgdir in "$DIST_ARCH"/*/; do
     [[ -f "$pkgdir/PKGBUILD" ]] || continue
+    # no licence to redistribute it: see its PKGBUILD
+    [[ "$(basename "$pkgdir")" == koompi-lunar ]] && continue
     echo "   - $(basename "$pkgdir")"
     # --nodeps   : skeleton builds the artifact only (strategy a above)
     # --nobuild? : no - we want the package; --syncdeps is intentionally omitted

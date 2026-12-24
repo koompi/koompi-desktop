@@ -133,7 +133,7 @@ intends:
 | Role | KOOMPI's choice |
 |---|---|
 | Terminal | WezTerm, with Konsole for the KDE apps that ask KIO for one |
-| File manager | Dolphin, plus `ark`, `kio-admin` and the KDE thumbnailers |
+| File manager | Dolphin, plus `ark`, `kio-admin` and the KDE thumbnailers; Lunar if you choose it |
 | Browser | Google Chrome, then Brave |
 | Editor | Zed |
 | Documents | Okular for PDFs, Loupe for images, mpv for video |

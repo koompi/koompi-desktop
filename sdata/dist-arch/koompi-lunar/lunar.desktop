@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Lunar
+GenericName=File Manager
+Comment=Browse files and folders
+Exec=lunar %U
+Icon=lunar
+Terminal=false
+Categories=Utility;FileTools;FileManager;GTK;
+MimeType=inode/directory;
+Keywords=files;folder;file manager;explorer;
+StartupNotify=true
+StartupWMClass=lunar
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=lunar
