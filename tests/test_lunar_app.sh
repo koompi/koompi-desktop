@@ -25,13 +25,14 @@ step() {
     : > "$tmp/calls"
     rm -rf "$tmp/data"
     [[ -z "${BUS_BEFORE:-}" ]] || { mkdir -p "${BUS%/*}"; echo "$BUS_BEFORE" > "$BUS"; }
-    XDG_DATA_HOME="$tmp/data" ASSUME="$1" INSTALLED="$3" BUILD="$4" CALLS="$tmp/calls" BLOCK="$tmp/block.sh" REPO_ROOT="$REPO_ROOT" NO_COLOR=1 \
+    rm -rf "$tmp/config"
+    XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" ASSUME="$1" INSTALLED="$3" BUILD="$4" CALLS="$tmp/calls" BLOCK="$tmp/block.sh" REPO_ROOT="$REPO_ROOT" NO_COLOR=1 \
         bash -c '
             source "$REPO_ROOT/sdata/lib/common.sh"
             ASSUME_YES=$ASSUME DRY_RUN=false
             pacman() { [[ $INSTALLED == yes ]]; }
             arch_install_pkgbuild() { echo "build $1" >> "$CALLS"; return "$BUILD"; }
-            xdg-mime() { echo "default $*" >> "$CALLS"; }
+            xdg-mime() { [[ -d "$XDG_CONFIG_HOME" ]] && echo "default $*" >> "$CALLS"; } # a new machine has no ~/.config
             source "$BLOCK"
             echo "went on" >> "$CALLS"' <<< "$2" > "$tmp/log" 2>&1
     paste -sd, "$tmp/calls"

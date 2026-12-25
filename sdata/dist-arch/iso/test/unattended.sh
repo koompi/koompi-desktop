@@ -78,6 +78,8 @@ cat > /mnt/usr/local/lib/koompi/test-report <<'EOF'
     check quickshell 'command -v qs || command -v quickshell'
     check display-manager 'systemctl is-enabled display-manager.service'
     check koompi-cli '[[ -x /home/koompi/.local/bin/koompi ]]'
+    # without the application set there is no Files, and nothing to check
+    check folders-open-in-files '! pacman -Q koompi-lunar || grep -q "^inode/directory=lunar.desktop" /home/koompi/.config/mimeapps.list'
     systemctl --failed --no-legend
     echo "KOOMPI-TEST-REPORT-END"
 } > /dev/ttyS0 2>&1

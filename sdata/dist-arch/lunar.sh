@@ -11,6 +11,8 @@ install_lunar() {
     fi
     confirm "Install Files? (KOOMPI's file manager, built here from source; Super+E and folders open it, Dolphin stays)" || return 0
     arch_install_pkgbuild koompi-lunar || return 1
+    # on a new machine the apps come before the config files, and xdg-mime cannot make the folder it writes to
+    run mkdir -p "$XDG_CONFIG_HOME"
     run xdg-mime default lunar.desktop inode/directory
     [[ "$DRY_RUN" == true ]] && return 0
 
