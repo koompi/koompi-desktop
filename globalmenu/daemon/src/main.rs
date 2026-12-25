@@ -24,7 +24,7 @@
 mod follow;
 mod serve;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -34,6 +34,7 @@ use koompi_globalmenu_core::menu::{self, Item, Table, Target};
 use koompi_globalmenu_core::{dbusmenu, gtkmenu, qtmenu, registrar, x11};
 
 use zbus::blocking::Connection;
+use zbus::zvariant::OwnedValue;
 
 /// Applications register a moment after they take focus, and focus itself flaps
 /// while a panel takes a grab, so both are coalesced rather than acted on.
@@ -278,7 +279,7 @@ impl Daemon {
             return false;
         };
         let body = reply.body();
-        body.deserialize::<Vec<(u32, u32, Vec<zbus::zvariant::OwnedValue>)>>()
+        body.deserialize::<Vec<(u32, u32, Vec<HashMap<String, OwnedValue>>)>>()
             .is_ok_and(|groups| !groups.is_empty())
     }
 

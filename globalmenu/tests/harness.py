@@ -128,10 +128,10 @@ class Daemon:
         gen = self.generation if generation is None else generation
         self.send("%s %d %d" % (verb, item_id, gen))
 
-    def focus(self, pid, address=None):
+    def focus(self, pid, address=None, app_id=""):
         """Resolves the menu as if a Wayland window of `pid` had focus, through
         the same order the compositor path uses (registrar first)."""
-        self.send("focus %d %s" % (pid, address or "test:%d" % pid))
+        self.send(("focus %d %s %s" % (pid, address or "test:%d" % pid, app_id)).rstrip())
         return self.read()
 
     def read(self, timeout=10.0):

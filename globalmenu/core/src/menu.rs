@@ -136,6 +136,30 @@ pub fn strip_mnemonics(label: &str) -> String {
     out
 }
 
+/// What is printed on the key, for the keysym names that are not it.
+fn key_cap(name: &str) -> &str {
+    match name {
+        "space" => "Space",
+        "Return" | "KP_Enter" => "Enter",
+        "Page_Up" => "PgUp",
+        "Page_Down" => "PgDn",
+        "Left" => "←",
+        "Right" => "→",
+        "Up" => "↑",
+        "Down" => "↓",
+        "plus" => "+",
+        "minus" => "-",
+        "equal" => "=",
+        "comma" => ",",
+        "period" => ".",
+        "slash" => "/",
+        "backslash" => "\\",
+        "question" => "?",
+        "grave" => "`",
+        other => other,
+    }
+}
+
 /// Turns a GTK accelerator ("<Control><Shift>s") into something a menu can
 /// show ("Ctrl+Shift+S"). Unknown input is passed through unchanged.
 pub fn pretty_accel(accel: &str) -> String {
@@ -166,7 +190,7 @@ pub fn pretty_accel(accel: &str) -> String {
     if rest.len() == 1 && rest.as_bytes()[0].is_ascii_lowercase() {
         out.push(rest.as_bytes()[0].to_ascii_uppercase() as char);
     } else {
-        out.push_str(rest);
+        out.push_str(key_cap(rest));
     }
     out
 }
@@ -296,6 +320,9 @@ mod tests {
             ("<Primary><Shift>s", "Ctrl+Shift+S"),
             ("<Alt>F4", "Alt+F4"),
             ("F11", "F11"),
+            ("space", "Space"),
+            ("<Primary>backslash", "Ctrl+\\"),
+            ("<Alt>Left", "Alt+←"),
             ("", ""),
         ] {
             assert_eq!(pretty_accel(input), want, "input {input:?}");

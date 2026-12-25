@@ -1,8 +1,9 @@
-"""Qt menubars that were never registered.
+"""Menubars that were never registered.
 
 Qt 6.10 and later call RegisterWindow only on X11. On Wayland a QMenuBar exports
 itself at /MenuBar/<n> on the application's connection and hides the menubar in
 its window, so the daemon has to find it there, by the focused window's process.
+A GtkApplication exports its own under the bus name that is also its window's app id.
 """
 
 import subprocess
@@ -47,6 +48,27 @@ def test_wayland_qt_menubar(log):
         "the adopted menu goes when the application does: %s" % get_menus(),
     )
     daemon.stop()
+
+
+def test_wayland_gtk_menubar(log):
+    print("a GTK application on Wayland, whose window's app id is its bus name")
+    app_id = "org.koompi.test.GtkApp"
+    daemon = Daemon()
+    app = start_mock("mock_gtk_app.py", log)
+    other = subprocess.Popen(["sleep", "30"])
+    try:
+        payload = daemon.focus(app.pid, app_id=app_id)
+        check(labels(payload) == ["File", "View"], "its menubar is found by that name: %s" % labels(payload))
+        check(click(daemon, payload, "New Window", log, "new-window"), "a click reaches the application")
+        check(
+            daemon.focus(other.pid, app_id=app_id)["items"] == [],
+            "another process that calls its window the same gets no menu",
+        )
+    finally:
+        other.kill()
+        other.wait(timeout=5)
+        stop_mock(app)
+        daemon.stop()
 
 
 def test_no_menubar_no_menu(log):
@@ -147,6 +169,7 @@ def test_register_window_while_the_daemon_waits(log):
 
 def run(tmp):
     test_wayland_qt_menubar(fresh_log(tmp, "wayland"))
+    test_wayland_gtk_menubar(fresh_log(tmp, "gtk"))
     test_no_menubar_no_menu(fresh_log(tmp, "nomenu"))
     test_a_reused_window_address(fresh_log(tmp, "reused"))
     test_a_closed_window_is_probed_again(fresh_log(tmp, "closed"))
