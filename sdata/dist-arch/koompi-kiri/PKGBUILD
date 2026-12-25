@@ -33,7 +33,7 @@ pkgname=koompi-kiri
 _pkgname=kiri
 _commit='b380f50c20bc4f0da85138cd68736e46ee536ea7'
 pkgver=0.1.0.r67.gb380f50
-pkgrel=1
+pkgrel=2
 pkgdesc='Kiri — voice-to-text assistant for the KOOMPI AI/Copilot key'
 arch=(x86_64 aarch64)
 url='https://github.com/koompiai/kiri'
@@ -76,12 +76,31 @@ conflicts=("$_pkgname")
 # LTOFLAGS out of the environment links.
 options=('!lto')
 
-source=("$_pkgname::git+$url.git#commit=$_commit")
-sha256sums=('SKIP')
+source=("$_pkgname::git+$url.git#commit=$_commit"
+        kiri-openssl-4.patch
+        whisper-shader-rte.patch)
+sha256sums=('SKIP'
+            '6a3d2c547fa5d789cdef792ade9fe0dca2083c4b07fc040be2c3123896e01a89'
+            'ef4347930280529c2a10915be84606138897be265566e57505fce93b51fcb96b')
 
 pkgver() {
   cd "$_pkgname"
   printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$_pkgname"
+  # Kiri's Cargo.lock pins an openssl-sys that refuses OpenSSL 4, Arch's since 2026-12-01.
+  # Drop the patch once a _commit with a newer lock is pinned.
+  patch -Np1 -i "$srcdir/kiri-openssl-4.patch"
+
+  # whisper.cpp's copy_to_quant shader includes rte.glsl twice. shaderc 2026.5 refuses
+  # that, the generator goes on without the shader, and the link fails. The crate is
+  # unpacked afresh and target/ emptied, so a build that failed before can run again.
+  export CARGO_HOME="$srcdir/cargo-home"
+  rm -rf target "$CARGO_HOME"/registry/src/*/whisper-rs-sys-*
+  cargo fetch --locked
+  patch -d "$CARGO_HOME"/registry/src/*/whisper-rs-sys-*/ -Np1 -i "$srcdir/whisper-shader-rte.patch"
 }
 
 build() {

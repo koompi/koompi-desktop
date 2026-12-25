@@ -55,6 +55,9 @@ Before=serial-getty@ttyS0.service
 [Service]
 TTYPath=/dev/ttyS0
 EOF
+# a setup that stops waits for Enter, which nobody presses here: end it, so the report says FAIL
+sed -i 's|^    bad "The setup stopped with an error.*|&\n    exit 1|' /mnt/usr/local/lib/koompi/firstboot
+grep -A1 'The setup stopped with an error' /mnt/usr/local/lib/koompi/firstboot | grep -q 'exit 1'
 if [[ $apps == 0 ]]; then
     # ./setup install takes its flags through install.sh; the test drops the application set
     # shellcheck disable=SC2016  # $DEST is the firstboot script's own, matched literally
