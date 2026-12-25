@@ -1,17 +1,17 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Lunar
+Name=Files
 GenericName=File Manager
-Comment=Browse files and folders
+Comment=Browse files and folders, sticks and phones
 Exec=lunar %U
 Icon=lunar
 Terminal=false
 Categories=Utility;FileTools;FileManager;GTK;
 MimeType=inode/directory;
-Keywords=files;folder;file manager;explorer;
+Keywords=files;folder;file manager;lunar;disk;usb;
 StartupNotify=true
-StartupWMClass=lunar
+StartupWMClass=org.koompi.Files
 Actions=new-window;
 
 [Desktop Action new-window]

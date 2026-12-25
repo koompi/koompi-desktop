@@ -3,8 +3,9 @@
 -- Disable blur for every window (the `.*` also covers the empty class/title
 -- that xwayland context menus report)
 hl.window_rule({match = {class = ".*" }, no_blur = true })
--- Lunar draws its window as glass, a quarter opaque: unreadable over another window without the blur
-hl.window_rule({match = {class = "^(lunar)$" }, no_blur = false })
+-- Lunar draws its window as glass, less than half opaque: unreadable over another window without the blur. Its class is
+-- its app id, which is how the bar finds its menu; "lunar" is the class of the author's own build
+hl.window_rule({match = {class = "^(lunar|org\\.koompi\\.Files)$" }, no_blur = false })
 
 -- Floating
 -- Signature capture/review are transient dialogs; tiled they leave dead space.

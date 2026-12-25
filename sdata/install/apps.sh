@@ -8,7 +8,7 @@
 # Named for the confirmation prompt, so someone who has never read this repo
 # still knows what is about to land on their disk.
 readonly APPS_SUMMARY='KOOMPI Workbench (Claude Code, Codex, Pi, Herdr, Neovim),
-  wezterm, konsole, zed, chrome, brave, dolphin extras, okular, loupe, mpv,
+  Files, wezterm, konsole, zed, chrome, brave, dolphin extras, okular, loupe, mpv,
   libreoffice, btop, kdeconnect, localsend, Infinitary and a modern command-line toolkit'
 
 install_apps() {

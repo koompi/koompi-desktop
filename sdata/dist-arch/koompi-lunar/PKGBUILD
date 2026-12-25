@@ -1,25 +1,25 @@
-# koompi-lunar - Lunar, a glass file manager for Hyprland by phoenix2610.
+# koompi-lunar - Files, KOOMPI's file manager: a fork of Lunar by phoenix2610.
 #
-# Optional: install-apps.sh offers it, default no, and koompi-apps does not depend on
-# it. Dolphin stays installed; Lunar is ahead of it in variables.lua, so Super+E opens
-# Lunar on a machine that has it.
+# install-apps.sh installs it and makes it the default (lunar.sh); koompi-apps does not
+# depend on it, so a failed build stops nothing. Dolphin stays installed; Lunar is ahead
+# of it in variables.lua, so Super+E opens Files on a machine that has it.
 #
-# LICENCE: upstream grants none (no LICENSE file, no licence field in Cargo.toml), so
-# KOOMPI may not hand out its code or a build of it. This recipe holds neither: each
-# machine fetches the source from its author and builds it. repo/build-repo.sh skips it
-# for the same reason. Drop the skip once upstream publishes a licence that allows it.
+# LICENCE: Lunar's author grants none (no LICENSE file, no licence field in Cargo.toml),
+# so KOOMPI may not hand out a build of it. This recipe holds no code: each machine
+# fetches the fork's source and builds it. repo/build-repo.sh skips it for the same
+# reason. Drop the skip once the author publishes a licence that allows it.
 #
 # PKGVER NOTE: _commit is pinned and pkgver() derives from it, so makepkg never rewrites
-# this file (sdata/README.md). Bump both together, after reading the upstream diff.
+# this file (sdata/README.md). Bump both together: a commit on the fork's koompi branch.
 groups=(koompi)
 pkgname=koompi-lunar
 _pkgname=lunar
-_commit='e5cc414249e5b0e9e484e5b6bc9f5ce6be35aa67'
-pkgver=2.0.0.r9.ge5cc414
+_commit='cc2c172f6a45c5d542c46680dd77c9d3929ffef8'
+pkgver=2.0.0.r13.gcc2c172
 pkgrel=1
-pkgdesc='Lunar, a glass file manager for Hyprland (optional)'
+pkgdesc='Files, the KOOMPI Desktop file manager (a fork of Lunar)'
 arch=(x86_64 aarch64)
-url='https://github.com/phoenix2610/Lunar'
+url='https://github.com/rithythul/Lunar'
 license=('LicenseRef-lunar-undeclared')
 depends=(
   gtk3
@@ -30,9 +30,14 @@ depends=(
   fd
   # video stills, durations and scrubbing
   ffmpeg
-  # theme.rs names these fonts
-  adwaita-fonts
+  # sticks, cards and ejecting them
+  udisks2
+  # theme.rs names these fonts; the glyphs are the shell's
+  ttf-koompi-google-sans-flex
   ttf-jetbrains-mono-nerd
+  ttf-material-symbols-variable-git
+  # folders and file types; any icon theme works, this is the desktop's
+  koompi-icons
 )
 makedepends=(git rust)
 provides=("$_pkgname=$pkgver")

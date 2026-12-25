@@ -11,7 +11,7 @@
 # is exactly what makes that list resolve the way KOOMPI intends:
 #
 #   terminal       wezterm
-#   fileManager    dolphin      (already a koompi-kde dependency; koompi-lunar, if chosen, wins)
+#   fileManager    dolphin      (already a koompi-kde dependency; koompi-lunar, installed beside this, wins)
 #   browser        google-chrome-stable, then brave
 #   codeEditor     zed          (its binary is `zeditor`)
 #   textEditor     zed

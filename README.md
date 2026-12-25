@@ -44,7 +44,7 @@ Four steps, each skippable:
    using the Arch recipe (`sdata/dist-arch`): the `koompi-*` metapackages,
    built with `makepkg`, plus the AUR helper they need.
 2. **Applications** - the opinionated set the shipped config is written around:
-   WezTerm, Konsole, Zed, Chrome, Brave, Dolphin's viewers and thumbnailers,
+   Files, WezTerm, Konsole, Zed, Chrome, Brave, Dolphin's viewers and thumbnailers,
    LibreOffice, btop, KDE Connect, Neovim, a modern CLI toolkit, and the
    KOOMPI Workbench with Claude Code, Codex, Pi and Herdr. Asked for
    separately; `--no-apps` skips it.
@@ -133,7 +133,7 @@ intends:
 | Role | KOOMPI's choice |
 |---|---|
 | Terminal | WezTerm, with Konsole for the KDE apps that ask KIO for one |
-| File manager | Dolphin, plus `ark`, `kio-admin` and the KDE thumbnailers; Lunar if you choose it |
+| File manager | Files ([our fork of Lunar](https://github.com/rithythul/Lunar), built on your machine), with Dolphin, `ark`, `kio-admin` and the KDE thumbnailers beside it |
 | Browser | Google Chrome, then Brave |
 | Editor | Zed |
 | Documents | Okular for PDFs, Loupe for images, mpv for video |

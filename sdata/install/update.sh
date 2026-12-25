@@ -307,6 +307,14 @@ run_update() {
         source "$REPO_ROOT/sdata/dist-arch/infinitary.sh"
         install_infinitary || err "Infinitary was not updated; the rest of the update goes on"
     fi
+    # Files too, to the commit this release pins
+    if $DO_APPS && pacman -Qq koompi-lunar >/dev/null 2>&1; then
+        # shellcheck source=sdata/lib/arch.sh
+        source "$REPO_ROOT/sdata/lib/arch.sh"
+        # shellcheck source=sdata/dist-arch/lunar.sh
+        source "$REPO_ROOT/sdata/dist-arch/lunar.sh"
+        install_lunar || err "Files was not updated; the rest of the update goes on"
+    fi
 
     $DO_SETUPS && run_setups
     local held=false

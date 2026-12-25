@@ -46,15 +46,8 @@ if ! pacman -Qq mpvpaper >/dev/null 2>&1; then
     fi
 fi
 
-# Lunar is an extra: new, dark only, and its author has not given it a licence, so it is
-# built from their source on the machine that asks for it (koompi-lunar/PKGBUILD). A
-# machine that has it keeps up with the pinned commit.
-if pacman -Q koompi-lunar >/dev/null 2>&1; then
-    arch_install_pkgbuild koompi-lunar || err "Lunar was not updated; the rest goes on"
-elif offer "Install Lunar? (a glass file manager; it takes Super+E and opens folders, Dolphin stays)"; then
-    if arch_install_pkgbuild koompi-lunar; then
-        run xdg-mime default lunar.desktop inode/directory
-    else
-        err "Lunar was not installed; the rest goes on"
-    fi
-fi
+# Files is the desktop's file manager: KOOMPI's fork of Lunar. Lunar's author has not given it a
+# licence, so no build of it is published: each machine builds it (koompi-lunar/PKGBUILD).
+# shellcheck source=sdata/dist-arch/lunar.sh
+source "$REPO_ROOT/sdata/dist-arch/lunar.sh"
+install_lunar || err "Files was not installed; Dolphin opens folders, and the rest goes on"

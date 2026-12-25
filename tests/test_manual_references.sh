@@ -131,11 +131,19 @@ chords_in_manual() {
         | LC_ALL=C sort -u
 }
 
+# Files answers these itself, in its window: rs/src/input.rs at the commit koompi-lunar pins. 06-files.md is its chapter.
+files_app="$(for chord in 'Ctrl+F' 'Ctrl+T' 'Ctrl+\' 'Alt+P' 'Ctrl+=' 'Ctrl+-' 'Ctrl+0'; do canon "$chord"; echo; done)"
+everywhere() { grep -hoF -- "\`$1\`" "$MANUAL"/*.md | wc -l; }
+in_files_chapter() { grep -oF -- "\`$1\`" "$MANUAL/06-files.md" | wc -l; }
+
 chord_total=0 chord_bad=0
 while IFS= read -r chord; do
     [[ -n "$chord" ]] || continue
     chord_total=$((chord_total + 1))
     c="$(canon "$chord")"
+    if grep -qxF -- "$c" <<< "$files_app" && [[ "$(everywhere "$chord")" == "$(in_files_chapter "$chord")" ]]; then
+        continue
+    fi
     if ! grep -qxF -- "$c" "$BOUND" && ! grep -qxF -- "$c" "$GENERATED"; then
         bad "keybind '$chord' ($c) is in the manual but bound nowhere"
         chord_bad=$((chord_bad + 1))

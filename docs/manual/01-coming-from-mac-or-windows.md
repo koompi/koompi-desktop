@@ -45,7 +45,7 @@ When you want the whole desktop to behave the way Windows does, `Super+Shift+Spa
 ## What replaced Finder and Explorer
 
 `Super+E` opens the file manager.
-On a full KOOMPI Desktop install that is Dolphin.
+On a full KOOMPI Desktop install that is Files.
 
 For finding rather than browsing, tap Super and put `~` in front of what you type.
 That searches your files and nothing else.
