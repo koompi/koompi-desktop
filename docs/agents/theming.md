@@ -91,7 +91,7 @@ and a theme colour is unreadable there.
   under the bar's own; solid, the bar's surface; it fades on the effects role from the same frame as the bar.
   Paint with its `scheme` either way.
 - **Outside the shell.** `BarSurface` describes the focused screen's bar in
-  `$XDG_RUNTIME_DIR/koompi-bar-surface.json`, for Kiri's dictation pill. It is written whole
+  `$XDG_RUNTIME_DIR/koompi-bar-surface.json`, for Kiri's dictation pill and the Files window. It is written whole
   and renamed into place when a target changes (never on an animation frame). It is removed
   with the last bar (so when the shell quits cleanly or reloads, too) and when the bar has no
   background:
@@ -100,8 +100,10 @@ and a theme colour is unreadable there.
   {"version": 1, "pid": 1234, "solid": false, "flipped": true,
    "surface": "#f6f8fb", "alpha": 0.45,
    "ink": "#131314", "subtext": "#404142", "accent": "#058348", "on_accent": "#f6f8fb",
-   "error": "#b3261e", "bar_height": 40, "fade_ms": 200}
+   "error": "#b3261e", "bar_height": 40, "fade_ms": 200, "ground": [0.31, 0.84]}
   ```
 
   `pid` is the shell's, so a reader tells a stale file from a live one. A reader fades to the
-  new colours over `fade_ms`, which already honours Reduce Motion.
+  new colours over `fade_ms`, which already honours Reduce Motion. `ground` is the darkest and
+  the brightest part of the whole wallpaper, 0 to 1 in gray, or null when it cannot be measured:
+  Files thickens its glass by it until its text reads.

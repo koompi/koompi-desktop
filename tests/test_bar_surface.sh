@@ -142,7 +142,8 @@ ShellRoot {
             const fresh = [...new Set(inodes)].filter(i => i !== before && i !== "none");
             probe.peek((inode, text, others) => {
                 check(inode, text, others, fresh);
-                probe.verdict(probe.descriptionChanges <= 2 && fresh.length <= 1, label + ": " + probe.descriptionChanges
+                // at most: solid while the new wallpaper is measured, its ground, and the glass it asks for
+                probe.verdict(probe.descriptionChanges <= 3 && fresh.length <= 1, label + ": " + probe.descriptionChanges
                     + " description changes and " + fresh.length + " new file(s) for one switch, none on the fade's frames");
                 if (inode !== "none")
                     probe.lastInode = inode;
@@ -165,12 +166,13 @@ ShellRoot {
             probe.verdict(false, label + ": the file parses: '" + text + "'");
             return null;
         }
-        const keys = ["version", "pid", "solid", "flipped", "surface", "alpha", "ink", "subtext", "accent", "on_accent", "error", "bar_height", "fade_ms"];
+        const keys = ["version", "pid", "solid", "flipped", "surface", "alpha", "ink", "subtext", "accent", "on_accent", "error", "bar_height", "fade_ms", "ground"];
         const hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/.test(v);
         probe.verdict(JSON.stringify(Object.keys(d).sort()) === JSON.stringify(keys.slice().sort()), label + ": exactly the version 1 keys: " + Object.keys(d).join(","));
         probe.verdict(d.version === 1 && d.pid === Quickshell.processId && typeof d.solid === "boolean" && typeof d.flipped === "boolean"
             && ["surface", "ink", "subtext", "accent", "on_accent", "error"].every(k => hex(d[k]))
-            && typeof d.alpha === "number" && d.alpha >= 0.2 && d.alpha <= 1 && d.bar_height === Appearance.sizes.barHeight && typeof d.fade_ms === "number",
+            && typeof d.alpha === "number" && d.alpha >= 0.2 && d.alpha <= 1 && d.bar_height === Appearance.sizes.barHeight && typeof d.fade_ms === "number"
+            && d.ground?.length === 2 && d.ground.every(v => typeof v === "number") && d.ground[0] <= d.ground[1],
             label + ": types, the shell's pid " + Quickshell.processId + " and the bar's height");
         console.log("FILE " + label + ": " + text);
         return d;
@@ -200,12 +202,14 @@ ShellRoot {
         probe.peek((inode, text, others) => {
             const d = probe.shape("flipped glass", text);
             probe.verdict(d && !d.solid && d.flipped && d.fade_ms === 200, "a bright wallpaper in dark mode: flipped glass, fade_ms 200");
+            probe.verdict(d && d.ground[0] > 0.9, "ground: the whole wallpaper is bright: " + (d ? d.ground : "none"));
             probe.verdict(d && d.surface === BarSurface.hex(BarSurface.focusedBar.barSurfaceTarget), "the surface is where the focused bar is going");
             probe.verdict(others.length === 0, "nothing else named for the surface in the runtime dir: '" + others + "'");
             probe.lastInode = inode;
             probe.switched("to own glass", () => probe.wall("dark"), (inode2, text2, others2, fresh) => {
                 const d2 = probe.shape("glass", text2);
                 probe.verdict(d2 && !d2.solid && !d2.flipped, "a dark wallpaper: glass in the theme's own tone");
+                probe.verdict(d2 && d2.ground[1] < 0.15, "ground: the whole wallpaper is dark: " + (d2 ? d2.ground : "none"));
                 probe.verdict(fresh.length === 1 && inode2 !== inode && others2.length === 0, "renamed into place: inode " + inode + " -> " + inode2 + ", no temporary beside it");
             }, () => probe.switched("to solid", () => probe.show(true), (inode3, text3, others3, fresh) => {
                 const d3 = probe.shape("solid", text3);
