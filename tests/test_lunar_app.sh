@@ -48,30 +48,20 @@ BUS_BEFORE=mine; same "$(step true '' no 0)" 'build koompi-lunar,default default
 grep -qx mine "$BUS" && pass "a bus file the user already has stays" || fail "the user's own bus file was overwritten"
 BUS_BEFORE=; step true '' no 0 > /dev/null
 
-# the bus file as written, on a private bus: "Show in folder" starts Files, and Dolphin once Files is removed
-if command -v dbus-run-session >/dev/null && command -v busctl >/dev/null; then
-    mkdir -p "$tmp/usr/bin"
-    for name in lunar dolphin; do
-        printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$name" "$tmp/started" > "$tmp/usr/bin/$name"
-        chmod +x "$tmp/usr/bin/$name"
-    done
-    sed -i "s|/usr/bin/|$tmp/usr/bin/|g" "$BUS"
-    printf '%s\n' '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">' \
-        "<busconfig><type>session</type><listen>unix:tmpdir=$tmp</listen><servicedir>${BUS%/*}</servicedir>" \
-        '<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>' > "$tmp/bus.conf"
-    # the stand-ins never take the name, so the call itself fails; what counts is what the bus started
-    show() {
-        : > "$tmp/started"
-        dbus-run-session --config-file="$tmp/bus.conf" -- busctl --user --timeout=2 call org.freedesktop.FileManager1 \
-            /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowFolders ass 0 "" > /dev/null 2>&1
-        cat "$tmp/started"
-    }
-    same "$(show)" 'lunar --service' '"Show in folder" starts Files'
-    rm "$tmp/usr/bin/lunar"
-    same "$(show)" 'dolphin --daemon' 'and Dolphin once the package is gone'
-else
-    echo "skip: no dbus-run-session or busctl"
-fi
+# the bus file's command, split as the bus splits it: "Show in folder" starts Files, and Dolphin once Files is removed
+mkdir -p "$tmp/usr/bin"
+for name in lunar dolphin; do
+    printf '#!/bin/sh\necho "%s $*"\n' "$name" > "$tmp/usr/bin/$name"
+    chmod +x "$tmp/usr/bin/$name"
+done
+show() {
+    python3 -I -c 'import shlex, subprocess, sys; subprocess.run(shlex.split(sys.argv[1]))' \
+        "$(sed -n "s|^Exec=||; s|/usr/bin/|$tmp/usr/bin/|gp" "$BUS")"
+}
+grep -qx 'Name=org.freedesktop.FileManager1' "$BUS" && pass "the bus name browsers ask for" || fail "$BUS names something else"
+same "$(show)" 'lunar --service' '"Show in folder" starts Files'
+rm "$tmp/usr/bin/lunar"
+same "$(show)" 'dolphin --daemon' 'and Dolphin once the package is gone'
 grep -q 'if \$DO_APPS && pacman -Qq koompi-lunar' "$REPO_ROOT/sdata/install/update.sh" &&
     grep -q 'install_lunar || err' "$REPO_ROOT/sdata/install/update.sh" &&
     pass "an update brings an installed Files to the pin" || fail "update.sh does not keep Files current"
