@@ -78,6 +78,8 @@ done
 
 grep -qx 'StartupWMClass=org.koompi.Files' "$REPO_ROOT/sdata/dist-arch/koompi-lunar/lunar.desktop" &&
     pass "the launcher entry knows its window" || fail "lunar.desktop does not name the window's class"
+grep -qx 'Name\[km\]=ឯកសារ' "$REPO_ROOT/sdata/dist-arch/koompi-lunar/lunar.desktop" &&
+    pass "and has its Khmer name" || fail "lunar.desktop has no Khmer name"
 HYPR="$REPO_ROOT/dots/.config/hypr/hyprland"
 grep -q "^fileManager = .*launch_first_available.sh 'lunar' 'dolphin'" "$HYPR/variables.lua" &&
     pass "Super+E tries Lunar, then Dolphin" || fail "variables.lua does not put lunar ahead of dolphin"
