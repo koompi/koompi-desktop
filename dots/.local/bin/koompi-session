@@ -24,6 +24,12 @@
 # overruns its 200 ms RLIMIT_RTTIME is SIGKILLed by the kernel with no core and
 # no log line anywhere it survives. KOOMPI_SESSION_WATCHDOG=0, any argument, or a
 # missing tool falls back to exec'ing start-hyprland as before.
+#
+# KOOMPI_HYPRLAND_BIN names another compositor than the Hyprland on PATH. That one
+# is on trial: the Hyprland on PATH takes over, with the normal desktop and still
+# locked if the lock was up, when the other one is missing, dies twice before it is
+# up, isn't up after 30 s, or crashes three times in ten minutes. The next login
+# tries it again.
 set -uo pipefail
 
 # Session identity. When launched from a display manager, DesktopNames in
@@ -74,6 +80,18 @@ legacy() {
 }
 
 [[ $# -eq 0 && "${KOOMPI_SESSION_WATCHDOG:-1}" != 0 ]] || legacy "$@"
+
+# what takes over from another compositor; empty when $hyprland is the default itself
+fallback=""
+why=""
+bin="$(command -v "$hyprland")"
+default_bin="$(command -v Hyprland)"
+if [[ -z "$bin" && -n "$default_bin" ]]; then
+    why="$hyprland is missing or not executable, starting Hyprland instead"
+    hyprland=Hyprland
+elif [[ -n "$default_bin" && "$(readlink -f -- "$bin")" != "$(readlink -f -- "$default_bin")" ]]; then
+    fallback=Hyprland
+fi
 for tool in "$hyprland" setsid setpriv mkfifo; do
     command -v "$tool" > /dev/null 2>&1 || legacy
 done
@@ -91,6 +109,7 @@ if mkdir -p "$log_dir" 2> /dev/null; then
 fi
 
 note() { printf '%s koompi-session[%d]: %s\n' "$(date '+%F %T')" "$$" "$*" >&2; }
+[[ -z "$why" ]] || note "$why"
 
 runtime="${XDG_RUNTIME_DIR:-}"
 [[ -d "$runtime" && -w "$runtime" ]] || runtime="$(mktemp -d)" || legacy
@@ -131,12 +150,24 @@ for sig in INT HUP QUIT; do
     trap "note 'got SIG$sig, ignored'" "$sig"
 done
 
+# for tests/test_session_watchdog.sh only, which can't wait that long
+hang_after="${KOOMPI_TEST_HANG_SECONDS:-30}"
+
+# $1 = why the other compositor is given up
+fall_back() {
+    note "$1, starting $fallback instead"
+    hyprland=$fallback
+    fallback=""
+    crashes=()
+}
+
 crashes=()
+early=0
 safe=()
 locked=()
 is_locked=0
 while :; do
-    initialized=0 exiting=0
+    initialized=0 exiting=0 hung=0 waited=0
     start "${safe[@]}" "${locked[@]}"
     while :; do
         if IFS= read -r -t 1 -u "$wd_read" msg; then
@@ -151,6 +182,18 @@ while :; do
         kill -0 "$hl_pid" 2> /dev/null || break
         if ((stopping && SECONDS - stop_at >= 10)); then
             note "Hyprland did not stop in 10 s, killing it"
+            kill -KILL "$hl_pid" 2> /dev/null
+        fi
+        [[ -n "$fallback" ]] || continue
+        # the reads that timed out are the clock: a login is when the time of day may jump
+        ((waited++))
+        if ((!hung && !initialized && waited >= hang_after)); then
+            hung=1 waited=0
+            note "$hyprland hangs, it isn't up after $hang_after s, ending it"
+            kill -TERM "$hl_pid" 2> /dev/null
+        elif ((hung == 1 && waited >= 5)); then
+            hung=2
+            note "$hyprland did not stop in 5 s, killing it"
             kill -KILL "$hl_pid" 2> /dev/null
         fi
     done
@@ -170,16 +213,30 @@ while :; do
     fi
     note "Hyprland $hl_pid $how (up: $initialized, clean exit: $exiting, locked: $is_locked)"
 
+    if ((hung && !stopping)); then
+        fall_back "$hyprland hung for $hang_after s before it was up"
+        continue
+    fi
     if ((stopping || exiting)); then
         exit 0
     fi
     if ((!initialized)); then
-        note "Hyprland never came up; not restarting"
-        exit 1
+        if [[ -z "$fallback" ]]; then
+            note "Hyprland never came up; not restarting"
+            exit 1
+        fi
+        if ((++early < 2)); then
+            note "$hyprland died before it was up, trying it once more"
+        else
+            fall_back "$hyprland died twice before it was up"
+        fi
+        continue
     fi
+    early=0
 
-    # A crash: restart the desktop. Three in ten minutes is a crash loop, so the
-    # next start is Hyprland's safe mode; five, and the session ends.
+    # A crash: restart the desktop. Three in ten minutes is a crash loop: another
+    # compositor makes way for the default, and the default's next start is its safe
+    # mode; five, and the session ends.
     now=$SECONDS
     recent=()
     for t in "${crashes[@]}" "$now"; do
@@ -191,8 +248,12 @@ while :; do
         exit 1
     fi
     safe=()
-    ((${#crashes[@]} >= 3)) && safe=(--safe-mode)
     locked=()
     ((is_locked)) && locked=(--locked --locked-cmd "$(printf '%q' "$self") --relock")
+    if [[ -n "$fallback" ]] && ((${#crashes[@]} >= 3)); then
+        fall_back "$hyprland crashed three times in ten minutes"
+        continue
+    fi
+    ((${#crashes[@]} >= 3)) && safe=(--safe-mode)
     note "restarting Hyprland${safe[*]:+ in safe mode}${locked[*]:+, locked}"
 done

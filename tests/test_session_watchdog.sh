@@ -9,6 +9,9 @@
 #                SIGINT/SIGQUIT; SIGINT and SIGHUP to the launcher are logged and ignored,
 #                SIGTERM stops Hyprland cleanly, SIGKILL takes Hyprland with it
 #   log          every start and how Hyprland ended goes to a log per session; realtime is off
+#   another one  a compositor that KOOMPI_HYPRLAND_BIN names makes way for the Hyprland on PATH
+#                when it is missing, dies twice before "vax", hangs before it, or crashes three
+#                times in ten minutes; no safe mode, a fresh crash count, a held lock stays held
 #   relock       --relock hands the lock to the shell's quickshell:lock once it is registered
 #   fallback     KOOMPI_SESSION_WATCHDOG=0 execs start-hyprland as before
 set -uo pipefail
@@ -36,7 +39,10 @@ while (($#)); do [[ $1 == --watchdog-fd ]] && fd=$2; shift; done
 n=$(($(cat "$STARTS" 2> /dev/null | wc -l) + 1))
 printf '%s\n' "${args[*]}" >> "$STARTS"
 step=$(sed -n "${n}p" "$PLAN")
+before=$(awk '/^pid/ { print $2 }' "$WORK_DIR/start-$((n - 1))" 2> /dev/null)
 {
+    [[ -n $before ]] && kill -0 "$before" 2> /dev/null && echo "beside $before"
+    echo "exe $0"
     echo "pid $$"
     echo "sid $(ps -o sid= -p $$ | tr -d ' ')"
     echo "tty $(ps -o tty= -p $$ | tr -d ' ')"
@@ -48,6 +54,9 @@ case "$step" in
     crash) echo vax >&"$fd"; kill -KILL $$ ;;
     crash-locked) echo vax >&"$fd"; echo lock >&"$fd"; kill -KILL $$ ;;
     noinit) exit 1 ;;
+    hang) trap 'echo end >&"$fd"; exit 0' TERM; for _ in $(seq 1 300); do sleep 0.1; done ;;
+    hang-stubborn) trap '' TERM; for _ in $(seq 1 300); do sleep 0.1; done ;;
+    slow) sleep 5; echo vax >&"$fd"; echo end >&"$fd"; exit 0 ;;
     wait)
         trap 'echo end >&"$fd"; exit 0' TERM
         echo vax >&"$fd"
@@ -61,6 +70,9 @@ cat > "$WORK/bin/start-hyprland" << 'SH'
 echo "legacy $*" > "$WORK_DIR/legacy"
 SH
 chmod +x "$WORK/bin/"*
+mkdir -p "$WORK/other"
+cp "$WORK/bin/Hyprland" "$WORK/other/compositor"
+install -m 644 "$WORK/bin/Hyprland" "$WORK/other/not-executable"
 
 # $1 = case name, rest = plan steps; runs the session to its end (or 60 s)
 run() {
@@ -68,16 +80,25 @@ run() {
     shift
     mkdir -p "$WORK/$name/state"
     printf '%s\n' "$@" > "$WORK/$name/plan"
-    env -u HYPRLAND_NO_RT -u KOOMPI_HYPRLAND_RT PATH="$WORK/bin:$PATH" KOOMPI_HYPRLAND_BIN="$WORK/bin/Hyprland" \
+    env -u HYPRLAND_NO_RT -u KOOMPI_HYPRLAND_RT PATH="$WORK/bin:$PATH" KOOMPI_HYPRLAND_BIN="${BIN-$WORK/bin/Hyprland}" \
         KOOMPI_HYPRLAND_LAUNCHER="$WORK/bin/start-hyprland" XDG_RUNTIME_DIR="$WORK/run" \
         XDG_STATE_HOME="$WORK/$name/state" HOME="$WORK/$name" WORK_DIR="$WORK/$name" \
-        PLAN="$WORK/$name/plan" STARTS="$WORK/$name/starts" \
+        PLAN="$WORK/$name/plan" STARTS="$WORK/$name/starts" KOOMPI_TEST_HANG_SECONDS="${HANG:-30}" \
         timeout 60 bash "$SESSION" < /dev/null > /dev/null 2>&1
     echo $? > "$WORK/$name/rc"
 }
 rc() { cat "$WORK/$1/rc"; }
 starts() { cat "$WORK/$1/starts" 2> /dev/null; }
 start_line() { sed -n "$2p" "$WORK/$1/starts" 2> /dev/null; }
+# which compositor each start was, one letter each: d the default, o the other one
+who() {
+    local i exe out=""
+    for ((i = 1; i <= $(starts "$1" | wc -l); i++)); do
+        exe=$(awk '/^exe/ { print $2 }' "$WORK/$1/start-$i")
+        [[ $exe == "$WORK/other/"* ]] && out+=o || out+=d
+    done
+    echo "$out"
+}
 log_of() { cat "$WORK/$1"/state/koompi/sessions/session-*.log 2> /dev/null; }
 
 run crash crash clean
@@ -105,6 +126,72 @@ run give-up crash crash crash crash crash clean
 run noinit noinit clean
 [[ $(rc noinit) == 1 && $(starts noinit | wc -l) == 1 ]] || fail "a Hyprland that never came up was restarted, or the session ended 0"
 (( failed )) || echo "ok   restarts: locked under the lock, safe mode on a crash loop, ends after five and when Hyprland never comes up"
+
+# another compositor, on trial; the cases mostly wait, so they run side by side
+other() { BIN="$WORK/other/compositor" run "$@" & }
+BIN="$WORK/other/nothing-here" run missing clean &
+BIN="$WORK/other/not-executable" run no-x clean &
+other early noinit noinit clean
+other early-once noinit clean
+other early-apart noinit crash noinit clean
+other early-both noinit noinit noinit clean
+# the default is slow too, in every one of these, and nobody ends it
+HANG=3 other hang hang slow
+HANG=3 other hang-stubborn hang-stubborn slow
+HANG=3 other hang-locked crash-locked hang slow
+HANG=3 run default-slow slow &
+other other-loop crash crash crash clean
+other count crash crash crash crash crash crash clean
+other lock-loop crash crash crash-locked clean
+other lock-early crash-locked noinit noinit clean
+BIN='' run unset crash crash crash clean &
+wait
+
+[[ $(rc missing) == 0 && $(who missing) == d && ! -e "$WORK/missing/legacy" ]] \
+    || fail "a missing compositor did not start the default at once (rc $(rc missing), starts '$(who missing)', legacy: $(cat "$WORK/missing/legacy" 2> /dev/null))"
+grep -q "other/nothing-here is missing or not executable, starting Hyprland instead" <<< "$(log_of missing)" \
+    || fail "the session log does not say why the default was started: $(log_of missing)"
+[[ $(rc no-x) == 0 && $(who no-x) == d ]] || fail "a compositor that is not executable did not start the default (rc $(rc no-x), starts '$(who no-x)')"
+
+[[ $(rc early) == 0 && $(who early) == ood ]] || fail "dying twice before vax did not give way to the default (rc $(rc early), starts '$(who early)')"
+grep -q "other/compositor died twice before it was up, starting Hyprland instead" <<< "$(log_of early)" \
+    || fail "the session log does not say that the other compositor never came up"
+[[ $(rc early-once) == 0 && $(who early-once) == oo ]] \
+    || fail "dying once before vax was not tried once more (rc $(rc early-once), starts '$(who early-once)')"
+[[ $(who early-apart) == oooo ]] || fail "early deaths with a good start between them gave up the compositor: '$(who early-apart)'"
+[[ $(rc early-both) == 1 && $(who early-both) == ood ]] \
+    || fail "a default that never came up either did not end the session (rc $(rc early-both), starts '$(who early-both)')"
+
+[[ $(rc hang) == 0 && $(who hang) == od ]] \
+    || fail "a compositor that hangs did not give way to the default at once (rc $(rc hang), starts '$(who hang)')"
+grep -q "other/compositor hung for 3 s before it was up, starting Hyprland instead" <<< "$(log_of hang)" \
+    || fail "the session log does not say that the other compositor hung"
+grep -q "killing it" <<< "$(log_of hang)" && fail "a compositor that obeys SIGTERM was killed"
+[[ $(rc hang-stubborn) == 0 && $(who hang-stubborn) == od ]] \
+    || fail "a hanging compositor that ignores SIGTERM did not give way (rc $(rc hang-stubborn), starts '$(who hang-stubborn)')"
+grep -q "killed by SIGKILL" <<< "$(log_of hang-stubborn)" || fail "a hanging compositor that ignores SIGTERM was not killed"
+[[ $(who hang-locked) == ood ]] && grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line hang-locked 3)" \
+    || fail "a hang after a crash under the lock did not start the default locked ('$(who hang-locked)'): $(start_line hang-locked 3)"
+grep -l '^beside' "$WORK"/hang*/start-* && fail "the default was started while the hanging compositor was still there"
+[[ $(rc default-slow) == 0 && $(who default-slow) == d ]] || fail "a default that is slow to report was not waited for"
+grep -q "hang\|hung" <<< "$(log_of default-slow)" && fail "the default is held to the time limit of another compositor"
+
+[[ $(rc other-loop) == 0 && $(who other-loop) == oood ]] \
+    || fail "three crashes did not give way to the default (rc $(rc other-loop), starts '$(who other-loop)')"
+grep -q -- --safe-mode <<< "$(starts other-loop)" && fail "the default took over in safe mode: $(starts other-loop | tr '\n' '|')"
+grep -q "other/compositor crashed three times in ten minutes, starting Hyprland instead" <<< "$(log_of other-loop)" \
+    || fail "the session log does not say that the other compositor kept crashing"
+[[ $(rc count) == 0 && $(who count) == ooodddd ]] || fail "the default did not start with a fresh crash count (rc $(rc count), starts '$(who count)')"
+grep -q -- --safe-mode <<< "$(start_line count 6)" && fail "the default's second crash already went to safe mode"
+grep -q -- --safe-mode <<< "$(start_line count 7)" || fail "the default's own third crash did not fall back to safe mode: $(start_line count 7)"
+
+[[ $(who lock-loop) == oood ]] && grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line lock-loop 4)" \
+    || fail "the lock was let go when crashes gave way to the default ('$(who lock-loop)'): $(start_line lock-loop 4)"
+[[ $(who lock-early) == oood ]] && grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line lock-early 4)" \
+    || fail "the lock was let go when early deaths gave way to the default ('$(who lock-early)'): $(start_line lock-early 4)"
+[[ $(rc unset) == 0 && $(who unset) == dddd ]] && grep -q -- --safe-mode <<< "$(start_line unset 4)" \
+    || fail "with no KOOMPI_HYPRLAND_BIN a crash loop no longer ends in safe mode ('$(who unset)'): $(start_line unset 4)"
+(( failed )) || echo "ok   another compositor: missing, dying early, hanging or crashing, it makes way for the default, still locked, and the log says why"
 
 # signals: the launcher and Hyprland live in different sessions
 mkdir -p "$WORK/sig/state"
