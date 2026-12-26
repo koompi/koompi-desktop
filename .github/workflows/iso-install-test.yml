@@ -5,15 +5,22 @@
 # installed system prints. Each run takes about an hour and a 6 GB VM, which is
 # more than a machine in use can spare.
 #
+# Every week it installs the published release with all the apps, as a new user would:
+# the first boot builds from main against the Arch of that day, and an Arch update can
+# break that with no commit here (OpenSSL 4 did, 2026-12-01, unnoticed until the 25th).
+# GitHub mails a failed weekly run to whoever last changed the cron line.
+#
 # Dispatch on main, or with --ref dev to test what has not reached main yet.
 name: ISO install test
 
 on:
+  schedule:
+    - cron: '17 22 * * 0'  # Monday 05:17 in Phnom Penh
   workflow_dispatch:
     inputs:
       build_run:
-        description: Run id of the build-iso run whose koompi-iso artifact to test
-        required: true
+        description: Run id of the build-iso run whose koompi-iso artifact to test (empty = the published release)
+        default: ''
       firmware:
         description: Boot firmware of the test machine
         type: choice
@@ -44,11 +51,18 @@ jobs:
       options: --device /dev/kvm
     steps:
       - name: Install QEMU and the test's tools
-        run: pacman -Syu --noconfirm --needed qemu-base edk2-ovmf libarchive python util-linux
+        run: pacman -Syu --noconfirm --needed qemu-base edk2-ovmf libarchive python util-linux github-cli
 
       - uses: actions/checkout@v4
 
+      - name: Fetch the published ISO
+        if: ${{ !inputs.build_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.iso' --pattern SHA256SUMS --dir iso
+
       - name: Fetch the ISO
+        if: ${{ inputs.build_run }}
         uses: actions/download-artifact@v4
         with:
           name: koompi-iso
@@ -61,11 +75,11 @@ jobs:
         run: sha256sum -c SHA256SUMS
 
       - name: Install, first boot, report
-        env:
-          KOOMPI_REF: ${{ inputs.first_boot_ref }}
-          KOOMPI_APPS: ${{ inputs.apps && '1' || '0' }}
+        env:  # a scheduled run has no inputs
+          KOOMPI_REF: ${{ inputs.first_boot_ref || 'main' }}
+          KOOMPI_APPS: ${{ (inputs.apps || github.event_name == 'schedule') && '1' || '0' }}
           KOOMPI_TEST_ENCRYPT: ${{ inputs.encrypt && '1' || '0' }}
-          FIRMWARE: ${{ inputs.firmware }}
+          FIRMWARE: ${{ inputs.firmware || 'uefi' }}
         run: |
           set -euo pipefail
           sdata/dist-arch/iso/test/qemu-install.sh iso/*.iso "$FIRMWARE" "$RUNNER_TEMP/vm"
@@ -74,6 +88,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: serial-logs-${{ inputs.firmware }}${{ inputs.encrypt && '-luks' || '' }}${{ inputs.apps && '-apps' || '' }}
+          name: serial-logs-${{ inputs.firmware || 'uefi' }}${{ inputs.encrypt && '-luks' || '' }}${{ (inputs.apps || github.event_name == 'schedule') && '-apps' || '' }}
           path: ${{ runner.temp }}/vm/serial-*.log
           if-no-files-found: warn

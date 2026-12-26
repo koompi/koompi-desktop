@@ -102,10 +102,12 @@ over an older ISO's; `KOOMPI_TEST_ENCRYPT=1` installs with LUKS (passphrase
 `koompi`, typed on the serial line at the first boot). Needs KVM, `qemu`, `bsdtar`,
 and `edk2-ovmf` for UEFI.
 
-The same test runs on a GitHub runner: `iso-install-test.yml` (manual dispatch)
-takes the run id of a `build-iso` run and tests its `koompi-iso` artifact, with the
-firmware, LUKS, the application set and the first boot's branch as inputs. A run is
-about an hour with a 6 GB VM, so a machine in use is better left out of it.
+The same test runs on a GitHub runner: `iso-install-test.yml`. Every Monday morning
+(Phnom Penh) it installs the published release with the application set, because an
+Arch update can break a new install with no commit here. By hand it takes the run id of
+a `build-iso` run and tests its `koompi-iso` artifact (none: the published release),
+with the firmware, LUKS, the application set and the first boot's branch as inputs. A
+run is about an hour with a 6 GB VM, so a machine in use is better left out of it.
 
 `sdata/dist-arch/iso/test/check-archinstall-config.py` loads a `--dry-run` config
 through archinstall's own parser and partitioner on an image file (its header says

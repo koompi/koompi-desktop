@@ -62,6 +62,8 @@ if [[ $apps == 0 ]]; then
     # ./setup install takes its flags through install.sh; the test drops the application set
     # shellcheck disable=SC2016  # $DEST is the firstboot script's own, matched literally
     sed -i 's|exec bash "\$DEST/install.sh" -y|exec bash "$DEST/install.sh" -y --no-apps|' /mnt/usr/local/lib/koompi/firstboot
+else
+    touch /mnt/etc/koompi/test-apps  # the report looks for them
 fi
 cat > /mnt/usr/local/lib/koompi/test-report <<'EOF'
 #!/usr/bin/env bash
@@ -78,8 +80,11 @@ cat > /mnt/usr/local/lib/koompi/test-report <<'EOF'
     check quickshell 'command -v qs || command -v quickshell'
     check display-manager 'systemctl is-enabled display-manager.service'
     check koompi-cli '[[ -x /home/koompi/.local/bin/koompi ]]'
-    # without the application set there is no Files, and nothing to check
-    check folders-open-in-files '! pacman -Q koompi-lunar || grep -q "^inode/directory=lunar.desktop" /home/koompi/.config/mimeapps.list'
+    if [[ -e /etc/koompi/test-apps ]]; then
+        # the setup goes on without Files when it does not build, so nothing else here would say
+        check apps-installed 'pacman -Q koompi-apps koompi-kiri koompi-lunar'
+        check folders-open-in-files 'grep -q "^inode/directory=lunar.desktop" /home/koompi/.config/mimeapps.list'
+    fi
     systemctl --failed --no-legend
     echo "KOOMPI-TEST-REPORT-END"
 } > /dev/ttyS0 2>&1
