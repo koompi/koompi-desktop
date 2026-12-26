@@ -1558,5 +1558,6 @@
   "Overdue": "Overdue",
   "Next: %1": "Next: %1",
   "Low": "Low",
-  "%1 overdue": "%1 overdue"
+  "%1 overdue": "%1 overdue",
+  "That took too long. Try again.": "That took too long. Try again."
 }

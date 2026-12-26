@@ -1551,5 +1551,6 @@
   "Every weekday": "Every weekday",
   "No date": "No date",
   "%1 due today": "%1 due today",
-  "Next 7 days": "Next 7 days"
+  "Next 7 days": "Next 7 days",
+  "That took too long. Try again.": "That took too long. Try again."
 }

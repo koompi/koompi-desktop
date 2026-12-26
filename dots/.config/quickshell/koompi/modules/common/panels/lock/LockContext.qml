@@ -60,6 +60,7 @@ Scope {
     function reset() {
         root.resetTargetAction();
         root.clearText();
+        passwordCheck.stop();
         root.unlockInProgress = false;
         root.alsoInhibitIdle = false;
         root.showFailure = false;
@@ -72,7 +73,8 @@ Scope {
         id: passwordClearTimer
         interval: 10000
         onTriggered: {
-            root.reset();
+            // The keyring is opened with this text when the check comes back.
+            if (!root.unlockInProgress) root.reset();
         }
     }
 
@@ -92,7 +94,7 @@ Scope {
         // start() is false when the PAM config cannot be opened. Without this
         // the field stays disabled behind unlockInProgress and nothing ever
         // completes, which is a lockout, not a failed attempt.
-        if (!pam.start()) {
+        if (!passwordCheck.start(root.currentText)) {
             console.warn("[LockContext] password PamContext could not start; check /etc/pam.d/login");
             root.authFailed(Translation.tr("Password check is unavailable. Check the PAM configuration."));
         }
@@ -121,6 +123,7 @@ Scope {
         GlobalStates.screenUnlockFailed = true;
         root.showFailure = true;
         root.failureMessage = message;
+        root.resetClearTimer();
         root.failed();
         root.shouldReFocus();
     }
@@ -262,26 +265,19 @@ Scope {
         if (!root.fingerprintsConfigured) root.fingerprintState = LockContext.FingerprintEnum.Unavailable;
     }
 
-    PamContext {
-        id: pam
+    PasswordCheck {
+        id: passwordCheck
 
-        // pam_unix will ask for a response for the password prompt
-        onPamMessage: {
-            if (this.responseRequired) {
-                this.respond(root.currentText);
-            }
+        // A wrong password must not cost the user their fingerprint reader, and vice versa: the
+        // two paths never share state.
+        onPassed: {
+            root.unlocked(root.targetAction);
+            stopFingerPam();
         }
-
-        // pam_unix won't send any important messages so all we need is the completion status.
-        onCompleted: result => {
-            if (result == PamResult.Success) {
-                root.unlocked(root.targetAction);
-                stopFingerPam();
-            } else {
-                // A wrong password must not cost the user their fingerprint
-                // reader, and vice versa: the two paths never share state.
-                root.authFailed(Translation.tr("Incorrect password. Try again."));
-            }
+        onRefused: why => root.authFailed(why || Translation.tr("Incorrect password. Try again."))
+        onLost: {
+            console.warn("[LockContext] the password check never answered and was stopped");
+            root.authFailed(Translation.tr("That took too long. Try again."));
         }
     }
 

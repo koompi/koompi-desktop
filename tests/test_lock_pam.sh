@@ -5,6 +5,8 @@
 #     an `other` that denies, so libpam has nothing to fall through to;
 #   - the shell only unlocks on PamResult.Success and treats a PamContext that
 #     cannot start as a failed attempt;
+#   - a password check that never answers is given up, and the next one is heard
+#     (driven with a PAM module that sleeps);
 #   - a PamContext pointed at a missing or unloadable config never reports
 #     success (probed with `qs -p` against temp directories; pam_fprintd is
 #     never loaded, so fprintd and the reader are never touched).
@@ -37,13 +39,18 @@ echo "ok   pam/: fprintd.conf is sufficient pam_fprintd + required pam_deny; oth
 
 # --- the shell's handling ------------------------------------------------------
 ctx="$LOCK/LockContext.qml"
+check="$LOCK/PasswordCheck.qml"
 unlocks="$(grep -c 'root.unlocked(root.targetAction)' "$ctx")"
 [[ "$unlocks" -eq 2 ]] || fail "LockContext emits unlocked from $unlocks places, expected 2 (password, fingerprint)"
-guarded="$(grep -B2 'root.unlocked(root.targetAction)' "$ctx" | grep -c 'if (result == PamResult.Success) {')"
-[[ "$guarded" -eq 2 ]] || fail "LockContext emits unlocked outside an 'if (result == PamResult.Success)' branch"
-grep -q 'if (!pam.start())' "$ctx" || fail "LockContext ignores pam.start() returning false (field stays disabled forever)"
+grep -B1 'root.unlocked(root.targetAction)' "$ctx" | grep -q 'onPassed: {' || fail "LockContext unlocks for a password without PasswordCheck's passed"
+grep -B2 'root.unlocked(root.targetAction)' "$ctx" | grep -q 'if (result == PamResult.Success) {' \
+    || fail "LockContext unlocks for a finger outside an 'if (result == PamResult.Success)' branch"
+[[ "$(grep -c 'root.passed()' "$check")" -eq 1 ]] || fail "PasswordCheck says passed from more than one place"
+grep -B1 'root.passed()' "$check" | grep -q 'if (result == PamResult.Success) {' \
+    || fail "PasswordCheck says passed outside an 'if (result == PamResult.Success)' branch"
+grep -q 'if (!passwordCheck.start(root.currentText))' "$ctx" || fail "LockContext ignores a password check that cannot start (field stays disabled forever)"
 grep -q 'if (!fingerPam.start())' "$ctx" || fail "LockContext ignores fingerPam.start() returning false"
-[[ "$(grep -c 'configDirectory:' "$ctx")" -eq 1 ]] || fail "more than one PamContext overrides configDirectory"
+[[ "$(grep -h 'configDirectory:' "$ctx" "$check" | grep -vc 'property alias')" -eq 1 ]] || fail "more than one PamContext overrides configDirectory"
 grep -q 'config: "fprintd.conf"' "$ctx" || fail "fingerprint PamContext no longer uses fprintd.conf"
 grep -q 'SetLockedHint' "$LOCK/LockScreen.qml" || fail "LockScreen does not publish the lock through logind's LockedHint"
 echo "ok   LockContext: unlock gated on PamResult.Success twice, start() failures handled; LockScreen sets LockedHint"
@@ -105,7 +112,7 @@ ShellRoot {
 }
 QML
 
-# probe NAME DIR CONFIG: runs the probe and prints the "[probe]" lines it wrote to $WORK/NAME.out, then "[qs] exit=N in
+# probe NAME DIR CONFIG [FILE]: runs the probe and prints the "[probe]" lines it wrote to $WORK/NAME.out, then "[qs] exit=N in
 # S s": a probe the timeout stopped reads as one, not as a line gone missing. Its log, with Quickshell's PAM lines, is
 # $WORK/NAME.log.
 probe() {
@@ -113,7 +120,7 @@ probe() {
     rm -f -- "$WORK/$1.out"
     env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
         QT_LOGGING_RULES="quickshell.service.pam*=true" LOCK_PAM_DIR="$2" LOCK_PAM_CONFIG="$3" LOCK_PAM_OUT="$WORK/$1.out" \
-        timeout 20 qs -p "$WORK/probe/probe.qml" > "$WORK/$1.log" 2>&1
+        timeout 20 qs -p "$WORK/probe/${4:-probe}.qml" > "$WORK/$1.log" 2>&1
     rc=$?
     cat -- "$WORK/$1.out" 2> /dev/null
     echo "[qs] exit=$rc in $((SECONDS - start)) s"
@@ -132,6 +139,54 @@ printf 'auth    sufficient    /nonexistent/pam_fprintd.so\n' > "$WORK/bare/fprin
 # Carries `other` too, so only the bare directory can log the missing-default line.
 printf 'auth    sufficient    pam_permit.so\n' > "$WORK/control/permit.conf"
 cp "$PAM/other" "$WORK/control/other"
+
+# --- a check that never answers -----------------------------------------------
+# What a fork stuck on a lock it cannot get looks like from here: it asks for the
+# password, and nothing comes back.
+cp "$check" "$WORK/probe/PasswordCheck.qml"
+printf 'auth    required    pam_exec.so expose_authtok /usr/bin/sleep 7\n' > "$WORK/control/hang.conf"
+printf 'auth    optional    pam_echo.so Three wrong ones.\nauth    required    pam_deny.so\n' > "$WORK/control/deny.conf"
+cat > "$WORK/probe/hang.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    id: root
+    property string said: ""
+    property double began: 0
+    property var turns: ["hang.conf", "hang.conf", "deny.conf", "permit.conf"]
+    function say(line) {
+        root.said += "[probe] " + check.config + " " + line + "\n";
+        out.setText(root.said);
+        // From inside the check's own signal, as the lock screen does when somebody is quick.
+        Qt.callLater(root.next);
+    }
+    function next() {
+        if (root.turns.length === 0) return Qt.quit();
+        check.config = root.turns.shift();
+        root.began = Date.now();
+        if (!check.start("a password")) root.say("cannot start");
+    }
+    FileView {
+        id: out
+        path: Quickshell.env("LOCK_PAM_OUT")
+        blockWrites: true
+        preload: false
+        printErrors: false
+    }
+    PasswordCheck {
+        id: check
+        configDirectory: Quickshell.env("LOCK_PAM_DIR")
+        patience: 500
+        onPassed: root.say("passed")
+        onRefused: why => root.say("refused, " + why)
+        // Only the least it waits: a busy machine may take any time on top.
+        onLost: root.say("lost" + (root.turns.length > 2 || Date.now() - root.began >= 1000 ? "" : " too soon"))
+    }
+    Component.onCompleted: root.next()
+}
+QML
 
 journal_since="$(date '+%Y-%m-%d %H:%M:%S')"
 sleep 1
@@ -154,6 +209,18 @@ echo "ok   sufficient-only stack with an unloadable module: libpam's own fallbac
 out="$(probe control "$WORK/control" "permit.conf")"
 grep -q 'completed=0 success=true' <<< "$out" || fail "positive control: pam_permit should succeed, got: $out; its log: $(probe_log control)"
 echo "ok   positive control: the probe reports success when libpam grants it"
+
+out="$(probe hang "$WORK/control" "" hang)"
+want='[probe] hang.conf lost
+[probe] hang.conf lost
+[probe] deny.conf refused, Three wrong ones.
+[probe] permit.conf passed'
+[[ "$(grep '^\[probe\]' <<< "$out")" == "$want" ]] || fail "a check that never answers: expected
+$want
+got:
+$out
+its log: $(probe_log hang)"
+echo "ok   a check that never answers is given up, the next one gets twice as long, and the one after is heard"
 
 # only this run's probes: their command line names $WORK, so another suite's lock test running at the same time does not count
 if journalctl -q --since "$journal_since" -o json 2>/dev/null \
