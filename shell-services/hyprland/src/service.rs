@@ -13,7 +13,7 @@ use crate::binds::parse_binds;
 use crate::event::{refresh_for, Event, Refresh};
 use crate::ipc::Ipc;
 use crate::model::{Client, HyprlandState, Monitor, MonitorLayers, Workspace};
-use crate::xkb::{keyboard_from_devices, parse_activelayout, LayoutIndex, BASE_LST};
+use crate::xkb::{is_virtual, keyboard_from_devices, parse_activelayout, LayoutIndex, BASE_LST};
 
 /// A burst of events, a window opening or a workspace switching, costs one round of
 /// queries.
@@ -146,14 +146,15 @@ impl Worker {
                 let Some((keyboard, description)) = parse_activelayout(&event.data) else {
                     return;
                 };
+                if is_virtual(keyboard) {
+                    return;
+                }
                 let code = layouts.code_for(description).unwrap_or_default().to_string();
                 self.state_tx.send_if_modified(|state| {
-                    if !state.keyboard.name.is_empty() && state.keyboard.name != keyboard {
+                    if state.keyboard.name == keyboard && state.keyboard.active_name == description {
                         return false;
                     }
-                    if state.keyboard.active_name == description {
-                        return false;
-                    }
+                    state.keyboard.name = keyboard.to_string();
                     state.keyboard.active_name = description.to_string();
                     state.keyboard.active_code = code;
                     true
@@ -210,7 +211,9 @@ impl Worker {
         let keyboard = match refresh.devices {
             true => {
                 *layouts = LayoutIndex::load(BASE_LST).await.unwrap_or_default();
-                let mut keyboard = keyboard_from_devices(&self.ipc.request("j/devices").await?)?;
+                let devices = self.ipc.request("j/devices").await?;
+                let last = self.state_tx.borrow().keyboard.name.clone();
+                let mut keyboard = keyboard_from_devices(&devices, &last)?;
                 keyboard.active_code = layouts
                     .code_for(&keyboard.active_name)
                     .unwrap_or_default()
@@ -290,6 +293,10 @@ mod tests {
 
         worker.apply_payload(
             &Event::parse("activelayout>>at-translated-set-2-keyboard,Khmer (Cambodia)").unwrap(),
+            &layouts,
+        );
+        worker.apply_payload(
+            &Event::parse("activelayout>>hl-virtual-keyboard-wtype,error").unwrap(),
             &layouts,
         );
         worker.apply_payload(&Event::parse("submap>>virtual-machine").unwrap(), &layouts);

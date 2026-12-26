@@ -20,6 +20,14 @@ Singleton {
     // For the service
     property var baseLayoutFilePath: "/usr/share/X11/xkb/rules/base.lst"
     property bool needsLayoutRefresh: false
+    // The keyboard somebody switched last. Each has a layout of its own.
+    property string keyboardName: ""
+
+    // A remote control, wtype and input methods type on a keyboard of their own, which Hyprland
+    // calls the main one while it is there. Nobody chose its layout.
+    function isVirtual(name: string): bool {
+        return name.startsWith("hl-virtual-keyboard");
+    }
 
     // Update the layout code according to the layout name (Hyprland gives the name not the code)
     onCurrentLayoutNameChanged: root.updateLayoutCode()
@@ -79,8 +87,10 @@ Singleton {
         stdout: StdioCollector {
             id: devicesCollector
             onStreamFinished: {
-                const parsedOutput = JSON.parse(devicesCollector.text);
-                const hyprlandKeyboard = parsedOutput["keyboards"].find(kb => kb.main === true);
+                const keyboards = JSON.parse(devicesCollector.text)["keyboards"].filter(kb => !root.isVirtual(kb.name));
+                const hyprlandKeyboard = keyboards.find(kb => kb.name === root.keyboardName) ?? keyboards.find(kb => kb.main === true) ?? keyboards[0];
+                if (!hyprlandKeyboard)
+                    return;
                 // "layout:variant", the form base.lst yields below, so a variant layout equals currentLayoutCode
                 const variants = (hyprlandKeyboard["variant"] ?? "").split(",");
                 root.layoutCodes = hyprlandKeyboard["layout"].split(",").map((code, i) => {
@@ -96,27 +106,36 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "activelayout") {
-                if (root.needsLayoutRefresh) {
-                    root.needsLayoutRefresh = false;
-                    fetchLayoutsProc.running = true;
-                }
+            root.hear(event.name, event.data);
+        }
+    }
 
-                // If there's only one layout, the updated layout is always the same
-                if (root.layoutCodes.length <= 1) return;
+    function hear(event: string, data: string): void {
+        if (event === "activelayout") {
+            // "at-translated-set-2-keyboard,English (UK, Dvorak)": only the first comma splits
+            const comma = data.indexOf(",");
+            const keyboard = data.substring(0, comma);
+            if (root.isVirtual(keyboard)) return;
+            root.keyboardName = keyboard;
 
-                // Update when layout might have changed
-                const dataString = event.data;
-                root.currentLayoutName = dataString.substring(dataString.indexOf(",") + 1);
-
-                // Update layout for on-screen keyboard (osk)
-                if (Layouts.byName.hasOwnProperty(root.currentLayoutName)) {
-                    Config.options.osk.layout = root.currentLayoutName;
-                }
-            } else if (event.name == "configreloaded") {
-                // Mark layout code list to be updated when config is reloaded
-                root.needsLayoutRefresh = true;
+            if (root.needsLayoutRefresh) {
+                root.needsLayoutRefresh = false;
+                fetchLayoutsProc.running = true;
             }
+
+            // If there's only one layout, the updated layout is always the same
+            if (root.layoutCodes.length <= 1) return;
+
+            // Update when layout might have changed
+            root.currentLayoutName = data.substring(comma + 1);
+
+            // Update layout for on-screen keyboard (osk)
+            if (Layouts.byName.hasOwnProperty(root.currentLayoutName)) {
+                Config.options.osk.layout = root.currentLayoutName;
+            }
+        } else if (event === "configreloaded") {
+            // Mark layout code list to be updated when config is reloaded
+            root.needsLayoutRefresh = true;
         }
     }
 }

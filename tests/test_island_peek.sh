@@ -44,11 +44,12 @@ case " \$* " in
 esac
 exec "$REAL_PIDOF" "\$@"
 SH
-# HyprlandXkb's one question, answered with two layouts; there is no Hyprland here to ask anything else
+# HyprlandXkb's one question, answered with two layouts; there is no Hyprland here to ask anything else. A remote control is
+# typing, and Hyprland calls that keyboard the main one.
 cat > "$WORK/bin/hyprctl" << 'SH'
 #!/usr/bin/env bash
 [[ "$*" == "-j devices" ]] || exit 1
-echo '{"mice": [], "keyboards": [{"name": "probe", "main": true, "layout": "us,kh", "variant": "", "active_keymap": "English (US)", "capsLock": false}]}'
+echo '{"mice": [], "keyboards": [{"name": "hl-virtual-keyboard-remote", "main": true, "layout": "", "variant": "", "active_keymap": "error"}, {"name": "probe", "main": false, "layout": "us,kh", "variant": "", "active_keymap": "English (US)", "capsLock": false}]}'
 SH
 chmod +x "$WORK/bin/"*
 ln -s "$REPO_ROOT/dots/.local/bin/koompi-osd" "$WORK/bin/koompi-osd"
@@ -83,6 +84,8 @@ ShellRoot {
         function brightness(): void { Brightness.brightnessChanged(); }
         function gamma(): void { Hyprsunset.gammaChangeAttempt(); }
         function layout(name: string): void { HyprlandXkb.currentLayoutName = name; }
+        function switched(what: string): void { HyprlandXkb.hear("activelayout", what); }
+        function layouts(): string { return HyprlandXkb.layoutCodes.join(" ") + "|" + HyprlandXkb.currentLayoutName; }
         function volumeRow(level: real, muted: bool): string {
             const s = PeekSpecs.volume(level, muted);
             return `${s.icon} ${s.text} ${s.progress}`;
@@ -150,6 +153,13 @@ call probe layout "English (US)"; sleep 0.2
 check "the same layout again is not a switch" "$(prop state)" rest
 call probe layout "Khmer"; sleep 0.2
 check "a layout switch peeks its name, and is not the display" "$(call probe snap)" "peek|layout|-1|-|false|false|Khmer"
+call osd hide > /dev/null
+
+check "while a phone types, the layouts are those of the person's keyboard" "$(call probe layouts)" "us kh|Khmer"
+call probe switched "hl-virtual-keyboard-remote,error"; call probe switched "hl-virtual-keyboard-wtype,English (US)"; sleep 0.2
+check "  and what a program types on is not a switch" "$(prop state) $(call probe layouts)" "rest us kh|Khmer"
+call probe switched "at-translated-set-2-keyboard,English (UK, Dvorak)"; sleep 0.2
+check "  a switch on a real keyboard is, whichever is the main one" "$(call probe snap | cut -d'|' -f1,2,7)" "peek|layout|English (UK, Dvorak)"
 call osd hide > /dev/null
 
 check "the volume row" "$(call probe volumeRow 0.6 false)" "volume_up Volume 0.6"
