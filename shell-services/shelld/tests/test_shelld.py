@@ -64,12 +64,12 @@ def check(condition, message):
 class Daemon:
     """One koompi-shelld, with every line it has written so far."""
 
-    def __init__(self, **env):
+    def __init__(self, under=(), **env):
         self.lines = []
         self.lock = threading.Lock()
         self.cache = tempfile.mkdtemp(prefix="shelld-cache-")
         self.proc = subprocess.Popen(
-            [SHELLD],
+            [*under, SHELLD],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -595,6 +595,33 @@ def test_the_brightness_state_is_a_fraction_of_the_panels_own_units():
         "a set_brightness with no value is bad_request",
     )
     daemon.close()
+
+
+def test_a_pc_without_a_panel_is_a_quiet_state():
+    """A desktop PC, or one with no screen: once a feed that closed at once, found again
+    hundreds of times a second for as long as the PC was on."""
+    hide = ("unshare", "--map-current-user", "--keep-caps", "--mount", "sh", "-c")
+    hide += ('mount -t tmpfs none /sys/class/backlight && exec "$@"', "sh")
+    if subprocess.run([*hide, "true"], capture_output=True).returncode != 0:
+        print("  skip cannot hide this PC's own panel here")
+        return
+    # no monitor over DDC either
+    tools = tempfile.mkdtemp(prefix="shelld-tools-")
+    with open(os.path.join(tools, "ddcutil"), "w") as tool:
+        tool.write("#!/bin/sh\nexit 1\n")
+    os.chmod(tool.name, 0o755)
+
+    daemon = Daemon(under=hide, PATH="%s:%s" % (tools, os.environ["PATH"]))
+    daemon.send(cmd="subscribe", id=110, services=["brightness"])
+    daemon.reply_to(110, timeout=25)
+    time.sleep(1.5)
+    said = [m for m in daemon.seen() if m.get("service") == "brightness"]
+    check(
+        len(said) == 1 and said[0].get("type") == "state" and said[0]["state"] == {"panels": []},
+        "no panel is one state with no panels (saw %d lines)" % len(said),
+    )
+    daemon.close()
+    shutil.rmtree(tools, ignore_errors=True)
 
 
 def test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for():
@@ -1434,6 +1461,7 @@ SEAT_TESTS = (
     test_the_hyprland_state_is_the_compositors_own_json,
     test_a_compositor_that_stops_making_sense_is_an_outage_that_says_why,
     test_the_brightness_state_is_a_fraction_of_the_panels_own_units,
+    test_a_pc_without_a_panel_is_a_quiet_state,
     test_the_bluetooth_state_derives_what_the_qml_used_to_scan_for,
     test_a_bluetooth_command_naming_no_device_is_refused_before_bluez_is_asked,
     test_unsubscribe_stops_the_service,

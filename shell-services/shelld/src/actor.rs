@@ -14,6 +14,10 @@ use tokio::time::Instant;
 use crate::out::Out;
 use crate::proto::{self, ErrorCode, Failure, Outcome};
 
+/// A service lost sooner than this after it was found is not back yet: it is waited for like
+/// one that does not answer, or two that disagree would spin a core between them.
+const SETTLED: Duration = Duration::from_secs(5);
+
 pub trait Managed: Sized + Send + Sync + 'static {
     type State: Clone + Send + Sync + 'static;
     type Cmd: Send + 'static;
@@ -90,7 +94,7 @@ async fn run<M: Managed>(
             }
         };
 
-        backoff.reset();
+        let found = Instant::now();
         serial += 1;
         let sent = M::encode(&service.watch().borrow());
         out.send(proto::state(M::NAME, serial, sent.clone()));
@@ -103,6 +107,11 @@ async fn run<M: Managed>(
             Exit::Lost(why) => {
                 announced = true;
                 out.send(proto::unavailable(M::NAME, "disconnected", why));
+                if found.elapsed() >= SETTLED {
+                    backoff.reset();
+                } else if !idle::<M>(&mut jobs, &out, backoff.next_delay()).await {
+                    return;
+                }
             }
         }
     }
@@ -227,7 +236,8 @@ mod tests {
     }
 
     /// One feed per test, so the tests can run side by side.
-    static FEEDS: [Mutex<Option<watch::Receiver<Shown>>>; 2] = [Mutex::new(None), Mutex::new(None)];
+    static FEEDS: [Mutex<Option<watch::Receiver<Shown>>>; 3] =
+        [Mutex::new(None), Mutex::new(None), Mutex::new(None)];
 
     struct Fake<const N: usize>(watch::Receiver<Shown>);
 
@@ -300,5 +310,20 @@ mod tests {
         assert_eq!(line["type"], json!("unavailable"));
         assert_eq!(line["reason"], json!("disconnected"));
         assert_eq!(line["message"], json!(why));
+    }
+
+    #[tokio::test]
+    async fn a_service_that_is_always_lost_at_once_is_waited_for() {
+        let (feed, mut lines) = started::<2>().await;
+        // every connect from here finds a feed that is already closed
+        drop(feed);
+        tokio::time::sleep(Duration::from_millis(400)).await;
+
+        let mut found = 0;
+        while let Ok(line) = lines.try_recv() {
+            let line: Value = serde_json::from_str(&line).unwrap();
+            found += usize::from(line["type"] == json!("state"));
+        }
+        assert_eq!(found, 2, "found again and again, with no wait between");
     }
 }

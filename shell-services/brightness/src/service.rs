@@ -39,6 +39,9 @@ impl BrightnessState {
 pub struct BrightnessService {
     handles: HashMap<String, Handle>,
     rx: watch::Receiver<BrightnessState>,
+    /// A PC without a panel has no task to hold the sender, and a closed feed reads as a
+    /// service that was lost.
+    _tx: Arc<watch::Sender<BrightnessState>>,
     tasks: Vec<JoinHandle<()>>,
 }
 
@@ -168,7 +171,12 @@ impl BrightnessService {
             }
         }
 
-        Ok(Self { handles, rx, tasks })
+        Ok(Self {
+            handles,
+            rx,
+            _tx: tx,
+            tasks,
+        })
     }
 
     /// The value the shell asks for, written as it is: the anti-flashbang factor is the
@@ -289,9 +297,11 @@ mod tests {
             raw_max: 174545,
             tx,
         };
+        let (feed, rx) = watch::channel(state());
         let service = BrightnessService {
             handles: HashMap::from([("intel_backlight".to_owned(), handle)]),
-            rx: watch::channel(state()).1,
+            rx,
+            _tx: Arc::new(feed),
             tasks: Vec::new(),
         };
 
