@@ -13,8 +13,8 @@ printf '#!/bin/sh\nexit 0\n' > "$shim/gtk-update-icon-cache"
 chmod +x "$shim/gtk-update-icon-cache"
 
 mkdir -p "$icons"
-# upstream names a variant <name>-green; the theme has to be called koompi-icons
-# because otto matches icon themes on index.theme Name=, not on Inherits=
+# upstream names a variant <name>-green; the theme is called koompi-icons, its folder
+# and index.theme Name= alike
 PATH="$shim:$PATH" "$src/install.sh" -d "$icons" -n koompi-icons -t green >/dev/null
 rm -rf "$icons/koompi-icons-green-light" "$icons/koompi-icons" "$icons/koompi-icons-dark"
 mv "$icons/koompi-icons-green" "$icons/koompi-icons"

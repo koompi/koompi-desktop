@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds the koompi-icons package in a temp dir (nothing is installed) and checks
-# the built tree: otto matches icon themes on index.theme Name=, so it has to equal
-# the directory name.
+# the built tree: index.theme Name= has to equal the directory name.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

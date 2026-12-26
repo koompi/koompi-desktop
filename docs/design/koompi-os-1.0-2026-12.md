@@ -55,7 +55,7 @@ Top risks to shipping: no way back from a bad update on an ISO install; first bo
 6. `welcome.qml` beside firstrun and the tour.
 7. Inherited dependencies with thin use (wlogout, fuzzel, starship, swappy, the plasma-browser-integration offer), each grepped first.
 8. The 13 inherited translations until someone owns them; English and Khmer ship.
-9. The unconsumed `session` crate, stale N4 lines, parked SD docs, `docs/brainstorm`, the unbuilt glossary: to the vault.
+9. The unconsumed `session` crate, stale N4 lines, `docs/brainstorm`, the unbuilt glossary: to the vault.
 
 ## The plan to 1.0
 

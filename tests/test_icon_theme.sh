@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The icon theme is named in several files that cannot read each other. When they
-# drift the session shows two icon sets, or the dock blanks because otto matches
-# themes on index.theme Name= and not on Inherits=.
+# drift the session shows two icon sets.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

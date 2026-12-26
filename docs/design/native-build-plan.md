@@ -80,11 +80,11 @@ This is an estimate; N0 measures it.
 - **D2, where the menu registrar lives. Decided 2026-10-15: (a), a crate inside `shelld`.**
   It is one process fewer and shares one D-Bus connection. `koompi-globalmenu-core` is already a library crate.
 - **D3, the unwired crates. Decided 2026-10-16: delete, except `mpris` and maybe `session`.**
-  The only non-Quickshell toolkit on record is KOOMPI SD (Otto, `docs/design/smithay-study.md`), parked since 2026-08-26, and Otto draws its own topbar.
+  Nothing but Quickshell would use them.
   - `mpris`: wire it in N6. It ends the 3 s `playerctl` fork.
   - `session`: keep until N6 decides whether lock and idle come from it, then wire it or delete it.
   - `tray`, `notifications`, `audio` (D1): delete in N4. Quickshell's own tray and notification server work, and a crate with no consumer only meets tests, so nothing catches it drifting from the protocol.
-    Git keeps them at `f7f8290df` if SD comes back.
+    Git keeps them at `f7f8290df`.
 
 ## Phases
 
