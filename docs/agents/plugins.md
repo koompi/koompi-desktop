@@ -4,18 +4,30 @@ Two unrelated things share the name "plugin" in this repo. Don't conflate them.
 
 ## `plugins/` — Hyprland plugins (real, built)
 
-`plugins/koompi-swipe-progress/` is a C++ Hyprland plugin (`main.cpp`, a `Makefile`,
-a `rebuild` script) — native Hyprland plugin API, unrelated to the Quickshell shell
-or to any shell-widget concept. If you're asked to add a Hyprland-level gesture or
-compositor behavior that can't be expressed in the `hl.*` Lua bridge
-(see `docs/agents/hyprland.md`), this is the precedent to follow.
-
 `plugins/koompi-appmenu/` offers KDE's appmenu protocol so Chrome and Electron hand over
 their menus, and passes each to the global menu's registrar (`RegisterSurfaceMenu`). It is
 built by `./setup` into `~/.local/lib/koompi/hyprland` and by the `koompi-appmenu` package,
 and loaded at the top of `execs.lua`, only when its build note matches `hl.version()`.
 Hyprland 0.57.2 checks only the plugin API string, not the build, so each plugin must check
-its own build (`main.cpp` here); the swipe plugin does not yet.
+its own build (`main.cpp` here). If you're asked for compositor behavior that can't be
+expressed in the `hl.*` Lua bridge (see `docs/agents/hyprland.md`), this is the precedent
+to follow.
+
+`plugins/koompi-swipe-progress/` posts how far a workspace swipe has come. It doesn't build
+since Hyprland 0.57 (`managers/EventManager.hpp` is gone), and nothing loads it any more;
+the package and its pacman hook are still there.
+
+A compositor can do both without a plugin, and then neither is needed:
+
+- It offers `org_kde_kwin_appmenu_manager` itself and tells the registrar what the plugin
+  would. `tests/test_appmenu_native.sh` is the contract.
+- It posts `koompiswipebegin`, `koompiswipe` (`SCREEN,DESK,X`) and `koompiswipeend` on the
+  event socket, which is what the wallpaper follows (`Background.qml`), and has
+  `hl.dsp.workspace.swipe_sim` to try it without a touchpad. `tests/test_swipe_native.sh`
+  is the contract.
+
+Both tests ask the compositor what it has and skip when it has nothing of the kind, like
+Arch's Hyprland. With `KOOMPI_TEST_NATIVE=1` that is a failure.
 
 ## Shell-widget plugin ("clone-to-fork") — real, PoC scoped to one widget
 
