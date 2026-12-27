@@ -29,6 +29,19 @@ nested_hyprland_wait_gone() {
     return 1
 }
 
+# waits up to 5 s for the session's one output to be $1 (WxH) at scale 1; prints what it is when it is not. A config that
+# loads hyprland/display_scale.lua names WAYLAND-1 in its rule, or that file gives it the 1280x720 a nested Hyprland offers
+nested_hyprland_is_size() {
+    local got="" _
+    for _ in $(seq 1 50); do
+        got="$(hyprctl monitors -j 2> /dev/null | jq -r 'map("\(.width)x\(.height) at scale \(.scale)") | join(", ")' 2> /dev/null)"
+        [[ $got == "$1 at scale 1" ]] && return 0
+        sleep 0.1
+    done
+    echo "the nested Hyprland's output is ${got:-missing}, not $1 at scale 1"
+    return 1
+}
+
 # its children go first: a shell the hook started in it must not outlive it and answer the next one's ipc
 nested_hyprland_stop() {
     local pid=$1 signature=$2 children=() child

@@ -19,16 +19,11 @@ if [[ -n ${NESTED_INNER:-} ]]; then
     source "$REPO_ROOT/tests/nested-hyprland.sh"
     unset HYPRLAND_INSTANCE_SIGNATURE
     nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log" || { tail -20 "$WORK/hyprland.log" >&2; exit 78; }
-    for _ in $(seq 1 50); do
-        got="$(hyprctl monitors -j | jq -r 'map("\(.width)x\(.height) at \(.scale)") | join(", ")')"
-        [[ $got == "$SIZE at 1" ]] && break
-        sleep 0.1
-    done
-    if [[ $got == "$SIZE at 1" ]]; then
+    if nested_hyprland_is_size "$SIZE" > "$WORK/cmd.out"; then
         bash "$WORK/cmd.sh" > "$WORK/cmd.out" 2>&1
         rc=$?
     else
-        echo "with-nested-hyprland: the session's output is $got, not $SIZE at 1; the command was not run" > "$WORK/cmd.out"
+        echo "with-nested-hyprland: the command was not run" >> "$WORK/cmd.out"
         rc=78
     fi
     nested_hyprland_stop "$hypr_pid" "$HYPRLAND_INSTANCE_SIGNATURE"

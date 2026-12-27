@@ -30,7 +30,7 @@ cp -r -- "$HYPR/hyprland" "$HOME_DIR/.config/hypr/hyprland"
 printf 'hl.on("hyprland.start", function() end)\n' > "$HOME_DIR/.config/hypr/hyprland/execs.lua"
 grep -v 'custom\.' "$HYPR/hyprland.lua" > "$HOME_DIR/.config/hypr/hyprland.lua"
 cat >> "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
-hl.monitor({ output = "", mode = "1920x1200", position = "auto", scale = 1 })
+hl.monitor({ output = "WAYLAND-1", mode = "1920x1200", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 
@@ -71,6 +71,7 @@ log() { printf '%s\n' "$*" >> "$WORK/readings"; }
 
 source "$REPO_ROOT/tests/nested-hyprland.sh"
 nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log" || { log "dead nested Hyprland did not start"; exit 0; }
+size="$(nested_hyprland_is_size 1920x1200)" || { log "dead $size"; exit 0; }
 
 cd "$WORK/shell" || exit 1
 qs -p pin_probe.qml > "$WORK/qs.log" 2>&1 &
@@ -119,7 +120,7 @@ dump() {
     echo "--- qs.log ---" >&2; grep -vE 'qmlscanner|^\s*$' "$WORK/qs.log" 2> /dev/null | tail -25 >&2
 }
 
-grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: the nested Hyprland did not start"; }
+grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: $(sed -n 's/^dead //p' "$WORK/readings")"; }
 grep -q '^done$' "$WORK/readings" 2> /dev/null || { dump; fail "setup: the probe session did not finish"; }
 
 failed=0
