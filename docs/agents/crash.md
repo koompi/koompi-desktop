@@ -103,6 +103,20 @@ exit, and "lock" and "unlock".
     `hyprlock` after 30 s.
   - Three crashes in ten minutes start safe mode. Five end the session.
   - A Hyprland that dies before "vax" is not restarted.
+- **Another compositor.** `KOOMPI_HYPRLAND_BIN` names one to run instead of the
+  Hyprland on PATH. It is on trial, and that Hyprland takes over by itself when
+  the other one:
+  - is missing or not executable: at once;
+  - dies before "vax" twice in a row: the first time it is tried once more;
+  - hangs, with no "vax" after 30 s: it gets SIGTERM, SIGKILL 5 s later, and no
+    second try. Hyprland starts only once it is gone;
+  - crashes three times in ten minutes, where Hyprland itself would go to safe
+    mode.
+
+  Hyprland then starts with the normal desktop and a crash count of its own, and
+  locked if the lock was up. The rules above hold for it from there on. The
+  session log has the reason ("... died twice before it was up, starting
+  Hyprland instead"). The next login tries the other compositor again.
 - **Isolation.** Hyprland runs in a session of its own, with no controlling
   terminal and SIGINT/SIGQUIT at their defaults.
   - Under SDDM the whole desktop used to be tty1's foreground process group.
