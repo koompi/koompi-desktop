@@ -2,7 +2,10 @@
 # with-nested-hyprland.sh CMD...: run CMD inside the repo's own Hyprland config, nested in a headless KWin on a private bus
 # and no system bus, with an isolated HOME and runtime dir. CMD sees HYPRLAND_INSTANCE_SIGNATURE, WAYLAND_DISPLAY, HOME and XDG_RUNTIME_DIR of
 # that session and its exit status is the script's. Exits 77 when Hyprland or KWin is missing, so a caller can skip.
+# The session's own output is SIZE at scale 1, for every test run here; CMD is not run in a session of another size (78).
 set -uo pipefail
+
+SIZE=1920x1200
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HYPR="$REPO_ROOT/dots/.config/hypr"
@@ -16,8 +19,18 @@ if [[ -n ${NESTED_INNER:-} ]]; then
     source "$REPO_ROOT/tests/nested-hyprland.sh"
     unset HYPRLAND_INSTANCE_SIGNATURE
     nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log" || { tail -20 "$WORK/hyprland.log" >&2; exit 78; }
-    bash "$WORK/cmd.sh" > "$WORK/cmd.out" 2>&1
-    rc=$?
+    for _ in $(seq 1 50); do
+        got="$(hyprctl monitors -j | jq -r 'map("\(.width)x\(.height) at \(.scale)") | join(", ")')"
+        [[ $got == "$SIZE at 1" ]] && break
+        sleep 0.1
+    done
+    if [[ $got == "$SIZE at 1" ]]; then
+        bash "$WORK/cmd.sh" > "$WORK/cmd.out" 2>&1
+        rc=$?
+    else
+        echo "with-nested-hyprland: the session's output is $got, not $SIZE at 1; the command was not run" > "$WORK/cmd.out"
+        rc=78
+    fi
     nested_hyprland_stop "$hypr_pid" "$HYPRLAND_INSTANCE_SIGNATURE"
     echo "$rc" > "$WORK/rc"
     exit 0
@@ -32,10 +45,16 @@ chmod 700 "$RUN"
 home="$WORK/home"
 mkdir -p "$home/.config/hypr" "$home/.local/state" "$home/.local/share" "$home/.cache"
 cp -r -- "$HYPR/hyprland" "$home/.config/hypr/hyprland"
-printf 'hl.on("hyprland.start", function() end)\n' > "$home/.config/hypr/hyprland/execs.lua"
+# the session's own output by its name: one no rule names is given its preferred mode by hyprland/display_scale.lua, and a
+# nested Hyprland's is 1280x720. Here, which is before monitors.lua, so a rule a test writes there still wins
+cat > "$home/.config/hypr/hyprland/execs.lua" <<LUA
+hl.on("hyprland.start", function() end)
+hl.monitor({ output = "WAYLAND-1", mode = "$SIZE", position = "auto", scale = 1 })
+LUA
 grep -v 'custom\.' "$HYPR/hyprland.lua" > "$home/.config/hypr/hyprland.lua"
-cat >> "$home/.config/hypr/hyprland.lua" <<'LUA'
-hl.monitor({ output = "", mode = "1920x1200", position = "auto", scale = 1 })
+# any other output a test creates
+cat >> "$home/.config/hypr/hyprland.lua" <<LUA
+hl.monitor({ output = "", mode = "$SIZE", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 
