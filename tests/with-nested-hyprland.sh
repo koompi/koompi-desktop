@@ -59,13 +59,15 @@ hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_
 LUA
 
 printf "%q " "$@" > "$WORK/cmd.sh"
+# no new privileges: with the real-time priority its cap_sys_nice allows, KWin is killed in about one start of ten, at the
+# session's limit of 0.2 s of it
 # no system bus: a socket that is never made, so nothing in the session reaches the host's (a nested shell's polkit
 # agent offered itself to the host's polkit), whatever the caller hands in
 env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY WORK="$WORK" NESTED_INNER=1 \
     DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RUN/no-system-bus" \
     HOME="$home" XDG_RUNTIME_DIR="$RUN" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" \
     XDG_CACHE_HOME="$home/.cache" XDG_DATA_HOME="$home/.local/share" QT_QPA_PLATFORM=wayland KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
-    timeout 240 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 2120 --height 1400 \
+    timeout 240 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- setpriv --no-new-privs kwin_wayland --virtual --width 2120 --height 1400 \
         --no-lockscreen --no-global-shortcuts --exit-with-session "$REPO_ROOT/tests/with-nested-hyprland.sh" \
         > "$WORK/kwin.log" 2>&1
 cat -- "$WORK/cmd.out" 2> /dev/null
