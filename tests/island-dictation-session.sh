@@ -177,11 +177,12 @@ join_excess() {
     echo "$worst$details"
 }
 # the peek's columns in shot $1 against the shot at rest $2 on output $3: where they differ a row under the bar's edge,
-# across the tab, which is in both, with no gap wider than 8 px; "left right" in the output's columns
+# across the tab, which is in both, with no gap wider than 8 px; "left right" in the output's columns. A pixel differs by
+# its most different channel: as one grey, the dark peek is within 2% of the busy wallpaper's dark stripes
 peek_span() {
     local wide edge
     wide=$(mon "$3" .width) edge=$(( $(bar_edge "$3") - $(mon "$3" .y) ))
-    magick "$1" "$2" -compose difference -composite -crop "${wide}x1+0+$(( edge + 2 ))" +repage -colorspace gray -threshold 2% txt:- \
+    magick "$1" "$2" -compose difference -composite -crop "${wide}x1+0+$(( edge + 2 ))" +repage -separate -evaluate-sequence max -threshold 2% txt:- \
         | awk -F'[,:]' -v c="$(( wide / 2 ))" -v g=8 'NR > 1 && /#FFFFFF/ { on[$1] = 1 } END {
             for (l = c; l > c - 60 && !on[l]; l--); for (r = c; r < c + 60 && !on[r]; r++);
             if (!on[l] || !on[r]) { print 0, 0; exit }
