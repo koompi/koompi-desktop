@@ -121,7 +121,7 @@ end)
 LUA
 grep -v 'custom\.' "$HYPR_SRC/hyprland.lua" > "$HOME_DIR/.config/hypr/hyprland.lua"
 cat >> "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
-hl.monitor({ output = "", mode = "1920x1200", position = "auto", scale = 1 })
+hl.monitor({ output = "WAYLAND-1", mode = "1920x1200", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 ln -s "$REPO_ROOT/dots/.config/quickshell/koompi" "$HOME_DIR/.config/quickshell/koompi"
@@ -268,6 +268,8 @@ export WAYLAND_DISPLAY=$d
 
 for _ in $(seq 1 80); do [[ $(hyprctl monitors -j 2> /dev/null | jq length) -ge 1 ]] && break; sleep 0.5; done
 if [[ $(hyprctl monitors -j 2> /dev/null | jq length) -lt 1 ]]; then reading monitor missing; exit 0; fi
+source "$REPO_ROOT/tests/nested-hyprland.sh"
+size="$(nested_hyprland_is_size 1920x1200)" || { reading monitor "$size"; exit 0; }
 reading monitor ready
 
 # the shell is up when its launch handler answers and its bar is a surface; the daemon's first snapshot follows
@@ -347,7 +349,7 @@ run_session() {
     chmod 700 "$RUN"
     rm -f "$WORK/readings" "$WORK/stop" "$WORK/pids" "$WORK/trace" "$WORK/logger.log" "$WORK/diag.txt" "$WORK/leaks" "$WORK/stalls"
     env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY -u DISPLAY -u QT_QPA_PLATFORM WORK="$WORK" \
-        HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$WORK/no-system-bus" XDG_CONFIG_HOME="$HOME_DIR/.config" \
+        REPO_ROOT="$REPO_ROOT" HOME="$HOME_DIR" XDG_RUNTIME_DIR="$RUN" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$WORK/no-system-bus" XDG_CONFIG_HOME="$HOME_DIR/.config" \
         XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" XDG_DATA_HOME="$HOME_DIR/.local/share" \
         PATH="$WORK/bin:$REPO_ROOT/dots/.local/bin:$PATH" KOOMPI_SHELLD="$WORK/bin/koompi-shelld" \
         timeout 300 dbus-run-session --config-file="$REPO_ROOT/tests/private-bus.conf" -- kwin_wayland --virtual --width 2120 --height 1400 \
@@ -370,6 +372,7 @@ dump() {
 for attempt in 1 2 3; do
     run_session
     [[ "$(field monitor)" == ready ]] && break
+    [[ "$(field monitor)" == *", not "* ]] && { dump; fail "setup: $(field monitor)"; exit 1; }
     echo "attempt $attempt: KWin gave the nested Hyprland no output, starting the session again" >&2
 done
 [[ "$(field monitor)" == ready ]] || { dump; fail "setup: the nested Hyprland never got an output from KWin, so no window can map"; exit 1; }

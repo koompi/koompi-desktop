@@ -4,7 +4,7 @@ Opened 2026-12-13 after Fable's second review of what shipped (the campaign itse
 
 ## Baseline
 
-- Full suite on dev `0b4019413`: 313 passed, 2 skipped, 1 known flake (`launcher_card`), split by a lid sleep.
+- Full suite on dev `b799ad92d`, 2026-12-27: 324 passed, 1 skipped, 5 failed: `launcher_card`, `right_panel_flush` and `island_dictation_session` every time, `displays_scale` and `power_key` once, under load. No full run since. On branch `test-screen`, 2026-12-28, one test at a time: the three run 3 of 3 without a failure, and so does every other test on the nested harness, once each. The faults were in the tests, but for one: the launcher's first frame after a key is late in power-saver, 60 to 83 ms against 50. It is not judged there, so `run.sh` counts `launcher_card` as skipped, not passed, and `island_dictation_session` too, without `KIRI_BIN`.
 
 ## Jobs
 

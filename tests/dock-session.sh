@@ -61,7 +61,9 @@ now = lambda: int(time.monotonic() * 1000) & 0xFFFFFFFF
 wire = Wire(os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"]))
 pointer = create_pointer(wire)
 def move(x, y, wait=0.05):
-    wire.request(pointer, 1, struct.pack("<IIIII", now(), x, y, width, height)); wire.request(pointer, 4); wire.roundtrip()
+    # the middle of the pixel: its edge can round down to the pixel before (965 of 1920 is 964.99), and Hyprland drops a
+    # move that stays on its pixel. A new pointer's first move only enters the dock, at -1,-1, so the second must count
+    wire.request(pointer, 1, struct.pack("<IIIII", now(), 2 * x + 1, 2 * y + 1, 2 * width, 2 * height)); wire.request(pointer, 4); wire.roundtrip()
     time.sleep(wait)
 def button(state):
     wire.request(pointer, 2, struct.pack("<III", now(), 0x110, state)); wire.request(pointer, 4); wire.roundtrip()

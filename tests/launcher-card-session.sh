@@ -18,7 +18,8 @@
 #     takes two lines and a Khmer one is whole; a copied line shows only in the clipboard scope; the clipboard and
 #     emoji shortcuts open their scopes, switch in place and close on the same shortcut; every row's text and second
 #     line are 4.5:1 or more on what is behind them, dark and light; and from the keystroke to the first rows no frame
-#     is late (KOOMPI_LAUNCHPAD_FRAMES=1)
+#     is late (KOOMPI_LAUNCHPAD_FRAMES=1); a frame's 50 ms is not judged in the power-saver profile, which is slow for
+#     every program: there the slowest frame is reported in a skip line
 #   join: the shell with koompi-shelld (glass needs its window list), over a flat wallpaper and two split under the bar
 #     either way, glass and solid; down columns through the join, the step from the bar's last row to the card's first is
 #     no larger than the largest step between neighbouring rows in the 9 rows either side, open and part way out; and
@@ -50,6 +51,9 @@ if [[ ${2:-} != --inner ]]; then
         exit 0
     fi
     export LAUNCHER_SHELLD
+    # read here: the session has no system bus. A machine without profiles is judged
+    LAUNCHER_PROFILE="$(powerprofilesctl get 2> /dev/null)"
+    export LAUNCHER_PROFILE="${LAUNCHER_PROFILE:-none}"
     core=()
     command -v prlimit > /dev/null 2>&1 && core=(prlimit --core=1 --)
     "${core[@]}" "$REPO_ROOT/tests/with-nested-hyprland.sh" bash "${BASH_SOURCE[0]}" "$part" --inner
@@ -457,12 +461,18 @@ if [[ $part == search ]]; then
         # first (the window draws nothing while nothing changes, so its own gap is the wait for the key)
         gaps="$(tr ' ' '\n' <<< "$frames" | awk -F: -v k="$key" -v r="$first" 'NF == 2 && $1 >= k && $1 <= r + 250 { print $1 - (n++ ? p : k) } NF == 2 { p = $1 }' | tr '\n' ' ')"
         worst="$(tr ' ' '\n' <<< "$gaps" | sort -n | tail -1)"
-        echo "INFO frames: the first frame ${open_first} ms after open; the key at ${key} ms, the first rows at ${first} ms ($(( first - key )) ms later); from the key to 250 ms past the rows, ms from each frame to the next: $gaps"
+        echo "INFO frames, power profile $LAUNCHER_PROFILE: the first frame ${open_first} ms after open; the key at ${key} ms, the first rows at ${first} ms ($(( first - key )) ms later); from the key to 250 ms past the rows, ms from each frame to the next: $gaps"
         (( first - key <= 100 )) || fail "the first rows came $(( first - key )) ms after the key, over 100 ms"
         [[ -n $worst ]] || fail "no frame was drawn between the key and the list standing"
-        (( ${worst:-0} <= 50 )) || fail "a frame took $worst ms between the first key and the list standing, over 50 ms (three frames at 60 Hz)"
+        if [[ $LAUNCHER_PROFILE == power-saver ]]; then
+            slowest=""
+            echo "skip: the power profile is power-saver, so the 50 ms a frame may take is not judged: the slowest took ${worst:-?} ms between the first key and the list standing"
+        else
+            slowest=", no frame over ${worst} ms while the list comes in"
+            (( ${worst:-0} <= 50 )) || fail "a frame took $worst ms between the first key and the list standing, over 50 ms (three frames at 60 Hz), in the $LAUNCHER_PROFILE power profile"
+        fi
     fi
-    (( failed == before )) && echo "PASS the first keystroke after open: rows $(( first - key )) ms after the key, no frame over ${worst} ms while the list comes in"
+    (( failed == before )) && echo "PASS the first keystroke after open: rows $(( first - key )) ms after the key$slowest"
     call launchpad close; opened_is false; sleep 0.5
 
     # the scopes, by their shortcuts

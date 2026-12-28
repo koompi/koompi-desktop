@@ -85,7 +85,7 @@ cp -r -- "$hypr_src/hyprland/." "$HOME_DIR/.config/hypr/hyprland/"
 echo '-- nothing at login' > "$HOME_DIR/.config/hypr/hyprland/execs.lua"
 grep -v 'custom\.' "$hypr_src/hyprland.lua" > "$HOME_DIR/.config/hypr/hyprland.lua"
 cat >> "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
-hl.monitor({ output = "", mode = "1280x800", position = "auto", scale = 1 })
+hl.monitor({ output = "WAYLAND-1", mode = "1280x800", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 echo greeted > "$HOME_DIR/.local/state/quickshell/user/first_run.txt"
@@ -618,6 +618,7 @@ source "$REPO_ROOT/tests/nested-hyprland.sh"
 cleanup() { nested_hyprland_stop "$hypr_pid" "$HYPRLAND_INSTANCE_SIGNATURE"; }
 if nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log"; then
     trap cleanup EXIT
+    size="$(nested_hyprland_is_size 1280x800)" || { echo "$size" > "$WORK/monitor"; exit 1; }
     echo ready > "$WORK/monitor"
     cd "$WORK/shell" || exit 1
     QT_QPA_PLATFORM=wayland timeout 150 qs -p menu_glass_probe.qml > "$WORK/qs.log" 2>&1
@@ -645,6 +646,7 @@ run_session() {
 for attempt in 1 2 3; do
     run_session
     [[ "$(cat "$WORK/monitor" 2> /dev/null)" == ready ]] && break
+    grep -s ', not ' "$WORK/monitor" >&2 && { fail "setup: a session of another size than the test asks for"; exit 1; }
     echo "attempt $attempt: KWin gave the nested Hyprland no output, starting the session again" >&2
 done
 [[ "$(cat "$WORK/monitor" 2> /dev/null)" == ready ]] || { fail "setup: the nested Hyprland never got an output from KWin, so nothing can be drawn"; exit 1; }

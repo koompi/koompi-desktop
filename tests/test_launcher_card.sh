@@ -312,6 +312,13 @@ ShellRoot {
         const spot = popup.anchor.item, at = spot.mapToItem(null, 0, 0);
         return { "x": at.x + spot.width, "y": at.y + spot.height / 2 - popup.implicitHeight / 2, "w": popup.implicitWidth, "h": popup.implicitHeight };
     }
+    // once the page the app lies on has stopped turning; after 2 s in any case, for the verdicts to say what is wrong
+    function atRest(name, tries, then) {
+        const cell = probe.cells().find(x => x.entry?.name === name);
+        if ((cell?.selected && cell.still) || tries <= 0)
+            return then();
+        probe.later(20, () => probe.atRest(name, tries - 1, then));
+    }
     function tips() {
         LaunchpadState.open(host.screen);
         probe.later(1200, () => {
@@ -319,7 +326,9 @@ ShellRoot {
             // the grid as it stands, every app on it: a query is the list now (the one search), which has no cells and
             // no tips, so the long name is chosen where it lies and the grid turns to its page
             content.select(content.apps.findIndex(a => a.name === probe.longName));
-            probe.later(900, () => {
+            // the tip's half second starts when the page is at rest, up to 400 ms after the choice: from there it has
+            // the 900 ms the pointer's cases give it
+            probe.atRest(probe.longName, 100, () => probe.later(900, () => {
                 const card = probe.rect(pad.window.tipSurface);
                 const cells = probe.cells().filter(x => { const r = probe.rect(x); return r.x >= card.x - 1 && r.x + r.w <= card.x + card.w + 1; });
                 const label = x => probe.find(x, i => i.objectName === "launchpadName");
@@ -357,7 +366,7 @@ ShellRoot {
                         });
                     });
                 });
-            });
+            }));
         });
     }
 

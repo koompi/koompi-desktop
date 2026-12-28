@@ -34,7 +34,7 @@ cp -r -- "$HYPR/hyprland" "$HOME_DIR/.config/hypr/hyprland"
 printf 'hl.on("hyprland.start", function() end)\n' > "$HOME_DIR/.config/hypr/hyprland/execs.lua"
 grep -v 'custom\.' "$HYPR/hyprland.lua" > "$HOME_DIR/.config/hypr/hyprland.lua"
 cat >> "$HOME_DIR/.config/hypr/hyprland.lua" <<'LUA'
-hl.monitor({ output = "", mode = "1920x1200", position = "auto", scale = 1 })
+hl.monitor({ output = "WAYLAND-1", mode = "1920x1200", position = "auto", scale = 1 })
 hl.config({ misc = { disable_watchdog_warning = true }, ecosystem = { no_update_news = true, no_donation_nag = true } })
 LUA
 
@@ -159,6 +159,7 @@ log() { printf '%s\n' "$*" >> "$WORK/readings"; }
 
 source "$REPO_ROOT/tests/nested-hyprland.sh"
 nested_hyprland_start "$HOME/.config/hypr/hyprland.lua" "$WORK/hyprland.log" || { log "dead nested Hyprland did not start"; exit 0; }
+size="$(nested_hyprland_is_size 1920x1200)" || { log "dead $size"; exit 0; }
 
 cd "$WORK/shell" || exit 1
 qs -p grab_probe.qml > "$WORK/qs.log" 2>&1 &
@@ -255,7 +256,7 @@ dump() {
 field() { grep -E "$1" "$WORK/readings" | head -1 | sed -E 's/ first.*//' | sed -E "s/.* $2=([^ ]+).*/\1/"; }
 total() { grep -E '^STATS ' "$WORK/readings" | sed -E 's/ first.*//' | sed -E "s/.* $1=([0-9]+).*/\1/" | awk '{ s += $1 } END { print s + 0 }'; }
 
-grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: the nested Hyprland did not start"; }
+grep -q '^dead' "$WORK/readings" 2> /dev/null && { dump; fail "setup: $(sed -n 's/^dead //p' "$WORK/readings")"; }
 grep -q '^done$' "$WORK/readings" 2> /dev/null || { dump; fail "setup: the probe session did not finish"; }
 grep -qE '^holder (ok|MISMATCH) inside=true' "$WORK/readings" || { dump; fail "setup: the window with the nested focused item never held the keyboard"; }
 for s in cheatsheet launchpad sidebarRight; do
