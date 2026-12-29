@@ -124,7 +124,10 @@ exit, and "lock" and "unlock".
   gives up after five tries, so no idle lock after a logout. After a crash it
   came back only because its core dump took longer than the restart. What still
   runs after 10 s is killed. The crash watcher has no `PartOf` and lives through
-  it, to announce the crash.
+  it, to announce the crash. The user manager is one for all logins of a person:
+  while the compositor it names (`HYPRLAND_INSTANCE_SIGNATURE`) lives, a second
+  login leaves its services alone. Each question to the manager has a limit, so
+  one that hangs only delays the start.
   `tests/test_session_services.sh` runs it against a user manager of its own.
 - **Isolation.** Hyprland runs in a session of its own, with no controlling
   terminal and SIGINT/SIGQUIT at their defaults.

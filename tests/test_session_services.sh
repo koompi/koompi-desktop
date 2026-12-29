@@ -4,6 +4,9 @@
 # of the logout). Before that screen sharing offered nothing, and the idle lock was gone unless hypridle happened to
 # outlast the gap. A service that ignores SIGTERM holds the next compositor up for ten seconds, not for its own ninety.
 #
+# The user manager is one for all logins of a person: a second login beside a living one leaves its services alone. And a
+# user manager that hangs doesn't keep the compositor from starting.
+#
 # Against a user manager of the test's own, as in test_shell_unit.sh: its own runtime dir, dots' hyprland-session.target
 # and crash watch, and two stand-ins. idle.service has hypridle's unit and gives up when its compositor is gone,
 # portal.service has the portal's and stays. The compositor is a script that does what execs.lua does.
@@ -41,6 +44,7 @@ for unit in session.slice app.slice {basic,paths,sockets,timers,shutdown,graphic
 done
 cp "$UNITS/hyprland-session.target" "$T/units/"
 sed "s|^ExecStart=.*|ExecStart=$(command -v sleep) 300|" "$UNITS/koompi-crash-watch.service" > "$T/units/koompi-crash-watch.service"
+printf '[Service]\nType=oneshot\nExecStart=%s\n' "$(command -v false)" > "$T/units/broken.service"
 printf '[Unit]\nDescription=session services test\n' > "$T/units/koompi-test.target"
 service() { # name, more lines for [Service]
     printf '[Unit]\nPartOf=graphical-session.target\nAfter=graphical-session.target\nConditionEnvironment=WAYLAND_DISPLAY\n[Service]\nExecStart=%s/bin/%s\n%s\n' \
@@ -65,6 +69,9 @@ args=$*
 while (($#)); do [[ $1 == --watchdog-fd ]] && fd=$2; shift; done
 sleep 1.6 # about what a real one takes: hypridle's five tries are over by then
 echo vax >&"$fd"
+PATH=${PATH/"$T/hangs:"/}
+mkdir -p "$XDG_RUNTIME_DIR/hypr/$$"
+printf '%s\nwayland-1\n' "$$" > "$XDG_RUNTIME_DIR/hypr/$$/hyprland.lock"
 systemctl --user set-environment WAYLAND_DISPLAY=wayland-1 "HYPRLAND_INSTANCE_SIGNATURE=$$"
 systemctl --user start hyprland-session.target
 echo "$$ $args" >> "$T/started"
@@ -77,7 +84,10 @@ esac
 echo end >&"$fd"
 STUB
 printf '#!/bin/sh\nexit 1\n' > "$T/nested/Hyprland"
-chmod +x "$T/bin/"* "$T/nested/Hyprland"
+mkdir "$T/hangs" "$T/knows-no-units"
+printf '#!/bin/sh\nexec sleep 60\n' > "$T/hangs/systemctl"
+printf '#!/bin/sh\ncase "$*" in *ConsistsOf*) exit 0 ;; esac\nexec %s "$@"\n' "$(command -v systemctl)" > "$T/knows-no-units/systemctl"
+chmod +x "$T/bin/"* "$T/nested/Hyprland" "$T/hangs/systemctl" "$T/knows-no-units/systemctl"
 
 XDG_RUNTIME_DIR="$live_rt" systemd-run --user --scope --quiet --collect -p Delegate=yes -p RuntimeMaxSec=300 \
     --unit="koompi-test-session-services-$$.scope" -- env -i PATH="$PATH" HOME="$T/home" XDG_RUNTIME_DIR="$T/rt" \
@@ -91,7 +101,7 @@ root="${cg%/init.scope}"
 
 # everything below talks to the test's manager only: its runtime dir, and no session bus to fall back on
 um() { env -i T="$T" PATH="$T/bin:$PATH" HOME="$T/home" XDG_STATE_HOME="$T/state" XDG_RUNTIME_DIR="$T/rt" "$@"; }
-login() { um timeout 60 bash "$SESSION" < /dev/null > /dev/null 2>&1 & session=$!; }
+login() { um "$@" timeout 60 bash "$SESSION" < /dev/null > /dev/null 2>&1 & session=$!; }
 await_start() {
     for _ in $(seq 1 200); do [[ $(wc -l < "$T/started") -ge $1 ]] && break; sleep 0.1; done
     sleep 1.5
@@ -113,7 +123,7 @@ check() { # $1 when, then more services than the two
     done
 }
 
-printf '%s\n' crash crash-locked clean crash clean > "$T/plan"
+printf '%s\n' crash crash-locked clean crash clean clean clean > "$T/plan"
 : > "$T/started"
 login
 await_start 1
@@ -129,6 +139,11 @@ idle=$(pid_of idle)
 um PATH="$T/nested:$PATH" WAYLAND_DISPLAY=wayland-1 timeout 20 bash "$SESSION" < /dev/null > /dev/null 2>&1
 [[ $(pid_of idle) == "$idle" ]] || fail "a session inside another desktop ended that desktop's idle lock"
 ((failed)) || echo "ok   a session inside another desktop leaves its services alone"
+
+um PATH="$T/nested:$PATH" timeout 20 bash "$SESSION" < /dev/null > /dev/null 2>&1
+[[ $(pid_of idle) == "$idle" ]] || fail "a second login ended the idle lock of the one that runs"
+um systemctl --user show-environment | grep -q "^WAYLAND_DISPLAY=" || fail "a second login took the display from the user manager"
+((failed)) || echo "ok   a second login beside it, too"
 
 : > "$T/go-2"
 await_start 3
@@ -153,4 +168,18 @@ check "after a crash with a service that ignores SIGTERM" "$stubborn"
 : > "$T/go-5"
 wait "$session"
 ((failed)) || echo "ok   after a crash with a service that ignores SIGTERM, too, and the next one waits ten seconds for it"
+
+um systemctl --user start broken 2> /dev/null
+login PATH="$T/knows-no-units:$T/bin:$PATH"
+await_start 6
+[[ $(um systemctl --user is-failed broken) == failed ]] || fail "a login without services to end reset every failed unit"
+: > "$T/go-6"
+wait "$session"
+SECONDS=0
+login PATH="$T/hangs:$T/bin:$PATH"
+await_start 7
+((SECONDS <= 8)) || fail "with a user manager that hangs the compositor came after $SECONDS s"
+: > "$T/go-7"
+wait "$session"
+((failed)) || echo "ok   a user manager that hangs or knows no units: the compositor starts, and nobody else's failed unit is reset"
 exit "$failed"
