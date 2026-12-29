@@ -364,13 +364,17 @@ if [[ $part == bar ]]; then
     note b_key_away "$(bk)"
     note b_click_log "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
 
-    # the tray's list opened by a click: the pointer stays on the bar, and Hyprland gives the bar the keyboard at its next move
+    # the tray's list opened by a click: the pointer stays on the bar, and Hyprland gives the bar the keyboard at its next
+    # move. That move comes first here, as it does from a hand: a made-up key makes one too, half a millisecond before the
+    # key, and Qt loses a key that comes to a window before it knows that this one has the keyboard (9 of 19 times).
     kk super+alt+b
     to_stop tray
     read -r tx ty < <(bk | jq -r '.at | "\(.[0]) \(.[1])"')
     kk escape
     click "$((bx + tx))" "$((by + ty))"
     sleep 0.6
+    point "$((bx + tx + 2))" "$((by + ty))"
+    note b_click_list_held "$(bk)"
     kk down right
     note b_click_list "$(bk)"
     kk escape

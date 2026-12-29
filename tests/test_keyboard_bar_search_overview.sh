@@ -123,6 +123,7 @@ if [[ " $parts " == *" bar "* ]]; then
     want b_key_menu '.on and .appMenu == "trayMenuPin"' "Down opens the icon's menu by key"
     want b_key_away '.on == false and .appMenu == null' "a click on the empty bar closes the icon's menu opened by key, and the keys go back"
     [[ "$(reading b_click_log)" != *Activate* && "$(reading b_click_log)" != *clicked* ]] || fail "a click on the empty bar reached the tray app: $(reading b_click_log)"
+    want b_click_list_held '.list and .focus' "a click opens the tray's list, and the pointer's next move on the bar gives the bar the keyboard"
     want b_click_list '.list and .row == "steam" and .appMenu == "trayMenuPin"' "in the tray's list opened by a click, the pointer still on the bar, Down and Right reach a row and its app's menu"
     want b_click_list_back '.list and .appMenu == null' "Escape closes the app's menu there and keeps the list"
     want b_click_list_gone '.list | not' "Escape once more closes the list"
