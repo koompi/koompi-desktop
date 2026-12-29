@@ -18,10 +18,6 @@ hl.on("hyprland.start", function ()
     -- Bar, wallpaper; the script puts an alert on screen if the shell cannot start
     hl.exec_cmd("$HOME/.config/hypr/hyprland/scripts/start_shell.sh")
     hl.exec_cmd("$HOME/.config/hypr/custom/scripts/__restore_video_wallpaper.sh")
-    -- Swipe progress for the shell's wallpaper. Hyprland version-locks plugins,
-    -- so after a Hyprland update this simply does not load until it is rebuilt
-    -- and the wallpaper goes back to sliding only once the swipe commits.
-    hl.exec_cmd("sh -c 'test -f /usr/lib/koompi/hyprland/koompi-swipe-progress.so && hyprctl plugin load /usr/lib/koompi/hyprland/koompi-swipe-progress.so'")
 
     -- Core components (authentication, lock screen, notification daemon)
     -- gnome-keyring is started by PAM at login and by its systemd user socket,
