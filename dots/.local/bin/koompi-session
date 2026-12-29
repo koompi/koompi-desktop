@@ -181,26 +181,35 @@ fall_back() {
     crashes=()
 }
 
+# Takes the next word from the compositor, waiting $1 s for it. The time can run out in the middle of a word
+# ("v", then "ax"): that half is kept for the next call, or a lock or a "vax" would be lost.
+hear() {
+    local part ended
+    IFS= read -r -t "$1" -u "$wd_read" part
+    ended=$?
+    heard+=$part
+    ((ended == 0)) || return 1
+    case "$heard" in
+        vax) initialized=1 ;;
+        end) exiting=1 ;;
+        lock) is_locked=1 ;;
+        unlock) is_locked=0 ;;
+    esac
+    heard=""
+}
+
 crashes=()
 early=0
 safe=()
 locked=()
 is_locked=0
 while :; do
-    initialized=0 exiting=0 hung=0 waited=0
+    initialized=0 exiting=0 hung=0 waited=0 heard=""
     end_services
     ((stopping)) && exit 0
     start "${safe[@]}" "${locked[@]}"
     while :; do
-        if IFS= read -r -t 1 -u "$wd_read" msg; then
-            case "$msg" in
-                vax) initialized=1 ;;
-                end) exiting=1 ;;
-                lock) is_locked=1 ;;
-                unlock) is_locked=0 ;;
-            esac
-            continue
-        fi
+        hear 1 && continue
         kill -0 "$hl_pid" 2> /dev/null || break
         if ((stopping && SECONDS - stop_at >= 10)); then
             note "Hyprland did not stop in 10 s, killing it"
@@ -221,13 +230,7 @@ while :; do
     done
     wait "$hl_pid"
     status=$?
-    while IFS= read -r -t 0.05 -u "$wd_read" msg; do
-        case "$msg" in
-            end) exiting=1 ;;
-            lock) is_locked=1 ;;
-            unlock) is_locked=0 ;;
-        esac
-    done
+    while hear 0.05; do :; done
     if ((status > 128)); then
         how="killed by SIG$(kill -l "$((status - 128))" 2> /dev/null || echo "$((status - 128))")"
     else

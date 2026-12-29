@@ -52,6 +52,8 @@ before=$(awk '/^pid/ { print $2 }' "$WORK_DIR/start-$((n - 1))" 2> /dev/null)
 case "$step" in
     clean) echo vax >&"$fd"; echo end >&"$fd"; exit 0 ;;
     crash) echo vax >&"$fd"; kill -KILL $$ ;;
+    crash-locked-halves)
+        printf v >&"$fd"; sleep 1.5; echo ax >&"$fd"; printf lo >&"$fd"; sleep 1.5; echo ck >&"$fd"; kill -KILL $$ ;;
     crash-locked) echo vax >&"$fd"; echo lock >&"$fd"; kill -KILL $$ ;;
     noinit) exit 1 ;;
     hang) trap 'echo end >&"$fd"; exit 0' TERM; for _ in $(seq 1 300); do sleep 0.1; done ;;
@@ -116,6 +118,11 @@ run locked crash-locked clean
 grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line locked 2)" \
     || fail "a crash under the lock did not restart locked with the relock command: $(start_line locked 2)"
 grep -q -- --locked <<< "$(start_line locked 1)" && fail "the first start was locked"
+
+# each word comes in two halves, and the launcher's second runs out between them
+run halves crash-locked-halves clean
+grep -q -- "--locked --locked-cmd" <<< "$(start_line halves 2)" \
+    || fail "a word that came in halves was lost, so the restart after a crash is not locked: $(starts halves | tr '\n' '|') $(log_of halves | grep "killed by")"
 
 run loop crash crash crash clean
 grep -q -- --safe-mode <<< "$(start_line loop 4)" || fail "a third crash in ten minutes did not fall back to safe mode: $(start_line loop 4)"
