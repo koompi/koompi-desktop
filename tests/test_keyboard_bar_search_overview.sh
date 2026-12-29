@@ -9,7 +9,8 @@
 #     Left go to the next title and past the first to the App menu; Enter takes an entry, the app hears it and the keys go
 #     back to the app; a pinned tray icon's menu by Down, walked, closed and taken by key; the tray's list by Enter,
 #     an app's menu beside it by Right, Escape one level at a time, Enter on a row activates the app; Super+Alt+B again and
-#     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key;
+#     Escape give the keys back; a click on the empty bar closes a tray icon's menu, opened by a right click or by key; the
+#     tray's list opened by a click, the pointer still on the bar, hears the keys;
 #     Enter on the clock opens the right panel; in light the ring is the light bar's text
 #   items: a bar with every item at once (the two microphone lights aside: they need PipeWire); Right stops on each
 #     with one ring in the bar's text colour, dark and light, and Enter on each does what its click does; a Kiri
@@ -122,6 +123,9 @@ if [[ " $parts " == *" bar "* ]]; then
     want b_key_menu '.on and .appMenu == "trayMenuPin"' "Down opens the icon's menu by key"
     want b_key_away '.on == false and .appMenu == null' "a click on the empty bar closes the icon's menu opened by key, and the keys go back"
     [[ "$(reading b_click_log)" != *Activate* && "$(reading b_click_log)" != *clicked* ]] || fail "a click on the empty bar reached the tray app: $(reading b_click_log)"
+    want b_click_list '.list and .row == "steam" and .appMenu == "trayMenuPin"' "in the tray's list opened by a click, the pointer still on the bar, Down and Right reach a row and its app's menu"
+    want b_click_list_back '.list and .appMenu == null' "Escape closes the app's menu there and keeps the list"
+    want b_click_list_gone '.list | not' "Escape once more closes the list"
     expect b_clock '^1 \{"on":false' "End and Enter on the clock open the right panel, which takes the keys"
     want b_light '.on and (.rings | length) == 1 and .rings[0] == .fg' "light: one ring in the bar's text colour"
     [[ "$(reading b_light | jq -r .fg)" != "$(reading b_enter | jq -r .fg)" ]] || fail "light: the bar's text colour did not change with the palette"

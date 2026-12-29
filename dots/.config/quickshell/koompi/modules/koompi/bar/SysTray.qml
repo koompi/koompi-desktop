@@ -69,6 +69,8 @@ Item {
         if (root.activeMenu)
             root.activeMenu.close();
         root.listOpen = true;
+        // what hears a key that comes to the bar meanwhile (handleMenuKey), also when a click opened the list
+        root.QsWindow.window?.barKeys?.forceActiveFocus(Qt.TabFocusReason);
     }
 
     function closeList() {
@@ -129,7 +131,13 @@ Item {
     }
     // a key for an icon's menu, which the bar holds; Escape or Left at its top level closes it, and the bar's keys come
     // back to the icon. Every key is the menu's while it is up.
+    // The list has keys of its own, but not for sure: with the pointer resting on the bar, Hyprland gives the keyboard to
+    // the bar whenever a window joins or leaves the list's grab, or a tip comes up. So the bar hands it every key.
     function handleMenuKey(key: int): bool {
+        if (root.listOpen) {
+            root.listWindow?.handleKey(key, false);
+            return true;
+        }
         const menu = root.activeMenu;
         if (!menu || root.menuFromList)
             return false;

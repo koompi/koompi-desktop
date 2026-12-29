@@ -363,6 +363,20 @@ if [[ $part == bar ]]; then
     sleep 0.6
     note b_key_away "$(bk)"
     note b_click_log "$(tr '\n' '|' < "$KB_OUT/tray.log" 2> /dev/null)"
+
+    # the tray's list opened by a click: the pointer stays on the bar, and Hyprland gives the bar the keyboard at its next move
+    kk super+alt+b
+    to_stop tray
+    read -r tx ty < <(bk | jq -r '.at | "\(.[0]) \(.[1])"')
+    kk escape
+    click "$((bx + tx))" "$((by + ty))"
+    sleep 0.6
+    kk down right
+    note b_click_list "$(bk)"
+    kk escape
+    note b_click_list_back "$(bk)"
+    kk escape
+    note b_click_list_gone "$(bk)"
     point 5 "$((MH - 5))"
     hl 'hl.dsp.focus({ window = "class:alpha" })'
     sleep 0.3
