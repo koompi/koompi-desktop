@@ -10,6 +10,7 @@
 #   set_address                               -> RegisterSurfaceMenu(pid, service, path)
 #   a second window of the process            -> its menu is the one told
 #   a window of the process takes focus       -> that window's menu again
+#   a window in the background changes its    -> the focused window's menu stays the one told
 #   hyprctl reload                            -> still answering
 #   the registrar goes and another one comes  -> every menu again, the focused window's last
 #   the told window goes, another remains     -> the other window's menu
@@ -20,7 +21,7 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-cases=(late-registrar set-address newest-wins focus reload-answers next-registrar handoff last-menu-gone client-dies clean-exit)
+cases=(late-registrar set-address newest-wins focus background reload-answers next-registrar handoff last-menu-gone client-dies clean-exit)
 
 if [[ -n ${INNER:-} ]]; then
     source "$REPO_ROOT/tests/nested-hyprland.sh"
@@ -69,24 +70,30 @@ if [[ -n ${INNER:-} ]]; then
     hyprctl dispatch 'hl.dsp.focus({ window = "class:appmenu-b1" })' > /dev/null 2>&1
     expect_told focus b /menu/b1
 
+    # by the time that the registrar hears of the second, it would have heard of the first
+    say b address appmenu-b2 $SVC /menu/b2_behind
+    say b address appmenu-b1 $SVC /menu/b1_ahead
+    expect_told background b /menu/b1_ahead
+    grep -q '/menu/b2_behind$' "$REG" && note background "told: /menu/b2_behind, over the focused window"
+
     hyprctl reload > /dev/null 2>&1
     sleep 1
-    say b address appmenu-b2 $SVC /menu/b2-reloaded
-    expect_told reload-answers b /menu/b2-reloaded
+    say b address appmenu-b1 $SVC /menu/b1_reloaded
+    expect_told reload-answers b /menu/b1_reloaded
 
     kill "$registrar_pid"
     wait "$registrar_pid" 2> /dev/null
     registrar
-    await "$REG" "/menu/b1$"
+    await "$REG" "/menu/b1_reloaded$"
     sleep 0.5
     all=$(sed -n 's/^RegisterSurfaceMenu [0-9]* [^ ]* //p' "$REG" | paste -sd' ')
-    if [[ $all == "/menu/a /menu/b1 /menu/b2-reloaded /menu/b1" ]]; then note next-registrar pass; else note next-registrar "told: $all"; fi
+    if [[ $all == "/menu/a /menu/b1_reloaded /menu/b2_behind /menu/b1_reloaded" ]]; then note next-registrar pass; else note next-registrar "told: $all"; fi
 
-    say b address appmenu-b2 $SVC /menu/b2
-    expect_told next-registrar b /menu/b2
-    say b close appmenu-b2
-    expect_told handoff b /menu/b1
-    say b release appmenu-b1
+    say b address appmenu-b1 $SVC /menu/b1
+    expect_told next-registrar b /menu/b1
+    say b close appmenu-b1
+    expect_told handoff b /menu/b2_behind
+    say b release appmenu-b2
     expect last-menu-gone "^UnregisterWindow ${pid_of[b]}\$"
 
     client c
