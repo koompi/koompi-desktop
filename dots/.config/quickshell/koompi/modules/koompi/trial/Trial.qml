@@ -23,14 +23,18 @@ Scope {
     property int left: -1
     property bool kept: false
     property bool leaving: false
+    // what was clicked, "keep" or "back"
+    property string answer: ""
+    property int times: 0
     readonly property bool asking: !root.kept && root.left >= 0
 
+    // koompi-session reads the first line. The second makes each text a new one: FileView doesn't write the same twice.
     function say(answer: string): void {
-        answerFile.setText(`${answer}\n`);
+        answerFile.setText(`${answer}\n${++root.times}\n`);
     }
-    function keep(): void {
-        root.kept = true;
-        root.say("keep");
+    function click(answer: string): void {
+        root.answer = answer;
+        root.say(answer);
     }
 
     FileView {
@@ -40,7 +44,11 @@ Scope {
         onLoaded: {
             const said = text().trim();
             if (said === "kept") root.kept = true;
-            else if (/^\d+$/.test(said)) root.left = Number(said);
+            else if (/^\d+$/.test(said)) {
+                root.left = Number(said);
+                // koompi-session still counts: it hasn't heard the click, and a lost yes would end the login at 0
+                if (root.answer) root.say(root.answer);
+            }
         }
     }
     FileView {
@@ -103,7 +111,7 @@ Scope {
                         DialogButton {
                             objectName: "trialBack"
                             buttonText: Translation.tr("Go back")
-                            onClicked: root.say("back")
+                            onClicked: root.click("back")
                         }
                         DialogButton {
                             objectName: "trialKeep"
@@ -111,7 +119,13 @@ Scope {
                             colBackground: Appearance.colors.colPrimary
                             colBackgroundHover: Appearance.colors.colPrimaryHover
                             colEnabled: Appearance.colors.colOnPrimary
-                            onClicked: root.leaving ? root.leaving = false : root.keep()
+                            onClicked: {
+                                if (root.leaving) root.leaving = false;
+                                else {
+                                    root.kept = true;
+                                    root.click("keep");
+                                }
+                            }
                         }
                     }
                 }

@@ -3,6 +3,7 @@
 #   - it is there only with KOOMPI_TRIAL, says that it is on the screen, and counts the seconds in $KOOMPI_TRIAL.left
 #   - keys don't answer it: somebody with a black screen presses Enter first
 #   - "Keep it" is a yes and leaves "Go back" in the corner; that one asks before it closes everything
+#   - a click that koompi-session didn't hear is said again for as long as it counts
 #   - a shell that is started anew after the yes doesn't ask again
 set -uo pipefail
 
@@ -33,9 +34,11 @@ is asked "asked question" "the shell does not ask"
 cmp -s "$OUT/asking.png" "$OUT/asking-later.png" && fail "the seconds that are left don't change"
 is keys "asked question" "a key pressed blind answers the question"
 is keep "keep pill" "a click on Keep it is not taken"
+is keep-again "keep pill" "a yes that was lost is not said again"
 is leaving "keep question" "Go back in the corner does not ask first"
 is stay "keep pill" "Stay does not stay"
 is back "back question" "Go back is not taken"
+is back-again "back question" "a Go back that was lost is not said again, or a yes was said instead"
 is anew "none pill" "a shell that is started anew asks again"
 grep -iE "Trial.qml.*(error|warn|undefined|null)" "$OUT/qs.log" && fail "Trial.qml complains"
 (( failed )) || echo "ok   the question: only a click answers it, a yes leaves a way back, no trial no question"

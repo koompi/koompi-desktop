@@ -61,6 +61,7 @@ naps() { for _ in $(seq 1 "$1"); do sleep 0.1; done; }
 instance() { mkdir -p "$XDG_RUNTIME_DIR/hypr/fake-$$"; printf '%s\nwayland-9\n' $$ > "$XDG_RUNTIME_DIR/hypr/fake-$$/hyprland.lock"; }
 case "$step" in
     asked) up; say asked; naps 300 ;;
+    asked-once) up; say asked; naps 60; echo end >&"$fd"; exit 0 ;;
     keep) up; say keep; naps 60; cp "$KOOMPI_TRIAL.left" "$WORK_DIR/left"; echo end >&"$fd"; exit 0 ;;
     keep-back) up; say keep; naps 50; say back; naps 300 ;;
     back) up; say back; naps 300 ;;
@@ -69,6 +70,11 @@ case "$step" in
         cp "$KOOMPI_TRIAL.left" "$WORK_DIR/left-2"; echo unlock >&"$fd"; naps 300 ;;
     freeze) instance; up; say keep; naps 50; date +%s > "$WORK_DIR/froze"; kill -STOP $$ ;;
     freeze-locked) instance; up; say keep; naps 20; echo lock >&"$fd"; naps 30; kill -STOP $$ ;;
+    # it is slow for 4 s, the laptop sleeps for 7, and it is slow for 4 s more
+    sleeps)
+        instance; up; say keep; naps 40; launcher=$PPID
+        (sleep 4; kill -STOP "$launcher"; sleep 7; kill -CONT "$launcher"; sleep 4; kill -CONT $$) & kill -STOP $$
+        naps 60; echo end >&"$fd"; exit 0 ;;
     answers) instance; up; say keep; naps 120; echo end >&"$fd"; exit 0 ;;
     clean) echo vax >&"$fd"; echo end >&"$fd"; exit 0 ;;
     crash) echo vax >&"$fd"; kill -KILL $$ ;;
@@ -99,8 +105,11 @@ cat > "$WORK/bin/hyprctl" << 'SH'
 [[ $1 == -i && $3 == version ]] || exit 1
 pid=$(head -1 "$XDG_RUNTIME_DIR/hypr/$2/hyprland.lock") || exit 1
 echo "$2" >> "$WORK_DIR/asked"
-[[ $(ps -o stat= -p "$pid") != T* ]] || sleep 60
+while [[ $(ps -o stat= -p "$pid") == T* ]]; do sleep 0.1; done
 SH
+# CLICK=1: somebody clicks "Keep it" right after an answer was read, before it is deleted
+printf '#!/bin/sh\ncase "$CLICK $*" in 1*.answer) echo keep > "$KOOMPI_TRIAL.answer" ;; esac\nexec %s "$@"\n' "$(command -v rm)" > "$WORK/bin/rm"
+printf '#!/bin/sh\n%s "$@"\ncase "$CLICK $*" in 1*.answer*) CLICK= ; [ -e "$KOOMPI_TRIAL.clicked" ] || echo keep | tee "$KOOMPI_TRIAL.clicked" > "$KOOMPI_TRIAL.answer" ;; esac\n' "$(command -v mv)" > "$WORK/bin/mv"
 chmod +x "$WORK/bin/"*
 mkdir -p "$WORK/other"
 cp "$WORK/bin/Hyprland" "$WORK/other/compositor"
@@ -250,6 +259,10 @@ TRIAL=6 trial t-lock locked-long clean
 FREEZE=6 trial t-freeze freeze clean
 FREEZE=6 trial t-freeze-locked freeze-locked clean
 FREEZE=6 trial t-answers answers
+FREEZE=6 trial t-sleeps sleeps
+CLICK=1 TRIAL=3 trial t-click asked-once
+mkdir -p "$WORK/t-empty/state/koompi" && : > "$WORK/t-empty/state/koompi/other-compositor-once"
+BIN=Hyprland run t-empty clean &
 trial t-logout clean
 FREEZE=3 trial t-unasked keep
 mkdir -p "$WORK/t-stuck/state/koompi/sessions"
@@ -289,6 +302,9 @@ grep -q "killed by SIGKILL" <<< "$(log_of t-freeze)" || fail "a frozen composito
 [[ $(who t-answers) == o && $(wc -l < "$WORK/t-answers/asked") -ge 3 ]] || fail "a compositor that answers was given up, or never asked: $(log_of t-answers)"
 [[ $(who t-logout) == o ]] || fail "a logout from the trial started '$(who t-logout)'"
 [[ $(cat "$WORK/t-lock/left-1") == "$(cat "$WORK/t-lock/left-2")" ]] || fail "the time ran while the screen was locked: $(cat "$WORK/t-lock/left-1"), $(cat "$WORK/t-lock/left-2")"
+[[ $(rc t-sleeps) == 0 && $(who t-sleeps) == o ]] || fail "a compositor that is slow around the laptop's sleep was given up: '$(who t-sleeps)' $(log_of t-sleeps)"
+[[ $(rc t-click) == 0 && $(who t-click) == o ]] || fail "a yes in the moment of deleting the last answer was lost: '$(who t-click)' $(log_of t-click)"
+[[ $(who t-empty) == d ]] && grep -q "names no compositor" <<< "$(log_of t-empty)" || fail "an empty mark: '$(who t-empty)', and the log says: $(log_of t-empty)"
 [[ $(who t-missing) == d ]] || fail "a mark that names nothing started '$(who t-missing)'"
 if ((EUID)); then
     [[ $(rc t-stuck) == 0 && $(who t-stuck) == d ]] || fail "a mark that can't be removed started '$(who t-stuck)' (rc $(rc t-stuck))"

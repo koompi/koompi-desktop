@@ -26,7 +26,7 @@ shell() { # starts the shell anew, with the environment it is given
     for _ in $(seq 1 120); do qs -c koompi ipc show > /dev/null 2>&1 && break; sleep 0.5; done
     for _ in $(seq 1 40); do hyprctl layers -j | grep -q '"quickshell:bar"' && break; sleep 0.25; done
 }
-answer() { [[ -e $trial.answer ]] && printf %s "$(< "$trial.answer")" || printf none; }
+answer() { [[ -e $trial.answer ]] && head -n 1 "$trial.answer" | tr -d '\n' || printf none; }
 # a layer of the question, "x y w h", or nothing once it is gone
 layer() { hyprctl layers -j | jq -r --arg n "$1" '[.[].levels[][] | select(.namespace == $n)] | first // empty | "\(.x) \(.y) \(.w) \(.h)"'; }
 await() { # $1 namespace, $2 there or gone
@@ -69,6 +69,11 @@ note keys "$(answer) $(state)"
 
 right
 note keep "$(answer) $(state)"
+# a yes that koompi-session never heard: it goes on counting
+rm "$trial.answer"
+echo 40 > "$trial.left"
+sleep 0.6
+note keep-again "$(answer) $(state)"
 echo kept > "$trial.left"
 await quickshell:trialWayBack there
 shot kept
@@ -83,6 +88,11 @@ click quickshell:trialWayBack 45 28
 await quickshell:trial there
 left
 note back "$(answer) $(state)"
+rm "$trial.answer"
+echo 39 > "$trial.left"
+sleep 0.6
+note back-again "$(answer) $(state)"
+echo kept > "$trial.left"
 
 # a shell that is started anew after the yes doesn't ask again
 rm -f "$trial.answer"

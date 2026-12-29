@@ -127,11 +127,13 @@ exit, and "lock" and "unlock".
   - "Go back" is clicked, in the question or later in the corner;
   - it crashes once;
   - it stops answering `hyprctl` for 15 s. The launcher asks every 5 s, and
-    gives SIGTERM, then SIGKILL 5 s later.
+    gives SIGTERM, then SIGKILL 5 s later. After the laptop slept, seen as a
+    jump of the clock, the 15 s begin anew.
 
   The two talk through files: the launcher exports `KOOMPI_TRIAL` and writes the
   seconds that are left to `$KOOMPI_TRIAL.left` ("kept" after a yes), the shell
-  writes `asked`, `keep` or `back` to `$KOOMPI_TRIAL.answer`.
+  writes `asked`, `keep` or `back` to `$KOOMPI_TRIAL.answer`. As long as the
+  seconds still come after a click, it says the click again.
 - **Services.** Before each start the launcher stops `graphical-session.target`
   if it is still up, after a crash or from an earlier login into the same user
   manager. Otherwise the target that `execs.lua` starts brings nothing back: the

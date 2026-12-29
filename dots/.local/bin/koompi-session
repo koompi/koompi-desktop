@@ -6,35 +6,25 @@
 # lua config is never passed with --config, which stock Hyprland cannot parse.
 #
 # It speaks start-hyprland's watchdog protocol (--watchdog-fd: "vax" once up,
-# "end" on a clean exit, "lock"/"unlock") and does three things differently:
+# "end" on a clean exit, "lock"/"unlock") and does three things differently;
+# docs/agents/crash.md has the reasons:
+# - A crash restarts the KOOMPI desktop, not Hyprland's safe mode, where Super+M
+#   exits the session. Safe mode stays the fallback for a crash loop.
+# - Hyprland runs in a session of its own, with no controlling terminal: a SIGINT
+#   or hangup on tty1 would kill it with no cleanup.
+# - Everything is logged to a file per session, with how Hyprland ended.
 #
-# - A crash restarts the KOOMPI desktop, not Hyprland's safe mode. Safe mode is
-#   the stock example config, where Super+M (KOOMPI's island key) exits the
-#   session: on 2026-11-03 a crash landed there and the next keypress logged the
-#   user out. Safe mode stays the fallback for a crash loop.
-# - Hyprland runs in a session of its own, with no controlling terminal. Under
-#   SDDM the whole desktop used to be tty1's foreground process group, so one
-#   SIGINT or hangup on tty1 took it all down. Hyprland 0.57 exits cleanly on
-#   SIGTERM only; SIGINT or SIGHUP kill it with no cleanup.
-# - Everything is logged to a file per session, with how Hyprland ended. SDDM
-#   truncates ~/.local/share/sddm/wayland-session.log at every login, which is
-#   where the evidence of the 2026-11-03 crashes went.
+# Realtime scheduling is off unless KOOMPI_HYPRLAND_RT=1: the kernel SIGKILLs an RT
+# Hyprland that overruns 200 ms, with no core. KOOMPI_SESSION_WATCHDOG=0, any
+# argument, or a missing tool falls back to exec'ing start-hyprland as before.
 #
-# Realtime scheduling is off unless KOOMPI_HYPRLAND_RT=1: an RT Hyprland that
-# overruns its 200 ms RLIMIT_RTTIME is SIGKILLed by the kernel with no core and
-# no log line anywhere it survives. KOOMPI_SESSION_WATCHDOG=0, any argument, or a
-# missing tool falls back to exec'ing start-hyprland as before.
+# KOOMPI_HYPRLAND_BIN names another compositor than the Hyprland on PATH, which
+# takes over, still locked if the lock was up, when the other one is missing, dies
+# twice before it is up, isn't up after 30 s, or crashes three times in ten minutes.
 #
-# KOOMPI_HYPRLAND_BIN names another compositor than the Hyprland on PATH. That one
-# is on trial: the Hyprland on PATH takes over, with the normal desktop and still
-# locked if the lock was up, when the other one is missing, dies twice before it is
-# up, isn't up after 30 s, or crashes three times in ten minutes. The next login
-# tries it again.
-#
-# ~/.local/state/koompi/other-compositor-once names one for a single login: the file
-# is removed before anything starts. The shell asks "Keep this desktop?" ($KOOMPI_TRIAL,
-# modules/koompi/trial), and Hyprland also takes over when nobody clicks a yes in 90 s,
-# on "Go back", at the first crash, and when it stops answering for 15 s.
+# ~/.local/state/koompi/other-compositor-once names one for a single login. The shell asks
+# "Keep this desktop?" (modules/koompi/trial), and Hyprland also takes over without a yes in
+# 90 s, on "Go back", at the first crash, and when the other one stops answering for 15 s.
 set -uo pipefail
 
 # Session identity. When launched from a display manager, DesktopNames in
@@ -93,10 +83,12 @@ once="${XDG_STATE_HOME:-$HOME/.local/state}/koompi/other-compositor-once"
 if [[ -e "$once" ]]; then
     other=""
     IFS= read -r other < "$once"
-    if rm -f -- "$once" && [[ ! -e "$once" ]] && sync -- "${once%/*}"; then
-        [[ -n "$other" ]] && hyprland="$other" trial=1
-    else
+    if ! { rm -f -- "$once" && [[ ! -e "$once" ]] && sync -- "${once%/*}"; }; then
         why="$once can't be removed, so there is no trial of $other"
+    elif [[ -z "$other" ]]; then
+        why="$once names no compositor, so there is no trial"
+    else
+        hyprland="$other" trial=1
     fi
 fi
 
@@ -212,7 +204,7 @@ if ((trial)); then
     trap '[[ -z "${KOOMPI_TRIAL:-}" ]] || rm -f "$KOOMPI_TRIAL".*' EXIT
     note "this login tries $hyprland"
 fi
-asked=0 kept=0 asking=0 answered=0 silent=0
+asked=0 kept=0 asking=0 answered=0 silent=0 ticked=$EPOCHSECONDS
 
 # $1 = why the other compositor is given up
 fall_back() {
@@ -252,9 +244,9 @@ ask_hyprland() {
 # one second of a trial
 trial_tick() {
     local answer=""
-    if [[ -e "$KOOMPI_TRIAL.answer" ]]; then
-        IFS= read -r answer < "$KOOMPI_TRIAL.answer"
-        rm -f "$KOOMPI_TRIAL.answer"
+    # taken away first: a click between reading and deleting would be lost
+    if [[ -e "$KOOMPI_TRIAL.answer" ]] && mv -f "$KOOMPI_TRIAL.answer" "$KOOMPI_TRIAL.heard"; then
+        IFS= read -r answer < "$KOOMPI_TRIAL.heard"
     fi
     case "$answer" in
         asked)
@@ -282,6 +274,8 @@ trial_tick() {
 
     # one that never answered has no such socket: then only the question judges it
     ((silent++))
+    ((EPOCHSECONDS - ticked < 5)) || silent=0 # the laptop slept
+    ticked=$EPOCHSECONDS
     if ((asking)) && ! kill -0 "$asking" 2> /dev/null; then
         wait "$asking" && silent=0 answered=1
         asking=0
