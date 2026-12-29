@@ -117,6 +117,14 @@ exit, and "lock" and "unlock".
   locked if the lock was up. The rules above hold for it from there on. The
   session log has the reason ("... died twice before it was up, starting
   Hyprland instead"). The next login tries the other compositor again.
+- **Services.** Before each start the launcher stops `graphical-session.target`
+  if it is still up, after a crash or from an earlier login into the same user
+  manager. Otherwise the target that `execs.lua` starts brings nothing back: the
+  portal keeps the old compositor's address, so no screen sharing, and hypridle
+  gives up after five tries, so no idle lock after a logout. After a crash it
+  came back only because its core dump took longer than the restart. The crash
+  watcher has no `PartOf` and lives through it, to announce the crash.
+  `tests/test_session_services.sh` runs it against a user manager of its own.
 - **Isolation.** Hyprland runs in a session of its own, with no controlling
   terminal and SIGINT/SIGQUIT at their defaults.
   - Under SDDM the whole desktop used to be tty1's foreground process group.

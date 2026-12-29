@@ -331,7 +331,7 @@ echo "ok   guards: bad pid 64 without a report, --ask without a model exits 1 na
 # --- 8. the unit ----------------------------------------------------------------
 
 [[ -f "$UNIT" ]] || fail "missing $UNIT"
-grep -qx 'PartOf=graphical-session.target' "$UNIT" || fail "unit is not PartOf=graphical-session.target"
+grep -q '^PartOf=' "$UNIT" && fail "unit ends with the compositor whose crash it has to announce"
 grep -qx 'After=graphical-session.target' "$UNIT" || fail "unit is not After=graphical-session.target"
 grep -qx 'Restart=on-failure' "$UNIT" || fail "unit is not Restart=on-failure"
 grep -qx 'ConditionPathExists=!%h/.local/state/koompi/toggles/crash-watch-off' "$UNIT" || fail "unit lacks the crash-watch-off condition"

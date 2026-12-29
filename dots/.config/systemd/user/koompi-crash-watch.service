@@ -4,7 +4,8 @@ Description=Announce this user's process crashes and offer a local diagnosis
 # toast opens; both are up only after graphical-session.target
 # (omarchy default/systemd/user/omarchy-crash-watch.service:3-6).
 After=graphical-session.target
-PartOf=graphical-session.target
+# No PartOf: koompi-session stops that target when the compositor crashes, and
+# this is what announces the crash in the next one.
 ConditionEnvironment=WAYLAND_DISPLAY
 # Checked here so a disabled watcher stays disabled across logins without the
 # unit being disabled. Nothing writes the flag yet; the koompi-toggle family

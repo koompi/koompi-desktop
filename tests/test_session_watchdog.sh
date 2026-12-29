@@ -69,6 +69,8 @@ cat > "$WORK/bin/start-hyprland" << 'SH'
 #!/usr/bin/env bash
 echo "legacy $*" > "$WORK_DIR/legacy"
 SH
+# the services are test_session_services.sh's; none of the user's own are reached from here
+printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/systemctl"
 chmod +x "$WORK/bin/"*
 mkdir -p "$WORK/other"
 cp "$WORK/bin/Hyprland" "$WORK/other/compositor"
