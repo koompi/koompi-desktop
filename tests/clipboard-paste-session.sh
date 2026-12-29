@@ -216,6 +216,15 @@ after="$(title_of "$gtk")"
 note kh_gtk_typed "${after#"$before"}"
 kk super+space
 sleep 0.5
+# and with Caps Lock on
+choose "$gtk" alphaqt enter caps capslock
+before="$(title_of "$gtk")"
+spell a
+sleep 0.8
+after="$(title_of "$gtk")"
+note caps_typed "${after#"$before"}"
+kk capslock
+sleep 0.5
 
 # the foot line names the two keys in the clipboard scope only
 kk super

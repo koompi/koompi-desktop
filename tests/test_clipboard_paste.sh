@@ -11,6 +11,7 @@
 #   - Shift+Enter leaves the entry on the clipboard and types nothing
 #   - on an empty desk the entry is copied and no app changes
 #   - under the Khmer layout the keys still paste, into WezTerm and the GTK entry
+#   - the next letter after a paste is Khmer again, and a capital with Caps Lock on: a note where the compositor can't
 #   - the foot of the clipboard scope says Enter pastes and Shift+Enter copies, and a plain query has no such line
 # CP_SHOTS=<dir> keeps the clipboard scope, dark and light; CP_KEEP=1 keeps the session's files.
 set -uo pipefail
@@ -82,8 +83,16 @@ expect kh_gtk_layout 'Khmer' "setup: Super+Space switched the layout to Khmer be
 expect kh_term_got '^pasted ' "under the Khmer layout Enter still pastes into WezTerm"
 expect kh_gtk_got '^pasted ' "under the Khmer layout Enter still pastes into the GTK entry"
 (( failed == before )) && echo "ok   under the Khmer layout ($(reading kh_term_layout)) Enter pastes into WezTerm and the GTK entry"
-# send_shortcut sends its modifiers with layout group 0 and Hyprland does not send the group again until a modifier moves
-echo "     note: the A key right after a paste under Khmer typed '$(reading kh_term_typed)' in WezTerm and '$(reading kh_gtk_typed)' in the GTK entry (ា is Khmer)"
+# send_shortcut sends its modifiers with layout group 0, and Hyprland does not send the real ones again until a modifier
+# moves: only a compositor that is said to (KOOMPI_TEST_NATIVE=1) is held to it
+typed="$(reading kh_term_typed)|$(reading kh_gtk_typed)|$(reading caps_typed)"
+if [[ $typed == "ា|ា|A" ]]; then
+    echo "ok   the A key right after a paste is Khmer under Khmer, and A under Caps Lock"
+elif [[ ${KOOMPI_TEST_NATIVE:-} == 1 ]]; then
+    fail "the A key right after a paste typed $typed (WezTerm and the GTK entry under Khmer, the GTK entry under Caps Lock), not ា|ា|A"
+else
+    echo "     note: the A key right after a paste typed $typed (WezTerm and the GTK entry under Khmer, the GTK entry under Caps Lock), not ា|ា|A"
+fi
 
 before=$failed
 want gtk_row '.hint =="Enter Paste, Shift+Enter Copy"' "the clipboard scope's foot says Enter pastes and Shift+Enter copies"
