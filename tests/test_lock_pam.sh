@@ -115,16 +115,26 @@ QML
 # probe NAME DIR CONFIG [FILE]: runs the probe and prints the "[probe]" lines it wrote to $WORK/NAME.out, then "[qs] exit=N in
 # S s": a probe the timeout stopped reads as one, not as a line gone missing. Its log, with Quickshell's PAM lines, is
 # $WORK/NAME.log.
+# Quickshell asks PAM in a fork of itself. When another thread holds the C library's time zone at that moment, the fork waits
+# for it for good, at its first line to syslog (tzset_lock, seen with gdb: 2 of 388 on a busy machine). The lock screen gives
+# such a check up (PasswordCheck, driven below); a bare PamContext can't, so a probe that started a check and had to be
+# stopped is run once more, and asked_twice says so in its line.
 probe() {
-    local start=$SECONDS rc
-    rm -f -- "$WORK/$1.out"
-    env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
-        QT_LOGGING_RULES="quickshell.service.pam*=true" LOCK_PAM_DIR="$2" LOCK_PAM_CONFIG="$3" LOCK_PAM_OUT="$WORK/$1.out" \
-        timeout 20 qs -p "$WORK/probe/${4:-probe}.qml" > "$WORK/$1.log" 2>&1
-    rc=$?
+    local start rc try
+    for try in 1 2; do
+        start=$SECONDS
+        rm -f -- "$WORK/$1.out"
+        env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/rt" \
+            QT_LOGGING_RULES="quickshell.service.pam*=true" LOCK_PAM_DIR="$2" LOCK_PAM_CONFIG="$3" LOCK_PAM_OUT="$WORK/$1.out" \
+            timeout 20 qs -p "$WORK/probe/${4:-probe}.qml" > "$WORK/$1.log" 2>&1
+        rc=$?
+        [[ $rc -eq 124 && $try -eq 1 && "$(cat -- "$WORK/$1.out" 2> /dev/null)" == "[probe] start=true" ]] || break
+        touch "$WORK/$1.twice"
+    done
     cat -- "$WORK/$1.out" 2> /dev/null
     echo "[qs] exit=$rc in $((SECONDS - start)) s"
 }
+asked_twice() { [[ ! -e "$WORK/$1.twice" ]] || printf ', at the second try: the first check never answered'; }
 # probe_log NAME: the end of that probe's log, for a failure
 probe_log() { sed 's/\x1b\[[0-9;]*m//g' "$WORK/$1.log" | grep -vE 'qmlscanner|^\s*$' | tail -12; }
 
@@ -200,15 +210,15 @@ out="$(probe unloadable "$WORK/self-contained" "fprintd.conf")"
 grep -q '^\[probe\] start=true' <<< "$out" || fail "unloadable module: PamContext did not start: $out; its log: $(probe_log unloadable)"
 grep -q 'completed=.*success=false' <<< "$out" || fail "unloadable module: expected a non-success completion, got: $out; its log: $(probe_log unloadable)"
 grep -q 'finger' <<< "$out" && fail "unloadable module: the probe reached fprintd: $out"
-echo "ok   shipped stack with an unloadable pam_fprintd: completes without success ($(grep -o 'completed=[0-9]*' <<< "$out"))"
+echo "ok   shipped stack with an unloadable pam_fprintd: completes without success ($(grep -o 'completed=[0-9]*' <<< "$out")$(asked_twice unloadable))"
 
 out="$(probe bare "$WORK/bare" "fprintd.conf")"
 grep -q 'completed=.*success=false' <<< "$out" || fail "bare sufficient-only stack: expected a non-success completion, got: $out; its log: $(probe_log bare)"
-echo "ok   sufficient-only stack with an unloadable module: libpam's own fallback also denies ($(grep -o 'completed=[0-9]*' <<< "$out"))"
+echo "ok   sufficient-only stack with an unloadable module: libpam's own fallback also denies ($(grep -o 'completed=[0-9]*' <<< "$out")$(asked_twice bare))"
 
 out="$(probe control "$WORK/control" "permit.conf")"
 grep -q 'completed=0 success=true' <<< "$out" || fail "positive control: pam_permit should succeed, got: $out; its log: $(probe_log control)"
-echo "ok   positive control: the probe reports success when libpam grants it"
+echo "ok   positive control: the probe reports success when libpam grants it$(asked_twice control)"
 
 out="$(probe hang "$WORK/control" "" hang)"
 want='[probe] hang.conf lost
