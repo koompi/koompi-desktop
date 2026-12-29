@@ -1552,5 +1552,11 @@
   "Every weekday": "Every weekday",
   "Editing, Esc keeps it as it was": "Editing, Esc keeps it as it was",
   "Done today": "Done today",
-  "That took too long. Try again.": "That took too long. Try again."
+  "That took too long. Try again.": "That took too long. Try again.",
+  "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.": "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.",
+  "Go back to your usual desktop?": "Go back to your usual desktop?",
+  "It closes everything you have open here.": "It closes everything you have open here.",
+  "Stay": "Stay",
+  "Keep this desktop?": "Keep this desktop?",
+  "Go back": "Go back"
 }

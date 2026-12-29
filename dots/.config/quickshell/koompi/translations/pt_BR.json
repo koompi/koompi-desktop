@@ -1552,5 +1552,11 @@
   "Overdue": "Overdue",
   "Every day": "Every day",
   "No date": "No date",
-  "That took too long. Try again.": "That took too long. Try again."
+  "That took too long. Try again.": "That took too long. Try again.",
+  "Stay": "Stay",
+  "Go back": "Go back",
+  "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.": "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.",
+  "Keep this desktop?": "Keep this desktop?",
+  "It closes everything you have open here.": "It closes everything you have open here.",
+  "Go back to your usual desktop?": "Go back to your usual desktop?"
 }

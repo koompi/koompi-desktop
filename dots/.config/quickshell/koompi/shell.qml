@@ -36,6 +36,7 @@ import qs.modules.koompi.sidebarRight
 import qs.modules.koompi.settings
 import qs.modules.koompi.snapPreview
 import qs.modules.koompi.tour
+import qs.modules.koompi.trial
 import qs.modules.koompi.verticalBar
 import qs.modules.koompi.wallpaperSelector
 import qs.modules.koompi.scratchpadDismiss
@@ -97,6 +98,7 @@ ShellRoot {
             PanelLoader { component: WallpaperSelector {} }
             PanelLoader { component: ScratchpadDismiss {} }
             PanelLoader { component: Tour {} }
+            PanelLoader { extraCondition: (Quickshell.env("KOOMPI_TRIAL") ?? "") !== ""; component: Trial {} }
         }
     }
 }

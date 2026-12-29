@@ -1559,5 +1559,11 @@
   "Done today": "Done today",
   "Next 7 days": "Next 7 days",
   "Put off a day (T)": "Put off a day (T)",
-  "That took too long. Try again.": "That took too long. Try again."
+  "That took too long. Try again.": "That took too long. Try again.",
+  "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.": "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.",
+  "Go back to your usual desktop?": "Go back to your usual desktop?",
+  "Stay": "Stay",
+  "Go back": "Go back",
+  "Keep this desktop?": "Keep this desktop?",
+  "It closes everything you have open here.": "It closes everything you have open here."
 }

@@ -1552,5 +1552,11 @@
   "No date": "No date",
   "%1 due today": "%1 due today",
   "Next 7 days": "Next 7 days",
-  "That took too long. Try again.": "That took too long. Try again."
+  "That took too long. Try again.": "That took too long. Try again.",
+  "Stay": "Stay",
+  "It closes everything you have open here.": "It closes everything you have open here.",
+  "Go back": "Go back",
+  "Go back to your usual desktop?": "Go back to your usual desktop?",
+  "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.": "If you don't click, your usual desktop comes back in %1 seconds. It closes what you have opened since.",
+  "Keep this desktop?": "Keep this desktop?"
 }
