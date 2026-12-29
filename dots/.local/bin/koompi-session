@@ -30,6 +30,11 @@
 # locked if the lock was up, when the other one is missing, dies twice before it is
 # up, isn't up after 30 s, or crashes three times in ten minutes. The next login
 # tries it again.
+#
+# ~/.local/state/koompi/other-compositor-once names one for a single login: the file
+# is removed before anything starts. The shell asks "Keep this desktop?" ($KOOMPI_TRIAL,
+# modules/koompi/trial), and Hyprland also takes over when nobody clicks a yes in 90 s,
+# on "Go back", at the first crash, and when it stops answering for 15 s.
 set -uo pipefail
 
 # Session identity. When launched from a display manager, DesktopNames in
@@ -81,9 +86,22 @@ legacy() {
 
 [[ $# -eq 0 && "${KOOMPI_SESSION_WATCHDOG:-1}" != 0 ]] || legacy "$@"
 
+why=""
+trial=0
+# gone from the disk too before that compositor starts: a power cut must not bring it back
+once="${XDG_STATE_HOME:-$HOME/.local/state}/koompi/other-compositor-once"
+if [[ -e "$once" ]]; then
+    other=""
+    IFS= read -r other < "$once"
+    if rm -f -- "$once" && [[ ! -e "$once" ]] && sync -- "${once%/*}"; then
+        [[ -n "$other" ]] && hyprland="$other" trial=1
+    else
+        why="$once can't be removed, so there is no trial of $other"
+    fi
+fi
+
 # what takes over from another compositor; empty when $hyprland is the default itself
 fallback=""
-why=""
 bin="$(command -v "$hyprland")"
 default_bin="$(command -v Hyprland)"
 if [[ -z "$bin" && -n "$default_bin" ]]; then
@@ -92,6 +110,7 @@ if [[ -z "$bin" && -n "$default_bin" ]]; then
 elif [[ -n "$default_bin" && "$(readlink -f -- "$bin")" != "$(readlink -f -- "$default_bin")" ]]; then
     fallback=Hyprland
 fi
+[[ -n "$fallback" ]] || trial=0
 for tool in "$hyprland" setsid setpriv mkfifo; do
     command -v "$tool" > /dev/null 2>&1 || legacy
 done
@@ -179,8 +198,21 @@ for sig in INT HUP QUIT; do
     trap "note 'got SIG$sig, ignored'" "$sig"
 done
 
-# for tests/test_session_watchdog.sh only, which can't wait that long
+# for tests only, which can't wait that long
 hang_after="${KOOMPI_TEST_HANG_SECONDS:-30}"
+left="${KOOMPI_TEST_TRIAL_SECONDS:-90}"
+freeze_after="${KOOMPI_TEST_FREEZE_SECONDS:-15}"
+
+# The shell reads $KOOMPI_TRIAL.left, the seconds that are left to say yes or "kept", and
+# writes asked, keep or back to $KOOMPI_TRIAL.answer.
+if ((trial)); then
+    export KOOMPI_TRIAL="$runtime/koompi-trial-$$"
+    rm -f "$KOOMPI_TRIAL".*
+    echo "$left" > "$KOOMPI_TRIAL.left"
+    trap '[[ -z "${KOOMPI_TRIAL:-}" ]] || rm -f "$KOOMPI_TRIAL".*' EXIT
+    note "this login tries $hyprland"
+fi
+asked=0 kept=0 asking=0 answered=0 silent=0
 
 # $1 = why the other compositor is given up
 fall_back() {
@@ -188,6 +220,81 @@ fall_back() {
     hyprland=$fallback
     fallback=""
     crashes=()
+    trial=0
+    [[ -z "${KOOMPI_TRIAL:-}" ]] || rm -f "$KOOMPI_TRIAL".*
+    unset KOOMPI_TRIAL
+}
+
+# ends the compositor that runs, $1 = why; SIGKILL follows after five more ticks
+give_up() {
+    given_up="$hyprland $1"
+    waited=0
+    held_lock=$is_locked
+    note "$given_up, ending it"
+    kill -TERM "$hl_pid" 2> /dev/null
+}
+
+lock_args() {
+    locked=()
+    (($1)) && locked=(--locked --locked-cmd "$(printf '%q' "$self") --relock")
+}
+
+ask_hyprland() {
+    local lock pid
+    for lock in "$runtime"/hypr/*/hyprland.lock; do
+        IFS= read -r pid < "$lock" && [[ "$pid" == "$hl_pid" ]] || continue
+        lock="${lock%/*}"
+        exec timeout 5 hyprctl -i "${lock##*/}" version
+    done
+    return 1
+}
+
+# one second of a trial
+trial_tick() {
+    local answer=""
+    if [[ -e "$KOOMPI_TRIAL.answer" ]]; then
+        IFS= read -r answer < "$KOOMPI_TRIAL.answer"
+        rm -f "$KOOMPI_TRIAL.answer"
+    fi
+    case "$answer" in
+        asked)
+            asked=1
+            note "the shell asks whether to keep $hyprland"
+            ;;
+        keep)
+            kept=1
+            note "$hyprland is kept for this login"
+            echo kept > "$KOOMPI_TRIAL.left"
+            ;;
+        back)
+            give_up 'was left with "Go back"'
+            return
+            ;;
+    esac
+    if ((!kept && !is_locked)); then
+        if ((left <= 0)); then
+            give_up "got no yes in time$( ((asked)) || echo ", and the shell never asked for one")"
+            return
+        fi
+        echo "$left" > "$KOOMPI_TRIAL.left"
+        ((left--))
+    fi
+
+    # one that never answered has no such socket: then only the question judges it
+    ((silent++))
+    if ((asking)) && ! kill -0 "$asking" 2> /dev/null; then
+        wait "$asking" && silent=0 answered=1
+        asking=0
+    fi
+    if ((!answered && silent == freeze_after)); then
+        note "$hyprland never answered hyprctl, so a freeze won't be noticed"
+    fi
+    if ((answered && silent >= freeze_after)); then
+        give_up "froze, no answer for $freeze_after s"
+    elif ((!asking && silent >= freeze_after / 3)); then
+        ask_hyprland {wd_read}<&- {wd_write}>&- > /dev/null 2>&1 < /dev/null &
+        asking=$!
+    fi
 }
 
 # Takes the next word from the compositor, waiting $1 s for it. The time can run out in the middle of a word
@@ -213,7 +320,7 @@ safe=()
 locked=()
 is_locked=0
 while :; do
-    initialized=0 exiting=0 hung=0 waited=0 heard=""
+    initialized=0 exiting=0 waited=0 given_up="" heard=""
     end_services
     ((stopping)) && exit 0
     start "${safe[@]}" "${locked[@]}"
@@ -227,14 +334,15 @@ while :; do
         [[ -n "$fallback" ]] || continue
         # the reads that timed out are the clock: a login is when the time of day may jump
         ((waited++))
-        if ((!hung && !initialized && waited >= hang_after)); then
-            hung=1 waited=0
-            note "$hyprland hangs, it isn't up after $hang_after s, ending it"
-            kill -TERM "$hl_pid" 2> /dev/null
-        elif ((hung == 1 && waited >= 5)); then
-            hung=2
-            note "$hyprland did not stop in 5 s, killing it"
-            kill -KILL "$hl_pid" 2> /dev/null
+        if [[ -n "$given_up" ]]; then
+            if ((waited == 5)); then
+                note "$hyprland did not stop in 5 s, killing it"
+                kill -KILL "$hl_pid" 2> /dev/null
+            fi
+        elif ((!initialized)); then
+            ((waited < hang_after)) || give_up "hung for $hang_after s before it was up"
+        elif ((trial)); then
+            trial_tick
         fi
     done
     wait "$hl_pid"
@@ -247,8 +355,10 @@ while :; do
     fi
     note "Hyprland $hl_pid $how (up: $initialized, clean exit: $exiting, locked: $is_locked)"
 
-    if ((hung && !stopping)); then
-        fall_back "$hyprland hung for $hang_after s before it was up"
+    # before the clean exit: a compositor that is ended says "end" too
+    if [[ -n "$given_up" ]] && ((!stopping)); then
+        lock_args $((held_lock || is_locked))
+        fall_back "$given_up"
         continue
     fi
     if ((stopping || exiting)); then
@@ -282,8 +392,11 @@ while :; do
         exit 1
     fi
     safe=()
-    locked=()
-    ((is_locked)) && locked=(--locked --locked-cmd "$(printf '%q' "$self") --relock")
+    lock_args "$is_locked"
+    if ((trial)); then
+        fall_back "$hyprland crashed"
+        continue
+    fi
     if [[ -n "$fallback" ]] && ((${#crashes[@]} >= 3)); then
         fall_back "$hyprland crashed three times in ten minutes"
         continue

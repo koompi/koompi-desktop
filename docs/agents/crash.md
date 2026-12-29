@@ -117,6 +117,21 @@ exit, and "lock" and "unlock".
   locked if the lock was up. The rules above hold for it from there on. The
   session log has the reason ("... died twice before it was up, starting
   Hyprland instead"). The next login tries the other compositor again.
+- **Another compositor, once.** `~/.local/state/koompi/other-compositor-once`
+  holds the path of one to try for a single login. The launcher removes the file
+  first, from the disk too, and starts Hyprland if it can't. The rules above
+  hold, and Hyprland also takes over when:
+  - nobody clicks "Keep it" within 90 s. The shell asks (`modules/koompi/trial`),
+    and a black screen or a shell that never came up is a no. The seconds count
+    from "vax" and stand while the session is locked;
+  - "Go back" is clicked, in the question or later in the corner;
+  - it crashes once;
+  - it stops answering `hyprctl` for 15 s. The launcher asks every 5 s, and
+    gives SIGTERM, then SIGKILL 5 s later.
+
+  The two talk through files: the launcher exports `KOOMPI_TRIAL` and writes the
+  seconds that are left to `$KOOMPI_TRIAL.left` ("kept" after a yes), the shell
+  writes `asked`, `keep` or `back` to `$KOOMPI_TRIAL.answer`.
 - **Services.** Before each start the launcher stops `graphical-session.target`
   if it is still up, after a crash or from an earlier login into the same user
   manager. Otherwise the target that `execs.lua` starts brings nothing back: the
@@ -149,4 +164,5 @@ exit, and "lock" and "unlock".
 - **Fallback.** `KOOMPI_SESSION_WATCHDOG=0`, any argument, or a missing
   `setsid`/`setpriv`/`mkfifo` makes the launcher exec `start-hyprland` as before.
 - **Test.** `tests/test_session_watchdog.sh` drives the launcher against a fake
-  Hyprland.
+  Hyprland, `tests/test_trial_login.sh` a trial with real ones, nested, and
+  `tests/test_trial_question.sh` the shell's question.

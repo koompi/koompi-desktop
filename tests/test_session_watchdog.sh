@@ -12,6 +12,10 @@
 #   another one  a compositor that KOOMPI_HYPRLAND_BIN names makes way for the Hyprland on PATH
 #                when it is missing, dies twice before "vax", hangs before it, or crashes three
 #                times in ten minutes; no safe mode, a fresh crash count, a held lock stays held
+#   a trial      ~/.local/state/koompi/other-compositor-once names one for a single login. It makes
+#                way at its first crash, when nobody says yes in time, on "Go back" and when it stops
+#                answering, each with its reason in the log; the time stands while the screen is
+#                locked, and a mark that can't be removed starts nothing but the default
 #   relock       --relock hands the lock to the shell's quickshell:lock once it is registered
 #   fallback     KOOMPI_SESSION_WATCHDOG=0 execs start-hyprland as before
 set -uo pipefail
@@ -48,8 +52,24 @@ before=$(awk '/^pid/ { print $2 }' "$WORK_DIR/start-$((n - 1))" 2> /dev/null)
     echo "tty $(ps -o tty= -p $$ | tr -d ' ')"
     echo "sigign $(grep SigIgn /proc/self/status | awk "{ print \$2 }")"
     echo "no_rt ${HYPRLAND_NO_RT:-unset}"
+    echo "trial ${KOOMPI_TRIAL:-unset}"
 } > "$WORK_DIR/start-$n"
+up() { trap 'echo end >&"$fd"; exit 0' TERM; echo vax >&"$fd"; }
+say() { [[ -z "${KOOMPI_TRIAL:-}" ]] || echo "$1" > "$KOOMPI_TRIAL.answer"; }
+naps() { for _ in $(seq 1 "$1"); do sleep 0.1; done; }
+# the lock file by which hyprctl finds an instance, and the shell that hyprctl of ours looks for
+instance() { mkdir -p "$XDG_RUNTIME_DIR/hypr/fake-$$"; printf '%s\nwayland-9\n' $$ > "$XDG_RUNTIME_DIR/hypr/fake-$$/hyprland.lock"; }
 case "$step" in
+    asked) up; say asked; naps 300 ;;
+    keep) up; say keep; naps 60; cp "$KOOMPI_TRIAL.left" "$WORK_DIR/left"; echo end >&"$fd"; exit 0 ;;
+    keep-back) up; say keep; naps 50; say back; naps 300 ;;
+    back) up; say back; naps 300 ;;
+    locked-long)
+        up; naps 15; echo lock >&"$fd"; naps 25; cp "$KOOMPI_TRIAL.left" "$WORK_DIR/left-1"; naps 35
+        cp "$KOOMPI_TRIAL.left" "$WORK_DIR/left-2"; echo unlock >&"$fd"; naps 300 ;;
+    freeze) instance; up; say keep; naps 50; date +%s > "$WORK_DIR/froze"; kill -STOP $$ ;;
+    freeze-locked) instance; up; say keep; naps 20; echo lock >&"$fd"; naps 30; kill -STOP $$ ;;
+    answers) instance; up; say keep; naps 120; echo end >&"$fd"; exit 0 ;;
     clean) echo vax >&"$fd"; echo end >&"$fd"; exit 0 ;;
     crash) echo vax >&"$fd"; kill -KILL $$ ;;
     crash-locked-halves)
@@ -73,6 +93,14 @@ echo "legacy $*" > "$WORK_DIR/legacy"
 SH
 # the services are test_session_services.sh's; none of the user's own are reached from here
 printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/systemctl"
+# answers for an instance whose process runs, as the compositor's socket does
+cat > "$WORK/bin/hyprctl" << 'SH'
+#!/usr/bin/env bash
+[[ $1 == -i && $3 == version ]] || exit 1
+pid=$(head -1 "$XDG_RUNTIME_DIR/hypr/$2/hyprland.lock") || exit 1
+echo "$2" >> "$WORK_DIR/asked"
+[[ $(ps -o stat= -p "$pid") != T* ]] || sleep 60
+SH
 chmod +x "$WORK/bin/"*
 mkdir -p "$WORK/other"
 cp "$WORK/bin/Hyprland" "$WORK/other/compositor"
@@ -88,6 +116,7 @@ run() {
         KOOMPI_HYPRLAND_LAUNCHER="$WORK/bin/start-hyprland" XDG_RUNTIME_DIR="$WORK/run" \
         XDG_STATE_HOME="$WORK/$name/state" HOME="$WORK/$name" WORK_DIR="$WORK/$name" \
         PLAN="$WORK/$name/plan" STARTS="$WORK/$name/starts" KOOMPI_TEST_HANG_SECONDS="${HANG:-30}" \
+        KOOMPI_TEST_TRIAL_SECONDS="${TRIAL:-90}" KOOMPI_TEST_FREEZE_SECONDS="${FREEZE:-15}" \
         timeout 60 bash "$SESSION" < /dev/null > /dev/null 2>&1
     echo $? > "$WORK/$name/rc"
 }
@@ -201,6 +230,84 @@ grep -q -- --safe-mode <<< "$(start_line count 7)" || fail "the default's own th
 [[ $(rc unset) == 0 && $(who unset) == dddd ]] && grep -q -- --safe-mode <<< "$(start_line unset 4)" \
     || fail "with no KOOMPI_HYPRLAND_BIN a crash loop no longer ends in safe mode ('$(who unset)'): $(start_line unset 4)"
 (( failed )) || echo "ok   another compositor: missing, dying early, hanging or crashing, it makes way for the default, still locked, and the log says why"
+
+# one login with another compositor, named by the mark
+trial() {
+    mkdir -p "$WORK/$1/state/koompi"
+    echo "$WORK/other/compositor" > "$WORK/$1/state/koompi/other-compositor-once"
+    BIN='' run "$@" &
+}
+trial t-yes keep
+trial t-crash crash clean
+trial t-crash-locked crash-locked clean
+trial t-early noinit noinit clean
+HANG=3 trial t-hang hang clean
+TRIAL=3 trial t-asked asked clean
+TRIAL=3 trial t-dark wait clean
+trial t-back back clean
+trial t-keep-back keep-back clean
+TRIAL=6 trial t-lock locked-long clean
+FREEZE=6 trial t-freeze freeze clean
+FREEZE=6 trial t-freeze-locked freeze-locked clean
+FREEZE=6 trial t-answers answers
+trial t-logout clean
+FREEZE=3 trial t-unasked keep
+mkdir -p "$WORK/t-stuck/state/koompi/sessions"
+echo "$WORK/other/compositor" > "$WORK/t-stuck/state/koompi/other-compositor-once"
+chmod 500 "$WORK/t-stuck/state/koompi"
+((EUID == 0)) || BIN='' run t-stuck clean &
+mkdir -p "$WORK/t-missing/state/koompi"
+echo "$WORK/other/nothing-here" > "$WORK/t-missing/state/koompi/other-compositor-once"
+BIN='' run t-missing clean &
+wait
+chmod 700 "$WORK/t-stuck/state/koompi"
+
+# $1 = case, $2 = who started, $3 = what the log says about giving up
+gave_way() {
+    [[ $(rc "$1") == 0 && $(who "$1") == "$2" ]] || fail "$1: rc $(rc "$1"), starts '$(who "$1")' and not '$2'"
+    grep -q "other/compositor $3, starting Hyprland instead" <<< "$(log_of "$1")" || fail "$1: the session log does not say '$3': $(log_of "$1")"
+    grep -q '^trial unset' "$WORK/$1/start-${#2}" || fail "$1: the default was started as a trial too"
+}
+gave_way t-crash od "crashed"
+gave_way t-crash-locked od "crashed"
+gave_way t-early ood "died twice before it was up"
+gave_way t-hang od "hung for 3 s before it was up"
+gave_way t-asked od "got no yes in time"
+gave_way t-dark od "got no yes in time, and the shell never asked for one"
+gave_way t-back od 'was left with "Go back"'
+gave_way t-keep-back od 'was left with "Go back"'
+gave_way t-lock od "got no yes in time, and the shell never asked for one"
+gave_way t-freeze od "froze, no answer for 6 s"
+gave_way t-freeze-locked od "froze, no answer for 6 s"
+grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line t-crash-locked 2)" || fail "a trial's crash let go of the lock"
+grep -q -- "--locked --locked-cmd .*koompi-session --relock" <<< "$(start_line t-freeze-locked 2)" || fail "a trial's freeze let go of the lock"
+grep -q -- --locked <<< "$(start_line t-freeze 2)" && fail "a freeze without a lock started the default locked"
+grep -q "never answered" <<< "$(log_of t-freeze)$(log_of t-answers)" && fail "an instance that hyprctl finds was not asked"
+grep -q "a freeze won't be noticed" <<< "$(log_of t-unasked)" || fail "the log does not say that a compositor without a socket can't be asked: $(log_of t-unasked)"
+grep -q "killed by SIGKILL" <<< "$(log_of t-freeze)" || fail "a frozen compositor was not killed"
+[[ $(who t-yes) == o && $(cat "$WORK/t-yes/left") == kept ]] || fail "a yes was not taken: '$(who t-yes)', left $(cat "$WORK/t-yes/left")"
+[[ $(who t-answers) == o && $(wc -l < "$WORK/t-answers/asked") -ge 3 ]] || fail "a compositor that answers was given up, or never asked: $(log_of t-answers)"
+[[ $(who t-logout) == o ]] || fail "a logout from the trial started '$(who t-logout)'"
+[[ $(cat "$WORK/t-lock/left-1") == "$(cat "$WORK/t-lock/left-2")" ]] || fail "the time ran while the screen was locked: $(cat "$WORK/t-lock/left-1"), $(cat "$WORK/t-lock/left-2")"
+[[ $(who t-missing) == d ]] || fail "a mark that names nothing started '$(who t-missing)'"
+if ((EUID)); then
+    [[ $(rc t-stuck) == 0 && $(who t-stuck) == d ]] || fail "a mark that can't be removed started '$(who t-stuck)' (rc $(rc t-stuck))"
+    grep -q "other-compositor-once can't be removed" <<< "$(log_of t-stuck)" || fail "the session log does not say that the mark is stuck: $(log_of t-stuck)"
+fi
+for name in "$WORK"/t-*; do
+    name=${name##*/}
+    [[ $name == t-stuck ]] || { [[ -e "$WORK/$name/state/koompi/other-compositor-once" ]] && fail "$name: the mark is still there"; }
+done
+compgen -G "$WORK/run/koompi-trial-*" > /dev/null && fail "a trial left its files behind"
+for name in t-yes t-crash t-dark t-freeze t-logout; do
+    rm -f "$WORK/$name"/start{s,-*}
+    BIN='' run "$name" clean &
+done
+wait
+for name in t-yes t-crash t-dark t-freeze t-logout; do
+    [[ $(who "$name") == d ]] || fail "the login after $name started '$(who "$name")'"
+done
+(( failed )) || echo "ok   a trial: one login long; no yes, \"Go back\", one crash or a freeze brings the default back, and the log says why"
 
 # signals: the launcher and Hyprland live in different sessions
 mkdir -p "$WORK/sig/state"
