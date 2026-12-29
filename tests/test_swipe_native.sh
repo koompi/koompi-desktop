@@ -14,6 +14,7 @@
 #   past the last desk                 -> the new desk that the swipe will make, not the first one
 #   on over a third desk               -> an end and a begin where the second one is reached
 #   a key changes the desk meanwhile   -> koompiswipeend, once
+#   a listener that doesn't read       -> it misses steps, but not the end and nothing of what comes after
 #   words it doesn't know              -> an error, and the compositor lives
 # A compositor without these events is skipped; KOOMPI_TEST_NATIVE=1 makes that a failure.
 set -uo pipefail
@@ -115,7 +116,42 @@ desk 2
 swipe end
 heard "a key changes the desk" "koompiswipebegin>>$screen $(moved 2 45) $end workspacev2>>2"
 
-for words in '' '{}' '{ step = "sideways" }' '{ step = "begin", delta = 4 }'; do
+# What the kernel keeps for a listener is some 280 lines, and the compositor keeps 64 more before it gives the listener up.
+slow=$HOME/slow
+python3 -u - > "$slow" <<'PY' &
+import os, signal, socket
+signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1])
+s = socket.socket(socket.AF_UNIX)
+s.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket2.sock")
+print("connected")
+signal.sigwait([signal.SIGUSR1])
+for line in s.makefile(errors="replace"):
+    print(line, end="")
+print("cut off")
+PY
+busy=$!
+wait_for grep -q '^connected$' "$slow" || fail "setup: the second event socket didn't open"
+desk 1
+mark
+swipe begin
+for _ in 1 2 3 4 5 6; do
+    said=$(hyprctl eval 'for i = 1, 100 do hl.dispatch(hl.dsp.workspace.swipe_sim({ delta = 10 + 20 * (i % 2) })) end')
+    [[ $said == ok ]] || fail "setup: a hundred steps: $said"
+done
+swipe 1 end
+mark
+kill -USR1 "$busy"
+wait_for grep -qxE "custom>>mark-$marks|cut off" "$slow"
+got=$(grep -c '^koompiswipe>>' "$slow") all=$(since $((marks - 1)) | grep -o 'koompiswipe>>' | wc -l)
+if grep -qx "$end" "$slow" && grep -qx "custom>>mark-$marks" "$slow"; then
+    echo "ok   a listener that doesn't read: $got of $all steps, the end, and what came after"
+else
+    fail "a listener that doesn't read lost its socket after $got of $all steps"
+fi
+kill "$busy" 2> /dev/null
+
+mark
+for words in '' '{}' '{ step = "sideways" }' '{ step = "begin", delta = 4 }' '{ delta = 0/0 }' '{ delta = 1/0 }'; do
     [[ $(hyprctl dispatch "hl.dsp.workspace.swipe_sim($words)" 2>&1) != ok ]] || fail "swipe_sim($words) was taken"
 done
 heard "words it doesn't know" ""
