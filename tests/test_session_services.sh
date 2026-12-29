@@ -2,7 +2,7 @@
 # What belongs to a compositor ends with it and starts anew with the next one (koompi-session, end_services): after a
 # crash, after a crash while locked, and at a second login into the same user manager (lingering, or within ten seconds
 # of the logout). Before that screen sharing offered nothing, and the idle lock was gone unless hypridle happened to
-# outlast the gap.
+# outlast the gap. A service that ignores SIGTERM holds the next compositor up for ten seconds, not for its own ninety.
 #
 # Against a user manager of the test's own, as in test_shell_unit.sh: its own runtime dir, dots' hyprland-session.target
 # and crash watch, and two stand-ins. idle.service has hypridle's unit and gives up when its compositor is gone,
@@ -49,9 +49,15 @@ service() { # name, more lines for [Service]
 }
 service idle Restart=on-failure
 service portal
+service stubborn
+# a name as the login items have it, and not wanted until its turn
+rm "$T/units/graphical-session.target.wants/stubborn.service"
+stubborn='stub\x2dborn'
+mv "$T/units/stubborn.service" "$T/units/$stubborn.service"
 ln -s ../koompi-crash-watch.service "$T/units/graphical-session.target.wants/"
 printf '#!/usr/bin/env bash\nwhile kill -0 "$HYPRLAND_INSTANCE_SIGNATURE"; do sleep 0.1; done\nexit 1\n' > "$T/bin/idle"
 printf '#!/usr/bin/env bash\nexec sleep 300\n' > "$T/bin/portal"
+printf '#!/usr/bin/env bash\ntrap "" TERM\nwhile :; do sleep 1; done\n' > "$T/bin/stubborn"
 # "crash", "crash-locked" or "clean" is the next line of the plan; it goes on when the test has looked
 cat > "$T/bin/Hyprland" <<'STUB'
 #!/usr/bin/env bash
@@ -87,7 +93,7 @@ root="${cg%/init.scope}"
 um() { env -i T="$T" PATH="$T/bin:$PATH" HOME="$T/home" XDG_STATE_HOME="$T/state" XDG_RUNTIME_DIR="$T/rt" "$@"; }
 login() { um timeout 60 bash "$SESSION" < /dev/null > /dev/null 2>&1 & session=$!; }
 await_start() {
-    for _ in $(seq 1 150); do [[ $(wc -l < "$T/started") -ge $1 ]] && break; sleep 0.1; done
+    for _ in $(seq 1 200); do [[ $(wc -l < "$T/started") -ge $1 ]] && break; sleep 0.1; done
     sleep 1.5
     now=$(sed -n "$1s/ .*//p" "$T/started")
     [[ -n $now ]] || fail "compositor $1 did not start: $(cat "$T/state/koompi/sessions/"*.log 2> /dev/null | tail -3)"
@@ -99,15 +105,15 @@ belongs_to() {
     ((pid)) || { echo "none, it $(um systemctl --user show -p Result --value "$1.service")"; return; }
     tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^HYPRLAND_INSTANCE_SIGNATURE=//p'
 }
-check() {
+check() { # $1 when, then more services than the two
     local unit got
-    for unit in idle portal; do
+    for unit in idle portal "${@:2}"; do
         got=$(belongs_to "$unit")
         [[ $got == "$now" ]] || fail "$1: $unit belongs to ${got:-no compositor}, not to the one that runs, $now"
     done
 }
 
-printf '%s\n' crash crash-locked clean clean > "$T/plan"
+printf '%s\n' crash crash-locked clean crash clean > "$T/plan"
 : > "$T/started"
 login
 await_start 1
@@ -132,10 +138,19 @@ check "after a crash while locked"
 
 : > "$T/go-3"
 wait "$session"
+ln -s "../$stubborn.service" "$T/units/graphical-session.target.wants/"
+um systemctl --user daemon-reload
 login
 await_start 4
-check "at a second login"
-: > "$T/go-4"
-wait "$session"
+check "at a second login" "$stubborn"
 ((failed)) || echo "ok   at a second login into the same user manager, too"
+
+: > "$T/go-4"
+SECONDS=0
+await_start 5
+((SECONDS >= 10 && SECONDS <= 16)) || fail "with a service that ignores SIGTERM the next one took $SECONDS s"
+check "after a crash with a service that ignores SIGTERM" "$stubborn"
+: > "$T/go-5"
+wait "$session"
+((failed)) || echo "ok   after a crash with a service that ignores SIGTERM, too, and the next one waits ten seconds for it"
 exit "$failed"

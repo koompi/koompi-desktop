@@ -122,8 +122,9 @@ exit, and "lock" and "unlock".
   manager. Otherwise the target that `execs.lua` starts brings nothing back: the
   portal keeps the old compositor's address, so no screen sharing, and hypridle
   gives up after five tries, so no idle lock after a logout. After a crash it
-  came back only because its core dump took longer than the restart. The crash
-  watcher has no `PartOf` and lives through it, to announce the crash.
+  came back only because its core dump took longer than the restart. What still
+  runs after 10 s is killed. The crash watcher has no `PartOf` and lives through
+  it, to announce the crash.
   `tests/test_session_services.sh` runs it against a user manager of its own.
 - **Isolation.** Hyprland runs in a session of its own, with no controlling
   terminal and SIGINT/SIGQUIT at their defaults.
